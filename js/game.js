@@ -405,6 +405,7 @@ function healAtCarousel() {
     setDest(PARK.heal[0], PARK.heal[1] + 70); return toast('Walking to the Constellation Carousel...', 1500);
   }
   if (C.onlyWhenAllFainted && !allFainted()) return toast('The carousel heals your team when every Uni has fainted. Yours can still battle!', 2600);
+  if (!partyUnis().some((u) => u.hp < stats(u).hp)) { if (GFX_OK) VIEWS.world.burstAt(PARK.heal[0], PARK.heal[1], '#9ad0ff', 30); return toast('Your team is already at full health.', 2000); }
   partyUnis().forEach((u) => u.hp = stats(u).hp); S.wipedAt = 0; save(); updateHealGuide();
   if (GFX_OK) { VIEWS.world.burstAt(PARK.heal[0], PARK.heal[1], '#ffe9a0', 90); VIEWS.world.spinCarousel?.(); setTimeout(() => VIEWS.world.burstAt(PARK.heal[0], PARK.heal[1], '#9ad0ff', 70), 450); setTimeout(() => VIEWS.world.burstAt(PARK.heal[0], PARK.heal[1], '#ff9ad6', 70), 900); }
   toast('The carousel spins and its lights glow... your team is fully healed!', 3200);

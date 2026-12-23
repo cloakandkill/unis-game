@@ -909,9 +909,9 @@ const TUNING = {
   /* --- chests --- */
   // Chests appear at random spots now and then, stay a while, then vanish.
   // Reloading the page keeps the same chests and timer (they're saved).
-  maxChests: 4,           // chests on the map at once
-  chestEvery: [70, 150],  // seconds between new chests (random in this range)
-  chestLife: [300, 600],  // each chest disappears after this many seconds (random in this range)
+  maxChests: 5,           // chests on the map at once
+  chestEvery: [60, 120],  // seconds between new chests (random in this range; was 70-150)
+  chestLife: [600, 1200], // each chest disappears after this many seconds (random in this range; 10-20 minutes, was 5-10)
   chestNear: [180, 600],  // 60% of chests appear this far from you, the rest anywhere on the map
   chestSpacing: 220,      // chests never appear closer than this to each other
   chestRecycleDist: 700,  // when the map is full, a chest farther than this is removed to make room
@@ -957,10 +957,20 @@ const TUNING = {
   },
   // The Constellation Carousel (Celestial Park) heals your team for free.
   carousel: {
-    onlyWhenAllFainted: true,   // true: it only heals when every team Uni has fainted. false: it heals any time.
+    onlyWhenAllFainted: false,  // false: it heals your team any time (tap it, or walk onto it). true: only when every team Uni has fainted.
     reach: 140,                 // how close you must be to tap it (map units; 2 per metre)
     restMinutes: 5,             // away from the park map (World GPS one-land mode, real-world map) your team rests instead:
     restHp: 0.5,                // after this many minutes they get back up with this share of their HP
+    // the heal sign floating above the carousel (seen from far across the map)
+    effect: {
+      height: 13,               // how high above the ground (3D units; the carousel is about 8 tall)
+      size: 5,                  // size of the heal sign
+      colour: "#5df0a0",        // the sign's colour
+      glow: "#bfe8ff",          // the soft glow behind it
+      stars: 48,                // little stars circling it (fewer = lighter on phones)
+      starColours: ["#ffffff", "#ffe9a0", "#9ad0ff", "#ff9ad6"],
+      spin: 0.35,               // how fast the stars circle (turns a second)
+    },
   },
   // AR+ catching (WebXR on Android Chrome). Distances are metres.
   ar: {

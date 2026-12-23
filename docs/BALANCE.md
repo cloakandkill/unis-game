@@ -289,3 +289,8 @@ Jaden asked for chests at random spots, less often, appearing and disappearing o
 - Chests and the chest timer are saved, so reloading neither rerolls nor refills them.
 - One new chest every ~110 s on average is about 33 an hour, but most appear out of reach and vanish; plan on 6-10 opened per hour of walking.
 - To keep progress moving: `chestAlways` coins 1-2 -> 3-5, `chestRolls` 1-2 -> 2-3, `winCoins` (60% chance of 1-2 Ancient Coins after a wild win), `EGGS.chestEggChance` 6% -> 12%, `OUTFITS.chestFindChance` 5% -> 10%, `chestPity` 45 -> 20, and the "Treasure hunter" challenge needs 25 chests instead of 50.
+
+- Later the same day (Jaden): chests last longer and come a bit more often: `chestEvery` 70-150 s -> 60-120 s, `chestLife` 5-10 min -> 10-20 min, `maxChests` 4 -> 5.
+
+## Carousel healing
+The Constellation Carousel heals the whole team for free at any time (`TUNING.carousel.onlyWhenAllFainted: false`): tap it, or walk onto it. A floating heal sign with circling stars marks it across the map (`TUNING.carousel.effect`).
