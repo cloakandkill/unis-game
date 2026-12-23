@@ -1219,7 +1219,7 @@ function showMenu() {
   body.querySelector('#goSettings').onclick = showSettings;
   body.querySelector('#goEggs').onclick = showEggs; body.querySelector('#goLook').onclick = () => OUT.openCustomize(); body.querySelector('#goEvents').onclick = () => EV.openEvents();
   AUTH.wireMenu(body);
-  body.querySelector('#mGps')?.addEventListener('click', () => { startGps(); closeSheet(); });
+  body.querySelector('#mGps')?.addEventListener('click', () => { setLocClosed(false); startGps(); closeSheet(); });
   body.querySelector('#mPerm').onclick = () => checkPerms();
   body.querySelector('#mTap')?.addEventListener('click', () => { setTapWalk(!tapMode()); closeSheet(); toast(tapMode() ? 'Tap to walk is on: tap the map to move' : 'Back on live GPS'); });
   let taps = 0; body.querySelector('#ver').onclick = () => { if (++taps >= 7) { taps = 0; askDev(); } };
@@ -1734,7 +1734,7 @@ function gpsFix(p) {
     updateModeChip();
   }
 }
-function updateModeChip() { const el = $('#modechip'); if (!el) return; el.textContent = gpsActive() ? (WORLD.on ? 'World GPS' : GPS.real ? 'GPS · Real map' : 'GPS') : tapMode() ? tapLabel() : 'No GPS'; el.title = GPS.err || ''; updateLocHelp(); }
+function updateModeChip() { const el = $('#modechip'); if (!el) return; el.classList.toggle('gold', !!S && !gpsActive() && !tapMode()); el.textContent = !!S && !gpsActive() && !tapMode() && locClosed() ? '📍 Turn on location' : gpsActive() ? (WORLD.on ? 'World GPS' : GPS.real ? 'GPS · Real map' : 'GPS') : tapMode() ? tapLabel() : 'No GPS'; el.title = GPS.err || ''; updateLocHelp(); }
 /* Everyone plays with live GPS. Tapping the map to walk ("tap mode") is a
    dev tool only (dev tools > Location). Without a location the game shows a
    panel that explains how to turn it on and a Try again button.          */
@@ -1750,16 +1750,26 @@ function setTapWalk(on) {   // players on PLAYER_PERKS.tapToWalk (and dev mode):
 /* wild Unis, chests and mythicals only appear around a real position (live GPS, or dev tap-to-walk),
    never around the park entrance the map shows while the phone is still finding you */
 const located = () => gpsActive() || tapMode();
+$('#modechip')?.addEventListener('click', () => { if (!S || gpsActive() || tapMode()) return; setLocClosed(false); checkPerms(); });   // "Turn on location": the panel comes back and the browser is asked
 $('#syncGps')?.addEventListener('click', () => { setTapWalk(false); toast(GPS.map ? 'Back on live GPS' : 'Back on live GPS: waiting for your location'); });
+/* the location panel over the map: closed with its ×, it stays closed (saved on this phone) until the
+   player taps the "Turn on location" chip at the top or Menu > Location, which bring it back */
+const locClosed = () => { try { return localStorage.getItem('epic-lochelp-closed') === '1'; } catch (e) { return false; } };
+function setLocClosed(on) { try { if (on) localStorage.setItem('epic-lochelp-closed', '1'); else localStorage.removeItem('epic-lochelp-closed'); } catch (e) { } updateLocHelp(); updateModeChip(); }
 function updateLocHelp() {
   const el = $('#locHelp'), sync = $('#syncGps'); if (!el) return;
   if (sync) sync.classList.toggle('hidden', !(tapMode() && S));
-  const show = !!S && !gpsActive() && !tapMode() && VIEW === 'map';
+  const show = !!S && !gpsActive() && !tapMode() && VIEW === 'map' && !locClosed();
   el.classList.toggle('hidden', !show); if (!show) { el.dataset.k = ''; return; }
   const denied = GPS.errName === 'PERMISSION_DENIED', none = !navigator.geolocation;
   // the panel is checked every 1.5 s: only rebuild it when what it says changes (a rebuild under a finger loses the tap)
-  const put = (html) => { if (el.dataset.k === html) return false; el.dataset.k = html; el.innerHTML = html; PERM.wireCopy(el); return true; };
-  if (PERM.platform() === 'inapp') { put(`<b>Open EPIC in your phone's browser</b><p>This is a browser inside another app, which usually can't use GPS or the camera.</p>${PERM.stepsHtml('location')}`); return; }
+  const put = (html) => {
+    html = `<button class="locX" id="locClose" aria-label="Close">×</button>${html}`;
+    if (el.dataset.k === html) return false; el.dataset.k = html; el.innerHTML = html; PERM.wireCopy(el);
+    el.querySelector('#locClose').onclick = () => { setLocClosed(true); toast('Tap "Turn on location" at the top when you want it back', 3000); };
+    return true;
+  };
+  if (PERM.platform() === 'inapp') { if (put(`<b>Open EPIC in your phone's browser</b><p>This looks like a browser inside another app, which often can't use GPS or the camera. If it isn't, just allow location below.</p>${PERM.stepsHtml('location')}<div class="btns"><button class="btn gold" id="locRetry">Allow location</button></div>`)) el.querySelector('#locRetry').onclick = () => { DIAG.logEvent('GPS', 'retry from in-app panel'); checkPerms(); }; return; }
   if (GPS.needTap && !GPS.blocked) { if (put(`<b>Play with your real location</b><p>EPIC moves you on the map as you walk, and uses the camera for AR catching. Tap below, then tap Allow on each prompt.</p><div class="btns"><button class="btn gold" id="locAllow">Allow location and camera</button></div>`)) el.querySelector('#locAllow').onclick = () => checkPerms(); return; }
   const html = none ? `<b>This browser can't share your location.</b><p>Open EPIC in Chrome (Android) or Safari (iPhone) to play with GPS.</p>`
     : (denied || GPS.blocked) ? `<b>Location is blocked for EPIC</b>${PERM.stepsHtml('location')}<div class="btns"><button class="btn gold" id="locRetry">Try again</button></div>`

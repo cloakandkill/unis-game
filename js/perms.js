@@ -12,7 +12,11 @@ import * as DIAG from './diag.js';
 export function platform() {
   const ua = navigator.userAgent || '';
   const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  const inApp = /; wv\)/.test(ua) || /FBAN|FBAV|FB_IAB|Instagram|Line\/|Snapchat|Twitter|TikTok|musical_ly|Discord|GSA\//i.test(ua) || (ios && !/Safari\//.test(ua) && !/CriOS|FxiOS|EdgiOS/.test(ua));
+  // a Home Screen app (added from the browser) is the real browser, whatever its user agent says
+  const standalone = navigator.standalone === true || (typeof matchMedia === 'function' && (matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches));
+  // only apps we know open links inside themselves; a guess here hides the location prompt, so stay strict
+  // (the Google app is left out on purpose: its browser can use location and the camera)
+  const inApp = !standalone && (/; wv\)/.test(ua) || /FBAN|FBAV|FB_IAB|Instagram|Snapchat|TikTok|musical_ly|Discord\/| Line\//.test(ua));
   if (inApp) return 'inapp';
   if (ios) return /CriOS/.test(ua) ? 'ios-chrome' : 'ios-safari';
   if (/Android/.test(ua)) return /SamsungBrowser/.test(ua) ? 'samsung' : /Firefox/.test(ua) ? 'android-firefox' : 'android-chrome';
