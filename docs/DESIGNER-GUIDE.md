@@ -31,6 +31,13 @@ Most changes are edits to **`js/data.js`**. It's a plain list of tables; each ha
 | Map look per faction (park map and real streets: paper, ink, patterns, decorations, fonts, light, fog, outlines) | `MAP_STYLES[id].theme` and `WORLD_MAP.palette[id]` (docs/MAP-THEMES.md) |
 | The real-world map away from the park: which land's Unis live where (water, parks, shops...), spawn density, colours, building heights, draw distance | `WORLD_MAP` (docs/WORLDMAP.md) |
 
+## Battle screen: types and rough damage
+- Both info boxes show each Uni's types as coloured chips. So do the swap lists: the Switch Uni sheet in wild battles (with the opponent's types on top) and the Switch / next Uni buttons in friend battles.
+- Each move button shows its type, "strong" or "weak" against the opponent, and a rough damage range such as `~12-15 dmg`. It adds "may KO" when the top of the range can knock the opponent out and "KO" when even the bottom can. Status moves say "status move".
+- The range comes from the same formula as real hits (`damageOf` in js/pvp.js, used by wild battles in js/game.js and friend battles). It includes level, Attack and Defense with their current boosts, the type matchup and the same-type bonus. It leaves out critical hits (+50%, 1 in 16), so a real hit can land above it on a critical, and a miss does nothing.
+- It refreshes every time the move list opens, so it follows switches, boosts and the opponent's HP.
+- Change the wording in `damageLabel` and the chip look in `typeChips` (js/pvp.js); type colours and names are `TYPES` in js/data.js. CSS: `.bb.mv small.dmg`, `.btypes` in index.html.
+
 ## Unibox and stats
 Team → Unibox lists every Uni you own; sort by Recent, Power, Level, Name, Species, Type, Rarity or Land caught in (tap a sort again to flip it), search and filter, tap a Uni for its stats page (stats, moves, Uni Power, evolution needs with Evolve / Use item buttons, team, buddy, favourite, rename, release). In battle, higher Agility moves first. Details: docs/UNIBOX.md.
 

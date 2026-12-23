@@ -37,6 +37,32 @@ const STAGE = (s) => (s >= 0 ? (2 + s) / 2 : 2 / (2 - s));
 /* R = { stats(u), typesOf(u), moves: MOVES, chart: TYPE_CHART } */
 export function rulesFrom(stats, typesOf) { return { stats, typesOf, moves: MOVES, chart: TYPE_CHART }; }
 const effOf = (R, type, def) => R.typesOf(def).reduce((m, t) => m * ((R.chart[type] || {})[t] ?? 1), 1);
+/* THE damage formula. Wild battles (game.js doMove) and friend battles (applyTurn below) both call it,
+   and so does the rough estimate on the move buttons (damageRange), so the three can never disagree.
+   L = attacker level, stab 1.25 when the move's type is one of the attacker's types, eff = type matchup,
+   crit 1.5 on a critical hit, roll = random 0.85-1. */
+export function damageOf(L, power, atk, def, stab, eff, crit, roll) {
+  return Math.max(1, Math.floor((Math.floor(Math.floor(2 * L / 5 + 2) * power * atk / def / 50) + 2) * stab * eff * crit * roll));
+}
+/* Rough damage of move m from A on D, shown on the move buttons ("about 12-15"): the lowest and highest
+   normal hit (no critical hit, which adds 50%), with stat stages, type matchup and same-type bonus.
+   null for status moves. Not exact on purpose: every real hit rolls 85-100%. */
+export function damageRange(R, A, D, m, aStage = 0, dStage = 0) {
+  const mv = R.moves[m]; if (!mv || !(mv.power > 0) || !A || !D) return null;
+  const atk = R.stats(A).atk * STAGE(aStage), def = R.stats(D).def * STAGE(dStage);
+  const stab = R.typesOf(A).includes(mv.type) ? 1.25 : 1, eff = effOf(R, mv.type, D);
+  return { min: damageOf(A.lvl, mv.power, atk, def, stab, eff, 1, 0.85), max: damageOf(A.lvl, mv.power, atk, def, stab, eff, 1, 1), eff };
+}
+/* the second line of a move button: "~12-15 dmg", plus a knock-out hint against the foe's HP now */
+export function damageLabel(r, foeHp) {
+  if (!r) return 'status move';
+  const ko = r.min >= foeHp ? ' · KO' : r.max >= foeHp ? ' · may KO' : '';
+  return `~${r.min === r.max ? r.min : `${r.min}-${r.max}`} dmg${ko}`;
+}
+/* type chips for a Uni (battle info boxes and the swap lists) */
+export function typeChips(types) {
+  return `<span class="btypes">${types.map((t) => `<span class="tag" style="background:${TYPES[t]?.colour || '#888'}">${TYPES[t]?.label || t}</span>`).join('')}</span>`;
+}
 
 export function newState(ta, tb, R) {
   const side = (t) => ({ team: t.map((u) => { const mx = R.stats(u).hp; return { ...u, hp: mx, max: mx }; }), act: 0, st: { atk: 0, def: 0, spd: 0 } });
@@ -71,7 +97,7 @@ export function applyTurn(st, ca, cb, rng, R) {
       const atk = as.atk * STAGE(st[s].st.atk), def = ds.def * STAGE(st[o].st.def);
       const stab = R.typesOf(A).includes(mv.type) ? 1.25 : 1, eff = effOf(R, mv.type, D), crit = rng() < 1 / 16 ? 1.5 : 1;
       const roll = 0.85 + rng() * 0.15;
-      const dmg = Math.max(1, Math.floor((Math.floor(Math.floor(2 * L / 5 + 2) * mv.power * atk / def / 50) + 2) * stab * eff * crit * roll));
+      const dmg = damageOf(L, mv.power, atk, def, stab, eff, crit, roll);
       D.hp = Math.max(0, D.hp - dmg); ev.push({ t: 'dmg', s: o, hp: D.hp, dmg, crit: crit > 1, eff, type: mv.type });
       if (mv.effect?.drain) { const h = Math.max(1, Math.floor(dmg * mv.effect.drain)); A.hp = Math.min(A.max, A.hp + h); ev.push({ t: 'drain', s, hp: A.hp }); }
       if (D.hp <= 0) ev.push({ t: 'faint', s: o });
@@ -448,7 +474,7 @@ function infoBox(u, mine, sd) {
   const pct = Math.max(0, Math.min(100, (u.hp / u.max) * 100)), col = pct > 50 ? '#3fc85a' : pct > 20 ? '#f0b400' : '#e8402a';
   const dots = sd.team.map((x, i) => `<i class="pvDot ${x.hp > 0 ? '' : 'out'} ${i === sd.act ? 'on' : ''}"></i>`).join('');
   const pw = H?.X?.power ? H.X.power(u) : 0;   // Uni Power (view only: never part of the battle maths)
-  return `<div class="nm">${esc(uName(u))}${u.shiny ? ART.shinyBadge(14) : ''}<span>Lv${u.lvl}</span></div>${pw ? `<div style="font-size:12px;font-weight:800;color:#c27a00">⚡${pw.toLocaleString('en-US')} Power</div>` : ''}<div class="hpl">HP<div class="bar"><i style="width:${pct}%;background:${col}"></i></div></div>${mine ? `<div class="hpn">${u.hp} / ${u.max}</div>` : ''}<div class="pvDots">${dots}</div>`;
+  return `<div class="nm">${esc(uName(u))}${u.shiny ? ART.shinyBadge(14) : ''}<span>Lv${u.lvl}</span></div>${typeChips(R().typesOf(u))}${pw ? `<div style="font-size:12px;font-weight:800;color:#c27a00">⚡${pw.toLocaleString('en-US')} Power</div>` : ''}<div class="hpl">HP<div class="bar"><i style="width:${pct}%;background:${col}"></i></div></div>${mine ? `<div class="hpn">${u.hp} / ${u.max}</div>` : ''}<div class="pvDots">${dots}</div>`;
 }
 function drawSides(id, vs) {
   const d = docOf(id), s = mySide(d), f = other(s);
@@ -541,13 +567,13 @@ function render() {
   const switches = vs[s].team.map((u, i) => ({ u, i })).filter(({ u, i }) => u.hp > 0 && i !== vs[s].act);
   if (need === 'replace') {
     $('#pvText', el).textContent = 'Choose your next Uni!';
-    bot.innerHTML = `<div class="bmenu">${switches.map(({ u, i }) => `<button class="bb unis" data-c="s${i}">${esc(uName(u))} <small>Lv${u.lvl}</small></button>`).join('')}</div>`;
+    bot.innerHTML = `<div class="bmenu">${switches.map(({ u, i }) => `<button class="bb unis sw" data-c="s${i}"><span>${esc(uName(u))} <small>Lv${u.lvl}</small></span>${typeChips(R().typesOf(u))}</button>`).join('')}</div>`;
   } else if (P.menu === 'switch') {
-    bot.innerHTML = `<div class="bmenu">${switches.map(({ u, i }) => `<button class="bb unis" data-c="s${i}">${esc(uName(u))} <small>${u.hp}/${u.max}</small></button>`).join('')}<button class="bb back" id="pvBack">Back</button></div>`;
+    bot.innerHTML = `<div class="bmenu">${switches.map(({ u, i }) => `<button class="bb unis sw" data-c="s${i}"><span>${esc(uName(u))} <small>${u.hp}/${u.max}</small></span>${typeChips(R().typesOf(u))}</button>`).join('')}<button class="bb back" id="pvBack">Back</button></div>`;
     $('#pvBack', bot).onclick = () => { P.menu = null; render(); };
   } else {
     $('#pvText', el).textContent = `What will ${uName(me)} do?`;
-    bot.innerHTML = `<div class="bmenu">${me.moves.map((m, i) => { const mv = MOVES[m]; const eff = mv?.power ? effOf(R(), mv.type, foe) : 1; return `<button class="bb mv" style="background:${TYPES[mv?.type]?.colour || '#888'}" data-c="m${i}">${esc(mv?.name || m)}<small>${TYPES[mv?.type]?.label || ''}${mv?.power ? ` · ${mv.power} pow` : ' · status'}${eff > 1 ? ' · strong' : eff < 1 ? ' · weak' : ''}</small></button>`; }).join('')}
+    bot.innerHTML = `<div class="bmenu">${me.moves.map((m, i) => { const mv = MOVES[m]; const eff = mv?.power ? effOf(R(), mv.type, foe) : 1, r = damageRange(R(), me, foe, m, vs[s].st.atk, vs[other(s)].st.def); return `<button class="bb mv" style="background:${TYPES[mv?.type]?.colour || '#888'}" data-c="m${i}">${esc(mv?.name || m)}<small>${TYPES[mv?.type]?.label || ''}${eff > 1 ? ' · strong' : eff < 1 ? ' · weak' : ''}</small><small class="dmg">${damageLabel(r, foe.hp)}</small></button>`; }).join('')}
       <button class="bb unis" id="pvSw" ${switches.length ? '' : 'disabled'}>Switch</button><button class="bb run" id="pvFf">Give up</button></div>`;
     $('#pvSw', bot).onclick = () => { P.menu = 'switch'; render(); };
     $('#pvFf', bot).onclick = () => forfeit(id);

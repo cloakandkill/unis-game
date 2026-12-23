@@ -146,7 +146,12 @@ h4{margin:14px 0 8px;font-size:15px;color:var(--mute);font-weight:600}
 .bb.catch{background:#ffd84a;color:#1e1a24;text-shadow:none;grid-column:1/-1}
 .bb.catch svg{width:30px;height:30px}
 .bb.mv{font-size:15px;flex-direction:column;gap:0;text-align:center}
-.bb.mv small{font-size:11px;font-weight:600;opacity:.9}
+.bb.mv small{font-size:11px;font-weight:600;opacity:.9;line-height:1.25;white-space:nowrap}
+.bb.mv small.dmg{font-size:12px;font-weight:800;opacity:1}   /* rough damage line on move buttons */
+.btypes{display:inline-flex;gap:3px;flex-wrap:wrap;vertical-align:middle}.btypes .tag{font-size:10px;padding:0 6px;line-height:15px;text-shadow:none}
+#foeBox .btypes,#meBox .btypes,#pvFoeBox .btypes,#pvMeBox .btypes{display:flex;margin:1px 0 2px}
+.bb.sw{flex-direction:column;gap:2px;font-size:16px;line-height:1.1}.bb.sw small{font-size:12px}
+.hpTxt{font-size:11px;font-weight:700;opacity:.8}
 .bb.back{background:#5a5070;grid-column:1/-1;font-size:16px;min-height:44px}
 .shake{animation:shk .35s}
 @keyframes shk{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}

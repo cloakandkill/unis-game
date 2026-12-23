@@ -22,7 +22,8 @@ import * as EVO from './evolve.js';
 import * as UB from './unibox.js';
 import * as SOC from './social.js';
 import * as AUTH from './auth.js';
-import * as MY from './mythic.js';   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
+import * as MY from './mythic.js';
+import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
 {
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -568,7 +569,7 @@ async function sayOrder() { if (B && UB.announce()) await say(UB.orderText(nameO
 function infoBox(u, mine) {
   const st = stats(u), pct = clamp(u.hp / st.hp * 100, 0, 100), col = pct > 50 ? '#3fc85a' : pct > 20 ? '#f0b400' : '#e8402a';
   const first = B && UB.fasterSide(agiOf('me'), agiOf('foe')) === (mine ? 'me' : 'foe');   // Uni Power + who moves first (higher Agility)
-  return `<div class="nm">${nameHtml(u)}<span>Lv${u.lvl}</span></div>${mine ? '' : `<div class="rar" data-r="${SPECIES[u.sid].rarity}" style="color:${RARITY[SPECIES[u.sid].rarity].colour}">${RARITY[SPECIES[u.sid].rarity].label}</div>`}${UB.battleLine(u, first)}
+  return `<div class="nm">${nameHtml(u)}<span>Lv${u.lvl}</span></div>${typeChips(typesOf(u))}${mine ? '' : `<div class="rar" data-r="${SPECIES[u.sid].rarity}" style="color:${RARITY[SPECIES[u.sid].rarity].colour}">${RARITY[SPECIES[u.sid].rarity].label}</div>`}${UB.battleLine(u, first)}
     <div class="hpl">HP<div class="bar"><i style="width:${pct}%;background:${col}"></i></div></div>
     ${mine ? `<div class="hpn">${Math.max(0, u.hp)} / ${st.hp}</div><div class="bar xp" style="height:5px"><i style="width:${u.xp / TUNING.xpCurve(u.lvl) * 100}%"></i></div>` : ''}`;
 }
@@ -594,7 +595,7 @@ function menu(which) {
     $('#mFight').onclick = () => menu('fight'); $('#mBag').onclick = battleBag; $('#mUnis').onclick = () => switchPicker(false);
     $('#mCatch').onclick = catchChooser; $('#mRun').onclick = tryRun;
   } else if (which === 'fight') {
-    bot.innerHTML = `<div class="bmenu">${B.me.moves.map((m) => { const mv = MOVES[m]; const eff = mv.power ? effOf(mv.type, B.foe) : 1; return `<button class="bb mv" style="background:${TYPES[mv.type].colour}" data-m="${m}">${esc(mv.name)}<small>${TYPES[mv.type].label}${mv.power ? ` · ${mv.power} pow` : ' · status'}${eff > 1 ? ' · strong' : eff < 1 ? ' · weak' : ''}</small></button>`; }).join('')}<button class="bb back" id="mBack">Back</button></div>`;
+    bot.innerHTML = `<div class="bmenu">${B.me.moves.map((m) => { const mv = MOVES[m]; const eff = mv.power ? effOf(mv.type, B.foe) : 1, r = damageRange(rulesFrom(stats, typesOf), B.me, B.foe, m, B.st.me.atk, B.st.foe.def); return `<button class="bb mv" style="background:${TYPES[mv.type].colour}" data-m="${m}">${esc(mv.name)}<small>${TYPES[mv.type].label}${eff > 1 ? ' · strong' : eff < 1 ? ' · weak' : ''}</small><small class="dmg">${damageLabel(r, B.foe.hp)}</small></button>`; }).join('')}<button class="bb back" id="mBack">Back</button></div>`;
     bot.querySelectorAll('[data-m]').forEach((b) => b.onclick = () => turn({ kind: 'move', move: b.dataset.m }));
     $('#mBack').onclick = () => menu('main');
   }
@@ -636,7 +637,7 @@ async function doMove(side, mId) {
     const as = stats(A), ds = stats(D), L = A.lvl;
     const atk = as.atk * STAGE(aSt.atk), def = ds.def * STAGE(dSt.def);
     const stab = typesOf(A).includes(mv.type) ? 1.25 : 1, eff = effOf(mv.type, D), crit = Math.random() < 1 / 16 ? 1.5 : 1;
-    const dmg = Math.max(1, Math.floor((Math.floor(Math.floor(2 * L / 5 + 2) * mv.power * atk / def / 50) + 2) * stab * eff * crit * rand(.85, 1)));
+    const dmg = damageOf(L, mv.power, atk, def, stab, eff, crit, rand(.85, 1));
     D.hp = Math.max(0, D.hp - dmg); updateBoxes(); if (GFX_OK) await VIEWS.battle.hit(other, tc); else await sleep(380);
     if (crit > 1) await say('A critical hit!');
     if (eff > 1) await say("It's super effective!"); else if (eff < 1) await say("It's not very effective...");
@@ -682,7 +683,7 @@ async function tryRun() {
 async function switchPicker(forced) {
   return new Promise((res) => {
     const list = partyUnis();
-    const body = openSheet(forced ? 'Choose your next Uni' : 'Switch Uni', list.map((u) => unisRow(u, u === B.me || u.hp <= 0 ? 'disabled' : '')).join(''));
+    const body = openSheet(forced ? 'Choose your next Uni' : 'Switch Uni', `<p class="note">Against ${esc(nameOf(B.foe))} ${typeChips(typesOf(B.foe))}</p>` + list.map((u) => unisRow(u, u === B.me || u.hp <= 0 ? 'disabled' : '', true)).join(''));
     if (forced) { $('#sheetClose').classList.add('hidden'); G.sheetLocked = true; }
     body.querySelectorAll('.row').forEach((el) => el.onclick = () => {
       const u = byUid(el.dataset.uid); if (!u || u.hp <= 0 || u === B.me) return;
@@ -1042,11 +1043,11 @@ async function useFromBag(k) {
 }
 
 /* =============================== sheets =============================== */
-function unisRow(u, cls = '') {
+function unisRow(u, cls = '', showTypes = false) {
   const st = stats(u), sp = SPECIES[u.sid], pct = clamp(u.hp / st.hp * 100, 0, 100);
   const badges = [u.uid === S.buddy ? 'Buddy' : '', u.lock ? 'In a trade' : '', EVO.badge(u)].filter(Boolean).join(' · ');
   return `<button class="row ${cls}" data-uid="${u.uid}" ${cls === 'disabled' ? 'style="opacity:.45"' : ''}><div class="sprite">${uniSvg(u)}</div><div class="info">
-    <div class="name">${nameHtml(u)} <span class="sub">Lv ${u.lvl}</span> ${UB.powerHtml(u)}</div><div class="sub">${rarityTag(sp)} ${badges ? '· ' + badges : ''}${u.hp <= 0 ? ' · fainted' : ''}</div>
+    <div class="name">${nameHtml(u)} <span class="sub">Lv ${u.lvl}</span> ${UB.powerHtml(u)}</div><div class="sub">${rarityTag(sp)} ${badges ? '· ' + badges : ''}${u.hp <= 0 ? ' · fainted' : ''}</div>${showTypes ? `<div class="sub">${typeChips(typesOf(u))} <span class="hpTxt">${Math.max(0, u.hp)}/${st.hp} HP</span></div>` : ''}
     <div class="bar"><i style="width:${pct}%;background:${pct > 50 ? '#3fc85a' : pct > 20 ? '#f0b400' : '#e8402a'}"></i></div></div></button>`;
 }
 function showTeam() {
