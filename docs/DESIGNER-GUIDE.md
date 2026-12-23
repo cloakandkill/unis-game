@@ -72,15 +72,15 @@ Dev tools > Show FPS shows frames per second, the slowest frame in the last 2 se
 ## Land leaders (badges, exclusive Unis, leader outfits)
 Settings and leaders: `LEADERS` in js/data.js. Their Unis: `LEADER_UNIS`. Their outfit pieces: `OUTFITS.items` with `unlock: { leader: "<id>" }`. Code: js/leaders.js, plus the battle parts in js/game.js (`startLeader`, `B.boss`, `startBonusCatch`) and the floating figures in js/scenes.js (`makeLeader`).
 
-The five leaders (original characters):
+The five leaders (original characters; Count Dracula comes from Stoker's 1897 novel, which is public domain, not from any film):
 
 | Leader | Land | Floats above | Team | Badge | Exclusive Uni |
 |---|---|---|---|---|---|
-| Countess Vesper | Dark Universe | Frankenstein Manor | 4 | Crescent Badge | Nocturna |
-| Captain Brickhart | Super Nintendo World | Castle mountain | 4 | Power Block Badge | Megabyte |
+| Count Dracula (id `vesper`, from Bram Stoker's novel) | Dark Universe | Frankenstein Manor | 4 | Crescent Badge | Nocturna |
+| King Brows (id `brickhart`) | Super Nintendo World | Castle mountain | 4 | Golden Shell Badge | Megabyte |
 | Jarl Sigrun Stormborn | Isle of Berk | Great Mead Hall | 4 | Longship Badge | Skaldrake |
 | Archmage Odile | Wizarding World | The Ministry | 4 | Rune Badge | Grimoireth |
-| Astra the Star Keeper (final) | Celestial Park | Chronos | 6 | Constellation Badge | Solarion |
+| Commodore Comet (id `astra`, final) | Celestial Park | Chronos | 6 | Constellation Badge | Solarion |
 
 How it plays:
 - Leaders float above their landmark on the park map (at the park, or anywhere with dev tools > World GPS > Park around me). Tap one when you're within `reach` to see their team and rewards, then Challenge.
@@ -93,6 +93,14 @@ How it plays:
 Add a leader: add an entry to `LEADERS.list` (an id, land, landmark id from `LANDMARK_MODELS`, colours, team of base Uni ids, exclusive Uni id, look made of outfit item ids, and their lines), add their Uni to `LEADER_UNIS` (then build its model: `python3 tools/blender/make_models.py --only <id>` and `node tools/blender/squash_glb.mjs models/<id>.glb`), and add outfit pieces with `unlock: { leader: "<id>" }`.
 
 Dev tools > Land leaders: fight any leader from anywhere, give all badges, clear badges.
+
+What a leader looks like over their landmark:
+- By default they're a big explorer wearing the outfit in `look` (outfit item ids).
+- Give them `figure` instead to draw a creature from js/leader-figures.js. King Brows is `figure: { kind: "turtle", ... }` and Commodore Comet is `figure: { kind: "octopus", ... }`. Every colour in a figure is optional; leave one out and it uses the default listed at the top of that kind in js/leader-figures.js.
+  - Turtle colours: `skin`, `belly`, `shell`, `shellDark`, `moss`, `cracks` (the glowing gold lines), `carvings`, `brows`, `crown`, `gems`, `cape` (his sash), `capeTrim`, `eyes`, `cheeks`, `staff`.
+  - Octopus colours: `body`, `belly` (suckers), `spots` (the glowing stars), `hat`, `hatTrim`, `star`, `feather`, `eyes`, `patch`, `blade`, `guard`, `grip`, `cheeks`.
+  - A new kind: write a function in js/leader-figures.js that returns `{ root, tick(t) }`, about 6 units tall with its feet at 0, and add it to `KINDS` there.
+- Changing a leader keeps players' progress as long as the `id` stays the same: badges, wins and outfit pieces are saved by id. That's why King Brows still has the id `brickhart` and Commodore Comet `astra`.
 
 ## Unibox and stats
 Team → Unibox lists every Uni you own; sort by Recent, Power, Level, Name, Species, Type, Rarity or Land caught in (tap a sort again to flip it), search and filter, tap a Uni for its stats page (stats, moves, Uni Power, evolution needs with Evolve / Use item buttons, team, buddy, favourite, rename, release). In battle, higher Agility moves first. Details: docs/UNIBOX.md.
