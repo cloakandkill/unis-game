@@ -61,6 +61,15 @@ Settings: `SHARED_WORLD` in js/data.js. Code: the SHARED WORLD block in js/game.
 - A phone whose clock is wrong by more than 20 seconds is corrected from the sign-in server's clock (signed-in players only). Players on an older cached copy of the game can see a different world until they reload.
 - `on: false` brings back the old way (each phone spawns its own).
 
+## Publishing a new version (build numbers)
+Before each push run `node tools/stamp_build.mjs` from the repo root. It gives the push a new build number (Menu shows it as "EPIC web build ..."; tapping that line 7 times still opens dev tools) and adds it to every file address, so a phone loads one consistent new version instead of mixing old and new files from its cache. It also writes `version.json`: the game reads it every few minutes, and when a newer build is out a small bar offers "Reload" (it waits while you're in a battle, a catch or a menu). `js/config.js` is never edited by it.
+
+## Frame readout (dev tools)
+Dev tools > Show FPS shows frames per second, the slowest frame in the last 2 seconds and how many frames took over 50 ms. Frames over 100 ms are also written to the check log (dev tools > AR, camera and GPS check), with how many Unis and chests were on the map.
+
+## GPS smoothing
+`TUNING.gpsSmooth` in js/data.js: while you stand still, GPS wobbles smaller than a dead zone (60% of the fix's accuracy, 2-10 m) are ignored; when you walk, the explorer glides toward each new fix (`follow`), turns gently, and only switches between Walk and Idle when the speed clearly changes.
+
 ## Unibox and stats
 Team → Unibox lists every Uni you own; sort by Recent, Power, Level, Name, Species, Type, Rarity or Land caught in (tap a sort again to flip it), search and filter, tap a Uni for its stats page (stats, moves, Uni Power, evolution needs with Evolve / Use item buttons, team, buddy, favourite, rename, release). In battle, higher Agility moves first. Details: docs/UNIBOX.md.
 

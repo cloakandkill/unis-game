@@ -989,6 +989,13 @@ const TUNING = {
   spawnRing: [80, 360],   // new wild Unis appear this far from you (was 170-480: most landed off-screen)
   lureRing: [60, 200],    // Lantern Lure Unis appear this close
   spawnSpacing: 60,       // never two wild Unis closer than this (stops clumps)
+  gpsSmooth: {            // how your explorer follows GPS (it arrives about once a second and wobbles)
+    deadZone: 0.6,        // while standing, ignore moves smaller than this share of the fix's accuracy...
+    minMetres: 2,         // ...but at least this many metres
+    maxMetres: 10,        // ...and at most this many
+    follow: 2.2,          // how quickly you glide to a new fix (higher = snappier, lower = smoother)
+    walkSpeed: 0.6,       // metres per second that count as walking (Walk animation, follows every fix)
+  },
   wildLife: 300,          // seconds a wild Uni stays if left alone (was 120: too short to walk to one with GPS)
   wildLifeJitter: 0.25,   // each Uni lives wildLife +/- this share, so they don't all vanish together
   despawnDist: 700,       // a wild Uni this far behind you disappears and makes room for new ones (was 1000)
@@ -2118,7 +2125,7 @@ const SHARED_WORLD = {
   unis: {
     cellMetres: 45,       // squares this big; each holds at most one wild Uni at a time
     slotMinutes: 6,       // each square rolls again this often
-    chance: 0.3,          // chance that a square has a Uni in a roll (in the park)
+    chance: 0.24,         // chance that a square has a Uni in a roll (in the park): about 10 around you, like before
     realChance: 0.22,     // the same away from the park (spots in buildings or water are skipped)
     life: [0.6, 1.0],     // how long it stays, as a share of slotMinutes (so 3.6-6 minutes)
     radiusMetres: 190,    // you see the ones this far around you

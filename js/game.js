@@ -6,24 +6,24 @@
    battle · catching · team/bag/dex sheets · friends & trading · boot
    ===================================================================== */
 import * as THREE from 'three';
-import { Gfx, WorldView, BattleView, CatchView } from './scenes.js';
-import { connect } from './net.js';
-import { tickAnims } from './models.js';
-import { FIREBASE, DEV } from './config.js';
-import { DEV_TOOLS } from './dev-tools.js';
-import * as DIAG from './diag.js';
-import * as PERM from './perms.js';
-import { resolveLandmarks } from './landmarks.js';
-import * as OUT from './outfits.js';
-import { WM } from './worldmap.js';
-import { paintParkMap, themeOf } from './themes.js';
-import * as EV from './events.js';
-import * as EVO from './evolve.js';
-import * as UB from './unibox.js';
-import * as SOC from './social.js';
-import * as AUTH from './auth.js';
-import * as MY from './mythic.js';
-import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
+import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261223.2121';
+import { connect } from './net.js?v=20261223.2121';
+import { tickAnims } from './models.js?v=20261223.2121';
+import { FIREBASE, DEV } from './config.js?v=20261223.2121';
+import { DEV_TOOLS } from './dev-tools.js?v=20261223.2121';
+import * as DIAG from './diag.js?v=20261223.2121';
+import * as PERM from './perms.js?v=20261223.2121';
+import { resolveLandmarks } from './landmarks.js?v=20261223.2121';
+import * as OUT from './outfits.js?v=20261223.2121';
+import { WM } from './worldmap.js?v=20261223.2121';
+import { paintParkMap, themeOf } from './themes.js?v=20261223.2121';
+import * as EV from './events.js?v=20261223.2121';
+import * as EVO from './evolve.js?v=20261223.2121';
+import * as UB from './unibox.js?v=20261223.2121';
+import * as SOC from './social.js?v=20261223.2121';
+import * as AUTH from './auth.js?v=20261223.2121';
+import * as MY from './mythic.js?v=20261223.2121';
+import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261223.2121';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
 {
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -322,10 +322,31 @@ function onTap(x0, y0) {
 }
 let dragging = false;
 
+/* ---------- new version check ----------
+   tools/stamp_build.mjs writes version.json with each push. Now and then (and when the app comes back
+   to the front) the game reads it; when a newer build is out, a small bar offers a reload. It waits
+   while you're in a battle, a catch or a menu. The reload opens the page at a new address (?b=build),
+   so the browser can't serve the old files. */
+let NEW_BUILD = null;
+async function checkBuild() {
+  if (!window.EPIC_BUILD || location.protocol === 'file:') return;
+  try { const j = await (await fetch('version.json?t=' + Date.now(), { cache: 'no-store' })).json(); if (j?.build && j.build !== window.EPIC_BUILD) NEW_BUILD = j.build; } catch (e) { }
+}
+function updateBuildBar() {
+  const el = $('#updBar'); if (!el) return;
+  const show = !!NEW_BUILD && !B && !G.busy && !G.hatching && VIEW === 'map' && uiIdle() && !G.updLater;
+  el.classList.toggle('hidden', !show);
+}
+$('#updGo')?.addEventListener('click', () => { save(); location.replace(location.pathname + '?b=' + encodeURIComponent(NEW_BUILD)); });
+$('#updLater')?.addEventListener('click', () => { G.updLater = true; updateBuildBar(); setTimeout(() => { G.updLater = false; }, 15 * 60e3); });
+setInterval(checkBuild, 5 * 60e3); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkBuild(); });
+setTimeout(checkBuild, 15000);
+if (/[?&]b=/.test(location.search)) try { history.replaceState(null, '', location.pathname); } catch (e) { }   // tidy the address after an update reload
+
 /* ---------- main loop ---------- */
 let last = performance.now();
 function frame(now) {
-  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  const raw = (now - last) / 1000, dt = Math.min(0.05, raw); last = now;   // raw: the real frame time, for the dev readout
   if (S && G.mapImg && !G.busy && VIEW === 'map') update(dt);
   if (VIEW === 'catch') { CC.t += dt; CC.w = innerWidth; CC.h = innerHeight; if (B) { catchStep(dt); drawCatch(); } }
   if (GFX_OK) tickAnims(dt);   // model animation clips (driven from here so they also run inside AR+)
@@ -336,7 +357,7 @@ function frame(now) {
     else if (VIEW === 'catch') VIEWS.catch.frame(dt);
     if (!Gfx.xrOn || VIEW === 'catch') Gfx.draw();   // while an AR+ session is closing, don't paint the battle into the camera view
   }
-  devFrame(dt);
+  devFrame(raw);
   if (!GFX_OK) requestAnimationFrame(frame);
 }
 function worldState() {
@@ -365,9 +386,19 @@ function update(dt) {
   eggTick(dist(ox, oy, G.px, G.py));   // eggs: tap-walk distance + hatch check
   // GPS: follow the phone's real position
   if (gpsActive()) {
-    const [gx, gy] = GPS.map, d = dist(G.px, G.py, gx, gy); G.route = null;
-    if (d > 3) { G.dir = Math.atan2(gy - G.py, gx - G.px); const s = Math.min(d, Math.max(TUNING.walkSpeed, d * 2) * dt); G.px += Math.cos(G.dir) * s; G.py += Math.sin(G.dir) * s; G.moving = d > 8; }
-    if (d > 400) { G.px = gx; G.py = gy; G.bx = gx - 30; G.by = gy + 20; if (GFX_OK) VIEWS.world.target.set(gx * .1, 1.5, gy * .1); }   // a big jump: no gliding across the map
+    /* GPS comes about once a second and wobbles a few metres even when you stand still. Smooth it:
+       ignore wobbles smaller than a dead zone (from the fix's accuracy), then glide toward the newest
+       fix with an easing that never stops and starts; turn and switch Walk/Idle gently (TUNING.gpsSmooth). */
+    const GS = TUNING.gpsSmooth || {}, upm = GEO.unitsPerMetre, [gx, gy] = GPS.map; G.route = null;
+    if (!G.gAnchor || dist(G.gAnchor[0], G.gAnchor[1], gx, gy) > 400) { G.gAnchor = [gx, gy]; if (dist(G.px, G.py, gx, gy) > 400) { G.px = gx; G.py = gy; G.bx = gx - 30; G.by = gy + 20; if (GFX_OK) VIEWS.world.target.set(gx * .1, 1.5, gy * .1); } }   // a big jump: no gliding across the map
+    const dead = clamp((GPS.acc || 10) * (GS.deadZone ?? .6), GS.minMetres ?? 2, GS.maxMetres ?? 10) * upm;
+    if (dist(G.gAnchor[0], G.gAnchor[1], gx, gy) > dead || G.gSpeed > (GS.walkSpeed ?? .6) * upm) G.gAnchor = [gx, gy];   // walking: follow every fix; standing: only real moves
+    const k = 1 - Math.exp(-dt * (GS.follow ?? 2.2)), ox0 = G.px, oy0 = G.py;
+    G.px += (G.gAnchor[0] - G.px) * k; G.py += (G.gAnchor[1] - G.py) * k;
+    const step = dist(ox0, oy0, G.px, G.py), sp = dt > 0 ? step / dt : 0;
+    G.gSpeed = (G.gSpeed || 0) + (sp - (G.gSpeed || 0)) * Math.min(1, dt * 3);   // smoothed speed (units/s)
+    if (step > .02) { const want = Math.atan2(G.py - oy0, G.px - ox0); let da = want - G.dir; da = Math.atan2(Math.sin(da), Math.cos(da)); G.dir += da * Math.min(1, dt * 6); }
+    G.moving = G.gSpeed > (G.moving ? .5 : 1) * upm * (GS.walkSpeed ?? .6);   // two thresholds, so it doesn't flicker between Walk and Idle
   }
   // wild Unis wander around where they appeared, inside their own land
   for (const w of G.wild) {
@@ -390,7 +421,7 @@ function update(dt) {
   // carousel: free healing (tap it), resting, and the arrow pointing to it
   if (!TUNING.carousel?.onlyWhenAllFainted && carouselReachable() && dist(G.px, G.py, PARK.heal[0], PARK.heal[1]) < 60 && partyUnis().some((u) => u.hp < stats(u).hp) && G.t - (G.healedAt || 0) > 20) { G.healedAt = G.t; healAtCarousel(); }
   restTick(); if (G.t - (G.guideAt || 0) > .25) { G.guideAt = G.t; updateHealGuide(); }
-  if (G.t - (G.locAt || 0) > 1.5) { G.locAt = G.t; updateLocHelp(); }
+  if (G.t - (G.locAt || 0) > 1.5) { G.locAt = G.t; updateLocHelp(); updateBuildBar(); }
   // spawns
   if (shared()) { if (G.t - (G.gridAt || 0) > 1) { G.gridAt = G.t; worldGridTick(); } localExtrasTick(); }   // the shared world (SHARED_WORLD in data.js)
   else { if (located() && G.t - G.lastSpawn > tune('spawnEvery') / DEVSTATE.spawnBoost / EV.spawnRate(G.land)) { G.lastSpawn = G.t; if (G.wild.length < tune('maxWild') + EV.extraWild(G.land)) spawnWild(); }   // EV: limited-time events (js/events.js)
@@ -1217,7 +1248,7 @@ function showMenu() {
     ${AUTH.menuHtml()}
     <h4>Saving</h4><p class="note">${saveStatus()}</p>
     <h4>About</h4><p class="note">All Unis, moves, items, lands, chests, rarities and shiny odds live in js/data.js, with notes at the top on how to add more.</p>
-    <p class="note" id="ver" style="user-select:none">EPIC web build 2</p>
+    <p class="note" id="ver" style="user-select:none">EPIC web build ${esc(window.EPIC_BUILD || 'dev')}</p>
     <div class="btns" style="margin-top:12px"><button class="btn danger" id="reset">Start a new game</button></div>`);
   body.querySelector('#goSettings').onclick = showSettings;
   body.querySelector('#goEggs').onclick = showEggs; body.querySelector('#goLook').onclick = () => OUT.openCustomize(); body.querySelector('#goEvents').onclick = () => EV.openEvents();
@@ -1663,6 +1694,7 @@ function mapFromGeo(lat, lon) {
 }
 /* move everything on the map by (dx, dy) map units (the real map's origin moved) */
 function shiftWorld(dx, dy) {
+  if (G.gAnchor) { G.gAnchor[0] += dx; G.gAnchor[1] += dy; }   // the smoothed GPS target moves with the map
   for (const o of [...G.wild, ...G.chests]) { o.x += dx; o.y += dy; if (o.hx != null) { o.hx += dx; o.hy += dy; } if (o.tx != null) { o.tx += dx; o.ty += dy; } }
   G.px += dx; G.py += dy; G.bx += dx; G.by += dy;
   if (G.route) G.route = G.route.map(([x, y]) => [x + dx, y + dy]); if (G.dest) G.dest = [G.dest[0] + dx, G.dest[1] + dy];
@@ -1916,7 +1948,14 @@ function showDev() {
   on('#dLock', () => { DEVSTATE.unlocked = false; try { sessionStorage.removeItem('unis-dev'); } catch (e) { } closeSheet(); toast('Dev tools locked'); });
   on('#dReset', async () => { const ok = await modal('Erase everything?', 'This deletes your save on this phone and online.', [{ label: 'Erase', value: 1, cls: 'danger' }, { label: 'Cancel', value: 0 }]); if (!ok) return; try { localStorage.removeItem(SAVE_KEY); } catch (e) { } if (DB && UID) { try { await DB.doc(`saves/${UID}`).delete(); } catch (e) { } } location.reload(); });
 }
-function devFrame(dt) { if (!DEVSTATE.fps) return; DEVSTATE.frames++; DEVSTATE.acc += dt; if (DEVSTATE.acc > .5) { $('#fps').textContent = Math.round(DEVSTATE.frames / DEVSTATE.acc) + ' fps'; DEVSTATE.frames = 0; DEVSTATE.acc = 0; } }
+/* dev frame readout: frames per second, the slowest frame and how many long frames (over 50 ms) in the last 2 s.
+   Long frames over 100 ms are also written to the check log (dev tools > AR, camera and GPS check). */
+function devFrame(dt) {
+  if (dt > .1) DIAG.logEvent?.('slow frame', `${Math.round(dt * 1000)} ms · ${VIEW} · ${G.wild.length} Unis · ${G.chests.length} chests`);
+  if (!DEVSTATE.fps) return;
+  DEVSTATE.frames++; DEVSTATE.acc += dt; DEVSTATE.worst = Math.max(DEVSTATE.worst || 0, dt); if (dt > .05) DEVSTATE.long = (DEVSTATE.long || 0) + 1;
+  if (DEVSTATE.acc > 2) { $('#fps').textContent = `${Math.round(DEVSTATE.frames / DEVSTATE.acc)} fps · worst ${Math.round(DEVSTATE.worst * 1000)} ms · ${DEVSTATE.long || 0} long`; DEVSTATE.frames = 0; DEVSTATE.acc = 0; DEVSTATE.worst = 0; DEVSTATE.long = 0; }
+}
 
 function boot() {
   window.__epicBooted = true;
