@@ -10,6 +10,7 @@ import { Gfx, WorldView, BattleView, CatchView } from './scenes.js';
 import { connect } from './net.js';
 import { FIREBASE, DEV } from './config.js';
 import { DEV_TOOLS } from './dev-tools.js';
+import { resolveLandmarks } from './landmarks.js';
 {
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -219,22 +220,33 @@ async function buildMap() {
   for (const p of PORTALS) { const L = LANDS[p.land]; loops.push({ pts: [p.from, p.to, [L.x, L.y]] }, { pts: circle(L.x, L.y, Math.min(L.area.rx, L.area.ry) * .55), close: true }); }
   loops.forEach((l) => strokePath(l.pts, 50, st.line, l.close)); loops.forEach((l) => strokePath(l.pts, 44, st.path, l.close));
   const nearPath = (x, y) => loops.some((l) => l.pts.some((pt, i) => { const nx = l.pts[(i + 1) % l.pts.length]; return (i < l.pts.length - 1 || l.close) && segInfo(x, y, pt, nx).d < 50; }));
-  // 5. trees outside the paths (3D)
+  // 5. trees outside the paths (3D), kept clear of the big landmarks (LANDMARK_MODELS in data.js)
   const scenery = [];
+  const lms = typeof LANDMARK_MODELS === 'undefined' ? [] : resolveLandmarks(LANDMARK_MODELS, { toMap: geoToMap, portals: PORTALS, hub: [LANDS.hub.x, LANDS.hub.y] });
+  const nearLm = (x, y, pad = 0) => lms.some((m) => dist(m.x, m.y, x, y) < m.clear * m.s + pad);
   const tf = pixel ? '#2a8a3a' : st.night ? '#1a2a50' : ART.mix(st.paper, '#3a6a3a', .55);
-  for (let i = 0; i < 1400 && scenery.length < 240; i++) { const x = R() * W, y = R() * W; if ([[0, 0], [30, 0], [-30, 0], [0, 30], [0, -30]].some(([a, b]) => walkable(x + a, y + b))) continue; if (dist(x, y, LANDS.hub.x, LANDS.hub.y) > 900) continue; scenery.push({ k: R() < .5 ? 'pine' : 'tree', x, y, s: .9 + R() * .7, f: tf, rot: R() * 6 }); }
+  for (let i = 0; i < 1400 && scenery.length < 240; i++) { const x = R() * W, y = R() * W; if ([[0, 0], [30, 0], [-30, 0], [0, 30], [0, -30]].some(([a, b]) => walkable(x + a, y + b))) continue; if (dist(x, y, LANDS.hub.x, LANDS.hub.y) > 900 || nearLm(x, y, 15)) continue; scenery.push({ k: R() < .5 ? 'pine' : 'tree', x, y, s: .9 + R() * .7, f: tf, rot: R() * 6 }); }
   // 6. land decorations, kept off the walkways and landmarks
   const items = [];
   for (const [id, L] of Object.entries(LANDS)) {
     let n = 0, tries = 0; const want = id === 'hub' ? 16 : 24;
     while (n < want && tries++ < 4000) {
       const x = L.area.x + (R() * 2 - 1) * L.area.rx, y = L.area.y + (R() * 2 - 1) * L.area.ry;
-      if (landAt(x, y) !== id || landAt(x, y - 30) !== id || nearPath(x, y) || items.some((d) => dist(d.x, d.y, x, y) < 48) || LANDMARKS.some((m) => dist(m.x, m.y, x, y) < 110 * (m.s || 1))) continue;
+      if (landAt(x, y) !== id || landAt(x, y - 30) !== id || nearPath(x, y) || items.some((d) => dist(d.x, d.y, x, y) < 48) || LANDMARKS.some((m) => dist(m.x, m.y, x, y) < 110 * (m.s || 1)) || nearLm(x, y, 25)) continue;
       items.push({ x, y, id, k: L.decor[Math.floor(R() * L.decor.length)], s: .75 + R() * .45, rot: R() * 6 }); n++;
     }
   }
   const marks = [...LANDMARKS.map((m) => ({ ...m, id: 'hub', s: m.s || 1 })), ...PORTALS.map((p) => ({ k: 'portal', x: p.from[0], y: p.from[1], s: 1, id: p.land, rot: Math.atan2(p.to[0] - p.from[0], p.to[1] - p.from[1]) + Math.PI / 2 }))];
-  for (const d of [...items, ...marks]) scenery.push({ ...d, f: pixel ? LANDS[d.id].colour : ART.mix(st.paper, LANDS[d.id].colour, Math.min(.85, st.tint + .3)) });
+  const tint = (id) => pixel ? LANDS[id].colour : ART.mix(st.paper, LANDS[id].colour, Math.min(.85, st.tint + .3));
+  // a landmark model stands in for the procedural props it replaces (they come back if its file fails)
+  const owner = (d) => lms.find((m) => m.replaces.includes(d.k) && dist(m.x, m.y, d.x, d.y) < m.replaceRadius);
+  const kept = marks.filter((d) => !owner(d));
+  for (const d of [...items, ...kept]) scenery.push({ ...d, f: tint(d.id) });
+  for (const m of lms) {
+    const fb = marks.filter((d) => owner(d) === m).map((d) => ({ ...d, f: tint(d.id) }));
+    if (!fb.length && m.fallback) fb.push({ k: m.fallback[0], x: m.x, y: m.y, s: m.fallback[1] || 1, rot: m.rot, f: tint(m.land) });
+    scenery.push({ ...m, model: m.file, fallbackProps: fb });
+  }
   c.strokeStyle = st.line; c.lineWidth = 10; c.strokeRect(5, 5, W - 10, W - 10);
   G.mapImg = off; G.mapPx = px; G.mapStyle = st;
   if (GFX_OK) { VIEWS.world.reset(); VIEWS.world.setStyle({ ...st, outside }, off, scenery); if (VIEW === 'map') show('map'); }

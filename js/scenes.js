@@ -9,6 +9,7 @@
    ===================================================================== */
 import * as THREE from 'three';
 import { uniModel, playerModel, chestModel, playAnim, hasAnims, buildCoin, blobShadow, glowSprite, sparkTexture, ringMesh, textSprite, buildScenery, mixHex, shadeHex } from './models.js';
+import { buildLandmarks } from './landmarks.js';
 
 const K = 0.1;   // map units -> 3D units
 
@@ -98,7 +99,11 @@ export class WorldView {
     // a wide skirt so the horizon never shows the edge
     if (!this.skirt) { this.skirt = new THREE.Mesh(new THREE.PlaneGeometry(2000, 2000), new THREE.MeshBasicMaterial({ color: 0x000000 })); this.skirt.rotation.x = -Math.PI / 2; this.skirt.position.set(100, -.05, 100); this.scene.add(this.skirt); }
     this.skirt.material.color.set(st.outside || '#3a5a3a');
-    this.props = buildScenery(scenery.map((d) => ({ ...d, x: d.x * K, z: d.y * K })), st); this.scene.add(this.props);
+    // plain props are merged into a few meshes; landmark models (d.model, see js/landmarks.js) load as their own .glb
+    const to3 = (d) => ({ ...d, x: d.x * K, z: d.y * K });
+    this.props = buildScenery(scenery.filter((d) => !d.model).map(to3), st); this.scene.add(this.props);
+    const lms = scenery.filter((d) => d.model);
+    this.props.add(buildLandmarks(lms.map((d) => ({ ...to3(d), file: d.model, clear: d.clear * K * (d.s || 1), fallbackProps: (d.fallbackProps || []).map(to3) })), st));
     const sky = st.night ? ['#0b1030', '#26346a'] : st.pixel > 1 ? ['#5fb8ff', '#bfe6ff'] : st.sky || ['#bfd8f0', '#f4ead8'];
     this.scene.fog = new THREE.Fog(sky[1], 60, 170);
     this.skyCss = `linear-gradient(${sky[0]}, ${sky[1]})`;
@@ -106,6 +111,7 @@ export class WorldView {
     // floating land and landmark signs
     for (const [id, L] of Object.entries(this.o.lands)) { const s = textSprite(L.name, { scale: 2.2 }); s.position.set(L.x * K, 12, (id === 'hub' ? L.y + 200 : L.y - L.area.ry * .6) * K); this.scene.add(s); this.labels.push(s); }
     for (const m of this.o.landmarks) if (m.label) { const s = textSprite(m.label, { scale: 1.1, bg: 'rgba(255,250,235,.85)', fg: '#2a1d14' }); s.position.set(m.x * K, 7.5, m.y * K + .5); this.scene.add(s); this.labels.push(s); }
+    for (const m of lms) if (m.label) { const s = textSprite(m.label, { scale: 1.1, bg: 'rgba(255,250,235,.85)', fg: '#2a1d14' }); s.position.set(m.x * K, (m.labelY || 12) * (m.s || 1), m.y * K + .5); this.scene.add(s); this.labels.push(s); }
   }
   attach(host) { Gfx.attach(host, this.scene, this.cam); host.style.background = this.skyCss || ''; }
   reset() { for (const o of this.objs.values()) this.scene.remove(o.root); this.objs.clear(); }

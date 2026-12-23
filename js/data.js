@@ -145,7 +145,7 @@ const LANDS = {
   gloom: {
     name: "Dark Universe", faction: "Monster", motto: "Classic monsters after dark",
     x: 600, y: 660, area: { x: 600, y: 660, rx: 190, ry: 180 }, colour: "#6b4a9b", ground: "#4a4458",
-    decor: ["deadtree", "tomb", "tomb", "castle", "lamp", "deadtree"],
+    decor: ["deadtree", "tomb", "tomb", "lamp", "deadtree"],   // the castle is now the Frankenstein Manor landmark
     battleBg: ["#120c1e", "#4a3570"],
     chest: { name: "Coffin Chest", body: "#2b2233", trim: "#9b7bd0", glow: "#c9a8ff",
       loot: [["coin_ancient", 22, 2, 3], ["coin_moon", 12, 1, 2], ["coin_gilded", 7, 1, 1], ["tea", 12, 1, 2],
@@ -225,6 +225,107 @@ const GEO = {
   rotation: 45,                 // degrees: map "up" points north-west
   parkRadiusMetres: 700,        // farther than this from the anchor = not at the park
 };
+
+/* ---------- 3D landmarks (models/landmarks/*.glb) ------------------------
+   Big stylized set pieces that make each land look like its real
+   counterpart: Frankenstein's manor on its crag, the Viking mead hall and
+   harbour, the Ministry and its Paris / London streets, the castle
+   mountain and volcano fortress, the carousel, twin coaster and hotel.
+   They're our own low-poly evocations (tools/blender/make_landmarks.py),
+   not replicas. docs/LANDMARKS.md explains how to move, add or remake one.
+
+   WHERE (give one of these):
+     lat, lon : real position (GPS). Turned into map units with GEO above,
+                so it lines up with where players really stand.
+     at       : [x, y] map position, for spots chosen by eye
+     portal   : a land id: sits on that land's portal (PORTALS) and faces
+                the hub, so you walk through it
+   FACING:  face: "hub" turns the front toward the carousel; rot: degrees
+            added on top (0 with no face = front points down the map).
+   scale    : 1 = the size it was modelled at (1 unit = 5 m; players ~2)
+   clear    : map units around it kept free of random trees and decor
+   replaces : procedural props (PROPS keys in models.js, as used by
+              LANDMARKS / PORTALS) within `replaceRadius` (default 120)
+              that this model stands in for; they come back if the file
+              can't load
+   fallback : [propKey, size] drawn if the file can't load and nothing is
+              replaced (optional)
+   label    : optional floating name sign; labelY = its height (default 12)
+   src      : where the position came from (keep it updated!). "OSM ..."
+              = an OpenStreetMap object (© OpenStreetMap contributors,
+              ODbL), read through Mapcarta on Dec 23 2026. "estimate" =
+              placed from the official park map; check it on site.     */
+const LANDMARK_MODELS = [
+  /* ----- Celestial Park (hub) ----- */
+  { id: "hub_carousel",    land: "hub", name: "Constellation Carousel", at: [1000, 990], scale: 1, clear: 60, replaces: ["carousel"],
+    src: "GEO anchor (OSM way 931026584 is 28.440293,-81.447783, 9 m away)" },
+  { id: "hub_stardust",    land: "hub", name: "Stardust Racers", lat: 28.441555, lon: -81.446542, face: "hub", scale: 1, clear: 140, replaces: ["coaster"],
+    src: "OSM way 931026572 (Wikipedia: 28.441446,-81.446672). The real ride sprawls further than the model" },
+  { id: "hub_hotel",       land: "hub", name: "Helios Grand Hotel", at: [980, 410], face: "hub", scale: 1, clear: 170, replaces: ["hotel"],
+    src: "estimate: back of Celestial Park, at the end of the entrance-carousel axis (official park map)" },
+  { id: "hub_chronos",     land: "hub", name: "Chronos", at: [1050, 1600], face: "hub", scale: 1, clear: 30, replaces: ["clockspire"],
+    src: "estimate: by the entrance plaza (official park map)" },
+  { id: "hub_fountain",    land: "hub", name: "Cosmos Fountain", lat: 28.441162, lon: -81.448434, scale: 1, clear: 40, replaces: ["pool"], replaceRadius: 90,
+    src: "OSM way 932096590" },
+  { id: "hub_astronomica", land: "hub", name: "Astronomica", lat: 28.440776, lon: -81.447943, face: "hub", scale: 0.8, clear: 35,
+    src: "OSM way 1368857238" },
+
+  /* ----- Dark Universe ----- */
+  { id: "gloom_manor",     land: "gloom", name: "Frankenstein Manor", lat: 28.440751, lon: -81.450971, face: "hub", scale: 1, clear: 70, fallback: ["castle", 2.2], label: "Frankenstein Manor", labelY: 15.5,
+    src: "OSM way 930971910 (Monsters Unchained, queued through the manor)" },
+  { id: "gloom_village",   land: "gloom", name: "Darkmoor Village", lat: 28.440570, lon: -81.450100, face: "hub", scale: 1, clear: 55, fallback: ["crookedhouse", 1.5],
+    src: "OSM node 12695695831 (a village shop)" },
+  { id: "gloom_werewolf",  land: "gloom", name: "Curse of the Werewolf", lat: 28.439719, lon: -81.449711, face: "hub", scale: 0.8, clear: 60, fallback: ["deadtree", 1.6],
+    src: "Coasterpedia 28.439719,-81.449711 (OSM way 1258038470: 28.439683,-81.449637)" },
+  { id: "gloom_windmill",  land: "gloom", name: "Burning Windmill", lat: 28.439800, lon: -81.450500, face: "hub", scale: 1, clear: 30,
+    src: "estimate (the land's burnt-windmill tavern)" },
+  { id: "gloom_graveyard", land: "gloom", name: "Darkmoor Graveyard", at: [720, 545], face: "hub", scale: 1, clear: 40, fallback: ["tomb", 1.4],
+    src: "estimate (atmosphere piece near the manor)" },
+  { id: "gloom_portal",    land: "gloom", name: "Gothic gateway", portal: "gloom", scale: 1, clear: 30, replaces: ["portal"], replaceRadius: 10,
+    src: "game portal (OSM way 1258038468, the real portal, is 28.440785,-81.449335, ~30 m north)" },
+
+  /* ----- Isle of Berk ----- */
+  { id: "berk_hall",       land: "dragon", name: "Great Mead Hall", lat: 28.440900, lon: -81.444800, face: "hub", scale: 1, clear: 60, fallback: ["longhouse", 2.4], label: "Great Hall", labelY: 10,
+    src: "estimate: beside OSM node 12697787461 (Hiccup's Work Shop); the hall has no OSM position of its own" },
+  { id: "berk_harbour",    land: "dragon", name: "Berk harbour", lat: 28.440374, lon: -81.445271, face: "hub", scale: 1, clear: 60, fallback: ["sea", 1.6],
+    src: "OSM way 1368855256 (Fyre Drill, on the lagoon)" },
+  { id: "berk_gliders",    land: "dragon", name: "Wing Gliders coaster", lat: 28.441251, lon: -81.444485, face: "hub", rot: 90, scale: 0.85, clear: 50,
+    src: "Coasterpedia 28.441251,-81.444485 (OSM way 931026578)" },
+  { id: "berk_rally",      land: "dragon", name: "Dragon Racer's Rally", lat: 28.441452, lon: -81.445338, face: "hub", scale: 1, clear: 35,
+    src: "OSM node 11772447034 / Coasterpedia" },
+  { id: "berk_stones",     land: "dragon", name: "Viking guardians", at: [1400, 1450], face: "hub", scale: 1, clear: 45,
+    src: "estimate (the land's giant carved Vikings by the water)" },
+  { id: "berk_arena",      land: "dragon", name: "Dragon arena", lat: 28.439581, lon: -81.444646, face: "hub", scale: 1, clear: 50,
+    src: "OSM way 931026593 (The Untrainable Dragon show building)" },
+  { id: "berk_gate",       land: "dragon", name: "Viking gate", portal: "dragon", scale: 1, clear: 30, replaces: ["portal"], replaceRadius: 10,
+    src: "game portal" },
+
+  /* ----- Wizarding World (Ministry) ----- */
+  { id: "arcane_ministry", land: "arcane", name: "The Ministry", lat: 28.443753, lon: -81.448174, face: "hub", scale: 1, clear: 75, fallback: ["crookedhouse", 2.5], label: "The Ministry", labelY: 13,
+    src: "OSM way 1286946961 (Battle at the Ministry); Coasterpedia 28.443783,-81.448060" },
+  { id: "arcane_cirque",   land: "arcane", name: "Le Cirque", lat: 28.443348, lon: -81.447754, face: "hub", scale: 1, clear: 50,
+    src: "OSM way 1286947372 (Le Cirque Arcanus)" },
+  { id: "arcane_paris_row", land: "arcane", name: "Paris street", lat: 28.443100, lon: -81.448550, face: "hub", scale: 1, clear: 55, fallback: ["crookedhouse", 1.6],
+    src: "estimate (the 1920s Paris street west of the Ministry)" },
+  { id: "arcane_london_row", land: "arcane", name: "London street", at: [1610, 470], face: "hub", scale: 1, clear: 45, fallback: ["crookedhouse", 1.4],
+    src: "estimate (the London side of the Ministry)" },
+  { id: "arcane_place",    land: "arcane", name: "Place Cachée", at: [1385, 565], scale: 1, clear: 40,
+    src: "estimate (the square between the portal and the Ministry)" },
+  { id: "arcane_metro",    land: "arcane", name: "Métro entrance", portal: "arcane", scale: 1, clear: 25, replaces: ["portal"], replaceRadius: 10,
+    src: "game portal (OSM way 1294624440, the real Métro-Floo portal, is 28.442028,-81.447702)" },
+
+  /* ----- Super Nintendo World (generic platformer shapes only) ----- */
+  { id: "pixel_castle",    land: "pixel", name: "Castle mountain", lat: 28.438872, lon: -81.448267, face: "hub", scale: 1, clear: 65, fallback: ["towerpix", 2],
+    src: "Coasterpedia 28.438872,-81.448267 / OSM node 11922801231 (the ride that circles the mountain)" },
+  { id: "pixel_fortress",  land: "pixel", name: "Volcano fortress", lat: 28.438288, lon: -81.447950, face: "hub", scale: 1, clear: 65, fallback: ["towerpix", 1.6],
+    src: "OSM way 1285255355 (the kart ride's castle building; Coasterpedia's ride point is 28.438567,-81.447919)" },
+  { id: "pixel_jungle",    land: "pixel", name: "Jungle cliff", lat: 28.437843, lon: -81.449055, face: "hub", scale: 0.85, clear: 60, fallback: ["hill", 1.6],
+    src: "Coasterpedia 28.437843,-81.449055 (Mine-Cart Madness; OSM way 931026607)" },
+  { id: "pixel_blocks",    land: "pixel", name: "Floating blocks", at: [570, 1270], face: "hub", scale: 1, clear: 30, fallback: ["block", 1.2],
+    src: "estimate (atmosphere piece over the land's centre)" },
+  { id: "pixel_pipe",      land: "pixel", name: "Warp pipe", portal: "pixel", scale: 1, clear: 30, replaces: ["portal"], replaceRadius: 10,
+    src: "game portal" },
+];
 
 
 /* ---------- Map styles (one per faction) --------------------------------
