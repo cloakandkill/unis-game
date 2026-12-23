@@ -32,7 +32,7 @@ const pickWeighted = (list, w) => { const tot = list.reduce((s, x) => s + w(x), 
 const SPECIES = Object.fromEntries((typeof ALL_UNIS !== 'undefined' ? ALL_UNIS : UNIS).map((u) => [u.id, u]));   // base Unis + evolved forms (EVOLUTIONS in data.js)
 const W = TUNING.worldSize;
 const SAVE_KEY = 'unis-site-save-v1';
-const DEVSTATE = { unlocked: false, fakeLoc: false, fps: false, frames: 0, acc: 0, style: null, catchBoost: 1, spawnBoost: 1, forceShiny: false };
+const DEVSTATE = { unlocked: false, fakeLoc: false, fps: false, frames: 0, acc: 0, style: null, catchBoost: 1, spawnBoost: 1, forceShiny: false, pretend: {} };
 
 /* =============================== state =============================== */
 let S = null;          // the saved game (see newSave)
@@ -172,14 +172,14 @@ function repair(s) {
 const mapHost = $('#mapHost');
 const VIEWS = {}; let VIEW = 'map'; let GFX_OK = false;
 function initGfx() {
-  WM.hooks = { fallbackLand: () => S?.faction };   // real-world map: plain places count as your faction's land
+  WM.hooks = { fallbackLand: () => S?.faction, pretend: () => DEVSTATE.pretend };   // real-world map: plain places count as your faction's land
   GFX_OK = Gfx.init();
   if (!GFX_OK) { $('#nogl').classList.remove('hidden'); return; }
   const o = { species: SPECIES, rarity: RARITY, shinyColour: SHINY.marker, lands: LANDS, landmarks: LANDMARKS };
   VIEWS.world = new WorldView(o); VIEWS.battle = new BattleView(o); VIEWS.catch = new CatchView(o);
   WM.attach(VIEWS.world, WM.hooks);   // the real-world map (js/worldmap.js)
 }
-function show(view) { VIEW = view; if (!GFX_OK) return; ({ map: () => VIEWS.world.attach(mapHost), battle: () => VIEWS.battle.attach($('#bTop')), catch: () => VIEWS.catch.attach($('#catch')) })[view](); }
+function show(view) { VIEW = view; updateLocHelp(); if (!GFX_OK) return; ({ map: () => VIEWS.world.attach(mapHost), battle: () => VIEWS.battle.attach($('#bTop')), catch: () => VIEWS.catch.attach($('#catch')) })[view](); }
 
 /* ---------- where am I? ----------
    Lands are ovals (LANDS[id].area); portal paths join the hub to each
@@ -304,12 +304,13 @@ function onTap(x0, y0) {
     const o = hit.obj, kind = G.wild.includes(o) ? 'wild' : G.chests.includes(o) ? 'chest' : null; if (!kind) return;
     const d = dist(G.px, G.py, o.x, o.y);
     if (d <= TUNING.reach) { kind === 'wild' ? startBattle(o) : openChest(o); return; }
-    if (gpsActive()) { toast(`Walk closer: it's about ${Math.round(d / GEO.unitsPerMetre)} m away`, 1800); return; }
+    if (!tapMode()) { toast(`Walk closer: it's about ${Math.round(d / GEO.unitsPerMetre)} m away`, 1800); return; }
     if (setDest(o.x, o.y, { kind, o })) toast(kind === 'wild' ? `Walking to the ${SPECIES[o.sid].name}...` : `Walking to the ${LANDS[o.land].chest.name}...`, 1500);
     return;
   }
   if (hit.ground && carouselReachable() && dist(hit.ground[0], hit.ground[1], PARK.heal[0], PARK.heal[1]) < 75) { healAtCarousel(); return; }
-  if (hit.ground && !gpsActive()) setDest(hit.ground[0], hit.ground[1]);
+  if (hit.ground && tapMode()) setDest(hit.ground[0], hit.ground[1]);
+  else if (hit.ground && !gpsActive()) updateLocHelp();
 }
 let dragging = false;
 
@@ -380,6 +381,7 @@ function update(dt) {
   // carousel: free healing (tap it), resting, and the arrow pointing to it
   if (!TUNING.carousel?.onlyWhenAllFainted && carouselReachable() && dist(G.px, G.py, PARK.heal[0], PARK.heal[1]) < 60 && partyUnis().some((u) => u.hp < stats(u).hp) && G.t - (G.healedAt || 0) > 20) { G.healedAt = G.t; healAtCarousel(); }
   restTick(); if (G.t - (G.guideAt || 0) > .25) { G.guideAt = G.t; updateHealGuide(); }
+  if (G.t - (G.locAt || 0) > 1.5) { G.locAt = G.t; updateLocHelp(); }
   // spawns
   if (G.t - G.lastSpawn > tune('spawnEvery') / DEVSTATE.spawnBoost / EV.spawnRate(G.land)) { G.lastSpawn = G.t; if (G.wild.length < tune('maxWild') + EV.extraWild(G.land)) spawnWild(); }   // EV: limited-time events (js/events.js)
   chestsTick();
@@ -399,7 +401,7 @@ const carouselReachable = () => !(WORLD.on && WORLD.land) && !G.real;
 function healAtCarousel() {
   const C = TUNING.carousel || {};
   if (dist(G.px, G.py, PARK.heal[0], PARK.heal[1]) > (C.reach || 140)) {
-    if (gpsActive()) return toast(`Walk closer to the carousel: about ${Math.round(dist(G.px, G.py, PARK.heal[0], PARK.heal[1]) / GEO.unitsPerMetre)} m away`, 2000);
+    if (!tapMode()) return toast(`Walk closer to the carousel: about ${Math.round(dist(G.px, G.py, PARK.heal[0], PARK.heal[1]) / GEO.unitsPerMetre)} m away`, 2000);
     setDest(PARK.heal[0], PARK.heal[1] + 70); return toast('Walking to the Constellation Carousel...', 1500);
   }
   if (C.onlyWhenAllFainted && !allFainted()) return toast('The carousel heals your team when every Uni has fainted. Yours can still battle!', 2600);
@@ -455,7 +457,8 @@ function spawnWild(near = true, landOnly = null) {
     const land = landOnly && G.real && !landAt(x, y) ? landOnly : spawnLandAt(x, y); if (!land || (landOnly && land !== landOnly)) continue;
     if (G.real && !WM.spotOk(x, y, land)) continue;   // not inside a building or (unless it's a water land) in a lake
     if (G.wild.some((w) => dist(w.x, w.y, x, y) < TUNING.spawnSpacing)) continue;
-    const pool = UNIS.filter((u) => u.land === land); if (!pool.length) continue;   // land-exclusive spawns
+    const noT = (G.real && WORLD_MAP.outsideSpawns?.noTiers) || [];   // outside the park some tiers (mythicals) never spawn
+    const pool = UNIS.filter((u) => u.land === land && !noT.includes(u.rarity)); if (!pool.length) continue;   // land-exclusive spawns
     // pick the rarity tier first (RARITY weights are true percentages), then a Uni of that tier
     const ev = EV.spawnMods(land, pool);   // limited-time event boosts (all 1 when no event is on)
     const tier = pickWeighted(Object.keys(RARITY).filter((r) => pool.some((u) => u.rarity === r)), (r) => RARITY[r].weight * ev.tier(r));
@@ -1088,7 +1091,7 @@ function showMenu() {
     <h4>Eggs</h4>${eggsButton()}
     <h4>Events</h4>${EV.menuRow()}
     <h4>Location</h4><p class="note">${gpsActive() ? `Using GPS (accurate to about ${Math.round(GPS.acc || 0)} m). ${GPS.real ? 'You\'re away from the park, so you play on the real map around you: walk to move. Wild Unis come from the land that suits each place (water, parks, shops, schools...).' : 'Walk around the park to move.'}` : GPS.err ? `No GPS right now (${esc(GPS.err)}), so tap the map to walk.` : GPS.map ? `You're about ${Math.round((GPS.metres || 0) / 1000 * 10) / 10} km from the park, so tap the map to walk.` : 'Waiting for your location. Tap the map to walk in the meantime.'}</p>
-    <div class="btns"><button class="btn" id="mGps">${GPS.on ? 'Turn GPS off' : 'Turn GPS on'}</button></div>
+    ${gpsActive() ? '' : '<div class="btns"><button class="btn gold" id="mGps">Turn on location</button></div>'}
     ${AUTH.menuHtml()}
     <h4>Saving</h4><p class="note">${saveStatus()}</p>
     <h4>About</h4><p class="note">All Unis, moves, items, lands, chests, rarities and shiny odds live in js/data.js, with notes at the top on how to add more.</p>
@@ -1096,7 +1099,7 @@ function showMenu() {
     <div class="btns" style="margin-top:12px"><button class="btn danger" id="reset">Start a new game</button></div>`);
   body.querySelector('#goEggs').onclick = showEggs; body.querySelector('#goLook').onclick = () => OUT.openCustomize(); body.querySelector('#goEvents').onclick = () => EV.openEvents();
   AUTH.wireMenu(body);
-  body.querySelector('#mGps').onclick = () => { GPS.on = !GPS.on; if (GPS.fix) gpsFix(GPS.fix); updateModeChip(); showMenu(); };
+  body.querySelector('#mGps')?.addEventListener('click', () => { startGps(); closeSheet(); });
   let taps = 0; body.querySelector('#ver').onclick = () => { if (++taps >= 7) { taps = 0; askDev(); } };
   body.querySelector('#reset').onclick = async () => {
     const ok = await modal('Start over?', 'This erases your Unis and items.', [{ label: 'Erase and restart', value: 1, cls: 'danger' }, { label: 'Cancel', value: 0 }]);
@@ -1543,7 +1546,10 @@ function geoToMap(lat, lon) {
 function gpsActive() { return GPS.on && GPS.inPark && GPS.map && !DEVSTATE.fakeLoc; }
 function startGps() {
   if (!navigator.geolocation) { GPS.err = 'this browser has no GPS'; updateModeChip(); return; }
-  navigator.geolocation.watchPosition((p) => { GPS.fix = p; GPS.fixAt = Date.now(); gpsFix(p); }, (e) => {
+  if (GPS.watch != null) { try { navigator.geolocation.clearWatch(GPS.watch); } catch (e) { } }
+  GPS.on = true; GPS.err = null; GPS.errName = null; GPS.asking = true; updateModeChip();
+  GPS.watch = navigator.geolocation.watchPosition((p) => { GPS.asking = false; GPS.fix = p; GPS.fixAt = Date.now(); gpsFix(p); }, (e) => {
+    GPS.asking = false;
     // denied: back to explore mode for good. A timeout or lost signal keeps the last position.
     GPS.errName = ['', 'PERMISSION_DENIED', 'POSITION_UNAVAILABLE', 'TIMEOUT'][e.code] || 'ERROR';
     if (e.code === 1) { GPS.map = null; GPS.inPark = false; GPS.err = 'location permission is off'; }
@@ -1566,7 +1572,24 @@ function gpsFix(p) {
     updateModeChip();
   }
 }
-function updateModeChip() { const el = $('#modechip'); if (!el) return; el.textContent = gpsActive() ? (WORLD.on ? 'World GPS' : GPS.real ? 'GPS · Real map' : 'GPS') : 'Explore'; el.title = GPS.err || ''; }
+function updateModeChip() { const el = $('#modechip'); if (!el) return; el.textContent = gpsActive() ? (WORLD.on ? 'World GPS' : GPS.real ? 'GPS · Real map' : 'GPS') : tapMode() ? 'Tap to walk (dev)' : 'No GPS'; el.title = GPS.err || ''; updateLocHelp(); }
+/* Everyone plays with live GPS. Tapping the map to walk ("tap mode") is a
+   dev tool only (dev tools > Location). Without a location the game shows a
+   panel that explains how to turn it on and a Try again button.          */
+const tapMode = () => DEVSTATE.fakeLoc && DEVSTATE.unlocked;
+$('#syncGps')?.addEventListener('click', () => { DEVSTATE.fakeLoc = false; G.route = null; if (GPS.fix) gpsFix(GPS.fix); updateModeChip(); toast(GPS.map ? 'Back on live GPS' : 'Back on live GPS: waiting for your location'); });
+function updateLocHelp() {
+  const el = $('#locHelp'), sync = $('#syncGps'); if (!el) return;
+  if (sync) sync.classList.toggle('hidden', !(tapMode() && S));
+  const show = !!S && !gpsActive() && !tapMode() && VIEW === 'map';
+  el.classList.toggle('hidden', !show); if (!show) return;
+  const denied = GPS.errName === 'PERMISSION_DENIED', none = !navigator.geolocation;
+  el.innerHTML = none ? `<b>This browser can't share your location.</b><p>Open EPIC in Chrome to play with GPS.</p>`
+    : denied ? `<b>Location is off for EPIC</b><p>EPIC uses your location to move you on the map. In Chrome, tap the icon left of the web address, then Permissions, then turn Location on. Also check your phone's location is on.</p><div class="btns"><button class="btn gold" id="locRetry">Try again</button></div>`
+    : GPS.err ? `<b>Can't find your location yet</b><p>${esc(GPS.err)}. Step outside or near a window, and check your phone's location is on.</p><div class="btns"><button class="btn gold" id="locRetry">Try again</button></div>`
+    : `<b>Finding your location...</b><p>Allow location when Chrome asks.</p><div class="btns"><button class="btn" id="locRetry">Ask again</button></div>`;
+  const b = el.querySelector('#locRetry'); if (b) b.onclick = () => { DIAG.logEvent('GPS', 'retry'); startGps(); };
+}
 
 /* =============================== developer tools ===============================
    Hidden: press and hold your name (top left) for a few seconds, or tap
@@ -1654,10 +1677,12 @@ function showDev() {
   const body = openSheet('Developer tools', `
     <h4>Map style (look only)</h4><div class="btns">${LAND_ORDER.map((l) => `<button class="btn" data-style="${l}">${esc(MAP_STYLES[l].name)}</button>`).join('')}<button class="btn" data-style="">My faction's</button></div>
     <h4>Switch my faction</h4><div class="btns">${LAND_ORDER.map((l) => `<button class="btn" data-fac="${l}">${esc(LANDS[l].faction)}</button>`).join('')}</div>
-    <h4>Location</h4><p class="note">${gpsActive() ? 'Following GPS.' : DEVSTATE.fakeLoc ? 'Fake location on: tap the map to walk.' : `GPS ${GPS.inPark ? 'in park' : 'away from the park'}${GPS.err ? ': ' + esc(GPS.err) : ''}.`}</p>
-    <div class="btns">${LAND_ORDER.map((l) => `<button class="btn" data-tp="${l}">Go to ${esc(LANDS[l].name)}</button>`).join('')}<button class="btn" id="dGps">${DEVSTATE.fakeLoc ? 'Use real GPS' : 'Fake location'}</button></div>
+    <h4>Location</h4><p class="note">${gpsActive() ? 'Following GPS.' : DEVSTATE.fakeLoc ? 'Tap to walk is on: tap the map to move. The "My GPS" button at the top takes you back to live GPS.' : `GPS ${GPS.inPark ? 'in park' : 'away from the park'}${GPS.err ? ': ' + esc(GPS.err) : ''}.`}</p>
+    <div class="btns">${LAND_ORDER.map((l) => `<button class="btn" data-tp="${l}">Go to ${esc(LANDS[l].name)}</button>`).join('')}<button class="btn" id="dGps">${DEVSTATE.fakeLoc ? 'Back to live GPS' : 'Tap to walk (dev)'}</button><button class="btn" id="dGpsOff">${GPS.on ? 'Pause GPS' : 'Resume GPS'}</button></div>
     <h4>World GPS (play anywhere)</h4><p class="note">${WORLD.on ? `On: real GPS works here, ${WORLD.land ? `on the real map around you in ${esc(LANDS[WORLD.land].name)}'s style, and everywhere counts as ${esc(LANDS[WORLD.land].name)}` : 'with the park laid out around the spot where you turned it on'}.` : WORLD_MAP.playAnywhere ? 'Off: away from the park, GPS plays on the real map with lands from the map data.' : 'Off: GPS only works at the park.'} Spawns, chests and egg walking follow your real steps.</p>
     <div class="btns"><button class="btn ${WORLD.on && !WORLD.land ? 'primary' : ''}" data-world="park">Park around me</button>${LAND_ORDER.map((l) => `<button class="btn ${WORLD.on && WORLD.land === l ? 'primary' : ''}" data-world="${l}">All ${esc(LANDS[l].name)}</button>`).join('')}${WORLD.on ? '<button class="btn" id="dWorldOff">Turn off</button>' : ''}</div>
+    <h4>Pretend (spawns outside the park)</h4><p class="note">Test WORLD_MAP.outsideSpawns: time ${esc(DEVSTATE.pretend.time || 'real clock')}, place ${esc(DEVSTATE.pretend.near || 'real map')}.</p>
+    <div class="btns"><button class="btn" data-pt="day">Day</button><button class="btn" data-pt="night">Night</button><button class="btn" data-pt="">Real clock</button><button class="btn" data-pn="water">Near water</button><button class="btn" data-pn="city">In a city</button><button class="btn" data-pn="none">Plain area</button><button class="btn" data-pn="">Real map</button></div>
     <h4>Checks</h4><div class="btns"><button class="btn gold" id="dDiag">AR, camera and GPS check</button></div>
     <h4>Spawn a Uni</h4><div class="field"><select id="dUni" style="flex:1;min-height:46px;border-radius:12px;font-size:15px">${opts}</select></div>
     <div class="field"><input id="dLvl" type="number" min="1" max="100" value="${avgLevel()}" style="max-width:90px"><label style="display:flex;align-items:center;gap:6px"><input id="dShiny" type="checkbox"> Shiny</label></div>
@@ -1678,7 +1703,10 @@ function showDev() {
   on('[data-world]', (b) => { worldStart(b.dataset.world === 'park' ? null : b.dataset.world); toast(GPS.fix ? 'World GPS on' : 'World GPS on: waiting for your location'); showDev(); });
   on('#dWorldOff', () => { worldStop(); toast('World GPS off'); showDev(); });
   on('#dDiag', () => showDiag());
+  on('[data-pt]', (b) => { DEVSTATE.pretend.time = b.dataset.pt || undefined; G.wild = G.wild.filter((w) => w.keep); toast('Spawns now follow: ' + (b.dataset.pt || 'the real clock')); showDev(); });
+  on('[data-pn]', (b) => { DEVSTATE.pretend.near = b.dataset.pn || undefined; G.wild = G.wild.filter((w) => w.keep); toast('Spawns now follow: ' + (b.dataset.pn || 'the real map')); showDev(); });
   on('#dGps', () => { DEVSTATE.fakeLoc = !DEVSTATE.fakeLoc; if (GPS.fix) gpsFix(GPS.fix); updateModeChip(); showDev(); });
+  on('#dGpsOff', () => { GPS.on = !GPS.on; if (GPS.on) startGps(); else if (GPS.fix) gpsFix(GPS.fix); updateModeChip(); showDev(); });
   const pickU = () => ({ sid: body.querySelector('#dUni').value, lvl: clamp(+body.querySelector('#dLvl').value || 5, 1, 100), shiny: body.querySelector('#dShiny').checked });
   on('#dSpawn', () => { const p = pickU(); devApi.spawn(p.sid, { level: p.lvl, shiny: p.shiny }); });
   on('#dBattle', () => { const p = pickU(); const w = devApi.spawn(p.sid, { level: p.lvl, shiny: p.shiny }); closeSheet(); if (w) startBattle(w); });

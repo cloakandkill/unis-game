@@ -24,7 +24,7 @@ const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const BD = () => (typeof SOCIAL !== 'undefined' && SOCIAL.battle) || { teamSize: 3, turnSeconds: 120, inviteMinutes: 30, xp: { win: 120, lose: 50 }, historyKeep: 40 };
 let SP = null;
-const SPECIES = () => SP || (SP = Object.fromEntries(UNIS.map((u) => [u.id, u])));
+const SPECIES = () => SP || (SP = Object.fromEntries((typeof ALL_UNIS !== 'undefined' ? ALL_UNIS : UNIS).map((u) => [u.id, u])));
 
 /* =============================== the engine (pure, deterministic) =============================== */
 export function fnv(str) { let h = 0x811c9dc5; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); } return h >>> 0; }
@@ -115,7 +115,7 @@ let VER = null;
 /* a short hash of everything battles depend on: two phones on different data.js can't battle */
 export function dataVersion() {
   if (VER) return VER;
-  const u = UNIS.map((x) => [x.id, x.base, x.types, x.learnset]);
+  const u = (typeof ALL_UNIS !== 'undefined' ? ALL_UNIS : UNIS).map((x) => [x.id, x.base, x.types, x.learnset]);
   VER = fnv(JSON.stringify([u, MOVES, TYPE_CHART])).toString(16).padStart(8, '0');
   return VER;
 }
@@ -130,6 +130,9 @@ function family(sid) {
     if (Array.isArray(ev)) ev.forEach((e) => { const s = new Set(); ids(e, s); groups.push(s); });
     else if (ev && typeof ev === 'object') Object.entries(ev).forEach(([k, e]) => { const s = new Set(); if (SPx[k]) s.add(k); ids(e, s); groups.push(s); });
     UNIS.forEach((x) => { for (const k of ['evolvesFrom', 'from', 'prev']) if (SPx[x[k]]) groups.push(new Set([x.id, x[k]])); });
+    // evolution lines from EVOLUTIONS: a form's id is <baseId>_1/_2/_3, so a whole line is one family
+    const lines = {}; for (const x of Object.values(SPx)) { const ln = x.evo?.line; if (ln && SPx[ln]) (lines[ln] = lines[ln] || new Set([ln])).add(x.id); }
+    groups.push(...Object.values(lines));
     for (const g of groups) for (const id of g) FAM[id] = new Set([...(FAM[id] || []), ...g]);
   }
   return FAM[sid] || new Set([sid]);

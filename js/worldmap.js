@@ -662,8 +662,37 @@ export const WM = {
   },
   /* a land for a new spawn: mostly the biome's, sometimes your faction's or any land */
   spawnLand(x, y, rnd = Math.random) {
-    const c = cfg(), fb = this.fallback(), r = this.scoresAt(x, y), lands = c.biomeLands, w = lands.map((l, i) => (r ? r.s[r.lands.indexOf(l)] || 0 : 0) + (l === fb ? c.factionWeight : 0) + c.anyLandWeight);
-    let k = rnd() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < lands.length; i++) { k -= w[i]; if (k <= 0) return lands[i]; } return lands[lands.length - 1];
+    const c = cfg(), O = c.outsideSpawns;
+    if (!O) {   // older settings: biome score + faction + any-land
+      const fb = this.fallback(), r = this.scoresAt(x, y), lands = c.biomeLands, w = lands.map((l, i) => (r ? r.s[r.lands.indexOf(l)] || 0 : 0) + (l === fb ? c.factionWeight : 0) + c.anyLandWeight);
+      let k = rnd() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < lands.length; i++) { k -= w[i]; if (k <= 0) return lands[i]; } return lands[lands.length - 1];
+    }
+    const w = this.outsideWeights(x, y), lands = Object.keys(w), tot = lands.reduce((a, l) => a + w[l], 0);
+    let k = rnd() * tot; for (const l of lands) { k -= w[l]; if (k <= 0) return l; } return lands[lands.length - 1];
+  },
+  /* what's around a spot (for WORLD_MAP.outsideSpawns rules): near water? in a city area? night? */
+  conditionsAt(x, y) {
+    const c = cfg(), O = c.outsideSpawns || {}, r = this.scoresAt(x, y), sc = (l) => (r ? r.s[r.lands.indexOf(l)] || 0 : 0);
+    const city = (O.cityLands || ['pixel', 'arcane']).reduce((a, l) => a + sc(l), 0);
+    const dev = this.hooks.pretend?.() || {};
+    const h = (this.hooks.now?.() || new Date()).getHours(), [ns, ne] = O.nightHours || [20, 6];
+    const night = dev.time ? dev.time === 'night' : (ns > ne ? (h >= ns || h < ne) : (h >= ns && h < ne));
+    return { night, day: !night, water: dev.near ? dev.near === 'water' : sc('dragon') >= (O.waterMinScore ?? 2), city: dev.near ? dev.near === 'city' : city >= (O.cityMinScore ?? 3), scores: r };
+  },
+  outsideWeights(x, y) {
+    const c = cfg(), O = c.outsideSpawns, cond = this.conditionsAt(x, y), fb = this.fallback(), out = {};
+    for (const l of c.biomeLands) {
+      const sc = cond.scores ? cond.scores.s[cond.scores.lands.indexOf(l)] || 0 : 0;
+      let wgt = (O.landWeight?.[l] ?? 1) + (O.biomeBoost ?? 0) * sc + (l === fb ? (O.factionWeight ?? 0) : 0);
+      for (const r of O.rules || []) {
+        if (r.land !== l) continue;
+        if (r.when && !cond[r.when]) continue;
+        if (r.near && !cond[r.near]) continue;
+        wgt *= r.mult ?? 1;
+      }
+      out[l] = Math.max(0, wgt);
+    }
+    return out;
   },
   /* can something stand here? Not inside a building; not in water unless that land's Unis swim */
   spotOk(x, y, land) {

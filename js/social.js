@@ -24,7 +24,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const today = () => Math.floor(Date.now() / 864e5);
 const pairId = (a, b) => (a < b ? a + '_' + b : b + '_' + a);
 let SP = null;
-const SPECIES = () => SP || (SP = Object.fromEntries(UNIS.map((u) => [u.id, u])));
+const SPECIES = () => SP || (SP = Object.fromEntries((typeof ALL_UNIS !== 'undefined' ? ALL_UNIS : UNIS).map((u) => [u.id, u])));
 
 let X = null, DB = null, UID = null;
 const F = {

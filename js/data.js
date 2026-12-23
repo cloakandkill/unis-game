@@ -1438,6 +1438,32 @@ const WORLD_MAP = {
   biomeHysteresis: 1.3,   // the land shown for you changes only when another one beats it by this factor (no flicker at edges)
   factionWeight: 1.5,
   anyLandWeight: 0.3,
+  /* ---------- who spawns outside the park (normal play on the real map) ----------
+     Any land's Unis can appear (mythicals never do outside the park). Each
+     spawn picks a land by weight:
+       weight = landWeight[land] + biomeBoost x (that land's biome score nearby)
+                + factionWeight (your own faction's land)
+     then each matching rule multiplies it. A rule can need a time ("day" or
+     "night", the phone's own clock) and/or a place ("water" or "city"):
+       water = Isle of Berk features nearby (rivers, lakes, coast) >= waterMinScore
+       city  = shops/stations/schools nearby (cityLands scores added) >= cityMinScore
+     Dev tools > "Pretend" can force day/night and water/city to test this.  */
+  outsideSpawns: {
+    landWeight: { hub: 3, gloom: 1, dragon: 1, arcane: 1, pixel: 1 },   // Celestial Park Unis are the most common anywhere
+    biomeBoost: 0.15,
+    factionWeight: 0.3,
+    nightHours: [20, 6],      // night is 8 pm to 6 am, phone's local time
+    waterMinScore: 2,
+    cityMinScore: 3,
+    cityLands: ["pixel", "arcane"],
+    rules: [
+      { land: "gloom",  when: "night",               mult: 3 },   // Dark Universe Unis come out at night
+      { land: "dragon", near: "water",               mult: 4 },   // dragons near water
+      { land: "pixel",  near: "city",  when: "day",  mult: 3 },   // Super Nintendo World in busy city areas by day
+      { land: "arcane", near: "city",  when: "night", mult: 3 },  // Wizarding World in city areas at night
+    ],
+    noTiers: ["mythical"],    // these rarity tiers never spawn outside the park
+  },
   waterLands: ["dragon"], // only these lands' Unis appear on water
   parkPad: 30,            // map units: real buildings this close to the park square are hidden under the park map
 
