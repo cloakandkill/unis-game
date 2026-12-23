@@ -9,6 +9,7 @@
      api.forceShiny()  makes the next wild spawn shiny (and spawns it near you)
      api.walkKm(km)  counts km of walking for eggs
      api.giveEgg(tier, landId)  adds an egg ('2km' | '5km' | '10km')
+     api.unlockAllOutfits()  owns every outfit piece (OUTFITS in data.js)
    ===================================================================== */
 export const DEV_TOOLS = [
   { label: 'Give 50 Ancient Coins', run: (api) => { api.addItem('coin_ancient', 50); api.toast('Added 50 Ancient Coins'); } },
@@ -17,4 +18,5 @@ export const DEV_TOOLS = [
   { label: 'Clear wild Unis and chests', run: (api) => { api.G.wild.length = 0; api.G.chests.length = 0; api.toast('Cleared'); } },
   { label: 'Eggs: walk 1 km', run: (api) => { api.walkKm(1); api.toast('Walked 1 km'); } },
   { label: 'Eggs: give a random egg', run: (api) => api.giveEgg() },
+  { label: 'Outfits: unlock all', run: (api) => api.unlockAllOutfits() },
 ];

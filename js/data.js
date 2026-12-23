@@ -906,3 +906,225 @@ const EGGS = {
 /* registers the spare incubator as an item and puts it in chest loot (no need to edit) */
 ITEMS[EGGS.incubatorItem.id] = EGGS.incubatorItem;
 if (EGGS.incubatorChestWeight > 0) for (const L of Object.values(LANDS)) if (L.chest && !L.chest.loot.some((r) => r[0] === EGGS.incubatorItem.id)) L.chest.loot.push([EGGS.incubatorItem.id, EGGS.incubatorChestWeight, 1, 1]);
+
+/* =====================================================================
+   TRAINER OUTFITS & CHALLENGES            (guide: docs/OUTFITS.md)
+   ---------------------------------------------------------------------
+   The explorer can change skin tone, hair style + colour, eye colour and
+   one item per clothing SLOT. Items unlock from the start, from
+   CHALLENGES, or as rare finds in a land's chests.
+
+   OUTFITS.slots   the slots, in the order the customize screen shows them.
+                   none: true = the slot can be left empty.
+   OUTFITS.parts   3D shapes. Each part is one piece of the trainer model,
+                   built by tools/blender/make_outfits.py from its id (the
+                   generator has one block per part id). base: true parts
+                   are inside models/player.glb; the rest load on demand
+                   from models/outfit/<part>.glb. Hats say what happens to
+                   the hair under them: hair "cap" (trimmed under the hat),
+                   "keep" (all hair shows) or "hide" (no hair).
+   OUTFITS.items   what the player owns and wears:
+     id        unique id (saved in the player's save, so don't rename)
+     name      shown in the game
+     slot      one of OUTFITS.slots
+     part      which 3D part it uses (several items can share one part
+               in different colours)
+     colours   { main, trim, detail } for the part ("faction" = the
+               player's faction colour). Hair items use { detail } for
+               ties/beads; the hair itself uses the hair colour.
+     variants  optional extra colour sets the player can switch between
+               once the item is owned: [{ name, main, trim, detail }]
+     rarity    common | uncommon | rare | epic | legendary (RARITY colours)
+     unlock    "start"                  owned from the beginning
+               { challenge: "walk_5" }  reward of that challenge
+               { chest: "gloom", weight: 3 }  rare find in that land's
+                                        chests ("any" = every land);
+                                        weight is relative to the other
+                                        finds of that land
+     desc      one line for the item card
+   OUTFITS.chestFindChance  chance (0-1) that a chest also holds an outfit
+               piece, if any piece of that land is still locked
+   OUTFITS.chestPity        guaranteed find after this many chests in a row
+               without one (0 = off)
+   CHALLENGES      { id, name, desc, stat, goal, reward? }
+     stat  what is counted (see docs/OUTFITS.md for the full list):
+           caught · km · hatched · bred · shinies · wins · battles ·
+           chests · dex (different Unis caught) · level (best Uni level) ·
+           lands (lands visited) · caughtType:<type> ·
+           caughtRarity:<rarity> · dexLand:<land> · chestsLand:<land>
+     goal  number to reach, or "all" with dexLand (every Uni of the land)
+     The item(s) a challenge gives are the items whose unlock names it.
+   ===================================================================== */
+const OUTFITS = {
+  slots: [
+    { id: "hair",    label: "Hair" },
+    { id: "hat",     label: "Hats",    none: true },
+    { id: "face",    label: "Face",    none: true },
+    { id: "top",     label: "Tops" },
+    { id: "bottoms", label: "Bottoms" },
+    { id: "shoes",   label: "Shoes" },
+    { id: "back",    label: "Back",    none: true },
+    { id: "neck",    label: "Neck",    none: true },
+  ],
+  skinTones:   ["#ffe0c8", "#ffd9bd", "#f1c29a", "#e0a878", "#c68a5c", "#a46c44", "#7d5032", "#5a3a26"],
+  hairColours: ["#2a1d18", "#5a3a2a", "#8a5a32", "#c98a4a", "#e8c070", "#f4e4b0", "#b8442a", "#e8e4dc", "#7a7f8a",
+                "#3d8ef0", "#6fd0c8", "#ff8ac0", "#a956f0", "#5cbf4a"],
+  eyeColours:  ["#5a4a7a", "#3a5a8a", "#4a7a4a", "#7a5232", "#2a2a2a", "#a0402a", "#c08a20"],
+  defaultLook: { skin: "#ffd9bd", hairColour: "#5a3a2a", eyes: "#5a4a7a",
+                 hair: "hair_short", hat: "hat_explorer", face: null, top: "top_jacket",
+                 bottoms: "bottoms_trousers", shoes: "shoes_boots", back: "back_pack", neck: "neck_scarf" },
+  chestFindChance: 0.05,
+  chestPity: 45,
+
+  parts: {
+    hair_short:    { slot: "hair", base: true }, hair_bob: { slot: "hair" }, hair_long: { slot: "hair" },
+    hair_ponytail: { slot: "hair" }, hair_buzz: { slot: "hair" }, hair_curly: { slot: "hair" },
+    hair_spiky:    { slot: "hair" }, hair_bun: { slot: "hair" }, hair_braids: { slot: "hair" },
+    hat_explorer:  { slot: "hat", base: true, hair: "cap" }, hat_beanie: { slot: "hat", hair: "cap" },
+    hat_wizard:    { slot: "hat", hair: "cap" }, hat_tophat: { slot: "hat", hair: "cap" },
+    hat_viking:    { slot: "hat", hair: "cap" }, hat_crown: { slot: "hat", hair: "keep" },
+    hat_laurel:    { slot: "hat", hair: "keep" }, hat_halo: { slot: "hat", hair: "keep" },
+    hat_propeller: { slot: "hat", hair: "cap" }, hat_furhood: { slot: "hat", hair: "hide" },
+    hat_headphones:{ slot: "hat", hair: "keep" }, hat_batears: { slot: "hat", hair: "keep" },
+    face_glasses:  { slot: "face" }, face_shades: { slot: "face" }, face_starshades: { slot: "face" },
+    face_pixelshades: { slot: "face" }, face_monocle: { slot: "face" }, face_eyepatch: { slot: "face" },
+    face_stickers: { slot: "face" },
+    top_jacket:    { slot: "top", base: true }, top_hoodie: { slot: "top" }, top_tee: { slot: "top" },
+    top_sweater:   { slot: "top" }, top_puffer: { slot: "top" }, top_robe: { slot: "top" },
+    top_tunic:     { slot: "top" }, top_tailcoat: { slot: "top" }, top_toga: { slot: "top" },
+    top_pixeltee:  { slot: "top" },
+    bottoms_trousers: { slot: "bottoms", base: true }, bottoms_shorts: { slot: "bottoms" },
+    bottoms_skirt: { slot: "bottoms" }, bottoms_stripes: { slot: "bottoms" }, bottoms_furpants: { slot: "bottoms" },
+    shoes_boots:   { slot: "shoes", base: true }, shoes_sneakers: { slot: "shoes" }, shoes_sandals: { slot: "shoes" },
+    shoes_furboots:{ slot: "shoes" }, shoes_pointy: { slot: "shoes" }, shoes_pixel: { slot: "shoes" },
+    back_pack:     { slot: "back", base: true }, back_cape: { slot: "back" }, back_featherwings: { slot: "back" },
+    back_dragonwings: { slot: "back" }, back_batwings: { slot: "back" }, back_shield: { slot: "back" },
+    back_jetpack:  { slot: "back" }, back_broom: { slot: "back" },
+    neck_scarf:    { slot: "neck", base: true }, neck_bowtie: { slot: "neck" }, neck_amulet: { slot: "neck" },
+    neck_furcollar:{ slot: "neck" },
+  },
+
+  items: [
+    /* ---------- hair (styles; colour is picked separately) ---------- */
+    { id: "hair_short",    name: "Tousled",    slot: "hair", part: "hair_short",    rarity: "common", unlock: "start", desc: "Messy in a good way." },
+    { id: "hair_bob",      name: "Bob",        slot: "hair", part: "hair_bob",      rarity: "common", unlock: "start", desc: "A tidy rounded cut with a fringe." },
+    { id: "hair_long",     name: "Long",       slot: "hair", part: "hair_long",     rarity: "common", unlock: "start", desc: "Long and loose past the shoulders." },
+    { id: "hair_ponytail", name: "Ponytail",   slot: "hair", part: "hair_ponytail", rarity: "common", unlock: "start", desc: "Out of the way for long walks.", colours: { detail: "#e8402a" } },
+    { id: "hair_buzz",     name: "Buzz cut",   slot: "hair", part: "hair_buzz",     rarity: "common", unlock: "start", desc: "Low maintenance." },
+    { id: "hair_curly",    name: "Curls",      slot: "hair", part: "hair_curly",    rarity: "common", unlock: "start", desc: "Big, bouncy curls." },
+    { id: "hair_spiky",    name: "Spikes",     slot: "hair", part: "hair_spiky",    rarity: "uncommon", unlock: { challenge: "catch_10" }, desc: "Gravity is optional." },
+    { id: "hair_bun",      name: "Top bun",    slot: "hair", part: "hair_bun",      rarity: "uncommon", unlock: { challenge: "hatch_1" }, desc: "Wrapped up like an egg about to hatch.", colours: { detail: "#ffd84a" } },
+    { id: "hair_braids",   name: "Shieldmaiden braids", slot: "hair", part: "hair_braids", rarity: "rare", unlock: { chest: "dragon", weight: 3 }, desc: "Two long braids with bronze beads.", colours: { detail: "#c98a4a" } },
+
+    /* ---------- hats ---------- */
+    { id: "hat_explorer",  name: "Explorer cap", slot: "hat", part: "hat_explorer", rarity: "common", unlock: "start", desc: "In your faction's colour.", colours: { main: "faction", trim: "faction", detail: "#ffd84a" } },
+    { id: "hat_beanie",    name: "Beanie",     slot: "hat", part: "hat_beanie", rarity: "common", unlock: "start", desc: "Warm and comfy.",
+      colours: { main: "#e8402a", trim: "#f4efe6", detail: "#f4efe6" },
+      variants: [{ name: "Forest", main: "#3fa34d", trim: "#f4efe6", detail: "#ffd84a" }, { name: "Midnight", main: "#2b3a6a", trim: "#8ab4f8", detail: "#ffffff" }, { name: "Sunny", main: "#ffd84a", trim: "#e8402a", detail: "#e8402a" }] },
+    { id: "hat_eggshell",  name: "Eggshell beanie", slot: "hat", part: "hat_beanie", rarity: "uncommon", unlock: { challenge: "hatch_3" }, desc: "Speckled like a 2 km egg.", colours: { main: "#f4f1e4", trim: "#9fd88a", detail: "#4fae5a" } },
+    { id: "hat_collector", name: "Collector cap", slot: "hat", part: "hat_explorer", rarity: "uncommon", unlock: { challenge: "catch_50" }, desc: "Fifty Unis and counting.", colours: { main: "#1e1a24", trim: "#ffd84a", detail: "#ffd84a" } },
+    { id: "hat_tophat",    name: "Gentleman's top hat", slot: "hat", part: "hat_tophat", rarity: "rare", unlock: { chest: "gloom", weight: 3 }, desc: "Very proper, very spooky.", colours: { main: "#2b2233", trim: "#9b2a3a", detail: "#9b7bd0" } },
+    { id: "hat_batears",   name: "Bat-ear headband", slot: "hat", part: "hat_batears", rarity: "uncommon", unlock: { chest: "gloom", weight: 5 }, desc: "Hear things that go bump in the night.", colours: { main: "#2b2233", trim: "#c9a8ff", detail: "#2b2233" } },
+    { id: "hat_viking",    name: "Horned helmet", slot: "hat", part: "hat_viking", rarity: "rare", unlock: { chest: "dragon", weight: 3 }, desc: "Polished for the dragon races.", colours: { main: "#a8b0b8", trim: "#8a5a32", detail: "#fff6e0" } },
+    { id: "hat_furhood",   name: "Fur hood",   slot: "hat", part: "hat_furhood", rarity: "uncommon", unlock: { chest: "dragon", weight: 5 }, desc: "For cold cliff-top mornings.", colours: { main: "#8a5a32", trim: "#e8dcc4", detail: "#5a3a22" } },
+    { id: "hat_wizard",    name: "Wizard hat", slot: "hat", part: "hat_wizard", rarity: "rare", unlock: { chest: "arcane", weight: 4 }, desc: "A little bent from all the spells.", colours: { main: "#5a2f6e", trim: "#e2c262", detail: "#ffe14a" } },
+    { id: "hat_archmage",  name: "Archmage hat", slot: "hat", part: "hat_wizard", rarity: "epic", unlock: { challenge: "dex_arcane" }, desc: "For whoever met every beast of the Wizarding World.", colours: { main: "#1d2a5a", trim: "#ffd84a", detail: "#9ff0ff" } },
+    { id: "hat_propeller", name: "Propeller cap", slot: "hat", part: "hat_propeller", rarity: "uncommon", unlock: { chest: "pixel", weight: 5 }, desc: "Spins when you run. Doesn't fly. Yet.", colours: { main: "#3ad0f6", trim: "#ffd84a", detail: "#e8402a" } },
+    { id: "hat_headphones",name: "Big headphones", slot: "hat", part: "hat_headphones", rarity: "uncommon", unlock: { chest: "pixel", weight: 5 }, desc: "Chiptune on repeat.", colours: { main: "#1e1a24", trim: "#e8402a", detail: "#ffd84a" } },
+    { id: "hat_laurel",    name: "Laurel wreath", slot: "hat", part: "hat_laurel", rarity: "uncommon", unlock: { chest: "hub", weight: 5 }, desc: "Worn by heroes of old.", colours: { main: "#6cc84a", trim: "#d4a520", detail: "#d4a520" } },
+    { id: "hat_halo",      name: "Halo",       slot: "hat", part: "hat_halo", rarity: "epic", unlock: { chest: "hub", weight: 1 }, desc: "It floats. Nobody knows how.", colours: { main: "#ffd84a", trim: "#fff2b0", detail: "#ffffff" } },
+    { id: "hat_crown",     name: "Champion crown", slot: "hat", part: "hat_crown", rarity: "legendary", unlock: { challenge: "wins_100" }, desc: "A hundred battles won.", colours: { main: "#ffcf3a", trim: "#e8402a", detail: "#3d8ef0" } },
+
+    /* ---------- face ---------- */
+    { id: "face_glasses",  name: "Round glasses", slot: "face", part: "face_glasses", rarity: "common", unlock: "start", desc: "Better for reading Unidex entries.", colours: { main: "#3a2a22", trim: "#3a2a22", detail: "#3a2a22" },
+      variants: [{ name: "Gold", main: "#d4a520", trim: "#d4a520", detail: "#d4a520" }, { name: "Red", main: "#e8402a", trim: "#e8402a", detail: "#e8402a" }] },
+    { id: "face_shades",   name: "Night shades", slot: "face", part: "face_shades", rarity: "uncommon", unlock: { challenge: "catch_shadow_10" }, desc: "For Shadow-type hunters.", colours: { main: "#1e1a24", trim: "#5b3a8c", detail: "#3a2a5a" } },
+    { id: "face_starshades", name: "Star shades", slot: "face", part: "face_starshades", rarity: "epic", unlock: { challenge: "shiny_1" }, desc: "You found a shiny. Now you sparkle too.", colours: { main: "#ffd84a", trim: "#ff8ac0", detail: "#ff5aa8" } },
+    { id: "face_pixelshades", name: "Pixel shades", slot: "face", part: "face_pixelshades", rarity: "rare", unlock: { chest: "pixel", weight: 3 }, desc: "Eight bits of cool.", colours: { main: "#1e1a24", trim: "#1e1a24", detail: "#ffffff" } },
+    { id: "face_monocle",  name: "Scholar's monocle", slot: "face", part: "face_monocle", rarity: "rare", unlock: { challenge: "dex_50" }, desc: "For someone who has studied fifty kinds of Uni.", colours: { main: "#d4a520", trim: "#d4a520", detail: "#d4a520" } },
+    { id: "face_eyepatch", name: "Eye patch",  slot: "face", part: "face_eyepatch", rarity: "uncommon", unlock: { chest: "dragon", weight: 4 }, desc: "A souvenir from a dragon with opinions.", colours: { main: "#2a1d18", trim: "#5a3a22", detail: "#2a1d18" } },
+    { id: "face_stickers", name: "Star stickers", slot: "face", part: "face_stickers", rarity: "uncommon", unlock: { chest: "hub", weight: 5 }, desc: "Constellations on your cheeks.", colours: { main: "#ffd84a", trim: "#ffd84a", detail: "#9ff0ff" } },
+
+    /* ---------- tops ---------- */
+    { id: "top_jacket",    name: "Explorer jacket", slot: "top", part: "top_jacket", rarity: "common", unlock: "start", desc: "In your faction's colour.", colours: { main: "faction", trim: "faction", detail: "#ffd84a" } },
+    { id: "top_champion",  name: "Champion jacket", slot: "top", part: "top_jacket", rarity: "rare", unlock: { challenge: "wins_25" }, desc: "Twenty-five battles won.", colours: { main: "#1e1a24", trim: "#ffd84a", detail: "#ffd84a" } },
+    { id: "top_hoodie",    name: "Hoodie",     slot: "top", part: "top_hoodie", rarity: "common", unlock: "start", desc: "Pocket for snacks included.", colours: { main: "#7a7f8a", trim: "#f4efe6", detail: "#f4efe6" },
+      variants: [{ name: "Berry", main: "#c24f88", trim: "#ffd0e4", detail: "#ffffff" }, { name: "Moss", main: "#4f7a4a", trim: "#d8ecc8", detail: "#ffffff" }, { name: "Sky", main: "#4fa8f0", trim: "#e0f2ff", detail: "#ffffff" }] },
+    { id: "top_tidehoodie",name: "Tide hoodie", slot: "top", part: "top_hoodie", rarity: "uncommon", unlock: { challenge: "catch_water_10" }, desc: "For Water-type fans.", colours: { main: "#2b82d9", trim: "#9fe0ff", detail: "#ffffff" } },
+    { id: "top_tee",       name: "T-shirt",    slot: "top", part: "top_tee", rarity: "common", unlock: "start", desc: "Plain and comfy.", colours: { main: "#f4efe6", trim: "faction", detail: "faction" },
+      variants: [{ name: "Black", main: "#2a2630", trim: "#e8402a", detail: "#e8402a" }, { name: "Sunshine", main: "#ffd84a", trim: "#e88a2a", detail: "#e88a2a" }, { name: "Mint", main: "#a8e8c8", trim: "#2a8a6a", detail: "#2a8a6a" }] },
+    { id: "top_sweater",   name: "Ember sweater", slot: "top", part: "top_sweater", rarity: "uncommon", unlock: { challenge: "catch_fire_10" }, desc: "Knitted for Fire-type fans.", colours: { main: "#c8402a", trim: "#ffd84a", detail: "#ff8a2a" } },
+    { id: "top_puffer",    name: "Puffer jacket", slot: "top", part: "top_puffer", rarity: "rare", unlock: { challenge: "walk_25" }, desc: "Twenty-five kilometres of fresh air.", colours: { main: "#3ab0a0", trim: "#1e1a24", detail: "#ffd84a" } },
+    { id: "top_robe",      name: "Wizard robe", slot: "top", part: "top_robe", rarity: "rare", unlock: { chest: "arcane", weight: 4 }, desc: "Pockets for wands, scrolls and snacks.", colours: { main: "#3a2a6a", trim: "#e2c262", detail: "#e2c262" } },
+    { id: "top_tunic",     name: "Viking tunic", slot: "top", part: "top_tunic", rarity: "uncommon", unlock: { chest: "dragon", weight: 5 }, desc: "Belted and ready to ride.", colours: { main: "#4a6a8a", trim: "#8a5a32", detail: "#e8dcc4" } },
+    { id: "top_tailcoat",  name: "Midnight tailcoat", slot: "top", part: "top_tailcoat", rarity: "rare", unlock: { chest: "gloom", weight: 4 }, desc: "Fashionable since the 1800s.", colours: { main: "#2b2233", trim: "#9b2a3a", detail: "#f4efe6" } },
+    { id: "top_toga",      name: "Star-woven toga", slot: "top", part: "top_toga", rarity: "rare", unlock: { chest: "hub", weight: 4 }, desc: "Light as a cloud on Mount Olympus.", colours: { main: "#f4efe6", trim: "#d4a520", detail: "#d4a520" } },
+    { id: "top_pixeltee",  name: "Pixel tee",  slot: "top", part: "top_pixeltee", rarity: "uncommon", unlock: { chest: "pixel", weight: 5 }, desc: "Blocky in the best way.", colours: { main: "#3ad0f6", trim: "#1a4aa8", detail: "#ffd84a" } },
+
+    /* ---------- bottoms ---------- */
+    { id: "bottoms_trousers", name: "Trail trousers", slot: "bottoms", part: "bottoms_trousers", rarity: "common", unlock: "start", desc: "Plenty of pockets.", colours: { main: "#3a3a52", trim: "#2a2a3a", detail: "#c98a4a" },
+      variants: [{ name: "Khaki", main: "#b89a6a", trim: "#8a7048", detail: "#5a3a22" }, { name: "Denim", main: "#3a5a8a", trim: "#2a3a5a", detail: "#e8c070" }] },
+    { id: "bottoms_shorts", name: "Shorts",     slot: "bottoms", part: "bottoms_shorts", rarity: "common", unlock: "start", desc: "Sunny-day shorts.", colours: { main: "#b89a6a", trim: "#8a7048", detail: "#5a3a22" },
+      variants: [{ name: "Denim", main: "#3a5a8a", trim: "#2a3a5a", detail: "#e8c070" }, { name: "Coral", main: "#ff8a7a", trim: "#c85a4a", detail: "#ffffff" }] },
+    { id: "bottoms_skirt", name: "Skirt",       slot: "bottoms", part: "bottoms_skirt", rarity: "common", unlock: "start", desc: "Twirls nicely.", colours: { main: "#c24f88", trim: "#ffd0e4", detail: "#ffffff" },
+      variants: [{ name: "Plaid", main: "#b8442a", trim: "#2a1d18", detail: "#ffd84a" }, { name: "Navy", main: "#2b3a6a", trim: "#f4efe6", detail: "#f4efe6" }] },
+    { id: "bottoms_stripes", name: "Striped stockings", slot: "bottoms", part: "bottoms_stripes", rarity: "uncommon", unlock: { chest: "gloom", weight: 5 }, desc: "Stitched together from the finest stripes.", colours: { main: "#2b2233", trim: "#9b7bd0", detail: "#2b2233" } },
+    { id: "bottoms_furpants", name: "Fur-wrapped trousers", slot: "bottoms", part: "bottoms_furpants", rarity: "uncommon", unlock: { chest: "dragon", weight: 5 }, desc: "Wrapped for a windy island.", colours: { main: "#5a4a3a", trim: "#e8dcc4", detail: "#8a5a32" } },
+
+    /* ---------- shoes ---------- */
+    { id: "shoes_boots",   name: "Trail boots", slot: "shoes", part: "shoes_boots", rarity: "common", unlock: "start", desc: "Broken in.", colours: { main: "#5a4032", trim: "#3a2a22", detail: "#e8c070" } },
+    { id: "shoes_sneakers",name: "Sneakers",    slot: "shoes", part: "shoes_sneakers", rarity: "common", unlock: "start", desc: "Fast and light.", colours: { main: "#f4efe6", trim: "#ffffff", detail: "faction" },
+      variants: [{ name: "Neon", main: "#2a2630", trim: "#f4efe6", detail: "#9cff3a" }, { name: "Cherry", main: "#e8402a", trim: "#ffffff", detail: "#1e1a24" }] },
+    { id: "shoes_runners", name: "Trail runners", slot: "shoes", part: "shoes_sneakers", rarity: "uncommon", unlock: { challenge: "walk_5" }, desc: "Five kilometres in, still comfy.", colours: { main: "#ff8a2a", trim: "#ffffff", detail: "#2a2630" } },
+    { id: "shoes_sandals", name: "Hero sandals", slot: "shoes", part: "shoes_sandals", rarity: "uncommon", unlock: { chest: "hub", weight: 5 }, desc: "Laced up to the ankle.", colours: { main: "#c98a4a", trim: "#d4a520", detail: "#8a5a32" } },
+    { id: "shoes_furboots",name: "Fur boots",   slot: "shoes", part: "shoes_furboots", rarity: "uncommon", unlock: { chest: "dragon", weight: 4 }, desc: "Warm toes on dragonback.", colours: { main: "#6a4a32", trim: "#e8dcc4", detail: "#3a2a22" } },
+    { id: "shoes_pointy",  name: "Curly-toe shoes", slot: "shoes", part: "shoes_pointy", rarity: "uncommon", unlock: { chest: "arcane", weight: 5 }, desc: "The curl is for luck.", colours: { main: "#5a2f6e", trim: "#e2c262", detail: "#e2c262" } },
+    { id: "shoes_pixel",   name: "Block kicks", slot: "shoes", part: "shoes_pixel", rarity: "uncommon", unlock: { chest: "pixel", weight: 5 }, desc: "Square shoes for a square world.", colours: { main: "#e8402a", trim: "#ffffff", detail: "#1a4aa8" } },
+
+    /* ---------- back ---------- */
+    { id: "back_pack",     name: "Explorer pack", slot: "back", part: "back_pack", rarity: "common", unlock: "start", desc: "Holds every coin you find.", colours: { main: "#c98a4a", trim: "#8a5a2a", detail: "#e8c070" } },
+    { id: "back_treasure", name: "Treasure hunter pack", slot: "back", part: "back_pack", rarity: "rare", unlock: { challenge: "chests_50" }, desc: "Fifty chests opened.", colours: { main: "#d4a520", trim: "#8a5a2a", detail: "#e8402a" } },
+    { id: "back_cape",     name: "Traveller's cape", slot: "back", part: "back_cape", rarity: "uncommon", unlock: { challenge: "lands_all" }, desc: "You've set foot in every land.", colours: { main: "#3a6a4a", trim: "#d4a520", detail: "#d4a520" } },
+    { id: "back_countcape",name: "Count's cape", slot: "back", part: "back_cape", rarity: "epic", unlock: { challenge: "dex_gloom" }, desc: "Every monster of the Dark Universe, caught.", colours: { main: "#1e1a24", trim: "#b8202a", detail: "#c9a8ff" } },
+    { id: "back_batwings", name: "Bat wings",   slot: "back", part: "back_batwings", rarity: "rare", unlock: { chest: "gloom", weight: 3 }, desc: "Flap, flap.", colours: { main: "#3a2a4a", trim: "#9b7bd0", detail: "#1e1a24" } },
+    { id: "back_dragonwings", name: "Dragon wings", slot: "back", part: "back_dragonwings", rarity: "epic", unlock: { challenge: "dex_dragon" }, desc: "Every dragon of Berk, befriended.", colours: { main: "#d5672b", trim: "#ffd84a", detail: "#7a2a1a" } },
+    { id: "back_shield",   name: "Round shield", slot: "back", part: "back_shield", rarity: "uncommon", unlock: { chest: "dragon", weight: 5 }, desc: "Painted with your clan's swirl.", colours: { main: "#b8442a", trim: "#a8b0b8", detail: "#f4e4b0" } },
+    { id: "back_broom",    name: "Flying broom", slot: "back", part: "back_broom", rarity: "rare", unlock: { chest: "arcane", weight: 3 }, desc: "Strictly for decoration (it says).", colours: { main: "#8a5a32", trim: "#e8c070", detail: "#b8442a" } },
+    { id: "back_jetpack",  name: "Jetpack",     slot: "back", part: "back_jetpack", rarity: "epic", unlock: { challenge: "dex_pixel" }, desc: "Every critter of the game world, collected.", colours: { main: "#d8dde4", trim: "#e8402a", detail: "#ffb02a" } },
+    { id: "back_featherwings", name: "Celestial wings", slot: "back", part: "back_featherwings", rarity: "epic", unlock: { challenge: "dex_hub" }, desc: "Every myth of Celestial Park, met.", colours: { main: "#ffffff", trim: "#ffe8a0", detail: "#ffd84a" } },
+
+    /* ---------- neck ---------- */
+    { id: "neck_scarf",    name: "Explorer scarf", slot: "neck", part: "neck_scarf", rarity: "common", unlock: "start", desc: "Cosy.", colours: { main: "#ffd84a", trim: "#e8a82a", detail: "#e8a82a" },
+      variants: [{ name: "Red", main: "#e8402a", trim: "#a82a1a", detail: "#a82a1a" }, { name: "Blue", main: "#4fa8f0", trim: "#2a6ab0", detail: "#2a6ab0" }] },
+    { id: "neck_emberscarf", name: "Ember scarf", slot: "neck", part: "neck_scarf", rarity: "uncommon", unlock: { challenge: "walk_1" }, desc: "Your first kilometre, done.", colours: { main: "#ff6a2a", trim: "#ffd84a", detail: "#ffd84a" } },
+    { id: "neck_bowtie",   name: "Bow tie",     slot: "neck", part: "neck_bowtie", rarity: "uncommon", unlock: { chest: "gloom", weight: 5 }, desc: "Dapper.", colours: { main: "#9b2a3a", trim: "#6a1a2a", detail: "#6a1a2a" } },
+    { id: "neck_amulet",   name: "Compass amulet", slot: "neck", part: "neck_amulet", rarity: "rare", unlock: { challenge: "level_30" }, desc: "Glows when your team is strong.", colours: { main: "#d4a520", trim: "#d4a520", detail: "#9ff0ff" } },
+    { id: "neck_runeamulet", name: "Rune amulet", slot: "neck", part: "neck_amulet", rarity: "uncommon", unlock: { chest: "arcane", weight: 5 }, desc: "Hums very quietly.", colours: { main: "#a8b0b8", trim: "#a8b0b8", detail: "#f2a8ff" } },
+    { id: "neck_furcollar",name: "Fur mantle",  slot: "neck", part: "neck_furcollar", rarity: "uncommon", unlock: { chest: "dragon", weight: 4 }, desc: "Like hugging a sheep.", colours: { main: "#e8dcc4", trim: "#c8b89a", detail: "#8a5a32" } },
+  ],
+};
+
+const CHALLENGES = [
+  { id: "walk_1",          name: "First steps",       desc: "Walk 1 km.",                          stat: "km",               goal: 1 },
+  { id: "walk_5",          name: "Trailblazer",       desc: "Walk 5 km.",                          stat: "km",               goal: 5 },
+  { id: "walk_25",         name: "Marathon explorer", desc: "Walk 25 km.",                         stat: "km",               goal: 25 },
+  { id: "catch_10",        name: "Getting started",   desc: "Catch 10 Unis.",                      stat: "caught",           goal: 10 },
+  { id: "catch_50",        name: "Collector",         desc: "Catch 50 Unis.",                      stat: "caught",           goal: 50 },
+  { id: "catch_fire_10",   name: "Feel the heat",     desc: "Catch 10 Fire-type Unis.",            stat: "caughtType:fire",  goal: 10 },
+  { id: "catch_water_10",  name: "Making waves",      desc: "Catch 10 Water-type Unis.",           stat: "caughtType:water", goal: 10 },
+  { id: "catch_shadow_10", name: "Creature of the night", desc: "Catch 10 Shadow-type Unis.",      stat: "caughtType:shadow", goal: 10 },
+  { id: "shiny_1",         name: "Something sparkly", desc: "Catch or hatch a shiny Uni.",         stat: "shinies",          goal: 1 },
+  { id: "hatch_1",         name: "Egg-cellent",       desc: "Hatch an egg.",                       stat: "hatched",          goal: 1 },
+  { id: "hatch_3",         name: "Egg whisperer",     desc: "Hatch 3 eggs.",                       stat: "hatched",          goal: 3 },
+  { id: "wins_25",         name: "Battle tested",     desc: "Win 25 battles.",                     stat: "wins",             goal: 25 },
+  { id: "wins_100",        name: "Champion",          desc: "Win 100 battles.",                    stat: "wins",             goal: 100 },
+  { id: "chests_50",       name: "Treasure hunter",   desc: "Open 50 chests.",                     stat: "chests",           goal: 50 },
+  { id: "lands_all",       name: "World hopper",      desc: "Visit all five lands.",               stat: "lands",            goal: 5 },
+  { id: "dex_50",          name: "Scholar",           desc: "Catch 50 different kinds of Uni.",    stat: "dex",              goal: 50 },
+  { id: "level_30",        name: "Strong bond",       desc: "Raise a Uni to level 30.",            stat: "level",            goal: 30 },
+  { id: "dex_gloom",       name: "Monster hunter",    desc: "Catch every Uni in Dark Universe.",   stat: "dexLand:gloom",    goal: "all" },
+  { id: "dex_dragon",      name: "Dragon master",     desc: "Catch every Uni on the Isle of Berk.", stat: "dexLand:dragon",  goal: "all" },
+  { id: "dex_arcane",      name: "Archmage",          desc: "Catch every Uni in the Wizarding World.", stat: "dexLand:arcane", goal: "all" },
+  { id: "dex_pixel",       name: "Completionist",     desc: "Catch every Uni in Super Nintendo World.", stat: "dexLand:pixel", goal: "all" },
+  { id: "dex_hub",         name: "Myth keeper",       desc: "Catch every Uni in Celestial Park.",  stat: "dexLand:hub",      goal: "all" },
+];

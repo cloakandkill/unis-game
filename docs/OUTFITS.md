@@ -1,0 +1,182 @@
+# Explorer customization, outfits & challenges
+
+Players can change their explorer's **skin tone, eye colour, hair style and
+hair colour**, and wear one item in each clothing **slot**:
+
+| slot | can be empty | examples |
+| --- | --- | --- |
+| `hair` | no | Tousled, Bob, Long, Ponytail, Buzz cut, Curls, Spikes, Top bun, Braids |
+| `hat` | yes | Explorer cap, Beanie, Wizard hat, Top hat, Horned helmet, Crown, Halo… |
+| `face` | yes | Round glasses, Night shades, Star shades, Pixel shades, Monocle, Eye patch, Star stickers |
+| `top` | no | Explorer jacket, Hoodie, T-shirt, Sweater, Puffer, Wizard robe, Viking tunic, Tailcoat, Toga, Pixel tee |
+| `bottoms` | no | Trousers, Shorts, Skirt, Striped stockings, Fur-wrapped trousers |
+| `shoes` | no | Boots, Sneakers, Sandals, Fur boots, Curly-toe shoes, Block kicks |
+| `back` | yes | Explorer pack, Capes, Feather / dragon / bat wings, Shield, Jetpack, Broom |
+| `neck` | yes | Scarves, Bow tie, Amulets, Fur mantle |
+
+Items unlock three ways: **from the start**, as the reward of a **challenge**
+(walk 5 km, catch 10 Fire-type Unis, catch every Uni in a land…), or as a
+**rare find in a land's chests** (each land has its own themed set). The
+explorer jacket and cap are in the player's faction colour.
+
+Where it shows: the 3D explorer on the map, the customize screen's rotating 3D
+preview, the name chip (top left), the Menu, unlock pop-ups and friends' cards
+(a small drawn portrait).
+
+How to open it: **tap your name chip** (holding it still opens the developer
+tools), or **Menu → Customize explorer**.
+
+Everything is data in **`js/data.js`** (the `OUTFITS` and `CHALLENGES`
+tables at the end). The code is in `js/outfits.js`; the 3D pieces are made
+by `tools/blender/make_outfits.py`.
+
+---
+
+## Add an item (new colours of an existing shape) — data only
+
+Copy a line in `OUTFITS.items` and change it:
+
+```js
+{ id: "hat_frost", name: "Frost beanie", slot: "hat", part: "hat_beanie", rarity: "rare",
+  unlock: { chest: "hub", weight: 2 }, desc: "Cold to the touch.",
+  colours: { main: "#bfe8ff", trim: "#ffffff", detail: "#7fc8ff" },
+  variants: [{ name: "Night", main: "#1d2a5a", trim: "#8ab4f8", detail: "#ffffff" }] },
+```
+
+* `id` is saved in players' saves: never rename or reuse one.
+* `part` is the 3D shape (any key of `OUTFITS.parts`). Several items can share a
+  part with different colours — no new model needed.
+* `colours`: `main`, `trim`, `detail` (what each colours depends on the part:
+  e.g. a beanie's cuff is `trim` and its pompom is `detail`). `"faction"` means
+  the player's faction colour. Hair items only use `detail` (ties/beads); the
+  hair itself uses the player's hair colour.
+* `variants`: extra colour sets the player can switch between once they own the
+  item (shown as colour dots under the item).
+* `rarity`: `common uncommon rare epic legendary` (colours from `RARITY`).
+* `unlock`:
+  * `"start"` — everyone owns it.
+  * `{ challenge: "walk_5" }` — reward of that challenge (see below).
+  * `{ chest: "gloom", weight: 3 }` — rare find in that land's chests
+    (`"any"` = every land). `weight` is relative to the other finds of the same land.
+
+Reload the page — done. A new item shows a drawn icon until you render icons
+(`--icons`, below).
+
+## Add a challenge — data only
+
+Add a line to `CHALLENGES`, then point one or more items at it with
+`unlock: { challenge: "<id>" }`:
+
+```js
+{ id: "catch_wind_10", name: "Breezy", desc: "Catch 10 Wind-type Unis.", stat: "caughtType:wind", goal: 10 },
+```
+
+`stat` can be:
+
+| stat | counts |
+| --- | --- |
+| `caught` | Unis caught |
+| `km` | km walked (GPS, and scaled tap-walking) |
+| `hatched` / `bred` | eggs hatched / bred |
+| `shinies` | shiny Unis caught or hatched |
+| `wins` | battles won (the wild Uni fainted) |
+| `battles` | battles started |
+| `chests` | chests opened |
+| `dex` | different kinds of Uni caught |
+| `level` | the level of your best Uni |
+| `lands` | lands visited (out of 5) |
+| `caughtType:<type>` | Unis of that type caught (e.g. `caughtType:fire`) |
+| `caughtRarity:<rarity>` | Unis of that rarity caught |
+| `dexLand:<land>` | different Unis of that land caught; use `goal: "all"` for "every Uni in the land" |
+| `chestsLand:<land>` | chests of that land opened |
+
+Challenges are checked every time the game saves, so progress made before a
+challenge existed counts straight away. A challenge with no reward item still
+shows (and toasts when done).
+
+## Chest finds — data only
+
+`OUTFITS.chestFindChance` (default 0.05) is the chance that a chest also holds
+a locked outfit piece of its land; `OUTFITS.chestPity` (default 45) guarantees
+one after that many chests in a row without a find. When a land's pieces are
+all owned its chests stop rolling for them.
+
+## Add a new shape (a new part) — data + generator
+
+1. Add it to `OUTFITS.parts`: `hat_cowboy: { slot: "hat", hair: "cap" }`.
+   For hats, `hair` says what the hair does under it: `"cap"` (trimmed under
+   the hat), `"keep"` (all hair shows: crowns, halos, headphones) or
+   `"hide"` (hoods).
+2. Add a function with the same name to `tools/blender/make_outfits.py`
+   (copy a similar one, e.g. `hat_tophat`). Shapes are built in three.js space
+   (y up, facing +z, feet at y = 0; the head centre is `HC`, radii `HS`). Use
+   `P.C('main' | 'trim' | 'detail' | 'skin' | 'hair', shade)` for colours and
+   bind each shape to a bone: `head`, `spine`, `hips`, `arm.L/R`, `leg.L/R`,
+   `back` (sways when walking: capes, wings) or `prop` (spins: propellers).
+   `P.add_split(...)` gives crisp colour patterns (stripes, checks).
+3. Add items that use it, then regenerate (below) and render a preview.
+
+New parts appear in the game automatically: the generator writes
+`models/outfit/<part>.glb` and lists it in `js/outfit-manifest.js`.
+
+## Add a slot
+
+1. Add it to `OUTFITS.slots` (`{ id: "hand", label: "Hand", none: true }`) and
+   give it a default in `OUTFITS.defaultLook` (`hand: null`).
+2. Add parts/items with `slot: "hand"`. The customize screen gets a tab, saves
+   pick it up and the model shows it with no code changes.
+3. Optional: a drawn fallback icon for the slot in `iconHtml()` in `js/outfits.js`.
+
+## Skin tones, hair and eye colours
+
+`OUTFITS.skinTones`, `OUTFITS.hairColours`, `OUTFITS.eyeColours` are the
+swatches; `OUTFITS.defaultLook` is what a new explorer wears.
+
+## Regenerating the 3D models
+
+Needs Blender's Python module (`pip install bpy`, Python 3.13) and Node, like
+the Uni models (docs/MODELS.md).
+
+```sh
+python3 tools/blender/make_outfits.py                       # player.glb + every piece (~10 s)
+python3 tools/blender/make_outfits.py --only hat_wizard     # one piece (or several, comma separated)
+python3 tools/blender/make_outfits.py --icons               # + item icons (models/outfit/icons, ~8 min)
+python3 tools/blender/make_outfits.py --icons-only --only hat_frost
+python3 tools/blender/make_outfits.py --no-models --previews /tmp/p --looks gloom,dragon   # whole-look renders
+node tools/blender/check_glb.mjs models/player.glb models/outfit/*.glb
+```
+
+`make_models.py --only player` also rebuilds `player.glb` through this script.
+`SAMPLE_LOOKS` near the end of `make_outfits.py` holds the preview outfits.
+
+### How the files work
+
+* **`models/player.glb`** = the body (head, face, hands, bare arms and legs)
+  plus every part with `base: true` (the default outfit), all skinned to one rig
+  (`root move hips spine head back prop arm.L/R leg.L/R eye.L/R`) with the Idle,
+  Walk and Throw clips. Each part is its own mesh named `p_<part>`; hair parts
+  also have a `p_<part>__cap` twin for hats; glowing bits are `p_<part>__g`.
+* **`models/outfit/<part>.glb`** = the other parts, skinned to the same rig.
+  They are only downloaded when someone wears them (30–170 KB each). The game
+  binds them to the explorer's own skeleton by bone name, so they animate with it.
+* **Colours** are not baked in: every vertex has a palette slot (`_slot`) whose
+  source is `skin`, `hair`, `eyes` or `<slot>.main|trim|detail`, and the game
+  rebuilds the vertex colours from the item's colours at load time. That's why
+  one model serves every variant and colour change.
+* A whole outfit is about 9–12k triangles (11.7k for player.glb including the
+  hidden capped-hair twin). If a piece file is missing the explorer simply
+  shows without it; if `player.glb` is missing the old procedural explorer is
+  shown in the top's colour.
+
+## Saves
+
+`S.look` (what's worn), `S.wardrobe` (`owned`, `done` challenges, `fresh` = not
+yet seen, `pity`), and `S.stats.wins / lands / chestsBy`. Old saves get the
+defaults on load; unknown or locked item ids fall back to the default for that
+slot. The public trainer card (`players/{uid}`) carries `look` so friends see
+your portrait.
+
+## Developer tools
+
+Dev panel → **More tools → Outfits: unlock all** (`api.unlockAllOutfits()`
+in `js/dev-tools.js`). `api.outfits` exposes the module for quick tests.

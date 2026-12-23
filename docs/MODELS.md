@@ -13,6 +13,7 @@ procedural model built in `js/models.js`, so nothing ever breaks.
 | `tools/blender/check_glb.mjs` | parses .glb files with three.js' GLTFLoader and prints size, triangles, clips |
 | `tools/blender/test_runtime.mjs` | loads every model through `js/models.js` the way the game does (recolour, outline, clips) |
 | `models/<id>.glb` | one per Uni (`<id>` = species id), `player.glb`, `chest_<land>.glb` |
+| `tools/blender/make_outfits.py` | the explorer: `player.glb` (body + default outfit) and every outfit piece in `models/outfit/` — see docs/OUTFITS.md |
 | `js/model-manifest.js` | generated list: key -> file + clip names (the game reads this) |
 
 ## Regenerating
@@ -71,7 +72,7 @@ until a block is added for them.
 
 `js/models.js`:
 
-* `uniModel(sp, { shiny })`, `playerModel(colour)`, `chestModel(land, L)` return a
+* `uniModel(sp, { shiny })`, `playerModel(colour, look)`, `chestModel(land, L)` return a
   model at once. If the .glb is already cached it is used directly; otherwise the
   procedural model shows and is swapped for the file when it arrives. Files are
   fetched **lazily** the first time a model is needed (`preloadModels([...keys])`
