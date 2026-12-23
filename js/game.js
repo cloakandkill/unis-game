@@ -329,7 +329,8 @@ function frame(now) {
   if (VIEW === 'catch') { CC.t += dt; CC.w = innerWidth; CC.h = innerHeight; if (B) { catchStep(dt); drawCatch(); } }
   if (GFX_OK) tickAnims(dt);   // model animation clips (driven from here so they also run inside AR+)
   if (GFX_OK && S && G.mapImg) {
-    if (VIEW === 'map') { VIEWS.world.sync(worldState()); VIEWS.world.frame(dt); WM.frame(dt, { px: G.px, py: G.py, real: !!G.real, overlay: WORLD.on && !WORLD.land }); EV.worldFrame(VIEWS.world, dt, G.land); }
+    if (VIEW === 'map') { if (VIEWS.world.beacon) VIEWS.world.beacon.visible = !G.real || !!WM.F?.park;   // the carousel's heal sign only where the park is on the map
+      VIEWS.world.sync(worldState()); VIEWS.world.frame(dt); WM.frame(dt, { px: G.px, py: G.py, real: !!G.real, overlay: WORLD.on && !WORLD.land }); EV.worldFrame(VIEWS.world, dt, G.land); }
     else if (VIEW === 'battle') VIEWS.battle.frame(dt);
     else if (VIEW === 'catch') VIEWS.catch.frame(dt);
     if (!Gfx.xrOn || VIEW === 'catch') Gfx.draw();   // while an AR+ session is closing, don't paint the battle into the camera view
@@ -413,6 +414,7 @@ function healAtCarousel() {
     setDest(PARK.heal[0], PARK.heal[1] + 70); return toast('Walking to the Constellation Carousel...', 1500);
   }
   if (C.onlyWhenAllFainted && !allFainted()) return toast('The carousel heals your team when every Uni has fainted. Yours can still battle!', 2600);
+  if (!partyUnis().some((u) => u.hp < stats(u).hp)) { if (GFX_OK) VIEWS.world.burstAt(PARK.heal[0], PARK.heal[1], '#9ad0ff', 30); return toast('Your team is already at full health.', 2000); }
   partyUnis().forEach((u) => u.hp = stats(u).hp); S.wipedAt = 0; save(); updateHealGuide();
   if (GFX_OK) { VIEWS.world.burstAt(PARK.heal[0], PARK.heal[1], '#ffe9a0', 90); VIEWS.world.spinCarousel?.(); setTimeout(() => VIEWS.world.burstAt(PARK.heal[0], PARK.heal[1], '#9ad0ff', 70), 450); setTimeout(() => VIEWS.world.burstAt(PARK.heal[0], PARK.heal[1], '#ff9ad6', 70), 900); }
   toast('The carousel spins and its lights glow... your team is fully healed!', 3200);

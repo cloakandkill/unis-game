@@ -53,6 +53,33 @@ export const Gfx = {
    canvas hasn't been laid out yet */
 function screenRect() { const r = Gfx.canvas?.getBoundingClientRect(); return r && r.width > 0 ? r : { left: 0, top: 0, width: innerWidth, height: innerHeight }; }
 
+/* ---------- the heal sign over the carousel (TUNING.carousel.effect) ----------
+   one sprite for the sign, one for its glow, one point cloud of stars:
+   3 draw calls, nothing allocated per frame. Not hidden by fog, so it shows
+   from across the map. */
+function healBeacon(E) {
+  const grp = new THREE.Group(); grp.name = 'healBeacon';
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+  const r = 18, a = 22, b = 106;   // a rounded plus
+  g.shadowColor = E.colour; g.shadowBlur = 18; g.fillStyle = E.colour;
+  const plus = () => { g.beginPath(); g.roundRect?.(64 - r, a, 2 * r, b - a, 12) ?? g.rect(64 - r, a, 2 * r, b - a); g.roundRect?.(a, 64 - r, b - a, 2 * r, 12) ?? g.rect(a, 64 - r, b - a, 2 * r); g.fill(); };
+  plus(); g.shadowBlur = 0; g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.rect(64 - r + 5, a + 5, 8, b - a - 10); g.fill();
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  const sign = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, fog: false }));
+  sign.scale.setScalar(E.size); grp.add(sign);
+  const glow = glowSprite(E.glow, E.size * 2.6); glow.material.fog = false; glow.material.depthWrite = false; grp.add(glow);
+  const n = E.stars | 0, pos = new Float32Array(n * 3), col = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const ang = (i / n) * Math.PI * 2 + Math.random() * .4, rad = E.size * (.9 + Math.random() * 1.1), h = (Math.random() - .5) * E.size * 1.4;
+    pos[i * 3] = Math.cos(ang) * rad; pos[i * 3 + 1] = h; pos[i * 3 + 2] = Math.sin(ang) * rad;
+    const cc = new THREE.Color(E.starColours[i % E.starColours.length]); col[i * 3] = cc.r; col[i * 3 + 1] = cc.g; col[i * 3 + 2] = cc.b;
+  }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const stars = new THREE.Points(geo, new THREE.PointsMaterial({ size: .9, map: sparkTexture(), vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+  grp.add(stars); grp.userData = { sign, glow, stars, E };
+  return grp;
+}
+
 /* ---------- little particle system (sparkles, bursts, confetti) ---------- */
 class Sparks {
   constructor(scene, max = 240) {
@@ -110,6 +137,7 @@ export class WorldView {
     if (this.ground) { this.scene.remove(this.ground); this.ground.geometry.dispose(); this.ground.material.map.dispose(); this.ground.material.dispose(); }
     if (this.props) { this.scene.remove(this.props); disposeTree(this.props); }
     this.labels.forEach((l) => { this.scene.remove(l); disposeTree(l); }); this.labels = [];
+    this.addHealBeacon();
     const tex = new THREE.CanvasTexture(groundCanvas); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
     if (st.pixel > 1) { tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.NearestFilter; tex.generateMipmaps = false; }
     const size = 2000 * K;
@@ -130,6 +158,13 @@ export class WorldView {
     for (const [id, L] of Object.entries(this.o.lands)) { const s = textSprite(L.name, { ...big, scale: 2.2 }); s.position.set(L.x * K, 12, (id === 'hub' ? L.y + 200 : L.y - L.area.ry * .6) * K); this.scene.add(s); this.labels.push(s); }
     for (const m of this.o.landmarks) if (m.label) { const s = textSprite(m.label, { ...small, scale: 1.1 }); s.position.set(m.x * K, 7.5, m.y * K + .5); this.scene.add(s); this.labels.push(s); }
     for (const m of lms) if (m.label) { const s = textSprite(m.label, { ...small, scale: 1.1 }); s.position.set(m.x * K, (m.labelY || 12) * (m.s || 1), m.y * K + .5); this.scene.add(s); this.labels.push(s); }
+  }
+  /* heal sign over the carousel */
+  addHealBeacon() {
+    if (this.beacon) { this.scene.remove(this.beacon); disposeTree(this.beacon); this.beacon = null; }
+    const E = typeof TUNING !== 'undefined' && TUNING.carousel?.effect, H = typeof PARK !== 'undefined' && PARK.heal;
+    if (!E || !H) return;
+    this.beacon = healBeacon(E); this.beacon.position.set(H[0] * K, E.height, H[1] * K); this.scene.add(this.beacon);
   }
   attach(host) { Gfx.attach(host, this.scene, this.cam); host.style.background = this.skyCss || ''; attachOverlay(this, host); }
   reset() { for (const o of this.objs.values()) { this.scene.remove(o.root); disposeTree(o.root); } this.objs.clear(); }
@@ -195,6 +230,7 @@ export class WorldView {
     this.t += dt; this.sparks.step(dt);
     const s = this.state; if (!s) return;
     this.target.lerp(this._aim.set(s.px * K, 1.5, s.py * K), Math.min(1, dt * 6));
+    if (this.beacon) { const u = this.beacon.userData, E = u.E, boost = this.spin ? 3 : 1; u.stars.rotation.y += dt * E.spin * Math.PI * 2 * boost; u.sign.position.y = Math.sin(this.t * 1.6) * .5; const p = 1 + Math.sin(this.t * 2.4) * .08 * boost; u.sign.scale.setScalar(E.size * p); u.glow.material.opacity = .55 + Math.sin(this.t * 2.4) * .2; }
     if (this.spin) { const sp = this.spin; sp.t += dt; const k2 = Math.min(1, sp.t / 3); sp.o.rotation.y = sp.y0 + (1 - Math.pow(1 - k2, 3)) * Math.PI * 4; if (k2 >= 1) this.spin = null; }
     const g = this.goal, c = this.camCfg, k = 1 - Math.exp(-dt * c.ease);
     g.dist = Math.min(c.zoomMax, Math.max(c.zoomMin, g.dist)); g.pitch = Math.min(c.tiltMax, Math.max(c.tiltMin, g.pitch));

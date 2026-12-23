@@ -25,7 +25,7 @@ Most changes are edits to **`js/data.js`**. It's a plain list of tables; each ha
 | How the Uni jumps around in the catch screen | `TUNING.catchJump` |
 | Chest frequency, lifetime and spacing | `TUNING.maxChests`, `chestEvery`, `chestLife`, `chestSpacing`, `chestAlways`, `chestRolls` |
 | Coins after winning a battle | `TUNING.winCoins` |
-| Carousel free healing (only when all fainted, or any time) and resting away from the park | `TUNING.carousel` |
+| Carousel free healing (any time, or only when all fainted), resting away from the park, and the heal sign above it (height, size, colours, stars) | `TUNING.carousel` (and `TUNING.carousel.effect`) |
 | How the GPS lines up with the real park | `GEO` (anchor point, rotation, units per metre; `maxAccuracyMetres` ignores vague fixes) |
 | Sharper or faster 3D on phones | `TUNING.graphics.maxPixelRatio` (lower = faster) |
 | Map look per faction (park map and real streets: paper, ink, patterns, decorations, fonts, light, fog, outlines) | `MAP_STYLES[id].theme` and `WORLD_MAP.palette[id]` (docs/MAP-THEMES.md) |
