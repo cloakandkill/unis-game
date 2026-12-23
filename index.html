@@ -71,7 +71,7 @@ input{font:inherit;font-size:16px}
 .row{display:flex;align-items:center;gap:10px;padding:8px;border-radius:14px;border:2px solid color-mix(in srgb,var(--txt) 15%,transparent);background:var(--panel2);margin-bottom:8px;width:100%;text-align:left}
 .row .sprite{width:56px;height:56px;flex:none}
 .row .sprite svg{width:100%;height:100%}
-.row .info{flex:1}
+.row .info{flex:1;min-width:0;overflow-wrap:anywhere}
 .row .name{font-weight:700;display:flex;align-items:center;gap:4px;flex-wrap:wrap}
 .row .sub{font-size:13px;color:var(--mute)}
 .bar{height:8px;border-radius:5px;background:color-mix(in srgb,var(--txt) 15%,transparent);overflow:hidden;margin-top:4px}
@@ -149,7 +149,7 @@ h4{margin:14px 0 8px;font-size:15px;color:var(--mute);font-weight:600}
 .bb.catch{background:#ffd84a;color:#1e1a24;text-shadow:none;grid-column:1/-1}
 .bb.catch svg{width:30px;height:30px}
 .bb.mv{font-size:15px;flex-direction:column;gap:0;text-align:center}
-.bb.mv small{font-size:11px;font-weight:600;opacity:.9;line-height:1.25;white-space:nowrap}
+.bb.mv small{font-size:11px;font-weight:600;opacity:.9;line-height:1.25}
 .bb.mv small.dmg{font-size:12px;font-weight:800;opacity:1}   /* rough damage line on move buttons */
 .btypes{display:inline-flex;gap:3px;flex-wrap:wrap;vertical-align:middle}.btypes .tag{font-size:10px;padding:0 6px;line-height:15px;text-shadow:none}
 #foeBox .btypes,#meBox .btypes,#pvFoeBox .btypes,#pvMeBox .btypes{display:flex;margin:1px 0 2px}
@@ -358,9 +358,9 @@ input,textarea,select,[contenteditable],.selectable,.diag{-webkit-user-select:te
 <div id="modal" class="hidden"><div class="box" id="modalBox"></div></div>
 <div id="reveal" class="hidden"></div>
 
-<script>window.EPIC_BUILD = '20261223.2342';</script>
-<script src="js/data.js?v=20261223.2342"></script>
-<script src="js/art.js?v=20261223.2342"></script>
-<script type="module" src="js/game.js?v=20261223.2342"></script>
+<script>window.EPIC_BUILD = '20261223.2345';</script>
+<script src="js/data.js?v=20261223.2345"></script>
+<script src="js/art.js?v=20261223.2345"></script>
+<script type="module" src="js/game.js?v=20261223.2345"></script>
 </body>
 </html>

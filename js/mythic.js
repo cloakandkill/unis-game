@@ -12,7 +12,7 @@
      cur  : the one on the map right now (it comes back after a reload)
    ===================================================================== */
 import * as THREE from 'three';
-import { glowSprite, sparkTexture, ringMesh, textSprite } from './models.js?v=20261223.2342';
+import { glowSprite, sparkTexture, ringMesh, textSprite } from './models.js?v=20261223.2345';
 
 const M = () => (typeof MYTHIC !== 'undefined' ? MYTHIC : {});
 const LIST = () => (typeof MYTHICALS !== 'undefined' ? MYTHICALS : []);

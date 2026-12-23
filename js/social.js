@@ -14,8 +14,8 @@
    game.js calls: init(ctx), start(db, uid), publish(), open(tab),
    onGps(lat, lon), chestGift(land), busy(), stop()
    ===================================================================== */
-import * as OUT from './outfits.js?v=20261223.2342';
-import * as PVP from './pvp.js?v=20261223.2342';
+import * as OUT from './outfits.js?v=20261223.2345';
+import * as PVP from './pvp.js?v=20261223.2345';
 
 const D = typeof SOCIAL !== 'undefined' ? SOCIAL : null;
 const $ = (s, el = document) => el.querySelector(s);
@@ -859,13 +859,13 @@ function injectCss() {
   st.textContent = `
 .socBadge{position:absolute;top:-6px;right:-4px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#e8402a;color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center;border:2px solid var(--line);animation:pop .25s}
 .socTabs{position:sticky;top:-12px;z-index:2;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:-12px -16px 10px;padding:8px 8px 6px;background:var(--panel);border-bottom:2px dashed color-mix(in srgb,var(--txt) 15%,transparent)}
-.socTab{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 2px;border-radius:12px;border:2.5px solid transparent;font-size:11px;font-weight:600;line-height:1.1;text-align:center;color:var(--mute)}
+.socTab{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 2px;min-width:0;overflow-wrap:anywhere;border-radius:12px;border:2.5px solid transparent;font-size:11px;font-weight:600;line-height:1.1;text-align:center;color:var(--mute)}
 .socTab svg{width:24px;height:24px}
 .socTab.sel{background:var(--panel2);border-color:var(--line);color:var(--txt);box-shadow:0 2px 0 var(--line)}
 .socNum{display:inline-grid;place-items:center;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:#e8402a;color:#fff;font-size:11px;font-weight:700;border:2px solid var(--line)}
 .socTab .socNum{position:absolute;top:-4px;right:2px}
 .socRow{gap:8px}.socRow .info{min-width:0}.socRow .name{font-size:16px}
-.socActs{display:flex;gap:6px;flex:none;align-items:center}
+.socActs{display:flex;gap:6px;flex:0 1 auto;flex-wrap:wrap;justify-content:flex-end;max-width:58%;align-items:center}
 .socActs .btn{min-height:40px;padding:6px 10px}
 .socIcon{position:relative;width:44px;min-height:44px!important;padding:0!important;display:grid;place-items:center;font-size:20px}
 .socIcon svg{width:24px;height:24px}.socIcon .socNum{position:absolute;top:-7px;right:-7px}
@@ -891,7 +891,7 @@ function injectCss() {
 @keyframes socShim{to{background-position:-200% 0}}
 .socBack{min-height:38px;padding:4px 12px;margin-bottom:8px}
 .socProfile{text-align:center;padding:10px;border-radius:18px;background:radial-gradient(circle at 50% 20%,color-mix(in srgb,var(--pc) 45%,transparent),transparent 70%)}
-.socBig{position:relative;display:inline-block}.socBuddy{position:absolute;right:-46px;bottom:-6px;width:70px;height:70px}.socBuddy svg{width:100%;height:100%}
+.socBig{position:relative;display:inline-block;margin-right:46px}.socBuddy{position:absolute;right:-46px;bottom:-6px;width:70px;height:70px}.socBuddy svg{width:100%;height:100%}
 .socPName{font-size:24px;font-weight:700;margin-top:8px}
 .socBig4{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 .socHot{color:#e8402a}
