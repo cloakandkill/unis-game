@@ -224,6 +224,7 @@ const GEO = {
   unitsPerMetre: 2,
   rotation: 45,                 // degrees: map "up" points north-west
   parkRadiusMetres: 700,        // farther than this from the anchor = not at the park
+  maxAccuracyMetres: 60,        // GPS fixes vaguer than this don't move you if a good fix came in the last 20 s (stops indoor jumps)
 };
 
 /* ---------- 3D landmarks (models/landmarks/*.glb) ------------------------
@@ -951,6 +952,12 @@ const TUNING = {
     zoom: 30, zoomMin: 12, zoomMax: 75,   // distance from you (3D units); smaller = closer
     tilt: 0.95, tiltMin: 0.35, tiltMax: 1.4,   // radians above the ground; bigger = more top-down
     ease: 10,                             // how quickly the camera glides to where you moved it
+  },
+  // Graphics. Phones draw at up to this many pixels per CSS pixel. Lower it
+  // (1.25 or 1) if the map stutters on a slower phone; raise it (2) for
+  // sharper edges on a fast one.
+  graphics: {
+    maxPixelRatio: 1.75,
   },
 };
 

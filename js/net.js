@@ -7,6 +7,7 @@
    This file wraps Firestore in a tiny interface the game uses:
      db.doc(path).get() / set(obj) / update(obj) / delete() / onSnapshot(fn)
      db.collection(path).onSnapshot(fn) / .doc() (new id)
+     db.query(path, field, op, value).onSnapshot(fn)   (e.g. trades sent to you)
    ===================================================================== */
 const SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
 
@@ -29,13 +30,16 @@ export async function connect(cfg) {
     delete: () => F.deleteDoc(ref),
     onSnapshot: (next, err) => F.onSnapshot(ref, { includeMetadataChanges: true }, (s) => next(wrapDoc(s)), err || (() => {})),
   });
+  const wrapQuery = (q, meta = false) => (next, err) => F.onSnapshot(q, { includeMetadataChanges: meta }, (r) => next({ docs: r.docs.map(wrapDoc), size: r.size, empty: r.empty, metadata: { fromCache: r.metadata.fromCache } }), err || (() => {}));
   const db = {
     doc: (path) => docRef(F.doc(fs, path)),
+    /* db.query('trades', 'from', '==', uid).onSnapshot(fn): only the documents that match */
+    query: (path, field, op, value) => ({ onSnapshot: wrapQuery(F.query(F.collection(fs, path), F.where(field, op, value)), true) }),
     collection: (path) => {
       const c = F.collection(fs, path);
       return {
         doc: (id) => docRef(id ? F.doc(c, id) : F.doc(c)),
-        onSnapshot: (next, err) => F.onSnapshot(c, (q) => next({ docs: q.docs.map(wrapDoc), size: q.size, empty: q.empty, metadata: { fromCache: q.metadata.fromCache } }), err || (() => {})),
+        onSnapshot: wrapQuery(c),
       };
     },
   };

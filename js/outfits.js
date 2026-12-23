@@ -14,7 +14,7 @@
    visit, publicLook, avatarSvg, openCustomize, devUnlockAll, menuRow.
    ===================================================================== */
 import * as THREE from 'three';
-import { setTrainerHooks, playerModel, dressPlayer, fetchGLTF, recolour, toonMat, outlineMat, blobShadow } from './models.js';
+import { setTrainerHooks, playerModel, dressPlayer, fetchGLTF, recolour, toonMat, outlineMat, blobShadow, disposeTree } from './models.js';
 import { OUTFIT_MANIFEST, OUTFIT_ICONS } from './outfit-manifest.js';
 
 const D = typeof OUTFITS !== 'undefined' ? OUTFITS : { slots: [], items: [], parts: {}, skinTones: [], hairColours: [], eyeColours: [], defaultLook: {} };
@@ -437,16 +437,16 @@ function stage(host, colour) {
   const fit = () => { const w = host.clientWidth || 300, h = host.clientHeight || 260; PV.r.setSize(w, h, false); PV.cam.aspect = w / h; PV.cam.updateProjectionMatrix(); };
   fit();
   PV.cam.position.set(0, 2.1, 9.2); PV.cam.lookAt(0, 1.32, 0);
-  if (PV.model) PV.scene.remove(PV.model);
+  if (PV.model) { PV.scene.remove(PV.model); disposeTree(PV.model); }
   PV.colour = colour; PV.model = playerModel(colour, previewLook()); PV.scene.add(PV.model);
   // drag to turn
   let drag = null;
   host.onpointerdown = (e) => { drag = { x: e.clientX, yaw: UI.yaw }; UI.spin = false; host.setPointerCapture?.(e.pointerId); };
   host.onpointermove = (e) => { if (drag) UI.yaw = drag.yaw + (e.clientX - drag.x) / 70; };
   host.onpointerup = host.onpointercancel = () => { drag = null; };
-  let last = performance.now();
+  let last = performance.now(); const run = PV.run = (PV.run || 0) + 1;
   const loop = (now) => {
-    if (!PV.r.domElement.isConnected) return;   // sheet closed: stop drawing
+    if (!PV.r.domElement.isConnected || PV.run !== run) return;   // sheet closed or reopened: stop this loop
     const dt = Math.min(.05, (now - last) / 1000); last = now;
     if (UI.spin) UI.yaw += dt * .6;
     if (PV.model) PV.model.rotation.y = UI.yaw;

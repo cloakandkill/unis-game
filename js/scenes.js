@@ -8,7 +8,7 @@
    Map units (2000 x 2000) become 3D units at 1/10 scale.
    ===================================================================== */
 import * as THREE from 'three';
-import { uniModel, playerModel, chestModel, playAnim, hasAnims, buildCoin, blobShadow, glowSprite, sparkTexture, ringMesh, textSprite, buildScenery, mixHex, shadeHex } from './models.js';
+import { uniModel, playerModel, chestModel, playAnim, hasAnims, buildCoin, blobShadow, glowSprite, sparkTexture, ringMesh, textSprite, buildScenery, mixHex, shadeHex, disposeTree } from './models.js';
 import { buildLandmarks } from './landmarks.js';
 
 const K = 0.1;   // map units -> 3D units
@@ -21,7 +21,8 @@ export const Gfx = {
     try {
       this.r = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
     } catch (e) { return false; }
-    this.r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+    const maxPR = (typeof TUNING !== 'undefined' && TUNING.graphics?.maxPixelRatio) || 1.75;
+    this.pr = Math.min(window.devicePixelRatio || 1, maxPR); this.r.setPixelRatio(this.pr);
     this.r.outputColorSpace = THREE.SRGBColorSpace;
     this.r.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none';
     if (this.r.xr) { this.r.xr.enabled = true; this.r.xr.setReferenceSpaceType('local'); }   // AR catching (WebXR)
@@ -91,13 +92,13 @@ export class WorldView {
     this.hemi = new THREE.HemisphereLight(0xffffff, 0x8890a0, 1.6); this.sun = new THREE.DirectionalLight(0xffffff, 1.6); this.sun.position.set(30, 60, 20);
     this.scene.add(this.hemi, this.sun);
     this.objs = new Map(); this.sparks = new Sparks(this.scene, 260); this.t = 0;
-    this.labels = [];
+    this.labels = []; this._aim = new THREE.Vector3();
   }
   /* (re)build the ground and scenery for a map style */
   setStyle(st, groundCanvas, scenery) {
     if (this.ground) { this.scene.remove(this.ground); this.ground.geometry.dispose(); this.ground.material.map.dispose(); this.ground.material.dispose(); }
-    if (this.props) this.scene.remove(this.props);
-    this.labels.forEach((l) => this.scene.remove(l)); this.labels = [];
+    if (this.props) { this.scene.remove(this.props); disposeTree(this.props); }
+    this.labels.forEach((l) => { this.scene.remove(l); disposeTree(l); }); this.labels = [];
     const tex = new THREE.CanvasTexture(groundCanvas); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
     if (st.pixel > 1) { tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.NearestFilter; tex.generateMipmaps = false; }
     const size = 2000 * K;
@@ -121,7 +122,7 @@ export class WorldView {
     for (const m of lms) if (m.label) { const s = textSprite(m.label, { scale: 1.1, bg: 'rgba(255,250,235,.85)', fg: '#2a1d14' }); s.position.set(m.x * K, (m.labelY || 12) * (m.s || 1), m.y * K + .5); this.scene.add(s); this.labels.push(s); }
   }
   attach(host) { Gfx.attach(host, this.scene, this.cam); host.style.background = this.skyCss || ''; }
-  reset() { for (const o of this.objs.values()) this.scene.remove(o.root); this.objs.clear(); }
+  reset() { for (const o of this.objs.values()) { this.scene.remove(o.root); disposeTree(o.root); } this.objs.clear(); }
   /* keep 3D objects in step with the game state */
   sync(state) {
     const live = new Set();
@@ -155,7 +156,7 @@ export class WorldView {
     }
     // walk marker
     if (state.dest) { const M = want('dest', () => { const r = ringMesh(state.colour, .9, .2); return { root: r }; }); M.root.position.set(state.dest[0] * K, .05, state.dest[1] * K); M.root.scale.setScalar(1 + Math.sin(this.t * 6) * .15); }
-    for (const [k, o] of this.objs) if (!live.has(k)) { this.scene.remove(o.root); this.objs.delete(k); }
+    for (const [k, o] of this.objs) if (!live.has(k)) { this.scene.remove(o.root); disposeTree(o.root); this.objs.delete(k); }
     this.state = state;
   }
   makeUni(sid, shiny, scale) {
@@ -179,7 +180,7 @@ export class WorldView {
   frame(dt) {
     this.t += dt; this.sparks.step(dt);
     const s = this.state; if (!s) return;
-    this.target.lerp(new THREE.Vector3(s.px * K, 1.5, s.py * K), Math.min(1, dt * 6));
+    this.target.lerp(this._aim.set(s.px * K, 1.5, s.py * K), Math.min(1, dt * 6));
     const g = this.goal, c = this.camCfg, k = 1 - Math.exp(-dt * c.ease);
     g.dist = Math.min(c.zoomMax, Math.max(c.zoomMin, g.dist)); g.pitch = Math.min(c.tiltMax, Math.max(c.tiltMin, g.pitch));
     this.yaw += (g.yaw - this.yaw) * k; this.pitch += (g.pitch - this.pitch) * k; this.dist += (g.dist - this.dist) * k;
@@ -228,10 +229,10 @@ export class BattleView {
   set(land, foe, me) {
     const L = this.o.lands[land]; this.groundMat.color.set(mixHex(L.ground, '#ffffff', .15));
     this.scene.fog = new THREE.Fog(L.battleBg[1], 18, 60);
-    for (const k of ['foe', 'me']) if (this[k]) this.scene.remove(this[k].root);
+    for (const k of ['foe', 'me']) if (this[k]) { this.scene.remove(this[k].root); disposeTree(this[k].root); this[k] = null; }
     this.foe = this.make(foe, this.padFoe.position, Math.PI * .1 - .5); this.me = this.make(me, this.padMe.position, Math.PI + .9);
   }
-  setMe(me) { if (this.me) this.scene.remove(this.me.root); this.me = this.make(me, this.padMe.position, Math.PI + .9); }
+  setMe(me) { if (this.me) { this.scene.remove(this.me.root); disposeTree(this.me.root); } this.me = this.make(me, this.padMe.position, Math.PI + .9); }
   make(u, at, rotY) {
     const sp = this.o.species[u.sid], root = new THREE.Group(), model = uniModel(sp, { shiny: u.shiny }); model.scale.setScalar(1.15); root.add(model, blobShadow(1.2)); root.position.copy(at); model.rotation.y = rotY;
     const o = { root, model, base: at.clone(), off: new THREE.Vector3(), flash: 0, fade: 1, phase: Math.random() * 5 };
@@ -304,7 +305,7 @@ export class CatchView {
   set(land, foe, ar) {
     const L = this.o.lands[land];
     this.groundMat.color.set(mixHex(L.ground, '#ffffff', .1)); this.ground.visible = !ar; this.scene.fog = ar ? null : new THREE.Fog(L.battleBg[1], 15, 60);
-    if (this.uni) this.stage.remove(this.uni.root);
+    if (this.uni) { this.stage.remove(this.uni.root); disposeTree(this.uni.root); }
     const sp = this.o.species[foe.sid], root = new THREE.Group(), model = uniModel(sp, { shiny: foe.shiny }); model.scale.setScalar(1.3); root.add(model, blobShadow(1.4));
     this.uni = { root, model }; if (foe.shiny) { this.uni.halo = shinyHalo(this.o.shinyColour); root.add(this.uni.halo); }
     this.stage.add(root); this.sky = ar ? 'transparent' : `linear-gradient(${L.battleBg[0]}, ${L.battleBg[1]})`;
@@ -333,12 +334,22 @@ export class CatchView {
   static async arSupported() { try { return !!(navigator.xr && await navigator.xr.isSessionSupported('immersive-ar')); } catch (e) { return false; } }
   /* must be called straight from a tap. overlay = the element kept on top (buttons, messages) */
   async startAR(overlay, onPlaced, onEnd) {
+    // requestSession is the first thing that runs, so it is still inside the tap's user activation
     const session = await navigator.xr.requestSession('immersive-ar', { requiredFeatures: ['hit-test'], optionalFeatures: ['dom-overlay', 'light-estimation'], domOverlay: { root: overlay } });
-    this.xr = { session, hitSource: null, placed: false, steady: 0, since: 0, onPlaced, onEnd };
-    session.addEventListener('end', () => { const x = this.xr; this.xr = null; this.reticle.visible = false; this.resetStage(); x?.hitSource?.cancel?.(); x?.onEnd?.(); });
-    await Gfx.r.xr.setSession(session);
-    try { const viewer = await session.requestReferenceSpace('viewer'); this.xr.hitSource = await session.requestHitTestSource({ space: viewer }); } catch (e) { /* no floor finding: we place the Uni ahead of you after a moment */ }
-    if (this.uni) this.uni.root.visible = false;
+    const x = { session, hitSource: null, placed: false, steady: 0, since: 0, onPlaced, onEnd, ended: false };
+    this.xr = x; if (this.uni) this.uni.root.visible = false;
+    let started;
+    try { started = Gfx.r.xr.setSession(session); }
+    catch (e) { this.xr = null; session.end().catch(() => {}); throw e; }
+    // added after three.js's own 'end' handler, so the renderer has its normal size back when this runs
+    session.addEventListener('end', () => {
+      x.ended = true; if (this.xr === x) this.xr = null;
+      this.reticle.visible = false; this.resetStage(); try { x.hitSource?.cancel?.(); } catch (e) { }
+      if (!(Gfx.r.getPixelRatio() > 0)) Gfx.r.setPixelRatio(Gfx.pr);   // a session that failed half-way can leave it unset
+      Gfx.fit(); x.onEnd?.();
+    });
+    try { await started; } catch (e) { if (!x.ended) session.end().catch(() => {}); throw e; }
+    try { const viewer = await session.requestReferenceSpace('viewer'); const hs = await session.requestHitTestSource({ space: viewer }); if (x.ended) hs.cancel?.(); else x.hitSource = hs; } catch (e) { /* no floor finding: we place the Uni ahead of you after a moment */ }
   }
   stopAR() { const s = this.xr?.session; if (s) s.end().catch(() => {}); }
   /* put the stage so the Uni's spot (stage 0,0,-7) is at `spot` on the real floor, facing you */

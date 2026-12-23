@@ -59,6 +59,7 @@ function load(url) {
     const join = (list) => !list.length ? null : list.length === 1 ? list[0] : mergeAll(list);
     e.solid = join(solid); e.glow = join(glow);
     if (e.solid) e.outline = outlineGeometry(e.solid);
+    for (const geo of [e.solid, e.glow, e.outline]) if (geo) geo.userData.keep = true;   // shared by every copy: never disposed
     return e;
   }).catch((err) => { e.failed = true; console.warn('[landmarks] could not load', url, err?.message || err); throw err; });
   e.p.catch(() => {});
@@ -87,7 +88,7 @@ function outlineMaterial() {
   if (OUTLINE) return OUTLINE;
   const m = new THREE.MeshBasicMaterial({ color: 0x1e1a24, side: THREE.BackSide });
   m.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed += normalize(normal) * 0.055;'); };
-  m.customProgramCacheKey = () => 'landmark-outline';
+  m.customProgramCacheKey = () => 'landmark-outline'; m.userData.keep = true;
   return (OUTLINE = m);
 }
 

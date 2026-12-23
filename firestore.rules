@@ -8,17 +8,29 @@ rules_version = '2';
 //   trades/{id}    trade offers between two friends
 //   saves/{uid}    your cloud save (only you can read it)
 // Every player signs in anonymously, so request.auth.uid is their id.
+//
+// Limits (a game that runs in the browser trusts the browser): a player who
+// edits the page can still offer a made-up Uni, or give one away and keep a
+// copy. These rules stop what would hurt someone else: nobody can read or
+// change another player's save or trades, offers only go between friends,
+// an offer can be answered only once, and only the sender can clear a
+// finished trade (so the sender always sees how it ended).
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
     function isMe(uid) { return signedIn() && request.auth.uid == uid; }
-    function small() { return request.resource.size() < 200; }   // field count guard
+    function small() { return request.resource.data.size() < 200; }   // field count guard
+    function linksOf(uid) { return get(/databases/$(database)/documents/links/$(uid)).data.ids; }
 
     match /players/{uid} {
+      // everyone signed in can read cards: adding a friend looks them up by friend code
       allow read: if signedIn();
-      allow write: if isMe(uid) && small();
+      allow write: if isMe(uid) && small()
+                   && request.resource.data.name is string && request.resource.data.name.size() <= 24
+                   && request.resource.data.code is string && request.resource.data.code.size() <= 12;
     }
     match /links/{uid} {
+      // readable so the game can tell who added you back (mutual adds = friends)
       allow read: if signedIn();
       allow write: if isMe(uid) && request.resource.data.ids is list && request.resource.data.ids.size() <= 200;
     }
@@ -26,14 +38,28 @@ service cloud.firestore {
       allow read, write: if isMe(uid);
     }
     match /trades/{id} {
-      // Any signed-in player can see trade offers (the game listens to the whole list
-      // and shows only yours). Only the two people in a trade can change or remove it.
-      allow read: if signedIn();
-      allow create: if signedIn() && request.resource.data.from == request.auth.uid
-                    && request.resource.data.to is string && request.resource.data.status == 'offered';
-      allow update: if signedIn() && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid)
-                    && request.resource.data.from == resource.data.from && request.resource.data.to == resource.data.to;
-      allow delete: if signedIn() && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+      function party() { return signedIn() && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid); }
+      // only the two players in a trade can see it (the game asks for "trades from me" and "trades to me")
+      allow read: if party();
+      // a new offer: from you, to a friend (you both added each other), not answered yet
+      allow create: if signedIn()
+                    && request.resource.data.keys().hasOnly(['from', 'to', 'offer', 'status', 'at'])
+                    && request.resource.data.from == request.auth.uid
+                    && request.resource.data.to is string && request.resource.data.to != request.auth.uid
+                    && request.resource.data.status == 'offered'
+                    && request.resource.data.offer is map
+                    && request.resource.data.to in linksOf(request.auth.uid)
+                    && request.auth.uid in linksOf(request.resource.data.to);
+      // an open offer is answered once: the receiver accepts (with a reply Uni) or declines,
+      // or the sender cancels. Nobody can change who it's from or to, or reopen it.
+      allow update: if party() && resource.data.status == 'offered'
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reply', 'toDone', 'at'])
+                    && ((request.auth.uid == resource.data.to
+                         && (request.resource.data.status == 'declined'
+                             || (request.resource.data.status == 'accepted' && request.resource.data.reply is map)))
+                        || (request.auth.uid == resource.data.from && request.resource.data.status == 'cancelled'));
+      // the sender clears a trade once it's finished
+      allow delete: if signedIn() && resource.data.from == request.auth.uid && resource.data.status != 'offered';
     }
   }
 }

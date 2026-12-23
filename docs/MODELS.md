@@ -81,7 +81,14 @@ until a block is added for them.
   meshes share the skeleton), and are recoloured from the palette slots.
 * `playAnim(model, 'Walk')` loops a clip; `playAnim(model, 'Attack', { once: true })`
   plays once and returns to `Idle`. A shared ticker updates every mixer that is in a
-  scene, so views need no per-frame code. `hasAnims(model)` tells whether the file
+  scene, so views need no per-frame code. The game's main loop drives it
+  (`tickAnims(dt)` from `game.js`), which keeps clips playing inside an AR+ session.
+* Freeing memory: when a model leaves for good (a wild Uni despawns, a battle
+  ends, the map is rebuilt) the views call `disposeTree(root)`. It frees that
+  model's own geometry, materials and textures and skips anything marked
+  `userData.keep` (loaded .glb geometry, recoloured palettes, shared textures,
+  outline materials), so shared data is never thrown away. If you add a shared
+  resource, mark it with `userData.keep = true`. `hasAnims(model)` tells whether the file
   version is showing. The world view plays Idle/Walk for the player, buddy and wild
   Unis; the battle view plays Attack on lunges and Hit on hits.
 

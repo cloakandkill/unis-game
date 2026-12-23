@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { Gfx, WorldView, BattleView, CatchView } from './scenes.js';
 import { connect } from './net.js';
+import { tickAnims } from './models.js';
 import { FIREBASE, DEV } from './config.js';
 import { DEV_TOOLS } from './dev-tools.js';
 import { resolveLandmarks } from './landmarks.js';
@@ -47,14 +48,20 @@ function toast(msg, ms = 2600) {
   const el = document.createElement('div'); el.className = 'toast'; el.textContent = msg;
   $('#toasts').appendChild(el); setTimeout(() => el.remove(), ms);
 }
-function openSheet(title, html) { $('#sheetTitle').textContent = title; $('#sheetBody').innerHTML = html; $('#sheet').classList.remove('hidden'); return $('#sheetBody'); }
+function openSheet(title, html) { const cb = G.sheetCancel; G.sheetCancel = null; if (cb) cb(); G.sheetRefresh = null; G.sheetLocked = false; $('#sheetClose').classList.remove('hidden'); $('#sheetTitle').textContent = title; $('#sheetBody').innerHTML = html; $('#sheet').classList.remove('hidden'); return $('#sheetBody'); }
 function closeSheet() { $('#sheet').classList.add('hidden'); $('#sheetBody').innerHTML = ''; G.sheetRefresh = null; const cb = G.sheetCancel; G.sheetCancel = null; if (cb) cb(); }
 $('#sheetClose').onclick = closeSheet;
-$('#sheet').addEventListener('pointerdown', (e) => { if (e.target.id === 'sheet') closeSheet(); });
+$('#sheet').addEventListener('pointerdown', (e) => { if (e.target.id === 'sheet' && !G.sheetLocked) closeSheet(); });   // a locked sheet (pick your next Uni) must be answered
 
-/* modal(title, text, buttons) -> resolves with the chosen button's value */
+/* modal(title, text, buttons) -> resolves with the chosen button's value.
+   There is one modal box, so modals queue: a second one waits until the
+   first is answered instead of replacing it (which would leave the first
+   caller waiting forever). */
+let modalChain = Promise.resolve();
+function queued(show) { const p = modalChain.then(() => new Promise(show)); modalChain = p.catch(() => {}); return p; }
+const uiIdle = () => ['#sheet', '#modal', '#reveal'].every((sel) => $(sel).classList.contains('hidden'));
 function modal(title, text, buttons, extraHtml = '') {
-  return new Promise((res) => {
+  return queued((res) => {
     const box = $('#modalBox');
     box.innerHTML = `<h3>${esc(title)}</h3>${text ? `<p>${esc(text)}</p>` : ''}${extraHtml}<div class="btns">${buttons.map((b, i) => `<button class="btn ${b.cls || ''}" data-i="${i}">${esc(b.label)}</button>`).join('')}</div>`;
     $('#modal').classList.remove('hidden');
@@ -122,14 +129,23 @@ function save() {
   remoteDirty = true; clearTimeout(saveTimer); saveTimer = setTimeout(pushRemote, 2500);
   publishProfile(); OUT.check();
 }
+let remoteFails = 0, SAVE_ERR = '';
 async function pushRemote() {
-  if (!DB || !UID || !dbReady || !remoteDirty || remoteBusy) return;
+  if (!DB || !UID || !dbReady || !remoteDirty || remoteBusy || !S) return;
   remoteBusy = true; remoteDirty = false;
-  try { await DB.doc(`saves/${UID}`).set({ json: JSON.stringify(S), at: S.savedAt }); }
-  catch (e) { if (e && e.code === 'invalid_argument') { DB_WRITE_BLOCKED = true; } else remoteDirty = true; }
-  remoteBusy = false; if (remoteDirty) saveTimer = setTimeout(pushRemote, 4000);
+  try { await DB.doc(`saves/${UID}`).set({ json: JSON.stringify(S), at: S.savedAt }); remoteFails = 0; SAVE_ERR = ''; }
+  catch (e) {
+    // Firestore error codes use dashes ('permission-denied'). Keep retrying, but back off so a
+    // missing rule or a too-big save doesn't send a write every few seconds forever.
+    remoteDirty = true; remoteFails++;
+    const code = String(e?.code || '').replace('_', '-');
+    SAVE_ERR = code === 'permission-denied' ? 'The online save was refused (check the Firestore rules in SETUP.md).' : code === 'invalid-argument' ? 'Your save is too big for the online service.' : '';
+    if (code === 'permission-denied' || code === 'invalid-argument') DB_WRITE_BLOCKED = remoteFails >= 3;
+    console.warn('[save] online save failed', code || e);
+  }
+  remoteBusy = false; if (remoteDirty) saveTimer = setTimeout(pushRemote, Math.min(120000, 4000 * 2 ** Math.min(5, remoteFails)));
 }
-let DB_WRITE_BLOCKED = false;
+let DB_WRITE_BLOCKED = false;   // stops profile writes after repeated refusals
 function loadLocal() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); return valid(s) ? s : null; } catch (e) { return null; } }
 function valid(s) { return s && s.v === 1 && Array.isArray(s.unis) && s.unis.length && LANDS[s.faction]; }
 /* make an old or remote save safe to use with the current data.js */
@@ -260,7 +276,9 @@ async function buildMap() {
 const ptrs = new Map(); let tap = null, two = null;
 const twoInfo = () => { const [a, b] = [...ptrs.values()]; return { d: Math.hypot(a[0] - b[0], a[1] - b[1]), ang: Math.atan2(b[1] - a[1], b[0] - a[0]), my: (a[1] + b[1]) / 2 }; };
 mapHost.addEventListener('pointerdown', (e) => {
-  if (!S || G.busy || VIEW !== 'map') return; ptrs.set(e.pointerId, [e.clientX, e.clientY]); mapHost.setPointerCapture?.(e.pointerId); $('#hint').classList.add('hidden');
+  if (!S || G.busy || VIEW !== 'map') return;
+  if (e.isPrimary || ptrs.size >= 2) { ptrs.clear(); two = null; }   // a new gesture: forget fingers whose 'up' never arrived
+  ptrs.set(e.pointerId, [e.clientX, e.clientY]); mapHost.setPointerCapture?.(e.pointerId); $('#hint').classList.add('hidden');
   if (ptrs.size === 1) tap = { t: performance.now(), moved: 0 };
   if (ptrs.size === 2) { two = twoInfo(); tap = null; }
 });
@@ -277,6 +295,7 @@ mapHost.addEventListener('pointermove', (e) => {
 const endPtr = (e) => { ptrs.delete(e.pointerId); if (ptrs.size < 2) two = null; };
 mapHost.addEventListener('pointerup', (e) => { if (!ptrs.has(e.pointerId)) return; const wasTap = tap && tap.moved <= 12 && performance.now() - tap.t < 600 && ptrs.size === 1; endPtr(e); if (wasTap) onTap(e.clientX, e.clientY); tap = null; });
 mapHost.addEventListener('pointercancel', (e) => { endPtr(e); tap = null; });
+mapHost.addEventListener('lostpointercapture', (e) => { if (ptrs.has(e.pointerId)) { endPtr(e); tap = null; } });
 mapHost.addEventListener('wheel', (e) => { if (GFX_OK) VIEWS.world.zoomBy(Math.exp(e.deltaY * .0015)); e.preventDefault(); }, { passive: false });
 function onTap(x0, y0) {
   if (!GFX_OK) return; const hit = VIEWS.world.pick(x0, y0); if (!hit) return;
@@ -297,12 +316,13 @@ let last = performance.now();
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   if (S && G.mapImg && !G.busy && VIEW === 'map') update(dt);
-  if (VIEW === 'catch') { CC.t += dt; if (B) { catchStep(dt); drawCatch(); } }
+  if (VIEW === 'catch') { CC.t += dt; CC.w = innerWidth; CC.h = innerHeight; if (B) { catchStep(dt); drawCatch(); } }
+  if (GFX_OK) tickAnims(dt);   // model animation clips (driven from here so they also run inside AR+)
   if (GFX_OK && S && G.mapImg) {
     if (VIEW === 'map') { VIEWS.world.sync(worldState()); VIEWS.world.frame(dt); }
     else if (VIEW === 'battle') VIEWS.battle.frame(dt);
     else if (VIEW === 'catch') VIEWS.catch.frame(dt);
-    Gfx.draw();
+    if (!Gfx.xrOn || VIEW === 'catch') Gfx.draw();   // while an AR+ session is closing, don't paint the battle into the camera view
   }
   devFrame(dt);
   if (!GFX_OK) requestAnimationFrame(frame);
@@ -345,7 +365,7 @@ function update(dt) {
   const bd = dist(G.bx, G.by, G.px, G.py);
   if (bd > 46) { const k = Math.min(1, dt * 4); G.bx += (G.px - 34 * Math.cos(G.dir) - G.bx) * k; G.by += (G.py - 34 * Math.sin(G.dir) + 6 - G.by) * k; }
   // reaching a goal
-  if (G.goal && dist(G.px, G.py, G.goal.o.x, G.goal.o.y) <= TUNING.reach) {
+  if (G.goal && dist(G.px, G.py, G.goal.o.x, G.goal.o.y) <= TUNING.reach && uiIdle()) {   // waits while a menu is open
     const g = G.goal; G.goal = null; G.route = null;
     if (g.kind === 'wild' && G.wild.includes(g.o)) startBattle(g.o);
     else if (g.kind === 'chest' && G.chests.includes(g.o)) openChest(g.o);
@@ -418,6 +438,8 @@ function spawnChest() {
   }
 }
 async function openChest(c) {
+  if (B || G.busy) return;
+  if (!$('#sheet').classList.contains('hidden')) closeSheet();
   G.chests = G.chests.filter((x) => x !== c); G.busy = true; if (GFX_OK) VIEWS.world.burstAt(c.x, c.y, LANDS[c.land].chest.glow, 50);
   const L = LANDS[c.land], got = {};
   for (const [id, mn, mx] of TUNING.chestAlways || []) got[id] = (got[id] || 0) + randi(mn, mx);
@@ -436,6 +458,8 @@ async function openChest(c) {
 let B = null;
 const STAGE = (s) => s >= 0 ? (2 + s) / 2 : 2 / (2 - s);
 function startBattle(w) {
+  if (B || G.hatching) return;
+  if (!$('#sheet').classList.contains('hidden')) closeSheet();
   G.wild = G.wild.filter((x) => x !== w); G.busy = true; G.route = null;
   const foe = makeUni(w.sid, w.lvl, w.shiny);
   const lead = partyUnis().find((u) => u.hp > 0);
@@ -565,10 +589,10 @@ async function switchPicker(forced) {
   return new Promise((res) => {
     const list = partyUnis();
     const body = openSheet(forced ? 'Choose your next Uni' : 'Switch Uni', list.map((u) => unisRow(u, u === B.me || u.hp <= 0 ? 'disabled' : '')).join(''));
-    if (forced) $('#sheetClose').classList.add('hidden');
+    if (forced) { $('#sheetClose').classList.add('hidden'); G.sheetLocked = true; }
     body.querySelectorAll('.row').forEach((el) => el.onclick = () => {
       const u = byUid(el.dataset.uid); if (!u || u.hp <= 0 || u === B.me) return;
-      $('#sheetClose').classList.remove('hidden'); closeSheet();
+      G.sheetLocked = false; $('#sheetClose').classList.remove('hidden'); closeSheet();
       if (forced) res(u); else turn({ kind: 'switch', to: u });
     });
   });
@@ -589,7 +613,7 @@ function battleBag() {
 /* =============================== catching =============================== */
 const CC = { el: $('#catch'), stream: null, ar: false, phase: 'idle', coin: null, t: 0, msg: '', w: innerWidth, h: innerHeight };
 async function catchChooser() {
-  const choice = await modal('How do you want to throw?', CC.xrOK ? 'AR+ puts the Uni on the real ground in front of you. You can switch any time.' : 'AR puts the Uni in front of your camera. You can switch any time.',
+  const choice = await modal('How do you want to throw?', CC.xrOK ? 'AR+ puts the Uni on the real floor in front of you (Chrome asks to use the camera the first time). You can switch any time.' : 'AR puts the Uni in front of your camera (Chrome asks to use it the first time). You can switch any time.',
     [{ label: CC.xrOK ? 'AR+ camera' : 'AR camera', value: 'ar', cls: 'gold' }, { label: 'Throw without camera', value: 'plain', cls: 'primary' }, { label: 'Cancel', value: null }]);
   if (choice) openCatch(choice === 'ar');
 }
@@ -609,30 +633,46 @@ async function openCatch(ar) {
    - AR  : the camera picture behind the Uni (phones without AR+).
    - off : the land's own backdrop.
    AR needs the site on https (GitHub Pages is) and camera permission.  */
+const THROW_HELP = () => TUNING.ar?.helpText || 'Hold the coin, then flick it up at the Uni';
 async function setAR(on) {
+  if (CC.switching) return; CC.switching = true;
+  try { await setARNow(on); } finally { CC.switching = false; }
+}
+async function setARNow(on) {
   const wasXR = !!VIEWS.catch?.xr; stopCam(); if (wasXR) VIEWS.catch.stopAR();
   CC.ar = false; CC.mode = 'off'; $('#catch').classList.remove('xr');
   if (on) {
     let denied = false;
-    if (GFX_OK && CC.xrOK) {
+    if (GFX_OK && CC.xrOK && B) {
       try {
-        CC.phase = 'place'; CC.msg = ''; $('#cHelp').textContent = 'Point your phone at the floor and move it slowly';
+        CC.phase = 'place'; CC.msg = ''; $('#cHelp').textContent = 'Point your phone at the floor and move it slowly'; $('#cHelp').classList.remove('hidden');
         $('#catch').classList.add('xr'); VIEWS.catch.set(B.land, B.foe, true);
-        await VIEWS.catch.startAR($('#catch'), () => { CC.phase = 'idle'; $('#cHelp').textContent = TUNING.ar?.helpText || 'Hold the coin, then flick it up at the Uni'; toast(`${SPECIES[B.foe.sid].name} appeared!`); },
-          () => { if (!$('#catch').classList.contains('hidden') && CC.mode === 'xr') { CC.mode = 'off'; CC.ar = false; $('#catch').classList.remove('xr'); if (CC.phase === 'place') CC.phase = 'idle'; if (B) { VIEWS.catch.set(B.land, B.foe, false); $('#catch').style.background = VIEWS.catch.sky; } $('#cAR').textContent = 'AR on'; updateCatchUi(); } });
-        CC.mode = 'xr'; CC.ar = true;
+        CC.mode = 'xr'; CC.ar = true;   // set before the session starts: an early 'end' must find it
+        await VIEWS.catch.startAR($('#catch'), () => { CC.phase = 'idle'; $('#cHelp').textContent = THROW_HELP(); flashMsg(`${SPECIES[B.foe.sid].name} appeared!`); },
+          () => {   // the AR session ended (Back, the phone's back button, or AR off): carry on without the camera
+            if (CC.mode !== 'xr') return;
+            CC.mode = 'off'; CC.ar = false; $('#catch').classList.remove('xr');
+            if ($('#catch').classList.contains('hidden')) return;
+            if (CC.phase === 'place') CC.phase = 'idle';
+            $('#cHelp').textContent = THROW_HELP();
+            if (B) { VIEWS.catch.set(B.land, B.foe, false); $('#catch').style.background = VIEWS.catch.sky; }
+            $('#cAR').textContent = 'AR on'; updateCatchUi();
+          });
       } catch (e) {
-        $('#catch').classList.remove('xr'); CC.phase = 'idle'; $('#cHelp').textContent = 'Hold the coin, then flick it up at the Uni';
-        denied = e && (e.name === 'NotAllowedError' || e.name === 'SecurityError');
+        CC.mode = 'off'; CC.ar = false;
+        $('#catch').classList.remove('xr'); CC.phase = 'idle'; $('#cHelp').textContent = THROW_HELP();
+        if (e && e.name === 'NotSupportedError') CC.xrOK = false;   // this phone can't do AR+: go straight to the plain camera next time
         console.warn('[AR+] not started:', e);
+        // a declined AR+ prompt is not a blocked camera: try the plain camera below, which asks for itself
       }
     }
-    if (!CC.ar && !denied) {
+    if (!CC.ar) {
       try {
         const st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
         CC.stream = st; const v = $('#cVid'); v.srcObject = st; v.classList.remove('hidden'); await v.play().catch(() => {}); CC.ar = true; CC.mode = 'cam';
       } catch (e) { denied = e && (e.name === 'NotAllowedError' || e.name === 'SecurityError'); }
     }
+    if ($('#catch').classList.contains('hidden')) { stopCam(); if (VIEWS.catch?.xr) VIEWS.catch.stopAR(); return; }   // the catch closed while the camera was starting
     if (!CC.ar) cameraHelp(denied);
   }
   S.arPref = CC.ar; $('#cAR').textContent = CC.ar ? 'AR off' : 'AR on';
@@ -649,12 +689,14 @@ async function cameraHelp(denied) {
 }
 function stopCam() { if (CC.stream) { CC.stream.getTracks().forEach((t) => t.stop()); CC.stream = null; } $('#cVid').classList.add('hidden'); }
 function closeCatch() { stopCam(); if (VIEWS.catch?.xr) VIEWS.catch.stopAR(); $('#catch').classList.remove('xr'); $('#catch').classList.add('hidden'); if (B && !B.over) { if (GFX_OK) show('battle'); VIEW = 'battle'; } }
-$('#cAR').onclick = () => setAR(!CC.ar);
+$('#cAR').onclick = () => { if (CC.phase !== 'idle' && CC.phase !== 'place') return; setAR(!CC.ar); };
+/* a short message in the middle of the catch screen (toasts sit outside the AR overlay, so they don't show in AR+) */
+function flashMsg(text, ms = 1600) { CC.msg = text; clearTimeout(CC.msgTimer); CC.msgTimer = setTimeout(() => { if (CC.msg === text) CC.msg = ''; }, ms); }
 $('#cBack').onclick = () => { if (CC.phase !== 'idle' && CC.phase !== 'place') return; closeCatch(); menu('main'); };
 $('#cCoin').onclick = () => { if (CC.phase !== 'idle') return; const ks = coinKinds(); if (!ks.length) return; S.coinSel = ks[(ks.indexOf(S.coinSel) + 1) % ks.length]; updateCatchUi(); };
 $('#cBerry').onclick = () => {
   if (CC.phase !== 'idle' || B.berry) return; const k = Object.keys(ITEMS).find((x) => ITEMS[x].kind === 'berry' && S.items[x] > 0);
-  if (!k) return toast('No berries left'); S.items[k]--; B.berry = ITEMS[k]; toast(`${SPECIES[B.foe.sid].name} ate the ${ITEMS[k].name} and calmed down`); updateCatchUi();
+  if (!k) return flashMsg('No berries left'); S.items[k]--; B.berry = ITEMS[k]; save(); flashMsg(`${SPECIES[B.foe.sid].name} calmed down`); updateCatchUi();
   if (GFX_OK) VIEWS.catch.sparks.burst(VIEWS.catch.uniWorld(CC.t, TUNING.uniSway * 16).setY(1.5), '#6fd06f', 24, 3, .9);
 };
 function catchChance(ringMult = 1) {
@@ -679,6 +721,11 @@ function uniPos() {
   return { x: c.x, y: c.y, r: Math.abs(e.x - c.x) };
 }
 const restCoin = () => ({ x: CC.w / 2, y: CC.h - 120 });
+/* swap the help line for a moment when a flick doesn't count, so a tap never does nothing */
+function helpNudge(text) {
+  const el = $('#cHelp'); el.classList.remove('hidden'); el.textContent = text; clearTimeout(CC.helpTimer);
+  CC.helpTimer = setTimeout(() => { if (CC.phase === 'idle') el.textContent = THROW_HELP(); }, 1800);
+}
 
 /* swipe to throw
    Hold the coin, flick it up toward the Uni and let go.
@@ -690,7 +737,7 @@ let drag = null;
 const isThrowSurface = (e) => e.target === CC.el || e.target === Gfx.canvas || e.target.id === 'cVid';
 CC.el.addEventListener('pointerdown', (e) => {
   if (!isThrowSurface(e) || CC.phase !== 'idle' || !(S.items[S.coinSel] > 0)) return;
-  if (e.clientY < CC.h * .5) return;              // grab from the lower half of the screen
+  if (e.clientY < CC.h * .5) { helpNudge('Start the flick down by the coin'); return; }   // grab from the lower half of the screen
   drag = { pts: [[e.clientX, e.clientY, performance.now()]] }; CC.el.setPointerCapture?.(e.pointerId);
 });
 CC.el.addEventListener('pointermove', (e) => { if (drag) { drag.pts.push([e.clientX, e.clientY, performance.now()]); if (drag.pts.length > 30) drag.pts.shift(); } });
@@ -698,7 +745,7 @@ CC.el.addEventListener('pointerup', (e) => {
   if (!drag) return; const pts = drag.pts; drag = null; const now = performance.now(); pts.push([e.clientX, e.clientY, now]);
   const recent = pts.filter((p) => now - p[2] <= 120); const a = recent.length > 1 ? recent[0] : pts[Math.max(0, pts.length - 2)], b = pts[pts.length - 1];
   const dt = Math.max(16, b[2] - a[2]), vx = (b[0] - a[0]) / dt, vy = (b[1] - a[1]) / dt;
-  if (vy > -0.3 || b[1] - a[1] > -20) return;   // not an upward flick: coin goes back to your hand
+  if (vy > -0.3 || b[1] - a[1] > -20) { helpNudge(b[1] - a[1] > -20 ? 'Flick the coin upward at the Uni' : 'A little faster: flick, then let go'); return; }   // not an upward flick: coin goes back to your hand
   throwCoin(b[0], b[1], vx, vy);
 });
 CC.el.addEventListener('pointercancel', () => { drag = null; });
@@ -795,10 +842,12 @@ async function breakOut() {
 }
 async function caught() {
   const foe = B.foe, sp = SPECIES[foe.sid];
-  await sleep(1500); closeCatch();
+  // keep it straight away (and save), so closing the page during the celebration can't lose it
   foe.hp = Math.max(1, foe.hp); foe.nick = ''; foe.caughtAt = Date.now();
   adopt(foe); S.caught[foe.sid] = (S.caught[foe.sid] || 0) + 1; S.stats.caught++;
   if (foe.shiny) { S.shinies[foe.sid] = 1; S.stats.shinies++; }
+  save();
+  await sleep(1500); closeCatch();
   menu('none'); await say(`Gotcha! ${sp.name} was caught!`);
   const xp = Math.round((14 + foe.lvl * 6) * RARITY[sp.rarity].xp);
   await giveXP(B.me, xp, say);
@@ -916,7 +965,7 @@ function showMenu() {
     <div class="sub">Caught ${S.stats.caught} · Shinies ${S.stats.shinies} · Battles ${S.stats.battles} · Chests ${S.stats.chests}</div></div>
     <h4>Explorer</h4>${OUT.menuRow()}
     <h4>Eggs</h4>${eggsButton()}
-    <h4>Location</h4><p class="note">${gpsActive() ? `Using GPS (accurate to about ${Math.round(GPS.acc || 0)} m). Walk around the park to move.` : GPS.err ? `Location is off (${esc(GPS.err)}), so tap the map to walk.` : GPS.map ? `You're about ${Math.round((GPS.metres || 0) / 1000 * 10) / 10} km from the park, so tap the map to walk.` : 'Waiting for your location. Tap the map to walk in the meantime.'}</p>
+    <h4>Location</h4><p class="note">${gpsActive() ? `Using GPS (accurate to about ${Math.round(GPS.acc || 0)} m). Walk around the park to move.` : GPS.err ? `No GPS right now (${esc(GPS.err)}), so tap the map to walk.` : GPS.map ? `You're about ${Math.round((GPS.metres || 0) / 1000 * 10) / 10} km from the park, so tap the map to walk.` : 'Waiting for your location. Tap the map to walk in the meantime.'}</p>
     <div class="btns"><button class="btn" id="mGps">${GPS.on ? 'Turn GPS off' : 'Turn GPS on'}</button></div>
     <h4>Saving</h4><p class="note">${saveStatus()}</p>
     <h4>About</h4><p class="note">All Unis, moves, items, lands, chests, rarities and shiny odds live in js/data.js, with notes at the top on how to add more.</p>
@@ -933,6 +982,7 @@ function showMenu() {
   };
 }
 function saveStatus() {
+  if (DB && UID && dbReady && SAVE_ERR) return `Saving on this phone. ${SAVE_ERR}`;
   if (DB && UID && dbReady) return 'Your game saves online and on this phone.';
   if (NET === null && !FIREBASE.apiKey.startsWith('PASTE')) return 'Saving on this phone. The online service could not be reached.';
   return 'Saving on this phone (local mode). Set up Firebase to save online and trade with friends.';
@@ -1228,12 +1278,17 @@ async function startGame() {
      players/<id>  your public card: explorer name, faction, buddy, friend code
      links/<id>    the ids you've added as friends (mutual adds = friends)
      trades/<id>   a trade: from, to, the offered Uni, the reply Uni, status */
-const F = { players: {}, links: {}, trades: {}, subs: [], started: false, lastProfile: '' };
+const F = { players: {}, links: {}, trades: {}, tradeSides: { from: {}, to: {} }, tradeLive: { from: false, to: false }, subs: [], started: false, lastProfile: '' };
 function startFriends() {
   if (!DB || !UID || F.started) return; F.started = true;
   F.subs.push(DB.collection('players').onSnapshot((q) => { F.players = {}; q.docs.forEach((d) => F.players[d.id] = d.data()); refreshFriends(); }, () => {}));
   F.subs.push(DB.collection('links').onSnapshot((q) => { F.links = {}; q.docs.forEach((d) => F.links[d.id] = d.data().ids || []); refreshFriends(); }, () => {}));
-  F.subs.push(DB.collection('trades').onSnapshot((q) => { F.trades = {}; q.docs.forEach((d) => F.trades[d.id] = d.data()); processTrades(); refreshFriends(); }, () => {}));
+  // only trades you're part of (firestore.rules lets nobody else read them): one query for each side
+  const tradeSide = (field) => DB.query('trades', field, '==', UID).onSnapshot((q) => {
+    F.tradeSides[field] = Object.fromEntries(q.docs.map((d) => [d.id, d.data()])); F.tradeLive[field] = !q.metadata.fromCache;
+    F.trades = { ...F.tradeSides.to, ...F.tradeSides.from }; processTrades(); refreshFriends();
+  }, (e) => console.warn('[trades] listener', e?.code || e));
+  F.subs.push(tradeSide('from'), tradeSide('to'));
   publishProfile();
 }
 function publishProfile() {
@@ -1241,7 +1296,7 @@ function publishProfile() {
   const b = byUid(S.buddy);
   const card = { name: S.name, faction: S.faction, code: S.code, level: Math.max(...S.unis.map((u) => u.lvl)), caught: S.stats.caught, buddy: b ? { sid: b.sid, shiny: !!b.shiny, lvl: b.lvl } : null, look: OUT.publicLook() };
   const key = JSON.stringify(card); if (key === F.lastProfile) return; F.lastProfile = key;
-  DB.doc(`players/${UID}`).set({ ...card, at: Date.now() }).catch((e) => { if (e?.code === 'invalid_argument') DB_WRITE_BLOCKED = true; F.lastProfile = ''; });
+  DB.doc(`players/${UID}`).set({ ...card, at: Date.now() }).catch((e) => { if (/invalid.argument/.test(e?.code || '')) DB_WRITE_BLOCKED = true; F.lastProfile = ''; });
 }
 const myLinks = () => F.links[UID] || [];
 function friendState(id) { const mine = myLinks().includes(id), theirs = (F.links[id] || []).includes(UID); return mine && theirs ? 'friend' : mine ? 'sent' : theirs ? 'request' : 'none'; }
@@ -1261,6 +1316,7 @@ function showFriends(keepScroll) {
     openSheet('Friends', `<p>Friends and trading need the online service. The game is in local mode right now.</p><p class="note">Whoever runs this site can switch it on by filling in js/config.js (see SETUP.md). Your game still saves on this phone.</p>`); G.sheetRefresh = null; return;
   }
   const sc = keepScroll ? $('#sheetBody').scrollTop : 0;
+  const typed = keepScroll ? $('#fcode') : null, typedVal = typed?.value || '', typedFocus = typed && document.activeElement === typed;   // keep a half-typed code when the list refreshes
   const others = Object.entries(F.players).filter(([id]) => id !== UID);
   const friends = others.filter(([id]) => friendState(id) === 'friend'), reqs = others.filter(([id]) => friendState(id) === 'request'), sent = others.filter(([id]) => friendState(id) === 'sent');
   const tr = Object.entries(F.trades);
@@ -1275,6 +1331,7 @@ function showFriends(keepScroll) {
     <h4>Invite</h4><p class="note">Send friends this website's address. Once they've played, add each other's codes.</p>
     <p class="note">Other players see your explorer name, faction, friend code and buddy.</p>`);
   body.scrollTop = sc; G.sheetRefresh = showFriends;
+  if (typedVal) body.querySelector('#fcode').value = typedVal; if (typedFocus) body.querySelector('#fcode').focus();
   body.querySelector('#addF').onclick = () => {
     const code = body.querySelector('#fcode').value.trim().toUpperCase(); const hit = Object.entries(F.players).find(([id, p]) => p.code === code && id !== UID);
     if (!hit) return toast('No player with that code has opened this page yet'); setLinks([...myLinks(), hit[0]]); toast(`Friend request sent to ${hit[1].name}`);
@@ -1318,9 +1375,11 @@ async function acceptTrade(id) {
   closeSheet(); await showReveal(incoming, 'Trade complete!');
 }
 async function processTrades() {
-  if (!S) return;
+  if (!S || !DB) return;
+  // a trade that finishes mid-battle could take the Uni that's fighting: wait for the battle to end
+  if (B || G.hatching) { clearTimeout(F.retry); F.retry = setTimeout(processTrades, 3000); return; }
   for (const [id, t] of Object.entries(F.trades)) {
-    if (t.from !== UID) { if (t.to === UID && ['declined', 'cancelled'].includes(t.status)) DB.doc(`trades/${id}`).delete().catch(() => {}); continue; }
+    if (t.from !== UID) continue;   // the sender cleans up finished trades, so it always sees how they ended
     const mine = S.unis.find((u) => u.lock === id);
     if (t.status === 'accepted' && !S.trades.includes(id)) {
       const got = fromSnap(t.reply); S.trades.push(id); S.trades = S.trades.slice(-60);
@@ -1333,8 +1392,10 @@ async function processTrades() {
       DB.doc(`trades/${id}`).delete().catch(() => {});
     }
   }
-  // free a held Uni whose trade no longer exists
-  S.unis.forEach((u) => { if (u.lock && !F.trades[u.lock] && !S.trades.includes(u.lock)) delete u.lock; });
+  // free a held Uni whose trade no longer exists. Only trust a list that came from the server:
+  // a cached list can miss a trade that was accepted while you were away, and freeing the Uni
+  // then would let you keep it and get the reply too.
+  if (F.tradeLive.from) { let freed = false; S.unis.forEach((u) => { if (u.lock && !F.trades[u.lock] && !S.trades.includes(u.lock)) { delete u.lock; freed = true; } }); if (freed) save(); }
 }
 
 /* =============================== boot =============================== */
@@ -1348,14 +1409,38 @@ async function connectDb() {
   const timer = setTimeout(() => { if (!settled) toast("Can't reach your online save yet. Playing from this phone for now.", 3500); }, 10000);
   const unsub = DB.doc(`saves/${UID}`).onSnapshot((snap) => {
     if (settled || snap.metadata.fromCache) return;
-    settled = true; clearTimeout(timer); dbReady = true; unsub();
+    settled = true; clearTimeout(timer); unsub();   // dbReady is set once settleRemote has decided which save wins
     let remote = null; try { remote = snap.exists ? JSON.parse(snap.data().json) : null; } catch (e) { }
-    if (valid(remote) && (!S || (remote.savedAt || 0) > (S.savedAt || 0))) {
-      S = repair(remote); try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { }
-      $('#onboard').classList.add('hidden'); closeSheet(); toast('Loaded your online save'); startGame();
-    } else if (S) { remoteDirty = true; pushRemote(); startFriends(); }
-    publishProfile();
+    settleRemote(valid(remote) ? remote : null);
   }, () => { settled = true; clearTimeout(timer); });
+}
+/* the online save arrived: use it, keep this phone's, or ask */
+const progressOf = (s) => (s?.unis?.length || 0) + (s?.stats?.caught || 0) + (s?.stats?.battles || 0) / 4 + (s?.stats?.hatched || 0);
+async function settleRemote(remote) {
+  // never swap saves under a battle, catch, hatch or open menu: wait until the map is quiet
+  if (S && (B || G.busy || G.hatching || !uiIdle())) { setTimeout(() => settleRemote(remote), 1500); return; }
+  let useRemote = false;
+  if (remote && !S) useRemote = true;
+  else if (remote && S) {
+    const remoteNewer = (remote.savedAt || 0) > (S.savedAt || 0), more = progressOf(remote) > progressOf(S);
+    if (remoteNewer && progressOf(remote) >= progressOf(S) * .5) useRemote = true;
+    else if (!remoteNewer && more) {
+      // this phone's save is newer but the online one has more progress (e.g. a new game was started
+      // before the online save arrived): ask rather than overwrite either
+      const n = (s) => `${s.name}, ${s.unis.length} Uni${s.unis.length === 1 ? '' : 's'}`;
+      useRemote = await modal('Which save?', `Your online save (${n(remote)}) has more progress than the game on this phone (${n(S)}).`,
+        [{ label: 'Load the online save', value: true, cls: 'gold' }, { label: "Keep this phone's game", value: false }]);
+    } else if (remoteNewer) {
+      useRemote = await modal('Which save?', `There's a newer online save (${remote.name}, ${remote.unis.length} Unis) but this phone has more progress (${S.name}, ${S.unis.length} Unis).`,
+        [{ label: 'Load the online save', value: true }, { label: "Keep this phone's game", value: false, cls: 'gold' }]);
+    }
+  }
+  dbReady = true;
+  if (useRemote) {
+    S = repair(remote); S.savedAt = Date.now(); try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { }
+    $('#onboard').classList.add('hidden'); if (!$('#sheet').classList.contains('hidden')) closeSheet(); toast('Loaded your online save'); startGame();
+  } else if (S) { remoteDirty = true; pushRemote(); startFriends(); }
+  publishProfile();
 }
 
 /* =============================== GPS ===============================
@@ -1368,14 +1453,23 @@ function geoToMap(lat, lon) {
 }
 function gpsActive() { return GPS.on && GPS.inPark && GPS.map && !DEVSTATE.fakeLoc; }
 function startGps() {
-  if (!navigator.geolocation) { GPS.err = 'This browser has no GPS.'; updateModeChip(); return; }
+  if (!navigator.geolocation) { GPS.err = 'this browser has no GPS'; updateModeChip(); return; }
   navigator.geolocation.watchPosition((p) => {
-    const m = geoToMap(p.coords.latitude, p.coords.longitude);
-    GPS.map = [m.x, m.y]; GPS.acc = p.coords.accuracy; GPS.inPark = m.metres < GEO.parkRadiusMetres; GPS.err = null; GPS.metres = m.metres;
+    const m = geoToMap(p.coords.latitude, p.coords.longitude), now = Date.now(), acc = p.coords.accuracy;
+    // a vague fix (indoors, wifi only) right after a good one would make you jump: skip it
+    const vague = acc > (GEO.maxAccuracyMetres || 60);
+    if (vague && GPS.map && now - (GPS.goodAt || 0) < 20000) { GPS.acc = acc; return; }
+    if (!vague) GPS.goodAt = now;
+    GPS.map = [m.x, m.y]; GPS.acc = acc; GPS.inPark = m.metres < GEO.parkRadiusMetres; GPS.err = null; GPS.metres = m.metres;
     gpsWalk(p);   // eggs: real walking distance
     if (!GPS.inPark && !GPS.warned && S) { GPS.warned = true; toast("You're not at the park, so you're exploring by tapping the map.", 3600); }
     updateModeChip();
-  }, (e) => { GPS.err = e.message || 'Location is off'; updateModeChip(); }, { enableHighAccuracy: true, maximumAge: 2000, timeout: 20000 });
+  }, (e) => {
+    // denied: back to explore mode for good. A timeout or lost signal keeps the last position.
+    if (e.code === 1) { GPS.map = null; GPS.inPark = false; GPS.err = 'location permission is off'; }
+    else GPS.err = GPS.map ? null : (e.message || 'no signal yet');
+    updateModeChip();
+  }, { enableHighAccuracy: true, maximumAge: 2000, timeout: 20000 });
 }
 function updateModeChip() { const el = $('#modechip'); if (!el) return; el.textContent = gpsActive() ? 'GPS' : 'Explore'; el.title = GPS.err || ''; }
 
@@ -1384,7 +1478,7 @@ function updateModeChip() { const el = $('#modechip'); if (!el) return; el.textC
    the version line in Menu 7 times. Then enter the password.            */
 async function sha256(t) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join(''); }
 function promptModal(title, text, type = 'password') {
-  return new Promise((res) => {
+  return queued((res) => {
     const box = $('#modalBox');
     box.innerHTML = `<h3>${esc(title)}</h3><p>${esc(text)}</p><div class="field"><input id="pmIn" type="${type}" autocomplete="off"></div><div class="btns"><button class="btn primary" id="pmOk">OK</button><button class="btn" id="pmNo">Cancel</button></div>`;
     $('#modal').classList.remove('hidden'); setTimeout(() => $('#pmIn').focus(), 50);
@@ -1452,6 +1546,7 @@ function showDev() {
 function devFrame(dt) { if (!DEVSTATE.fps) return; DEVSTATE.frames++; DEVSTATE.acc += dt; if (DEVSTATE.acc > .5) { $('#fps').textContent = Math.round(DEVSTATE.frames / DEVSTATE.acc) + ' fps'; DEVSTATE.frames = 0; DEVSTATE.acc = 0; } }
 
 function boot() {
+  window.__epicBooted = true; $('#boot')?.remove();
   initGfx();
   S = loadLocal();
   if (S) startGame(); else showOnboard();

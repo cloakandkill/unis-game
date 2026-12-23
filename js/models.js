@@ -32,16 +32,43 @@ let GRAD = null;
 export function toonGradient() {
   if (GRAD) return GRAD;
   const d = new Uint8Array([90, 90, 90, 255, 175, 175, 175, 255, 235, 235, 235, 255, 255, 255, 255, 255]);
-  GRAD = new THREE.DataTexture(d, 4, 1, THREE.RGBAFormat); GRAD.minFilter = GRAD.magFilter = THREE.NearestFilter; GRAD.needsUpdate = true; return GRAD;
+  GRAD = new THREE.DataTexture(d, 4, 1, THREE.RGBAFormat); GRAD.minFilter = GRAD.magFilter = THREE.NearestFilter; GRAD.needsUpdate = true; GRAD.userData.keep = true; return GRAD;
 }
 export const toonMat = (opts = {}) => new THREE.MeshToonMaterial({ gradientMap: toonGradient(), ...opts });
-let OUTLINE = null;
+/* one shared outline material per width. The program cache key must include
+   the width: three.js otherwise keys on onBeforeCompile's source text, which
+   is the same for every width, and all outlines would share one thickness. */
+const OUTLINES = new Map();
 export function outlineMat(width = 0.035) {
-  if (OUTLINE && OUTLINE.userData.w === width) return OUTLINE;
+  const w = width.toFixed(3); if (OUTLINES.has(w)) return OUTLINES.get(w);
   const m = new THREE.MeshBasicMaterial({ color: 0x1e1a24, side: THREE.BackSide });
-  m.userData.w = width;
-  m.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n transformed += normalize(normal) * ${width.toFixed(3)};`); };
-  OUTLINE = m; return m;
+  m.userData.w = width; m.userData.keep = true;   // shared: never disposed (see disposeTree)
+  m.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n transformed += normalize(normal) * ${w};`); };
+  m.customProgramCacheKey = () => 'ink-outline-' + w;
+  OUTLINES.set(w, m); return m;
+}
+
+/* ---------- freeing GPU memory ----------
+   disposeTree(obj) frees the geometries, materials and textures of a model
+   that has left the scene for good (wild Unis that despawn, old battle
+   models, the map when it's rebuilt). Anything shared between models is
+   marked userData.keep = true and left alone: loaded .glb geometry, the
+   recoloured palettes, shared textures and the outline materials. */
+export function keepAll(root) {
+  root?.traverse?.((o) => {
+    if (o.geometry) o.geometry.userData.keep = true;
+    for (const m of [].concat(o.material || [])) for (const k of ['map', 'normalMap', 'emissiveMap']) if (m[k]) m[k].userData.keep = true;
+  });
+}
+export function disposeTree(root) {
+  root?.traverse?.((o) => {
+    if (o.geometry && !o.isSprite && !o.geometry.userData?.keep) o.geometry.dispose();   // sprites share one geometry
+    for (const m of [].concat(o.material || [])) {
+      if (!m || m.userData?.keep) continue;
+      for (const k of ['map', 'gradientMap', 'normalMap', 'emissiveMap']) if (m[k] && !m[k].userData?.keep) m[k].dispose();
+      m.dispose();
+    }
+  });
 }
 
 /* ---------- geometry helpers: every part is painted and placed, then merged ---------- */
@@ -285,7 +312,7 @@ export function buildCoin(colour = '#c9a04a') {
     x.fillStyle = colour; x.fillRect(0, 0, 128, 128); x.strokeStyle = shadeHex(colour, -.4); x.lineWidth = 5;
     x.beginPath(); x.arc(64, 64, 56, 0, 7); x.stroke(); x.setLineDash([4, 6]); x.beginPath(); x.arc(64, 64, 46, 0, 7); x.stroke(); x.setLineDash([]);
     x.lineWidth = 5; x.beginPath(); for (let a = 0; a < 18; a += .2) x.lineTo(64 + Math.cos(a) * a * 2.1, 64 + Math.sin(a) * a * 2.1); x.stroke();
-    COIN_TEX[colour] = new THREE.CanvasTexture(cv); COIN_TEX[colour].colorSpace = THREE.SRGBColorSpace;
+    COIN_TEX[colour] = new THREE.CanvasTexture(cv); COIN_TEX[colour].colorSpace = THREE.SRGBColorSpace; COIN_TEX[colour].userData.keep = true;
   }
   const face = toonMat({ map: COIN_TEX[colour] }), side = toonMat({ color: shadeHex(colour, -.2) });
   const m = new THREE.Mesh(new THREE.CylinderGeometry(.32, .32, .07, 28), [side, face, face]);
@@ -295,7 +322,7 @@ export function buildCoin(colour = '#c9a04a') {
 
 /* ---------- soft round shadow + glow sprites ---------- */
 let SHADOW_TEX = null, GLOW_TEX = null, SPARK_TEX = null;
-function radialTex(inner, outer) { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d'); const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, inner); g.addColorStop(1, outer); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(cv); }
+function radialTex(inner, outer) { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d'); const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, inner); g.addColorStop(1, outer); x.fillStyle = g; x.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(cv); t.userData.keep = true; return t; }
 export function blobShadow(r = 1) {
   SHADOW_TEX = SHADOW_TEX || radialTex('rgba(0,0,0,.45)', 'rgba(0,0,0,0)');
   const m = new THREE.Mesh(new THREE.PlaneGeometry(r * 2.2, r * 2.2), new THREE.MeshBasicMaterial({ map: SHADOW_TEX, transparent: true, depthWrite: false }));
@@ -310,7 +337,7 @@ export function sparkTexture() {
   if (SPARK_TEX) return SPARK_TEX;
   const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d'); x.fillStyle = '#fff';
   x.beginPath(); x.moveTo(32, 2); x.quadraticCurveTo(32, 32, 62, 32); x.quadraticCurveTo(32, 32, 32, 62); x.quadraticCurveTo(32, 32, 2, 32); x.quadraticCurveTo(32, 32, 32, 2); x.fill();
-  SPARK_TEX = new THREE.CanvasTexture(cv); return SPARK_TEX;
+  SPARK_TEX = new THREE.CanvasTexture(cv); SPARK_TEX.userData.keep = true; return SPARK_TEX;
 }
 export function ringMesh(colour, r = 1, w = .12) {
   const m = new THREE.Mesh(new THREE.RingGeometry(r - w, r, 40), new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity: .9, side: THREE.DoubleSide, depthWrite: false }));
@@ -347,7 +374,7 @@ export function fetchGLTF(url) {
   let e = GLTF.get(url);
   if (!e) {
     e = { p: null, gltf: null, failed: false };
-    e.p = gltfLoader().then(({ loader, clone }) => loader.loadAsync(url).then((g) => { e.gltf = g; e.clone = clone; return e; }))
+    e.p = gltfLoader().then(({ loader, clone }) => loader.loadAsync(url).then((g) => { keepAll(g.scene); e.gltf = g; e.clone = clone; return e; }))
       .catch((err) => { e.failed = true; console.warn('[models] could not load', url, err?.message || err); throw err; });
     e.p.catch(() => {});
     GLTF.set(url, e);
@@ -376,7 +403,7 @@ export function recolour(url, mesh, colours, tag) {
   if (RECOLOURED.has(key)) return RECOLOURED.get(key);
   const pal = paletteColours(slots, colours), n = slotAttr.count, a = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) { const c = pal[Math.round(slotAttr.getX(i))] || pal[0]; a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; }
-  const ng = g.clone(); ng.setAttribute('color', new THREE.BufferAttribute(a, 3)); RECOLOURED.set(key, ng); return ng;
+  const ng = g.clone(); ng.setAttribute('color', new THREE.BufferAttribute(a, 3)); ng.userData.keep = true; RECOLOURED.set(key, ng); return ng;
 }
 /* clone a loaded file into a ready-to-use toon model with a mixer */
 function instantiate(url, e, colours, tag, hueShift) {
@@ -427,14 +454,23 @@ export const hasAnims = (model) => !!model?.userData?.gl;
 /* one ticker drives every mixer whose model is in a scene, so the views need no extra code */
 const LIVE = new Set(); let TICKING = false, LAST = 0;
 function inScene(o) { let n = 0; while (o && n++ < 32) { if (o.isScene) return true; o = o.parent; } return false; }
+let DRIVEN = false;
+function stepAnims(dt) {
+  for (const gl of LIVE) {
+    if (inScene(gl.root)) { gl.mixer.update(dt); gl.idle = 0; }
+    else if ((gl.idle = (gl.idle || 0) + dt) > 20) LIVE.delete(gl);   // re-added by the next playAnim
+  }
+}
+/* the game calls this once per frame from its renderer loop, which keeps
+   clips playing inside an AR session (where window.requestAnimationFrame
+   may be paused) and saves a second animation loop. */
+export function tickAnims(dt) { DRIVEN = true; TICKING = false; stepAnims(Math.min(.1, dt)); }
 function startTicker() {
-  if (TICKING || typeof requestAnimationFrame === 'undefined') return; TICKING = true; LAST = performance.now();
+  if (DRIVEN || TICKING || typeof requestAnimationFrame === 'undefined') return; TICKING = true; LAST = performance.now();
   const tick = (now) => {
+    if (DRIVEN) { TICKING = false; return; }
     const dt = Math.min(.1, (now - LAST) / 1000); LAST = now;
-    for (const gl of LIVE) {
-      if (inScene(gl.root)) { gl.mixer.update(dt); gl.idle = 0; }
-      else if ((gl.idle = (gl.idle || 0) + dt) > 20) LIVE.delete(gl);   // re-added by the next playAnim
-    }
+    stepAnims(dt);
     if (LIVE.size) requestAnimationFrame(tick); else TICKING = false;
   };
   requestAnimationFrame(tick);
@@ -445,7 +481,7 @@ function withFile(placeholder, key, sp, colours, tag, hueShift, onAttach) {
   const e = fetchGLTF(url);
   const attach = () => {
     const gl = instantiate(url, e, colours, tag, hueShift);
-    placeholder.clear(); placeholder.add(gl.root);
+    const old = [...placeholder.children]; placeholder.clear(); old.forEach(disposeTree); placeholder.add(gl.root);
     placeholder.userData.fromFile = true; placeholder.userData.gl = gl;
     const want = placeholder.userData.wantAnim; placeholder.userData.wantAnim = null;
     if (!(want && playOn(gl, want[0], want[1] || {}))) playOn(gl, 'Idle');
