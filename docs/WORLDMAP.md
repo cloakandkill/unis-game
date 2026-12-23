@@ -186,13 +186,18 @@ slowly (`TUNING.regenPerMinute`) and with items.
 
 ## Colours
 
+The hand-drawn look of each style (paper grain, ink strokes on water and
+parks, sketches, trail dashes, hatching on walls, the arcane ink reveal) is
+added on top of these colours by `js/themes.js`; see docs/MAP-THEMES.md.
+
 `WORLD_MAP.palette.base` holds every colour; each map style
 (`gloom`, `dragon`, `arcane`, `pixel`, `hub` from `MAP_STYLES`) overrides some
 of them. The real map uses your map style (or the land picked in dev "All
 <land>", or the dev "Map style" buttons).
 
 - `ground: "auto"` uses the same colour the park map uses outside its paths,
-  so the park's edge blends into the real map. `"ground+0.08"` means the
+  so the park's edge blends into the real map (for a themed style that is
+  `MAP_STYLES[id].theme.outside`). `"ground+0.08"` means the
   ground colour 8% lighter (`-` for darker).
 - Areas: `residential`, `commercial`, `industrial`, `institution`, `paved`,
   `farm`, `sport`, `grass`, `park`, `cemetery`, `wood`, `wetland`, `sand`,

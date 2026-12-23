@@ -35,6 +35,7 @@ import * as THREE from 'three';
 import { toonMat, mixHex, shadeHex } from './models.js';
 import { prepareTile, AREA_KINDS, LINE_KINDS, tileLat, tileLon, tileMetres, pip, buffersOf } from './worldtile.js';
 import { isGzip } from './mvt.js';
+import { themeMaterial, setWorldStyle, themeGround, roadLook, fogMul } from './themes.js';
 
 const K = 0.1;                                   // map units -> 3D units (same as scenes.js)
 const DEG = Math.PI / 180;
@@ -88,11 +89,14 @@ const lin = (hex) => { C3.set(hex); return [C3.r, C3.g, C3.b]; };
 function hash(a, b, c = 0) { let h = (a * 374761393 + b * 668265263 + c * 2147483647) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; }
 
 /* triangle soup builder: positions, colours and flat normals in growing typed arrays */
+/* pat: optional per-vertex pattern id for the map theme's shader (js/themes.js):
+   0 ground, 1 water, 2 parks/woods, 3 road, 4 road edge, 5 trail marks. Set soup.pat before adding. */
 class Soup {
-  constructor(n = 3072) { this.p = new Float32Array(n); this.c = new Float32Array(n); this.q = new Float32Array(n); this.k = 0; }
-  room() { if (this.k + 9 <= this.p.length) return; for (const a of ['p', 'c', 'q']) { const b = new Float32Array(this[a].length * 2); b.set(this[a]); this[a] = b; } }
+  constructor(n = 3072, withPat = false) { this.p = new Float32Array(n); this.c = new Float32Array(n); this.q = new Float32Array(n); this.k = 0; this.m = withPat ? new Float32Array(n / 3) : null; this.pat = 0; }
+  room() { if (this.k + 9 <= this.p.length) return; for (const a of ['p', 'c', 'q']) { const b = new Float32Array(this[a].length * 2); b.set(this[a]); this[a] = b; } if (this.m) { const b = new Float32Array(this.m.length * 2); b.set(this.m); this.m = b; } }
   put(ax, ay, az, bx, by, bz, cx, cy, cz, col, nx, ny, nz) {
     this.room(); const p = this.p, c = this.c, q = this.q, k = this.k;
+    if (this.m) { const v = k / 3; this.m[v] = this.m[v + 1] = this.m[v + 2] = this.pat; }
     p[k] = ax; p[k + 1] = ay; p[k + 2] = az; p[k + 3] = bx; p[k + 4] = by; p[k + 5] = bz; p[k + 6] = cx; p[k + 7] = cy; p[k + 8] = cz;
     for (let i = 0; i < 9; i += 3) { c[k + i] = col[0]; c[k + i + 1] = col[1]; c[k + i + 2] = col[2]; q[k + i] = nx; q[k + i + 1] = ny; q[k + i + 2] = nz; }
     this.k += 9;
@@ -117,6 +121,7 @@ class Soup {
     if (!this.k) return null;
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(this.p.slice(0, this.k), 3)); g.setAttribute('color', new THREE.BufferAttribute(this.c.slice(0, this.k), 3)); g.setAttribute('normal', new THREE.BufferAttribute(this.q.slice(0, this.k), 3));
+    if (this.m) g.setAttribute('pat', new THREE.BufferAttribute(this.m.slice(0, this.k / 3), 1));
     g.computeBoundingSphere(); return g;
   }
 }
@@ -169,6 +174,8 @@ function materials() {
   const keep = (m) => { m.userData.keep = true; return m; };
   const flat = () => keep(new THREE.MeshLambertMaterial({ vertexColors: true, depthWrite: false }));
   MAT = { areas: flat(), casing: flat(), fills: flat(), bld: keep(xray(toonMat({ vertexColors: true }))), lines: keep(xray(new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: .75 }))) };
+  // the map theme's paper, ink and pattern layers (js/themes.js; off for the classic look)
+  themeMaterial(MAT.areas, 'flat'); themeMaterial(MAT.casing, 'flat'); themeMaterial(MAT.fills, 'flat'); themeMaterial(MAT.bld, 'bld'); themeMaterial(MAT.lines, 'line');
   return MAT;
 }
 const RO = { skirt: -10, areas: -6, casing: -5, fills: -4 };   // flat layers are painted in this order (they don't write depth)
@@ -180,7 +187,7 @@ function palette(styleId) {
   if (sty.road) for (const k of Object.keys(base)) if (k.startsWith('road_') && k !== 'road_rail') delete base[k];   // a style's own road colour wins over the base road shades
   const p = { ...base, ...sty };
   // "auto" ground = the same colour the park map uses outside its paths, so the park edge blends in
-  if (!p.ground || p.ground === 'auto') p.ground = st.pixel > 1 ? '#7cd46a' : st.night ? '#0a1230' : mixHex(st.paper || '#e6dcc2', '#4a6a3a', .32);
+  if (!p.ground || p.ground === 'auto') p.ground = themeGround(styleId) || (st.pixel > 1 ? '#7cd46a' : st.night ? '#0a1230' : mixHex(st.paper || '#e6dcc2', '#4a6a3a', .32));
   for (const [k, v] of Object.entries(p)) if (typeof v === 'string' && v.startsWith('ground')) { const m = /ground([+-][\d.]+)/.exec(v); p[k] = m ? shadeHex(p.ground, +m[1]) : p.ground; }
   const L = {};
   for (const k of [...AREA_KINDS, 'ground', 'waterEdge', 'parkEdge', 'casing', 'bridgeCasing', 'ink', 'tree', 'pine', 'trunk', 'river']) L[k] = lin(p[k] || p.ground);
@@ -213,7 +220,8 @@ export const WM = {
   /* ---------- style ---------- */
   setStyle(styleId) {
     if (!this.view) return;
-    this.styleId = styleId; this.pal = palette(styleId);
+    setWorldStyle(styleId); materials();   // theme textures + shader switches first (road looks depend on them)
+    this.styleId = styleId; this.pal = palette(styleId); this.look = roadLook();
     if (this.view.skirt) this.savedSkirt = this.view.skirt.material.color.getHex();
     this.rebuildAll();
   },
@@ -264,7 +272,7 @@ export const WM = {
     if (this.attrib) this.attrib.style.display = active && s.show !== false ? '' : 'none';
     if (!active) return;
     // fog: the loaded ring fades out before its edge
-    if (v.scene.fog) { const R3 = c.loadRadiusMetres * SK(); v.scene.fog.far = R3 + v.dist * .35; v.scene.fog.near = v.scene.fog.far * .45; }
+    if (v.scene.fog) { const R3 = c.loadRadiusMetres * SK(), fm = fogMul(v); v.scene.fog.far = (R3 + v.dist * .35) * Math.min(1, fm.far); v.scene.fog.near = v.scene.fog.far * .45 * fm.near; }
     XRAY.uXP.value.set(s.px * K, 1.1, s.py * K); XRAY.uXC.value.copy(v.cam.position); XRAY.uXR.value = 2.2 + v.dist * .05;
     const [lat, lon] = m2f(this.F, s.px, s.py);
     this.player = { lat, lon, x: s.px, y: s.py };
@@ -408,7 +416,9 @@ export const WM = {
     const c = cfg(), d = t.data, n = c.chunksPerTile, cw = d.tileM / n, x0 = ci * cw, y0 = cj * cw, x1 = x0 + cw, y1 = y0 + cw, sk = SK(), P = this.pal;
     const hidePark = this.hidesPark(), inPark = (lx, ly) => hidePark && this.inParkSquare(...this.localToMap(t, lx, ly));
     const X = (lx) => (lx - x0) * sk, Zc = (ly) => (ly - y0) * sk;
-    const areas = new Soup(), cas = new Soup(), fills = new Soup(), bld = new Soup(16384), ln = new Lines();
+    const areas = new Soup(3072, true), cas = new Soup(3072, true), fills = new Soup(3072, true), bld = new Soup(16384), ln = new Lines();
+    const RL = this.look, PAT = { water: 1, river: 1, wetland: 1, park: 2, wood: 2, grass: 2, cemetery: 2, sport: 2, farm: 2 };
+    cas.pat = 4; fills.pat = 3;
     const line = (ax, ay, az, bx, by, bz, col) => ln.add(ax, ay, az, bx, by, bz, col);
     const onEdge = (ax, ay, bx, by) => { const e = .05; return (Math.abs(ax - x0) < e && Math.abs(bx - x0) < e) || (Math.abs(ax - x1) < e && Math.abs(bx - x1) < e) || (Math.abs(ay - y0) < e && Math.abs(by - y0) < e) || (Math.abs(ay - y1) < e && Math.abs(by - y1) < e); };
 
@@ -420,7 +430,7 @@ export const WM = {
     list.sort((a, b) => A.kind[a] - A.kind[b] || a - b);
     const treeAreas = [];
     for (const f of list) {
-      const kind = AREA_KINDS[A.kind[f]], col = P[kind], rings = [];
+      const kind = AREA_KINDS[A.kind[f]], col = P[kind], rings = []; areas.pat = PAT[kind] || 0;
       const inside = A.bb[f * 4] >= x0 && A.bb[f * 4 + 2] <= x1 && A.bb[f * 4 + 1] >= y0 && A.bb[f * 4 + 3] <= y1;
       for (let r = A.fr[f]; r < A.fr[f + 1]; r++) {
         const s = A.rs[r], e = A.rs[r + 1]; let ring = Array.from(A.pts.subarray(s * 2, e * 2));
@@ -440,7 +450,7 @@ export const WM = {
     }
     // 3. lines: rivers go with the areas, roads get a dark casing then a fill
     const segs = this.lineRuns(t, n), runs = segs[cj * n + ci] || [], W = c.roads.widths, L = d.lines;
-    const width = (k) => (W[LINE_KINDS[k]] ?? 6);
+    const width = (k) => (W[LINE_KINDS[k]] ?? 6) * (RL && k > LK.stream ? RL.scale : 1);
     const ribbon = (soup, pts, hw, col, capA, capB) => {
       const disc = (x, y) => { const m = 8; for (let i = 0; i < m; i++) { const a0 = i / m * Math.PI * 2, a1 = (i + 1) / m * Math.PI * 2; soup.tri(X(x), 0, Zc(y), X(x + Math.cos(a0) * hw), 0, Zc(y + Math.sin(a0) * hw), X(x + Math.cos(a1) * hw), 0, Zc(y + Math.sin(a1) * hw), col); } };
       let pdx = null, pdy = null;
@@ -457,17 +467,19 @@ export const WM = {
     const roadRuns = [];
     for (const [li, s, e] of runs) {
       const k = L.kind[li], p = L.pts.subarray(s * 2, (e + 1) * 2), first = s === L.ls[li], lastEnd = e === L.ls[li + 1] - 1;
-      if (k <= LK.stream) { ribbon(areas, p, width(k) / 2, P.river, first, lastEnd); continue; }
+      if (k <= LK.stream) { areas.pat = 1; ribbon(areas, p, width(k) / 2, P.river, first, lastEnd); continue; }
       if (hidePark && inPark(p[0], p[1]) && inPark(p[p.length - 2], p[p.length - 1])) continue;
       roadRuns.push({ k, p, first, lastEnd, bridge: L.flag[li] & 1 });
     }
     roadRuns.sort((a, b) => (a.bridge - b.bridge) || (a.k - b.k));
     for (const r of roadRuns) {
-      const hw = width(r.k) / 2, cw2 = r.k === LK.path || r.k === LK.rail ? 0 : (r.bridge ? c.roads.bridgeCasing : c.roads.casing);
+      const hw = width(r.k) / 2, cw2 = r.k === LK.path || r.k === LK.rail ? 0 : (r.bridge ? c.roads.bridgeCasing : (RL?.casing ?? c.roads.casing));
       if (r.bridge) { ribbon(fills, r.p, hw + c.roads.bridgeCasing, P.bridgeCasing, r.first, r.lastEnd); ribbon(fills, r.p, hw, P.fill[LINE_KINDS[r.k]], r.first, r.lastEnd); continue; }
       if (cw2 > 0) ribbon(cas, r.p, hw + cw2, P.casing, r.first, r.lastEnd);
       ribbon(fills, r.p, hw, P.fill[LINE_KINDS[r.k]], r.first, r.lastEnd);
     }
+    // trail marks along the roads (map theme: Viking dashes, overworld nodes, pen dashes)
+    if (RL?.dots && lod === 0) this.trailMarks(roadRuns, RL.dots, fills, X, Zc);
     // 4. buildings whose middle is in this chunk
     const B = d.bld, bc = c.buildings, top3 = (m) => { let h = m <= bc.softCapMetres ? m : bc.softCapMetres + (m - bc.softCapMetres) * bc.aboveCap; return Math.max(bc.minHeight, Math.min(bc.maxHeight, h * bc.heightPerMetre)); };
     const solids = [];   // footprints for the tree check
@@ -523,6 +535,24 @@ export const WM = {
     add(bld.geometry(), M.bld, 0); add(ln.geometry(), M.lines, 1, 0, THREE.LineSegments);
     t.group.add(g); g.updateMatrixWorld(true);
     return { group: g, lod, hidePark, counts };
+  },
+
+  /* dots or dashes every `every` metres along the roads of the listed kinds (same mesh as the road fills) */
+  trailMarks(runs, D, soup, X, Zc) {
+    const kinds = new Set((D.kinds || []).map((k) => LK[k]).filter((k) => k != null)), col = lin(D.colour || '#ffffff'), ring = D.ring ? lin(D.ring) : null, r = D.size || 1, every = D.every || 10, dash = !D.ring;
+    const disc = (x, y, rad, cc) => { const m = 8; for (let i = 0; i < m; i++) { const a0 = i / m * Math.PI * 2, a1 = (i + 1) / m * Math.PI * 2; soup.tri(X(x), 0, Zc(y), X(x + Math.cos(a0) * rad), 0, Zc(y + Math.sin(a0) * rad), X(x + Math.cos(a1) * rad), 0, Zc(y + Math.sin(a1) * rad), cc); } };
+    const bar = (x, y, ux, uy, L, w, cc) => { const nx = -uy * w, ny = ux * w, ax = x - ux * L, ay = y - uy * L, bx = x + ux * L, by = y + uy * L; soup.tri(X(ax + nx), 0, Zc(ay + ny), X(bx + nx), 0, Zc(by + ny), X(bx - nx), 0, Zc(by - ny), cc); soup.tri(X(ax + nx), 0, Zc(ay + ny), X(bx - nx), 0, Zc(by - ny), X(ax - nx), 0, Zc(ay - ny), cc); };
+    soup.pat = 5;
+    for (const q of runs) {
+      if (q.bridge || !kinds.has(q.k)) continue;
+      let carry = every / 2; const p = q.p;
+      for (let i = 0; i + 3 < p.length; i += 2) {
+        const ax = p[i], ay = p[i + 1], bx = p[i + 2], by = p[i + 3], L = Math.hypot(bx - ax, by - ay); if (L < 1e-3) continue;
+        const ux = (bx - ax) / L, uy = (by - ay) / L;
+        while (carry < L) { const x = ax + ux * carry, y = ay + uy * carry; if (dash) bar(x, y, ux, uy, r * 1.3, r * .45, col); else { disc(x, y, r * 1.35, ring); disc(x, y, r, col); } carry += every; }
+        carry -= L;
+      }
+    }
   },
 
   /* hipped (or gabled) roof on a small near-rectangle. Returns false if it isn't one */

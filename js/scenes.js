@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import { uniModel, playerModel, chestModel, playAnim, hasAnims, buildCoin, blobShadow, glowSprite, sparkTexture, ringMesh, textSprite, buildScenery, mixHex, shadeHex, disposeTree } from './models.js';
 import { buildLandmarks } from './landmarks.js';
+import { applySceneTheme, themeFrame, attachOverlay, labelStyle, fogMul } from './themes.js';
 
 const K = 0.1;   // map units -> 3D units
 
@@ -112,16 +113,15 @@ export class WorldView {
     this.props = buildScenery(scenery.filter((d) => !d.model).map(to3), st); this.scene.add(this.props);
     const lms = scenery.filter((d) => d.model);
     this.props.add(buildLandmarks(lms.map((d) => ({ ...to3(d), file: d.model, clear: d.clear * K * (d.s || 1), fallbackProps: (d.fallbackProps || []).map(to3) })), st));
-    const sky = st.night ? ['#0b1030', '#26346a'] : st.pixel > 1 ? ['#5fb8ff', '#bfe6ff'] : st.sky || ['#bfd8f0', '#f4ead8'];
-    this.scene.fog = new THREE.Fog(sky[1], 60, 170);
-    this.skyCss = `linear-gradient(${sky[0]}, ${sky[1]})`;
-    this.hemi.intensity = st.night ? 1.0 : 1.6; this.sun.intensity = st.night ? .7 : 1.6;
-    // floating land and landmark signs
-    for (const [id, L] of Object.entries(this.o.lands)) { const s = textSprite(L.name, { scale: 2.2 }); s.position.set(L.x * K, 12, (id === 'hub' ? L.y + 200 : L.y - L.area.ry * .6) * K); this.scene.add(s); this.labels.push(s); }
-    for (const m of this.o.landmarks) if (m.label) { const s = textSprite(m.label, { scale: 1.1, bg: 'rgba(255,250,235,.85)', fg: '#2a1d14' }); s.position.set(m.x * K, 7.5, m.y * K + .5); this.scene.add(s); this.labels.push(s); }
-    for (const m of lms) if (m.label) { const s = textSprite(m.label, { scale: 1.1, bg: 'rgba(255,250,235,.85)', fg: '#2a1d14' }); s.position.set(m.x * K, (m.labelY || 12) * (m.s || 1), m.y * K + .5); this.scene.add(s); this.labels.push(s); }
+    // sky, fog, light tint, ink outlines, footprints/clouds, overlays: the map theme (js/themes.js)
+    applySceneTheme(this, st);
+    // floating land and landmark signs (lettering in the theme's style)
+    const big = labelStyle(st.styleId, true) || {}, small = labelStyle(st.styleId, false) || { bg: 'rgba(255,250,235,.85)', fg: '#2a1d14' };
+    for (const [id, L] of Object.entries(this.o.lands)) { const s = textSprite(L.name, { ...big, scale: 2.2 }); s.position.set(L.x * K, 12, (id === 'hub' ? L.y + 200 : L.y - L.area.ry * .6) * K); this.scene.add(s); this.labels.push(s); }
+    for (const m of this.o.landmarks) if (m.label) { const s = textSprite(m.label, { ...small, scale: 1.1 }); s.position.set(m.x * K, 7.5, m.y * K + .5); this.scene.add(s); this.labels.push(s); }
+    for (const m of lms) if (m.label) { const s = textSprite(m.label, { ...small, scale: 1.1 }); s.position.set(m.x * K, (m.labelY || 12) * (m.s || 1), m.y * K + .5); this.scene.add(s); this.labels.push(s); }
   }
-  attach(host) { Gfx.attach(host, this.scene, this.cam); host.style.background = this.skyCss || ''; }
+  attach(host) { Gfx.attach(host, this.scene, this.cam); host.style.background = this.skyCss || ''; attachOverlay(this, host); }
   reset() { for (const o of this.objs.values()) { this.scene.remove(o.root); disposeTree(o.root); } this.objs.clear(); }
   /* keep 3D objects in step with the game state */
   sync(state) {
@@ -184,11 +184,12 @@ export class WorldView {
     const g = this.goal, c = this.camCfg, k = 1 - Math.exp(-dt * c.ease);
     g.dist = Math.min(c.zoomMax, Math.max(c.zoomMin, g.dist)); g.pitch = Math.min(c.tiltMax, Math.max(c.tiltMin, g.pitch));
     this.yaw += (g.yaw - this.yaw) * k; this.pitch += (g.pitch - this.pitch) * k; this.dist += (g.dist - this.dist) * k;
-    if (this.scene.fog) { this.scene.fog.near = 60 + this.dist * 1.2; this.scene.fog.far = 170 + this.dist * 2; }
+    if (this.scene.fog) { const fm = fogMul(this); this.scene.fog.near = (60 + this.dist * 1.2) * fm.near; this.scene.fog.far = (170 + this.dist * 2) * fm.far; }
     const d = this.dist;
     this.cam.position.set(this.target.x + Math.sin(this.yaw) * Math.cos(this.pitch) * d, this.target.y + Math.sin(this.pitch) * d, this.target.z + Math.cos(this.yaw) * Math.cos(this.pitch) * d);
     this.cam.lookAt(this.target);
     for (const l of this.labels) { const far = this.cam.position.distanceTo(l.position); l.material.opacity = Math.max(0, Math.min(1, (120 - far) / 40)); }
+    themeFrame(this, dt);   // ink reveal, footprints, clouds, compass (js/themes.js)
   }
   zoomBy(f) { this.goal.dist *= f; }
   turnBy(a) { this.goal.yaw += a; }

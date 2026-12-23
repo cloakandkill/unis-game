@@ -330,18 +330,104 @@ const LANDMARK_MODELS = [
 
 
 /* ---------- Map styles (one per faction) --------------------------------
-   The whole park map is redrawn in the look of the faction you picked.
-   paper   : background colour        line : outline colour
-   wobble  : how hand-drawn the lines are (0 = ruler straight)
-   hatch   : ink cross-hatching       pixel : render resolution divider
+   The whole map is redrawn in the look of your faction's land: the park
+   map AND the real-world street map (colours for the street map are in
+   WORLD_MAP.palette further down, under the same ids). The trainer, Unis,
+   chests, landmarks and buildings always stay 3D; a style only tints and
+   outlines them. Full guide: docs/MAP-THEMES.md.
+
+   Basic fields (every style):
+   sky     : [top, horizon] colours behind the map
+   paper   : main ground colour         line : outline colour
+   path    : walkway fill               wobble : hand-drawn line wobble (0 = ruler)
+   pixel   : render resolution divider (1 = full detail, 2 = chunky pixels)
    tint    : how strongly each land keeps its own colour (0-1)
-   night   : stars in the background  font  : label font               */
+   night   : stars + night lights       font / labelInk : floating label font + colour
+   sea     : water colour of the little sea props
+
+   theme: { ... } turns on the hand-drawn look (js/themes.js). A style
+   without it (hub) keeps the classic look. Theme fields:
+   look     : which painter draws the park: "gloom" | "dragon" | "arcane" | "pixel"
+              (a new style can reuse one with its own colours)
+   ink / accent : main pen colour, second ink (trail dashes, runes, stains)
+   land / lands : land fill on the park map (lands: { landId: colour } overrides one land)
+   outside  : ground between the lands; also the street map's ground
+   greenInk / waterInk : ink for the marks on parks + woods and on water (street map);
+              water : the painted sea on the park map (Viking chart)
+   grain    : paper / texture strength (0-1)       decor : decoration density (0 = none, 1 = normal)
+   wobble   : how shaky hand-drawn edges are (map units)
+   pathWidth / pathEdge : walkway width and ink edge (map units; 1 metre = 2)
+   labelFont + label {fg, bg} : floating land/landmark signs; groundLabels: write land names on the ground
+   light    : { sky, ground, hemi, sun, sunI } light colours/strengths: this is what tints the 3D models
+   fog      : { colour, near, far } (near/far multiply the usual distances; smaller = foggier)
+   outline  : ink outline colour on 3D models (Unis, trainer, props)
+   modelTint: colour multiplied into the park's props and landmarks (not Unis or you); white = none
+   vignette : { colour, strength } dark/brown screen edges (0 = off)
+   compass  : draw a themed compass in the corner of the map screen
+   world    : street-map texture settings: scale / decoScale (3D units per
+              repeat of the pattern / sketch textures; 1 unit = 5 m; bigger =
+              larger, sparser marks), grain [ground, water, green, road],
+              waterInk / greenInk / decoInk / accentInk (0-1 strength of
+              each drawn layer), roadInk (hatching on roads 0-1),
+              roadScale (road width x), casing (road
+              ink edge, metres), dots (trail marks along roads: every,
+              size, colour, ring, kinds), bldInk (sketch hatching on walls 0-1)
+   arcane-only: reveal {radius, soft, paper} ink draws itself in around
+              you (3D units); footprints {colour, life, walkers}
+   pixel-only : clouds (number of floating 3D clouds)                    */
 const MAP_STYLES = {
-  gloom:  { sky: ['#3a2f4a', '#cbb89a'], name: "Gothic ink",       paper: "#e9dcc0", line: "#2a1d14", path: "#cdb88e", wobble: 2.4, hatch: true,  pixel: 1, tint: 0.28, night: false, labelInk: "#2a1d14", font: "'IM Fell English', serif" },
-  dragon: { sky: ['#7fb0d8', '#e6dcc2'], name: "Sea-chart",        paper: "#e6dcc2", line: "#3b2a1a", path: "#c9a874", wobble: 1.4, hatch: false, pixel: 1, tint: 0.55, night: false, labelInk: "#3b2a1a", font: "'Pirata One', serif", sea: "#9cc3c9" },
-  arcane: { sky: ['#4a3a6a', '#e8d8b8'], name: "Spell parchment",  paper: "#efe3c8", line: "#3d1f4d", path: "#d6c29a", wobble: 1.8, hatch: false, pixel: 1, tint: 0.45, night: false, labelInk: "#4a1f60", font: "'IM Fell English', serif" },
-  pixel:  { name: "8-bit overworld",  paper: "#5fb8ff", line: "#1a1a1a", path: "#f1d48a", wobble: 0,   hatch: false, pixel: 4, tint: 1,    night: false, labelInk: "#ffffff", font: "'Press Start 2P', monospace" },
-  hub:    { name: "Star chart",       paper: "#0f1838", line: "#e8c35a", path: "#2a3766", wobble: 0.6, hatch: false, pixel: 1, tint: 0.35, night: true,  labelInk: "#f6e3a1", font: "'Cinzel', serif" },
+  gloom: { sky: ['#1b1720', '#6b6556'], name: "Gothic ink sketch", paper: "#c9b994", line: "#1a1410", path: "#e2d6b8", wobble: 2.4, hatch: true, pixel: 1, tint: 0.12, night: false, labelInk: "#e8dcc0", font: "'IM Fell English', serif",
+    theme: {
+      look: "gloom", ink: "#1a1410", accent: "#9a1f24", outside: "#7d715f", land: "#b3a483",
+      greenInk: "#1f2418", water: "#4a5a4a", waterInk: "#a8c47a",
+      grain: 0.6, decor: 1, wobble: 5, pathWidth: 44, pathEdge: 6,
+      labelFont: "'IM Fell English', serif", label: { fg: "#efe4c8", bg: "rgba(26,20,16,.86)" }, groundLabels: true,
+      light: { sky: "#d9d6e6", ground: "#3a3242", hemi: 1.35, sun: "#efe6d2", sunI: 1.35 },
+      fog: { colour: "#5d5d50", near: 0.7, far: 0.85 },
+      outline: "#120e0c", modelTint: "#b4aca0", vignette: { colour: "#0d0a0a", strength: 0.55 }, compass: true,
+      world: { scale: 100, decoScale: 170, grain: [0.55, 0.4, 0.45, 0.35], waterInk: 0.75, greenInk: 0.8, decoInk: 0.75, accentInk: 0.7, roadInk: 0.3, roadScale: 1, casing: 1.6,
+        dots: null, bldInk: 0.45 },
+    } },
+  dragon: { sky: ['#6f9fbf', '#e2d2a8'], name: "Viking chart", paper: "#e3cfa0", line: "#3b2a1a", path: "#f3e6c3", wobble: 1.4, hatch: false, pixel: 1, tint: 0.3, night: false, labelInk: "#3b2a1a", font: "'Pirata One', serif", sea: "#8fb3ad",
+    theme: {
+      look: "dragon", ink: "#3b2a1a", accent: "#a33a22", outside: "#cdb784", land: "#e6d4a8",
+      greenInk: "#4a5328", water: "#86aea7", waterInk: "#24434a",
+      grain: 0.55, decor: 1, wobble: 4, pathWidth: 40, pathEdge: 6,
+      labelFont: "'Pirata One', serif", label: { fg: "#3b2a1a", bg: "rgba(240,226,192,.93)" }, groundLabels: true,
+      light: { sky: "#fff1d6", ground: "#8a6a48", hemi: 1.55, sun: "#ffe0b0", sunI: 1.6 },
+      fog: { colour: "#d6c7a2", near: 1, far: 1 },
+      outline: "#3b2a1a", modelTint: "#f2e0bc", vignette: { colour: "#4a2c12", strength: 0.32 }, compass: true,
+      world: { scale: 100, decoScale: 160, grain: [0.55, 0.3, 0.45, 0.35], waterInk: 0.85, greenInk: 0.8, decoInk: 0.7, accentInk: 0.75, roadInk: 0, roadScale: 1, casing: 1.2,
+        dots: { every: 9, size: 1.1, colour: "#a33a22", kinds: ["path", "track", "service", "minor"] }, bldInk: 0.2 },
+    } },
+  arcane: { sky: ['#3c2f52', '#e9dbb8'], name: "Living ink", paper: "#efe1bf", line: "#3a2418", path: "#f7edd5", wobble: 1.8, hatch: false, pixel: 1, tint: 0.16, night: false, labelInk: "#3a2418", font: "'IM Fell English', serif",
+    theme: {
+      look: "arcane", ink: "#3a2418", accent: "#7a2a3a", outside: "#e4d3ab", land: "#f1e4c4",
+      greenInk: "#3a2418", water: "#c6cfc0", waterInk: "#3a2418",
+      grain: 0.5, decor: 1, wobble: 2, pathWidth: 38, pathEdge: 3,
+      labelFont: "italic 'IM Fell English', serif", label: { fg: "#3a2418", bg: "rgba(244,234,208,.93)" }, groundLabels: true,
+      light: { sky: "#fff4e2", ground: "#7a6450", hemi: 1.6, sun: "#fff0d8", sunI: 1.5 },
+      fog: { colour: "#e6d6b2", near: 1, far: 1 },
+      outline: "#3a2418", modelTint: "#f4e4c4", vignette: { colour: "#5a3a1e", strength: 0.28 }, compass: true,
+      reveal: { radius: 52, soft: 18, paper: "#eadbb6" },
+      footprints: { colour: "#3a2418", life: 9, walkers: 3 },
+      world: { scale: 100, decoScale: 150, grain: [0.5, 0.35, 0.4, 0.3], waterInk: 0.7, greenInk: 0.65, decoInk: 0.55, accentInk: 0.4, roadInk: 0.15, roadScale: 0.9, casing: 0.7,
+        dots: { every: 6, size: 0.55, colour: "#3a2418", kinds: ["path", "track"] }, bldInk: 0.3 },
+    } },
+  pixel: { sky: ['#3fa9ff', '#c4ecff'], name: "Platform overworld", paper: "#5ccf4a", line: "#141414", path: "#f6d68a", wobble: 0, hatch: false, pixel: 2, tint: 1, night: false, labelInk: "#ffffff", font: "'Press Start 2P', monospace",
+    theme: {
+      look: "pixel", ink: "#141414", accent: "#ffffff", outside: "#4fc23e", land: "#7ad85e",
+      lands: { hub: "#a6e678", gloom: "#8f78c8", dragon: "#f2a65a", arcane: "#d08ae6", pixel: "#ff7a5e" },   // each land's own bright colour
+      greenInk: "#14601e", water: "#2f8ff0", waterInk: "#ffffff",
+      grain: 0.5, decor: 1, wobble: 0, pathWidth: 48, pathEdge: 9,
+      labelFont: "'Press Start 2P', monospace", label: { fg: "#ffffff", bg: "rgba(20,20,20,.9)" }, groundLabels: true,
+      light: { sky: "#ffffff", ground: "#8aa0c0", hemi: 1.75, sun: "#ffffff", sunI: 1.7 },
+      fog: { colour: "#c4ecff", near: 1.2, far: 1.2 },
+      outline: "#141414", vignette: null, compass: true, clouds: 7,
+      world: { scale: 60, decoScale: 120, grain: [0.6, 0.5, 0.55, 0.25], waterInk: 0.8, greenInk: 0.7, decoInk: 0.9, accentInk: 0.95, roadInk: 0.12, roadScale: 1.25, casing: 2.2,
+        dots: { every: 14, size: 1.6, colour: "#ffffff", ring: "#141414", kinds: ["path", "track", "service", "minor", "tertiary", "secondary", "primary"] }, bldInk: 0 },
+    } },
+  hub: { name: "Star chart", paper: "#0f1838", line: "#e8c35a", path: "#2a3766", wobble: 0.6, hatch: false, pixel: 1, tint: 0.35, night: true, labelInk: "#f6e3a1", font: "'Cinzel', serif" },
 };
 
 /* ---------- Moves ------------------------------------------------------
@@ -1351,10 +1437,33 @@ const WORLD_MAP = {
       casing: "#8f8376", bridgeCasing: "#5e5448", ink: "#3d3530", tree: "#5fae5a", pine: "#4a9a56", trunk: "#8a5a3a",
       roofs: ["#f4efe6", "#ece5f2", "#f6e6d6", "#e4eef4", "#f2ead2"], tallRoofs: ["#e2e6f4", "#e8e2f2"], wallShade: -0.17,
     },
-    gloom:  { residential: "ground+0.05", park: "#97a57c", grass: "#a3ad86", wood: "#6c7d5c", cemetery: "#8f9a88", water: "#86a7b8", river: "#86a7b8", waterEdge: "#4b5f74", road: "#ece2c8", road_path: "#ddd2b4", road_secondary: "#f6e6bc", road_primary: "#f6e6bc", road_trunk: "#efd49a", road_motorway: "#e8c886", casing: "#4a3a52", bridgeCasing: "#2a1d24", ink: "#2a1d14", tree: "#6f8a5a", pine: "#4f6a4c", roofs: ["#cfc4d8", "#c4bccc", "#d8cfc0", "#bfb2c9"], tallRoofs: ["#b8aac8"] },
-    dragon: { water: "#8cc7d2", river: "#8cc7d2", waterEdge: "#3f7f90", road: "#f4e8cc", road_path: "#e6d6b2", road_secondary: "#fbe2ae", road_primary: "#fbe2ae", road_trunk: "#f5cc8a", road_motorway: "#f0c078", casing: "#6a4a30", bridgeCasing: "#4a3020", ink: "#3b2a1a", roofs: ["#e8c9a0", "#dcb88c", "#ead7b6", "#c99d72"], tallRoofs: ["#d8c2a4"] },
-    arcane: { road: "#f6ecd6", road_path: "#e8dcc2", road_secondary: "#f9e4bc", road_primary: "#f9e4bc", road_trunk: "#f0cc96", road_motorway: "#eac28a", casing: "#5a3a6a", bridgeCasing: "#3d1f4d", ink: "#3d1f4d", water: "#7fb6dc", river: "#7fb6dc", roofs: ["#d6c8ea", "#c9b8e0", "#e8dcc8", "#bca8d8"], tallRoofs: ["#c0b0e0"] },
-    pixel:  { ground: "#7cd46a", residential: "#86da72", commercial: "#f6d08a", grass: "#5ccb4c", park: "#48b83c", wood: "#2f9a3a", water: "#3a9ae8", river: "#3a9ae8", waterEdge: "#1a1a1a", parkEdge: "#1a1a1a", road: "#f1d48a", road_path: "#f6e2a8", road_secondary: "#ffd860", road_primary: "#ffd860", road_trunk: "#ffc040", road_motorway: "#ffc040", casing: "#1a1a1a", bridgeCasing: "#1a1a1a", ink: "#1a1a1a", tree: "#2fb84a", pine: "#1f8a3a", roofs: ["#e8402a", "#3ad0f6", "#f0b400", "#ffffff", "#f07ab0"], tallRoofs: ["#3ad0f6", "#ffffff"], wallShade: -0.25 },
+    /* hand-drawn styles (MAP_STYLES[id].theme): "auto" ground = theme.outside. Patterns,
+       ink strokes and trail dots on top of these colours come from js/themes.js
+       (strengths in MAP_STYLES[id].theme.world). */
+    gloom:  { residential: "ground+0.06", commercial: "#8d8270", industrial: "#77706a", institution: "#8f8574", paved: "#857b6c", farm: "#837a5c", sport: "#6f7656",
+              grass: "#737a5a", park: "#6c7152", cemetery: "#62645a", wood: "#545a44", wetland: "#56624f", sand: "#a59a7c", rock: "#7a746a",
+              water: "#4a5a4a", river: "#4a5a4a", waterEdge: "#10140e", parkEdge: "#1a1410",
+              road: "#e2d6b8", road_path: "#d6c9a8", road_rail: "#3a332c", road_secondary: "#ebdfc0", road_primary: "#efe3c4", road_trunk: "#f0e2bc", road_motorway: "#f2e0b4",
+              casing: "#1a1410", bridgeCasing: "#0c0a08", ink: "#140f0c", tree: "#4f5a3c", pine: "#3c4632", trunk: "#2e2620",
+              roofs: ["#5a5560", "#4c4654", "#625a58", "#54504c", "#6a5c5a"], tallRoofs: ["#4a4452", "#3e3a48"], wallShade: -0.3 },
+    dragon: { residential: "ground+0.05", commercial: "#d8c08c", industrial: "#c4b48e", institution: "#dcc79a", paved: "#d2c096", farm: "#c9bd7c", sport: "#b4b070",
+              grass: "#b3b073", park: "#a9a66a", cemetery: "#a7a27c", wood: "#8f9558", wetland: "#94ab94", sand: "#e6d39c", rock: "#b8aa8a",
+              water: "#86aea7", river: "#86aea7", waterEdge: "#24434a", parkEdge: "#4a5328",
+              road: "#f3e6c3", road_path: "#efdfb6", road_rail: "#5a4630", road_secondary: "#f6e7c0", road_primary: "#f8e8bc", road_trunk: "#f6dfaa", road_motorway: "#f3d698",
+              casing: "#3b2a1a", bridgeCasing: "#2a1c10", ink: "#3b2a1a", tree: "#6e8248", pine: "#4f6a3c", trunk: "#6a4a2a",
+              roofs: ["#9a6a42", "#b07a4a", "#8a5a36", "#c8a070", "#7a6a5a", "#a85a3a"], tallRoofs: ["#9a8a72", "#8a7a64"], wallShade: -0.22 },
+    arcane: { residential: "ground+0.04", commercial: "#e2cfa4", industrial: "#d9c9a6", institution: "#e8d7ae", paved: "#e0cfa8", farm: "#ddd2a0", sport: "#d8d2a6",
+              grass: "#dcd5a8", park: "#d8d2a6", cemetery: "#d4ccaa", wood: "#cfc89a", wetland: "#c9cfb6", sand: "#eadcb0", rock: "#d6caac",
+              water: "#c6cfc0", river: "#c6cfc0", waterEdge: "#3a2418", parkEdge: "#3a2418",
+              road: "#f7edd5", road_path: "#f2e6c8", road_rail: "#5a4030", road_secondary: "#f9efd8", road_primary: "#faf0da", road_trunk: "#f9ecd0", road_motorway: "#f8e8c8",
+              casing: "#3a2418", bridgeCasing: "#2a160e", ink: "#3a2418", tree: "#9a9a6a", pine: "#7e845a", trunk: "#5a4030",
+              roofs: ["#efe1bf", "#e8d8b2", "#f2e6c8", "#e4d2a8"], tallRoofs: ["#eadcb8", "#e2d0a6"], wallShade: -0.12 },
+    pixel:  { residential: "ground+0.05", commercial: "#f6d08a", industrial: "#c8c0d8", institution: "#ffd86a", paved: "#d8d2c0", farm: "#a8e05a", sport: "#46c84a",
+              grass: "#3fbf3a", park: "#2fae3a", cemetery: "#5aa86a", wood: "#1f8a36", wetland: "#3aa8a0", sand: "#ffe08a", rock: "#b8b0a0",
+              water: "#2f8ff0", river: "#2f8ff0", waterEdge: "#141414", parkEdge: "#141414",
+              road: "#f6d68a", road_path: "#f8e2a8", road_rail: "#6a5a7a", road_secondary: "#ffd860", road_primary: "#ffd860", road_trunk: "#ffc040", road_motorway: "#ffb030",
+              casing: "#141414", bridgeCasing: "#141414", ink: "#141414", tree: "#2fb84a", pine: "#1f8a3a", trunk: "#8a5a2a",
+              roofs: ["#e8402a", "#3ad0f6", "#f0b400", "#ffffff", "#f07ab0", "#8a5ae8"], tallRoofs: ["#3ad0f6", "#ffffff", "#f0b400"], wallShade: -0.28 },
     hub:    { residential: "#111c46", commercial: "#1a2450", industrial: "#16204a", institution: "#1c2656", paved: "#1a2350", farm: "#142048", sport: "#163a5a", grass: "#14325a", park: "#163c60", cemetery: "#1a3050", wood: "#12304e", wetland: "#163a5c", sand: "#2a2c58", water: "#1d3f86", river: "#1d3f86", waterEdge: "#5a8ae0", parkEdge: "#3a6aa0",
               road: "#2a3766", road_path: "#26325e", road_secondary: "#3a4778", road_primary: "#3a4778", road_trunk: "#46528a", road_motorway: "#4a5690", casing: "#e8c35a", bridgeCasing: "#f6e3a1", ink: "#e8c35a", tree: "#2a5a8a", pine: "#24507e", trunk: "#3a3a6a",
               roofs: ["#3a4a8a", "#34427c", "#46508e", "#2e3c74"], tallRoofs: ["#4a5aa0"], wallShade: -0.3 },

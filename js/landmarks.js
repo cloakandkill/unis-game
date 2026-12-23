@@ -14,7 +14,7 @@
    ===================================================================== */
 import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { toonMat, buildScenery } from './models.js';
+import { toonMat, buildScenery, registerInk, registerTint } from './models.js';
 
 const DIR = 'models/landmarks/';
 const DEG = Math.PI / 180;
@@ -86,7 +86,7 @@ function outlineGeometry(g) {
 let OUTLINE = null;
 function outlineMaterial() {
   if (OUTLINE) return OUTLINE;
-  const m = new THREE.MeshBasicMaterial({ color: 0x1e1a24, side: THREE.BackSide });
+  const m = registerInk(new THREE.MeshBasicMaterial({ color: 0x1e1a24, side: THREE.BackSide }));
   m.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed += normalize(normal) * 0.055;'); };
   m.customProgramCacheKey = () => 'landmark-outline'; m.userData.keep = true;
   return (OUTLINE = m);
@@ -122,7 +122,7 @@ export function buildLandmarks(items, st = {}) {
       if (fb) grp.remove(fb);
       const body = new THREE.Group(); body.scale.setScalar(it.s || 1); root.add(body);
       const mats = [];
-      if (e.solid) { const m = toonMat({ vertexColors: true }); mats.push(m); body.add(new THREE.Mesh(e.solid, m)); }
+      if (e.solid) { const m = registerTint(toonMat({ vertexColors: true })); mats.push(m); body.add(new THREE.Mesh(e.solid, m)); }
       if (e.glow) { const m = new THREE.MeshBasicMaterial({ vertexColors: true }); mats.push(m); body.add(new THREE.Mesh(e.glow, m)); }
       let outline = null;
       if (e.outline && !(st.pixel > 1)) { outline = new THREE.Mesh(e.outline, outlineMaterial()); body.add(outline); }

@@ -15,6 +15,7 @@ import * as DIAG from './diag.js';
 import { resolveLandmarks } from './landmarks.js';
 import * as OUT from './outfits.js';
 import { WM } from './worldmap.js';
+import { paintParkMap, themeOf } from './themes.js';
 {
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -219,44 +220,26 @@ function setDest(x, y, goal = null) {
 function seeded(seed) { let s = seed >>> 0; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; }
 
 async function buildMap() {
-  const styleId = DEVSTATE.style || (WORLD.on && WORLD.land) || S.faction, st = MAP_STYLES[styleId] || MAP_STYLES.hub;
-  try { await document.fonts.load(`32px ${st.font}`); } catch (e) { /* fallback font */ }
+  const styleId = DEVSTATE.style || (WORLD.on && WORLD.land) || S.faction, st = MAP_STYLES[styleId] || MAP_STYLES.hub, TH = themeOf(styleId);
+  try { await Promise.all([document.fonts.load(`32px ${st.font}`), TH.themed && document.fonts.load(`32px ${TH.labelFont.replace(/^italic /, '')}`)]); } catch (e) { /* fallback font */ }
   const px = st.pixel || 1, size = Math.round(W / px);
   const off = document.createElement('canvas'); off.width = size; off.height = size;
   const c = off.getContext('2d'); c.scale(1 / px, 1 / px);
   const R = seeded(1234), pixel = st.pixel > 1;
-  const outside = pixel ? '#3a7ad8' : st.night ? '#0a1230' : ART.mix(st.paper, '#4a6a3a', .32);
-  // 1. ground: land ovals, portals and plaza on a coarse grid
-  c.fillStyle = st.paper; c.fillRect(0, 0, W, W);
-  const N = 125, cell = W / N, grid = document.createElement('canvas'); grid.width = N; grid.height = N;
-  const gc = grid.getContext('2d'), zone = [];
-  const fillOf = (id) => pixel ? LANDS[id].ground : ART.mix(st.paper, LANDS[id].ground, st.tint);
-  for (let j = 0; j < N; j++) { zone[j] = []; for (let i = 0; i < N; i++) { const z = landAt((i + .5) * cell, (j + .5) * cell); zone[j][i] = z; gc.fillStyle = z ? fillOf(z) : outside; gc.fillRect(i, j, 1, 1); } }
-  c.imageSmoothingEnabled = !pixel; c.drawImage(grid, 0, 0, W, W); c.imageSmoothingEnabled = true;
-  // 2. texture
-  for (let i = 0; i < 2600; i++) { const x = R() * W, y = R() * W; c.fillStyle = st.night ? `rgba(255,240,200,${R() * .7})` : `rgba(60,40,20,${R() * .09})`; c.fillRect(x, y, st.night ? 2 : 3, st.night ? 2 : 3); }
-  // 3. outlines around every walkable area
-  c.strokeStyle = st.line; c.lineWidth = pixel ? 8 : 3; c.globalAlpha = .8;
-  for (let j = 0; j < N - 1; j++) for (let i = 0; i < N - 1; i++) {
-    const a = zone[j][i], r = zone[j][i + 1], d = zone[j + 1][i];
-    if ((a === null) !== (r === null)) { c.beginPath(); c.moveTo((i + 1) * cell + (R() - .5) * st.wobble, j * cell); c.lineTo((i + 1) * cell + (R() - .5) * st.wobble, (j + 1) * cell); c.stroke(); }
-    if ((a === null) !== (d === null)) { c.beginPath(); c.moveTo(i * cell, (j + 1) * cell + (R() - .5) * st.wobble); c.lineTo((i + 1) * cell, (j + 1) * cell + (R() - .5) * st.wobble); c.stroke(); }
-  }
-  c.globalAlpha = 1;
-  // 4. walkways: main promenade, ring, portals, a loop in each world
-  const strokePath = (pts, w, col, close = false) => { c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); if (close) c.closePath(); c.lineWidth = w; c.strokeStyle = col; c.lineCap = 'round'; c.lineJoin = 'round'; c.stroke(); };
-  const loops = [], H = LANDS.hub;
+  // 1-4. ground, outlines, walkways and (themed styles) all the drawn decoration: js/themes.js
+  const loops = [];
   const circle = (x, y, r, n = 28) => Array.from({ length: n }, (_, i) => [x + Math.cos(i / n * Math.PI * 2) * r, y + Math.sin(i / n * Math.PI * 2) * r]);
   loops.push({ pts: PARK.promenade }, { pts: circle(PARK.heal[0], PARK.heal[1], PARK.ring), close: true });
   for (const p of PORTALS) { const L = LANDS[p.land]; loops.push({ pts: [p.from, p.to, [L.x, L.y]] }, { pts: circle(L.x, L.y, Math.min(L.area.rx, L.area.ry) * .55), close: true }); }
-  loops.forEach((l) => strokePath(l.pts, 50, st.line, l.close)); loops.forEach((l) => strokePath(l.pts, 44, st.path, l.close));
+  const painted = paintParkMap(c, { W, st, styleId, R, landAt, walkable, segInfo, LANDS, PARK, PORTALS, loops, pixel });
+  const outside = painted.outside;
   const nearPath = (x, y) => loops.some((l) => l.pts.some((pt, i) => { const nx = l.pts[(i + 1) % l.pts.length]; return (i < l.pts.length - 1 || l.close) && segInfo(x, y, pt, nx).d < 50; }));
   // 5. trees outside the paths (3D), kept clear of the big landmarks (LANDMARK_MODELS in data.js)
   const scenery = [];
   const lms = typeof LANDMARK_MODELS === 'undefined' ? [] : resolveLandmarks(LANDMARK_MODELS, { toMap: geoToMap, portals: PORTALS, hub: [LANDS.hub.x, LANDS.hub.y] });
   const nearLm = (x, y, pad = 0) => lms.some((m) => dist(m.x, m.y, x, y) < m.clear * m.s + pad);
-  const tf = pixel ? '#2a8a3a' : st.night ? '#1a2a50' : ART.mix(st.paper, '#3a6a3a', .55);
-  for (let i = 0; i < 1400 && scenery.length < 240; i++) { const x = R() * W, y = R() * W; if ([[0, 0], [30, 0], [-30, 0], [0, 30], [0, -30]].some(([a, b]) => walkable(x + a, y + b))) continue; if (dist(x, y, LANDS.hub.x, LANDS.hub.y) > 900 || nearLm(x, y, 15)) continue; scenery.push({ k: R() < .5 ? 'pine' : 'tree', x, y, s: .9 + R() * .7, f: tf, rot: R() * 6 }); }
+  const tf = painted.treeColour;
+  for (let i = 0; i < 1400 && scenery.length < 240; i++) { const x = R() * W, y = R() * W; if ([[0, 0], [30, 0], [-30, 0], [0, 30], [0, -30]].some(([a, b]) => walkable(x + a, y + b))) continue; if (dist(x, y, LANDS.hub.x, LANDS.hub.y) > 900 || nearLm(x, y, 15) || !painted.sceneryOk(x, y)) continue; scenery.push({ k: R() < .5 ? 'pine' : 'tree', x, y, s: .9 + R() * .7, f: tf, rot: R() * 6 }); }
   // 6. land decorations, kept off the walkways and landmarks
   const items = [];
   for (const [id, L] of Object.entries(LANDS)) {
@@ -278,9 +261,9 @@ async function buildMap() {
     if (!fb.length && m.fallback) fb.push({ k: m.fallback[0], x: m.x, y: m.y, s: m.fallback[1] || 1, rot: m.rot, f: tint(m.land) });
     scenery.push({ ...m, model: m.file, fallbackProps: fb });
   }
-  c.strokeStyle = st.line; c.lineWidth = 10; c.strokeRect(5, 5, W - 10, W - 10);
-  G.mapImg = off; G.mapPx = px; G.mapStyle = st;
-  if (GFX_OK) { VIEWS.world.reset(); VIEWS.world.setStyle({ ...st, outside }, off, scenery); WM.setStyle(styleId); if (VIEW === 'map') show('map'); }
+  painted.border(c);
+  G.mapImg = off; G.mapPx = px; G.mapStyle = st; G.mapStyleId = styleId;
+  if (GFX_OK) { VIEWS.world.reset(); VIEWS.world.setStyle({ ...st, outside, styleId }, off, scenery); WM.setStyle(styleId); if (VIEW === 'map') show('map'); }
 }
 
 /* ---------- input ----------
