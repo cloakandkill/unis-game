@@ -260,6 +260,10 @@ input,textarea,select,[contenteditable],.selectable,.diag{-webkit-user-select:te
 #mechip{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #healGuide{position:absolute;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 92px);z-index:20;display:flex;gap:8px;align-items:center;background:#ffe9a0;color:#3a2a10;border:2.5px solid var(--line);border-radius:999px;padding:6px 14px;font-weight:700;box-shadow:0 3px 0 var(--line);pointer-events:none;white-space:nowrap}
 #healGuide .arr{display:inline-block;font-size:20px;transform-origin:50% 50%;line-height:1}
+#permCard{position:absolute;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 92px);z-index:23;background:var(--panel);border:2.5px solid var(--line);border-radius:18px;padding:12px 14px;box-shadow:0 4px 0 var(--line)}
+#permCard b{font-size:17px}#permCard p{margin:6px 0 8px;font-size:14px}
+.permSteps{margin:6px 0 8px 18px;padding:0;font-size:14px;text-align:left}.permSteps li{margin:4px 0}
+.permRes div{display:flex;justify-content:space-between;padding:8px 10px;border-radius:10px;margin:4px 0;background:rgba(0,0,0,.06)}.permRes .ok span{color:#2a8a3a;font-weight:700}.permRes .bad span{color:#c0392b;font-weight:700}
 </style>
 </head>
 <body>
@@ -274,6 +278,7 @@ input,textarea,select,[contenteditable],.selectable,.diag{-webkit-user-select:te
     </div>
   </div>
   <div id="healGuide" class="hidden"></div>
+  <div id="permCard" class="hidden"></div>
   <div id="toasts"></div>
   <div id="fps" class="hidden"></div>
   <div id="hint">Tap the map to walk, or walk for real at the park. Tap a Uni or chest to go to it. Drag to turn the view.</div>

@@ -42,5 +42,11 @@ When it works, the chip at the top right of the game says **Online** instead of 
 - The first time, Chrome asks to use the camera: tap **Allow**. If you tapped Block, tap the icon left of the web address > Permissions > Camera > Allow, then tap **Try again** in the game.
 - In AR+, point the phone at the floor and move it slowly; the Uni appears once the floor is found (or about 2 m ahead after a few seconds if it can't find one). If you decline the AR+ prompt, the game uses the plain camera instead.
 
+## Camera or location not working for a player
+- The first time, EPIC shows a card: **Allow location and camera**. Tapping it asks for both (some phones only show the prompts after a tap).
+- Anyone can tap **Menu > Check camera and location** to ask again and see what's blocked, with steps for their phone. Dev tools have the same button (**Ask for camera and location again**).
+- A browser only shows a prompt while it hasn't been blocked. Once someone taps Block, no website can ask again: they have to allow it in the browser's site settings (the check shows the steps for Android Chrome, Samsung Internet, iPhone Safari and Chrome).
+- Links opened inside chat or social apps use that app's own browser, which often can't use GPS or the camera: open the link in Chrome or Safari instead.
+
 ## 5. Putting it on your home screen
 In Chrome, open the menu (three dots) > **Add to Home screen**. It opens full screen as **EPIC**.
