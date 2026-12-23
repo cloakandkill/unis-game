@@ -14,8 +14,8 @@
    visit, publicLook, avatarSvg, openCustomize, devUnlockAll, menuRow.
    ===================================================================== */
 import * as THREE from 'three';
-import { setTrainerHooks, playerModel, dressPlayer, fetchGLTF, recolour, toonMat, outlineMat, blobShadow, disposeTree } from './models.js?v=20261223.2322';
-import { OUTFIT_MANIFEST, OUTFIT_ICONS } from './outfit-manifest.js?v=20261223.2322';
+import { setTrainerHooks, playerModel, dressPlayer, fetchGLTF, recolour, toonMat, outlineMat, blobShadow, disposeTree } from './models.js?v=20261223.2338';
+import { OUTFIT_MANIFEST, OUTFIT_ICONS } from './outfit-manifest.js?v=20261223.2338';
 
 const D = typeof OUTFITS !== 'undefined' ? OUTFITS : { slots: [], items: [], parts: {}, skinTones: [], hairColours: [], eyeColours: [], defaultLook: {} };
 const CH = typeof CHALLENGES !== 'undefined' ? CHALLENGES : [];

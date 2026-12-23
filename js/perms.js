@@ -6,7 +6,7 @@
    ask() requests the camera and then location straight from a tap (the
    prompts need a tap on some phones), and reports what happened to each.
    ===================================================================== */
-import * as DIAG from './diag.js?v=20261223.2322';
+import * as DIAG from './diag.js?v=20261223.2338';
 
 /* which browser is this? (for the right steps) */
 export function platform() {

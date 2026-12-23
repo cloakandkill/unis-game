@@ -6,26 +6,26 @@
    battle · catching · team/bag/dex sheets · friends & trading · boot
    ===================================================================== */
 import * as THREE from 'three';
-import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261223.2322';
-import { connect } from './net.js?v=20261223.2322';
-import { tickAnims } from './models.js?v=20261223.2322';
-import { FIREBASE, DEV } from './config.js?v=20261223.2322';
-import { DEV_TOOLS } from './dev-tools.js?v=20261223.2322';
-import * as DIAG from './diag.js?v=20261223.2322';
-import * as PERM from './perms.js?v=20261223.2322';
-import { resolveLandmarks } from './landmarks.js?v=20261223.2322';
-import * as OUT from './outfits.js?v=20261223.2322';
-import * as LEAD from './leaders.js?v=20261223.2322';   // land leaders (LEADERS in data.js)
-import * as RAID from './raids.js?v=20261223.2322';   // ritual bosses (RAIDS in data.js)
-import { WM } from './worldmap.js?v=20261223.2322';
-import { paintParkMap, themeOf } from './themes.js?v=20261223.2322';
-import * as EV from './events.js?v=20261223.2322';
-import * as EVO from './evolve.js?v=20261223.2322';
-import * as UB from './unibox.js?v=20261223.2322';
-import * as SOC from './social.js?v=20261223.2322';
-import * as AUTH from './auth.js?v=20261223.2322';
-import * as MY from './mythic.js?v=20261223.2322';
-import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261223.2322';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
+import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261223.2338';
+import { connect } from './net.js?v=20261223.2338';
+import { tickAnims } from './models.js?v=20261223.2338';
+import { FIREBASE, DEV } from './config.js?v=20261223.2338';
+import { DEV_TOOLS } from './dev-tools.js?v=20261223.2338';
+import * as DIAG from './diag.js?v=20261223.2338';
+import * as PERM from './perms.js?v=20261223.2338';
+import { resolveLandmarks } from './landmarks.js?v=20261223.2338';
+import * as OUT from './outfits.js?v=20261223.2338';
+import * as LEAD from './leaders.js?v=20261223.2338';   // land leaders (LEADERS in data.js)
+import * as RAID from './raids.js?v=20261223.2338';   // ritual bosses (RAIDS in data.js)
+import { WM } from './worldmap.js?v=20261223.2338';
+import { paintParkMap, themeOf } from './themes.js?v=20261223.2338';
+import * as EV from './events.js?v=20261223.2338';
+import * as EVO from './evolve.js?v=20261223.2338';
+import * as UB from './unibox.js?v=20261223.2338';
+import * as SOC from './social.js?v=20261223.2338';
+import * as AUTH from './auth.js?v=20261223.2338';
+import * as MY from './mythic.js?v=20261223.2338';
+import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261223.2338';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
 {
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -196,12 +196,20 @@ function show(view) { VIEW = view; updateLocHelp(); if (!GFX_OK) return; ({ map:
    world. Anywhere else is off the paths and can't be walked on.      */
 function inOval(x, y, a) { const dx = (x - a.x) / a.rx, dy = (y - a.y) / a.ry; return dx * dx + dy * dy <= 1; }
 function segInfo(x, y, [ax, ay], [bx, by]) { const vx = bx - ax, vy = by - ay, L = vx * vx + vy * vy; const t = clamp(((x - ax) * vx + (y - ay) * vy) / L, 0, 1); return { d: dist(x, y, ax + vx * t, ay + vy * t), t }; }
-function landAt(x, y) {
-  for (const [id, L] of Object.entries(LANDS)) if (L.area && inOval(x, y, L.area)) return id;
-  if (inOval(x, y, PARK.plaza)) return 'hub';
-  for (const p of PORTALS) { const s = segInfo(x, y, p.from, p.to); if (s.d <= p.width / 2) return s.t < .5 ? 'hub' : p.land; }
+/* how far inside an oval a spot is: 0 at the centre, 1 on the edge (m widens the oval by m map units) */
+const ovalD = (x, y, a, m = 0) => Math.hypot((x - a.x) / (a.rx + m), (y - a.y) / (a.ry + m));
+/* the land at a spot. Where two lands' ovals overlap, the one whose centre is closer (relative to
+   its size) wins. m widens every oval and path by m map units: GPS uses TUNING.gpsMargin so a
+   little drift at the edge of a land still counts as in it. */
+function landAt(x, y, m = 0) {
+  let best = null, bd = 1;
+  for (const [id, L] of Object.entries(LANDS)) if (L.area) { const d = ovalD(x, y, L.area, m); if (d <= bd) { bd = d; best = id; } }
+  if (best) return best;
+  if (ovalD(x, y, PARK.plaza, m) <= 1) return 'hub';
+  for (const p of PORTALS) { const s = segInfo(x, y, p.from, p.to); if (s.d <= (p.walkWidth ?? p.width * 2) / 2 + m) return s.t < .5 ? 'hub' : p.land; }
   return null;
 }
+const gpsMargin = () => (TUNING.gpsMargin ?? 25) * GEO.unitsPerMetre;
 const walkable = (x, y) => landAt(x, y) !== null;
 /* the land that counts for spawns, chests and battles. In dev World GPS
    mode with a fixed land, that land is everywhere. */
@@ -209,7 +217,7 @@ const walkable = (x, y) => landAt(x, y) !== null;
    from the map data around it (see WORLD_MAP.biomes in data.js); inside the
    park's own square only the park map counts */
 const biome = (x, y) => G.real && !WM.inParkSquare(x, y);
-const landHere = (x, y, sticky) => (WORLD.on && WORLD.land) ? WORLD.land : landAt(x, y) || (biome(x, y) ? WM.landAt(x, y, sticky) : null);
+const landHere = (x, y, sticky) => (WORLD.on && WORLD.land) ? WORLD.land : landAt(x, y) || (!G.real && gpsActive() ? landAt(x, y, gpsMargin()) : null) || (biome(x, y) ? WM.landAt(x, y, sticky) : null);
 const spawnLandAt = (x, y) => (WORLD.on && WORLD.land) ? WORLD.land : landAt(x, y) || (biome(x, y) ? WM.spawnLand(x, y) : null);
 /* spawn numbers: WORLD_MAP.spawns on the real map, TUNING in the park */
 const tune = (k) => (G.real && WORLD_MAP.spawns?.[k] != null) ? WORLD_MAP.spawns[k] : TUNING[k];

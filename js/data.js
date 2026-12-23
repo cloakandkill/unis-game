@@ -122,9 +122,13 @@ const TYPE_CHART = {
 /* ---------- Lands & factions ------------------------------------------
    Each land is one zone of the park map and one starting faction.
    x, y    : centre of the land on the 2000 x 2000 map
-   area    : the walkable oval of the land { x, y, rx, ry }. Lands don't
-             touch: like the real park, you reach each world through its
-             portal path from the central hub (see PORTALS below)
+   area    : the walkable oval of the land { x, y, rx, ry } (map units, 2 per metre).
+             Where two ovals overlap, the land whose centre is closer wins.
+             Dec 23 they were widened so every landmark and the paths around it
+             count as in the land (players were "Off the paths" inside the real
+             Wizarding World). With live GPS at the park, TUNING.gpsMargin (25 m)
+             past an oval or portal path still counts too. Portal paths (PORTALS)
+             are drawn `width` wide but walkable `walkWidth` wide.
    decor   : map decorations scattered in the land (drawn in art.js)
    chest   : chest name, colours and loot table [itemId, weight, min, max].
              Each chest also gives TUNING.chestAlways, then rolls this table
@@ -138,7 +142,7 @@ const TYPE_CHART = {
 const LANDS = {
   hub: {
     name: "Celestial Park", faction: "World Hopper", motto: "Gods and myths of the ancient world",
-    x: 1000, y: 990, area: { x: 1000, y: 990, rx: 240, ry: 470 }, colour: "#e8c35a", ground: "#cfe3b6",
+    x: 1000, y: 990, area: { x: 1000, y: 990, rx: 380, ry: 560 }, colour: "#e8c35a", ground: "#cfe3b6",
     decor: ["column", "column", "hedge", "constellation", "hedge"],
     battleBg: ["#1d2a5a", "#e8c35a"],
     chest: { name: "Starlit Urn", body: "#f2efe6", trim: "#d4a520", glow: "#fff2b0",
@@ -147,7 +151,7 @@ const LANDS = {
   },
   gloom: {
     name: "Dark Universe", faction: "Monster", motto: "Classic monsters after dark",
-    x: 600, y: 660, area: { x: 600, y: 660, rx: 190, ry: 180 }, colour: "#6b4a9b", ground: "#4a4458",
+    x: 600, y: 660, area: { x: 610, y: 660, rx: 260, ry: 250 }, colour: "#6b4a9b", ground: "#4a4458",
     decor: ["deadtree", "tomb", "tomb", "lamp", "deadtree"],   // the castle is now the Frankenstein Manor landmark
     battleBg: ["#120c1e", "#4a3570"],
     chest: { name: "Coffin Chest", body: "#2b2233", trim: "#9b7bd0", glow: "#c9a8ff",
@@ -156,7 +160,7 @@ const LANDS = {
   },
   dragon: {
     name: "Isle of Berk", faction: "Dragon Tamer", motto: "Viking cliffs and wild dragons",
-    x: 1520, y: 1300, area: { x: 1520, y: 1300, rx: 230, ry: 210 }, colour: "#d5672b", ground: "#7da36a",
+    x: 1520, y: 1300, area: { x: 1500, y: 1330, rx: 300, ry: 300 }, colour: "#d5672b", ground: "#7da36a",
     decor: ["pine", "rock", "longhouse", "pine", "sea", "rock"],
     battleBg: ["#3c6d8f", "#c9a066"],
     chest: { name: "Longship Chest", body: "#8a5a32", trim: "#c9c9c9", glow: "#ffb070",
@@ -165,7 +169,7 @@ const LANDS = {
   },
   arcane: {
     name: "Wizarding World", faction: "Wizard", motto: "Magical beasts of folklore",
-    x: 1500, y: 430, area: { x: 1500, y: 430, rx: 200, ry: 170 }, colour: "#b04fc8", ground: "#8f8a72",
+    x: 1500, y: 430, area: { x: 1490, y: 450, rx: 290, ry: 240 }, colour: "#b04fc8", ground: "#8f8a72",
     decor: ["crookedhouse", "lamp", "cauldron", "crookedhouse", "owltree"],
     battleBg: ["#2c1f45", "#b08ad8"],
     chest: { name: "Spellbook Trunk", body: "#5a2f6e", trim: "#e2c262", glow: "#f2a8ff",
@@ -174,7 +178,7 @@ const LANDS = {
   },
   pixel: {
     name: "Super Nintendo World", faction: "Gamer", motto: "Bouncy heroes from a bright game world",
-    x: 590, y: 1260, area: { x: 590, y: 1260, rx: 190, ry: 180 }, colour: "#e8402a", ground: "#5ccb4c",
+    x: 590, y: 1260, area: { x: 590, y: 1260, rx: 260, ry: 250 }, colour: "#e8402a", ground: "#5ccb4c",
     decor: ["block", "hill", "flowerpix", "towerpix", "block", "cloudpix"],
     battleBg: ["#5fb8ff", "#5ccb4c"],
     chest: { name: "Loot Cube", body: "#3ad0f6", trim: "#1a4aa8", glow: "#b0f4ff",
@@ -202,10 +206,10 @@ const PARK = {
 };
 /* Portal paths from the hub (from) into each world (to). width = path width */
 const PORTALS = [
-  { land: "pixel",  from: [830, 1200], to: [700, 1240], width: 70, name: "Pipe portal" },
-  { land: "gloom",  from: [850, 770],  to: [720, 700],  width: 70, name: "Gothic portal" },
-  { land: "arcane", from: [1120, 620], to: [1380, 500], width: 70, name: "Paris portal" },
-  { land: "dragon", from: [1180, 1150], to: [1350, 1240], width: 70, name: "Viking portal" },
+  { land: "pixel",  from: [830, 1200], to: [700, 1240], width: 70, walkWidth: 140, name: "Pipe portal" },
+  { land: "gloom",  from: [850, 770],  to: [720, 700],  width: 70, walkWidth: 140, name: "Gothic portal" },
+  { land: "arcane", from: [1120, 620], to: [1380, 500], width: 70, walkWidth: 140, name: "Paris portal" },
+  { land: "dragon", from: [1180, 1150], to: [1350, 1240], width: 70, walkWidth: 140, name: "Viking portal" },
 ];
 /* Hub landmarks (drawn in art.js / models.js). label is shown on the map. */
 const LANDMARKS = [
@@ -1006,8 +1010,8 @@ const TUNING = {
   /* --- chests --- */
   // Chests appear at random spots now and then, stay a while, then vanish.
   // Reloading the page keeps the same chests and timer (they're saved).
-  maxChests: 5,           // chests on the map at once
-  chestEvery: [60, 120],  // seconds between new chests (random in this range; was 70-150)
+  maxChests: 10,          // chests on the map at once (was 5)
+  chestEvery: [30, 60],   // seconds between new chests (random in this range; was 60-120)
   chestLife: [600, 1200], // each chest disappears after this many seconds (random in this range; 10-20 minutes, was 5-10)
   chestNear: [180, 600],  // 60% of chests appear this far from you, the rest anywhere on the map
   chestSpacing: 220,      // chests never appear closer than this to each other
@@ -1056,6 +1060,7 @@ const TUNING = {
   // emergency revive: once your whole team has fainted, wait this long and you can bring back part of it
   // from anywhere (a button in the bar at the top of the map). share is rounded up, at least 1, in team order.
   emergencyRevive: { on: true, waitSeconds: 30, share: 0.5, hp: 0.25 },
+  gpsMargin: 25,   // metres: with live GPS at the park, a spot this close to a land still counts as in it (GPS drifts)
   carousel: {
     onlyWhenAllFainted: false,  // false: it heals your team any time (tap it, or walk onto it). true: only when every team Uni has fainted.
     reach: 280,                 // how close you must be to tap it and heal (map units; 2 per metre, so 140 m). Was 140 (70 m).
@@ -1522,7 +1527,7 @@ const WORLD_MAP = {
   parkPad: 30,            // map units: real buildings this close to the park square are hidden under the park map
 
   /* spawns and chests on the real map (instead of the TUNING numbers) */
-  spawns: { maxWild: 8, spawnEvery: 4, spawnRing: [70, 380], maxChests: 5, chestEvery: [60, 120], chestLife: [600, 1200], chestNear: [140, 520], chestFar: [520, 900] },   // chests: rarer, random, come and go (like the park; see TUNING)
+  spawns: { maxWild: 8, spawnEvery: 4, spawnRing: [70, 380], maxChests: 10, chestEvery: [30, 60], chestLife: [600, 1200], chestNear: [140, 520], chestFar: [520, 900] },   // chests: rarer, random, come and go (like the park; see TUNING)
   biomeCountsAsVisit: false,   // true: walking into a biome counts for "Visit all five lands"
 
   /* ---------- colours, per map style (MAP_STYLES ids) ----------
@@ -2170,11 +2175,11 @@ const SHARED_WORLD = {
     radiusMetres: 110,    // only this close to you
   },
   chests: {
-    cellMetres: 140,
+    cellMetres: 90,       // was 140: smaller squares spread more chests around (Dec 23, Jaden: more chests)
     slotMinutes: 30,
-    chance: 0.5,          // with these numbers you usually see 2-4 chests around you
+    chance: 0.5,          // with these numbers you see about 4-8 chests around you in the park (was about 1-2 with 140 m squares)
     realChance: 0.5,
-    life: [0.35, 0.65],   // share of slotMinutes (so 10-20 minutes)
+    life: [0.45, 0.75],   // share of slotMinutes (so about 13-22 minutes; was 10-20)
     radiusMetres: 300,
   },
 };

@@ -26,6 +26,7 @@ Most changes are edits to **`js/data.js`**. It's a plain list of tables; each ha
 | Chest frequency, lifetime and spacing | `TUNING.maxChests`, `chestEvery`, `chestLife`, `chestSpacing`, `chestAlways`, `chestRolls` |
 | Coins after winning a battle | `TUNING.winCoins` |
 | Carousel free healing (any time, or only when all fainted; `reach` = how close you can tap it, 140 m; `walkOnto` = how close walking heals by itself, 60 m), resting away from the park, and the heal sign above it (height, size, colours, stars) | `TUNING.carousel` (and `TUNING.carousel.effect`) |
+| Where each land starts and ends ("Off the paths" outside them): the ovals in `LANDS[id].area`, the portal paths' `walkWidth` in `PORTALS`, and `TUNING.gpsMargin` (GPS drift allowance at land edges, 25 m) | js/data.js |
 | Emergency revive after a wipe: wait `waitSeconds` (30), then a button at the top of the map brings back `share` (half, rounded up, at least 1) of your team in team order at `hp` (25%) of max HP, from anywhere. The wait is saved, so it survives a reload; any other heal clears it | `TUNING.emergencyRevive` |
 | How the GPS lines up with the real park | `GEO` (anchor point, rotation, units per metre; `maxAccuracyMetres` ignores vague fixes) |
 | Sharper or faster 3D on phones | `TUNING.graphics.maxPixelRatio` (lower = faster) |

@@ -8,11 +8,11 @@
    Map units (2000 x 2000) become 3D units at 1/10 scale.
    ===================================================================== */
 import * as THREE from 'three';
-import { sizeOf, aura as mythicAura } from './mythic.js?v=20261223.2322';   // per-species / per-tier model size (RARITY[tier].scale) and the mythical glow
-import { uniModel, playerModel, chestModel, playAnim, hasAnims, buildCoin, blobShadow, glowSprite, sparkTexture, ringMesh, textSprite, buildScenery, mixHex, shadeHex, disposeTree } from './models.js?v=20261223.2322';
-import { leaderFigure, ritualPlatform } from './leader-figures.js?v=20261223.2322';
-import { buildLandmarks } from './landmarks.js?v=20261223.2322';
-import { applySceneTheme, themeFrame, attachOverlay, labelStyle, fogMul, disableThemeShaders } from './themes.js?v=20261223.2322';
+import { sizeOf, aura as mythicAura } from './mythic.js?v=20261223.2338';   // per-species / per-tier model size (RARITY[tier].scale) and the mythical glow
+import { uniModel, playerModel, chestModel, playAnim, hasAnims, buildCoin, blobShadow, glowSprite, sparkTexture, ringMesh, textSprite, buildScenery, mixHex, shadeHex, disposeTree } from './models.js?v=20261223.2338';
+import { leaderFigure, ritualPlatform } from './leader-figures.js?v=20261223.2338';
+import { buildLandmarks } from './landmarks.js?v=20261223.2338';
+import { applySceneTheme, themeFrame, attachOverlay, labelStyle, fogMul, disableThemeShaders } from './themes.js?v=20261223.2338';
 
 const K = 0.1;   // map units -> 3D units
 
