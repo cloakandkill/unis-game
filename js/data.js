@@ -2123,6 +2123,18 @@ const SHARED_WORLD = {
     life: [0.6, 1.0],     // how long it stays, as a share of slotMinutes (so 3.6-6 minutes)
     radiusMetres: 190,    // you see the ones this far around you
   },
+  // your faction boost: a few extra Unis of your own faction's land, only around you and only on your
+  // phone (on top of the shared ones, so the shared world stays the same for everyone). Seeded with your
+  // friend code, so a reload brings back the same ones too.
+  factionBoost: {
+    on: true,
+    cellMetres: 60,
+    slotMinutes: 6,
+    chance: 0.12,         // about 1-2 extra Unis around you at a time
+    realChance: 0.12,
+    life: [0.6, 1.0],
+    radiusMetres: 110,    // only this close to you
+  },
   chests: {
     cellMetres: 140,
     slotMinutes: 30,

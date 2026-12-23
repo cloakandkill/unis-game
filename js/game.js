@@ -480,7 +480,7 @@ function gridFrame() {
 }
 /* the spawn of one cell in one slot, or null. Same answer on every phone. */
 function cellRoll(kind, C, fr, cx, cy, slot) {
-  const id = `${kind}:${fr.mode}:${cx}:${cy}:${slot}`, seed = EV.hash32(SHARED_WORLD.seed + '|' + id);
+  const id = `${kind}:${fr.mode}:${cx}:${cy}:${slot}`, seed = EV.hash32(SHARED_WORLD.seed + '|' + id + (kind === 'f' ? '|' + (S.code || '') : ''));   // f: your faction boost, seeded for you only
   return withSeed(seed, () => {
     const slotMs = C.slotMinutes * 60e3, phase = (EV.hash32(`${kind}:${fr.mode}:${cx}:${cy}`) % 1000) / 1000 * slotMs;
     const t0 = slot * slotMs + phase, life = rand(C.life[0], C.life[1]) * slotMs, start = t0 + Math.random() * (slotMs - life);
@@ -493,12 +493,14 @@ function cellRoll(kind, C, fr, cx, cy, slot) {
       const m = WM.geoToMapNow(lat, lon); x = m.x; y = m.y;
       if (!WM.scoresAt(x, y)) return 'wait';   // its map tile hasn't loaded yet: decide once it has (so every phone sees the same place)
     }
-    const land = spawnLandAt(x, y); if (!land) return null;
-    const rate = kind === 'u' ? EV.spawnRate(land) * (1 + EV.extraWild(land) / Math.max(1, tune('maxWild'))) : EV.chestRate(land);
+    const land = kind === 'f' ? (S.faction in LANDS ? S.faction : null) : spawnLandAt(x, y); if (!land) return null;
+    if (kind === 'f' && fr.mode === 'p' && !landAt(x, y)) return null;   // park map: only on walkable ground
+    const rate = kind !== 'c' ? EV.spawnRate(land) * (1 + EV.extraWild(land) / Math.max(1, tune('maxWild'))) : EV.chestRate(land);
     if (r1 >= (fr.mode === 'r' ? C.realChance ?? C.chance : C.chance) * rate) return null;
     if (fr.mode === 'r' && !WM.spotOk(x, y, land)) return null;
     const o = { id, land, start, die: start + life, x, y, lat, lon };
     if (kind === 'c') return EV.markChest(o);
+    if (kind === 'f') o.boost = true;
     const noT = (G.real && WORLD_MAP.outsideSpawns?.noTiers) || [];
     const pool = UNIS.filter((u) => u.land === land && !noT.includes(u.rarity) && u.rarity !== 'mythical' && !MY.isMythic(u.id)); if (!pool.length) return null;
     const ev = EV.spawnMods(land, pool);
@@ -512,7 +514,8 @@ function cellRoll(kind, C, fr, cx, cy, slot) {
 function worldGridTick() {
   if (!S || !located()) return;
   const now = worldNow(), fr = gridFrame(); pruneGone(now);
-  for (const [kind, C, list] of [['u', SHARED_WORLD.unis, G.wild], ['c', SHARED_WORLD.chests, G.chests]]) {
+  const FB = SHARED_WORLD.factionBoost;
+  for (const [kind, C, list] of [['u', SHARED_WORLD.unis, G.wild], ['c', SHARED_WORLD.chests, G.chests], ...(FB && FB.on !== false ? [['f', FB, G.wild]] : [])]) {
     const want = new Map(), slotMs = C.slotMinutes * 60e3, n = Math.ceil(C.radiusMetres / C.cellMetres);
     let cx0, cy0, cells = [];
     if (fr.mode === 'p') { const cs = C.cellMetres * fr.upm; cx0 = Math.floor(G.px / cs); cy0 = Math.floor(G.py / cs); for (let dy = -n; dy <= n; dy++) for (let dx = -n; dx <= n; dx++) cells.push([cx0 + dx, cy0 + dy]); }
@@ -532,12 +535,12 @@ function worldGridTick() {
       }
     }
     // reconcile: keep the objects already on the map (animations), add the new, drop the rest
-    const have = new Map(list.filter((w) => w.gid).map((w) => [w.gid, w]));
+    const have = new Map(list.filter((w) => w.gid && w.gid[0] === kind).map((w) => [w.gid, w]));
     for (const [id, o] of want) {
-      const h = have.get(id); if (h) { h.x = o.x; h.y = o.y; continue; }
-      list.push(kind === 'u' ? sharedWild(o, now) : { x: o.x, y: o.y, land: o.land, die: o.die, ev: o.ev, gid: id });
+      if (have.has(id)) continue;   // already out: each phone moves it by itself from here (wandering near its spawn spot; map shifts are applied in realSwitch/origin moves)
+      list.push(kind !== 'c' ? sharedWild(o, now) : { x: o.x, y: o.y, land: o.land, die: o.die, ev: o.ev, gid: id });
     }
-    for (let i = list.length - 1; i >= 0; i--) if (list[i].gid && !want.has(list[i].gid)) list.splice(i, 1);
+    for (let i = list.length - 1; i >= 0; i--) if (list[i].gid && list[i].gid[0] === kind && !want.has(list[i].gid)) list.splice(i, 1);
   }
   if (G.gridCache?.size > 4000) G.gridCache.clear();   // the cache refills itself
 }
