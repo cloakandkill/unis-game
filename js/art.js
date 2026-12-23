@@ -343,3 +343,43 @@ const ART = (() => {
 
   return { uni, coin, item, chest, shinyBadge, drawPlayer, makePen, DECOR, shade, mix, sparkle };
 })();
+
+/* ---------- eggs & incubators (used by the Eggs sheet and the hatch) ----------
+   ART.egg(colour, spots, size, { cracks, shiny })  -> an egg SVG.
+   cracks:true draws the crack lines (the hatch animation fades them in
+   through the .cracks class). ART.incubator(colour, size, egg) draws an
+   incubator capsule, optionally holding an egg SVG.                   */
+(() => {
+  const OLE = 'stroke="#1e1a24" stroke-width="2" stroke-linejoin="round"';
+  ART.egg = function egg(colour = '#f2efe6', spots = '#c9a04a', size = 60, o = {}) {
+    const d = ART.shade(colour, -0.18), id = 'eg' + Math.random().toString(36).slice(2, 8);
+    const shape = 'M50,8 C72,8 86,40 86,64 C86,86 70,98 50,98 C30,98 14,86 14,64 C14,40 28,8 50,8Z';
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 106" width="${size}" height="${size * 1.06}">
+      <defs><clipPath id="${id}"><path d="${shape}"/></clipPath></defs>
+      <ellipse cx="50" cy="100" rx="30" ry="5" fill="#000" opacity=".2"/>
+      <path d="${shape}" fill="${colour}" ${OLE}/>
+      <g clip-path="url(#${id})"><path d="M14,74 C30,92 70,92 86,74 L86,100 L14,100Z" fill="${d}" opacity=".45"/>
+      <circle cx="34" cy="40" r="8" fill="${spots}"/><circle cx="64" cy="30" r="6" fill="${spots}"/><circle cx="70" cy="62" r="10" fill="${spots}"/><circle cx="38" cy="74" r="7" fill="${spots}"/><circle cx="52" cy="52" r="4" fill="${spots}"/></g>
+      <ellipse cx="36" cy="28" rx="7" ry="11" fill="#fff" opacity=".45" transform="rotate(-24 36 28)"/>
+      ${o.cracks ? `<g class="cracks" fill="none" stroke="#1e1a24" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18,54 L30,48 L36,58 L46,46 L54,58 L64,46 L72,56 L84,50"/><path d="M46,46 L44,36 M64,46 L68,38"/></g>` : ''}
+      ${o.shiny ? `<g transform="translate(84 14) scale(.9)"><path d="M0,-10 C1,-3 3,-1 10,0 C3,1 1,3 0,10 C-1,3 -3,1 -10,0 C-3,-1 -1,-3 0,-10Z" fill="${SHINY.marker}" stroke="#7a5a00" stroke-width="1"/></g>` : ''}
+    </svg>`;
+  };
+  ART.incubator = function incubator(colour = '#4fc0e8', size = 60, eggSvg = '') {
+    const d = ART.shade(colour, -0.35);
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 100" width="${size * .8}" height="${size}">
+      <ellipse cx="40" cy="96" rx="30" ry="4" fill="#000" opacity=".2"/>
+      <rect x="10" y="76" width="60" height="18" rx="6" fill="${d}" ${OLE}/>
+      <rect x="16" y="14" width="48" height="66" rx="22" fill="#e8f6ff" fill-opacity=".55" ${OLE}/>
+      ${eggSvg ? `<g transform="translate(20 30) scale(.4)">${eggSvg.replace(/<\/?svg[^>]*>/g, '')}</g>` : ''}
+      <path d="M24,22 C22,40 22,60 24,72" stroke="#fff" stroke-width="3" fill="none" opacity=".7" stroke-linecap="round"/>
+      <rect x="12" y="6" width="56" height="12" rx="6" fill="${colour}" ${OLE}/>
+      <circle cx="40" cy="85" r="3" fill="#7fffb0"/></svg>`;
+  };
+  const baseItem = ART.item;
+  ART.item = function item(it, size = 40) {
+    if (it && it.icon === 'incubator') return ART.incubator(it.colour, size);
+    if (it && it.icon === 'egg') return ART.egg(it.colour, it.spots || ART.shade(it.colour, -0.3), size * .9);
+    return baseItem(it, size);
+  };
+})();
