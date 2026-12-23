@@ -8,7 +8,7 @@
    Map units (2000 x 2000) become 3D units at 1/10 scale.
    ===================================================================== */
 import * as THREE from 'three';
-import { uniModel, buildPlayer, buildChest, buildCoin, blobShadow, glowSprite, sparkTexture, ringMesh, textSprite, buildScenery, mixHex, shadeHex } from './models.js';
+import { uniModel, playerModel, chestModel, playAnim, hasAnims, buildCoin, blobShadow, glowSprite, sparkTexture, ringMesh, textSprite, buildScenery, mixHex, shadeHex } from './models.js';
 
 const K = 0.1;   // map units -> 3D units
 
@@ -110,11 +110,12 @@ export class WorldView {
     const live = new Set();
     const want = (key, make) => { live.add(key); if (!this.objs.has(key)) { const o = make(); this.objs.set(key, o); this.scene.add(o.root); } return this.objs.get(key); };
     // player
-    const P = want('player', () => { const root = new THREE.Group(), model = buildPlayer(state.colour); root.add(model, blobShadow(.8)); const reach = ringMesh('#ffffff', state.reach * K, .08); reach.material.opacity = .45; root.add(reach); return { root, model }; });
+    const P = want('player', () => { const root = new THREE.Group(), model = playerModel(state.colour); root.add(model, blobShadow(.8)); const reach = ringMesh('#ffffff', state.reach * K, .08); reach.material.opacity = .45; root.add(reach); return { root, model }; });
     P.root.position.set(state.px * K, 0, state.py * K);
     P.model.rotation.y = -state.dir + Math.PI / 2;
     const sw = state.moving ? Math.sin(this.t * 12) * .7 : 0, ud = P.model.userData;
     ud.legL.rotation.x = sw; ud.legR.rotation.x = -sw; ud.armL.rotation.x = -sw * .8; ud.armR.rotation.x = sw * .8; P.model.position.y = state.moving ? Math.abs(Math.sin(this.t * 12)) * .12 : 0;
+    if (hasAnims(P.model)) { P.model.position.y = 0; playAnim(P.model, state.moving ? 'Walk' : 'Idle'); }
     // buddy
     if (state.buddy) {
       const key = 'buddy:' + state.buddy.sid + (state.buddy.shiny ? '*' : '');
@@ -132,7 +133,7 @@ export class WorldView {
     }
     // chests
     for (const c of state.chests) {
-      const C = want(c, () => { const root = new THREE.Group(), model = buildChest(c.land, this.o.lands[c.land]); const glow = glowSprite(this.o.lands[c.land].chest.glow, 4); glow.position.y = .8; root.add(glow, model, blobShadow(1.1)); return { root, model, glow }; });
+      const C = want(c, () => { const root = new THREE.Group(), model = chestModel(c.land, this.o.lands[c.land]); const glow = glowSprite(this.o.lands[c.land].chest.glow, 4); glow.position.y = .8; root.add(glow, model, blobShadow(1.1)); return { root, model, glow }; });
       C.root.position.set(c.x * K, 0, c.y * K); C.model.position.y = .1 + Math.sin(this.t * 2.5 + c.x) * .12; C.model.rotation.y = this.t * .5 + c.y; C.glow.material.opacity = .55 + Math.sin(this.t * 4 + c.y) * .25;
     }
     // walk marker
@@ -148,6 +149,12 @@ export class WorldView {
     return o;
   }
   animUni(o) {
+    if (o.hop > .001) o.movedAt = this.t;
+    if (hasAnims(o.model)) {   // glTF model: its own Walk / Idle clips replace the hop + squash
+      o.model.scale.y = o.model.scale.x; o.model.position.y = 0; o.root.position.y = 0;
+      playAnim(o.model, this.t - (o.movedAt ?? -9) < .3 ? 'Walk' : 'Idle');
+      if (o.halo) o.halo.userData.spin(this.t, 1.5, 1.8); return;
+    }
     const t = this.t + o.phase, sq = 1 + Math.sin(t * 3) * .04;
     o.model.scale.y = o.model.scale.x * sq; o.model.position.y = o.hop;
     if (o.halo) o.halo.userData.spin(this.t, 1.5, 1.8);
@@ -212,12 +219,14 @@ export class BattleView {
   async lunge(side) {
     const a = this[side], b = this[side === 'me' ? 'foe' : 'me']; if (!a || !b) return;
     const dir = b.base.clone().sub(a.base).multiplyScalar(.35);
+    playAnim(a.model, 'Attack', { once: true, timeScale: 2 });   // the clip's wind-up + lunge lines up with the tween below
     await this.tween(.18, (k) => a.off.copy(dir).multiplyScalar(Math.sin(k * Math.PI / 2)));
     await this.tween(.2, (k) => a.off.copy(dir).multiplyScalar(1 - k));
   }
   async hit(side, typeColour) {
     const o = this[side]; if (!o) return;
     this.sparks.burst(o.base.clone().add(new THREE.Vector3(0, 1.2, 0)), typeColour || '#ffffff', 30, 5, .7);
+    playAnim(o.model, 'Hit', { once: true });
     await this.tween(.4, (k) => { o.off.x = Math.sin(k * 40) * .18 * (1 - k); o.flash = k < .8 ? (Math.sin(k * 30) > 0 ? 1 : 0) : 0; });
   }
   async buff(side, colour) { const o = this[side]; if (!o) return; this.sparks.burst(o.base.clone().add(new THREE.Vector3(0, .4, 0)), colour, 26, 3, 1); await this.tween(.5, (k) => { o.off.y = Math.sin(k * Math.PI) * .5; }); }
@@ -228,7 +237,7 @@ export class BattleView {
     for (const o of [this.foe, this.me]) {
       if (!o) continue;
       o.root.position.copy(o.base).add(o.off);
-      o.model.scale.y = o.model.scale.x * (1 + Math.sin((this.t + o.phase) * 3) * .04);
+      if (!hasAnims(o.model)) o.model.scale.y = o.model.scale.x * (1 + Math.sin((this.t + o.phase) * 3) * .04);
       o.root.scale.setScalar(Math.max(.001, o.fade));
       o.root.visible = o.flash < .5;
       if (o.halo) o.halo.userData.spin(this.t, 1.6, 1.9);
