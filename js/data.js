@@ -2532,7 +2532,7 @@ const RAIDS = {
     { id: "rit_gloom",  land: "gloom",  name: "Moonlit altar",     at: [640, 640],   boss: "wraithmaw" },
     { id: "rit_pixel",  land: "pixel",  name: "Glitch pedestal",   at: [560, 1180],  boss: "voidbyte" },
     { id: "rit_dragon", land: "dragon", name: "Storm stones",      at: [1400, 1240], boss: "tempestor" },
-    { id: "rit_arcane", land: "arcane", name: "Rune circle",       at: [1600, 355],  boss: "hexarch" },
+    { id: "rit_arcane", land: "arcane", name: "Rune circle",       at: [1480, 520],  boss: "hexarch" },
     { id: "rit_hub",    land: "hub",    name: "Star altar",        at: [880, 1120],  boss: "cosmagon" },
   ],
 };
