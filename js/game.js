@@ -6,25 +6,25 @@
    battle · catching · team/bag/dex sheets · friends & trading · boot
    ===================================================================== */
 import * as THREE from 'three';
-import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261223.2127';
-import { connect } from './net.js?v=20261223.2127';
-import { tickAnims } from './models.js?v=20261223.2127';
-import { FIREBASE, DEV } from './config.js?v=20261223.2127';
-import { DEV_TOOLS } from './dev-tools.js?v=20261223.2127';
-import * as DIAG from './diag.js?v=20261223.2127';
-import * as PERM from './perms.js?v=20261223.2127';
-import { resolveLandmarks } from './landmarks.js?v=20261223.2127';
-import * as OUT from './outfits.js?v=20261223.2127';
-import * as LEAD from './leaders.js?v=20261223.2127';   // land leaders (LEADERS in data.js)
-import { WM } from './worldmap.js?v=20261223.2127';
-import { paintParkMap, themeOf } from './themes.js?v=20261223.2127';
-import * as EV from './events.js?v=20261223.2127';
-import * as EVO from './evolve.js?v=20261223.2127';
-import * as UB from './unibox.js?v=20261223.2127';
-import * as SOC from './social.js?v=20261223.2127';
-import * as AUTH from './auth.js?v=20261223.2127';
-import * as MY from './mythic.js?v=20261223.2127';
-import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261223.2127';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
+import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261223.2132';
+import { connect } from './net.js?v=20261223.2132';
+import { tickAnims } from './models.js?v=20261223.2132';
+import { FIREBASE, DEV } from './config.js?v=20261223.2132';
+import { DEV_TOOLS } from './dev-tools.js?v=20261223.2132';
+import * as DIAG from './diag.js?v=20261223.2132';
+import * as PERM from './perms.js?v=20261223.2132';
+import { resolveLandmarks } from './landmarks.js?v=20261223.2132';
+import * as OUT from './outfits.js?v=20261223.2132';
+import * as LEAD from './leaders.js?v=20261223.2132';   // land leaders (LEADERS in data.js)
+import { WM } from './worldmap.js?v=20261223.2132';
+import { paintParkMap, themeOf } from './themes.js?v=20261223.2132';
+import * as EV from './events.js?v=20261223.2132';
+import * as EVO from './evolve.js?v=20261223.2132';
+import * as UB from './unibox.js?v=20261223.2132';
+import * as SOC from './social.js?v=20261223.2132';
+import * as AUTH from './auth.js?v=20261223.2132';
+import * as MY from './mythic.js?v=20261223.2132';
+import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261223.2132';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
 {
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -698,7 +698,7 @@ function startBattle(w) {
   $('#battle').classList.remove('hidden'); show('battle');
   renderBattle(); battleIntro();
 }
-/* how the battle names the other side: "the wild X", "Countess Vesper's X" */
+/* how the battle names the other side: "the wild X", "Count Dracula's X" */
 const foeName = (cap = false) => { if (!B) return ''; const n = SPECIES[B.foe.sid].name; return B.boss ? `${B.boss.L.name}'s ${n}` : B.bonus ? n : `${cap ? 'The' : 'the'} wild ${n}`; };
 /* ---------- land leaders: a team battle (js/leaders.js) ---------- */
 function startLeader(p, team) {

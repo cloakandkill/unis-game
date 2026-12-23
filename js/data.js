@@ -1260,8 +1260,8 @@ const OUTFITS = {
 
   items: [
     /* ---------- land leaders' pieces (LEADERS in data.js): a chance after every fight with that leader ---------- */
-    { id: "vesper_tiara",   name: "Moonlit tiara",     slot: "hat",   part: "hat_crown",        rarity: "epic", unlock: { leader: "vesper" },    desc: "Countess Vesper's silver crescent crown.", colours: { main: "#c8c8d8", trim: "#2b2233", detail: "#b48cff" } },
-    { id: "vesper_coat",    name: "Countess's coat",   slot: "top",   part: "top_tailcoat",     rarity: "epic", unlock: { leader: "vesper" },    desc: "Velvet tails with a blood-red lining.", colours: { main: "#2b2233", trim: "#9b2a3a", detail: "#c8c8d8" } },
+    { id: "vesper_tiara",   name: "Count's coronet",     slot: "hat",   part: "hat_crown",        rarity: "epic", unlock: { leader: "vesper" },    desc: "The old coronet of a Transylvanian count.", colours: { main: "#c8c8d8", trim: "#2b2233", detail: "#b48cff" } },
+    { id: "vesper_coat",    name: "Count's coat",      slot: "top",   part: "top_tailcoat",     rarity: "epic", unlock: { leader: "vesper" },    desc: "Velvet tails with a blood-red lining.", colours: { main: "#2b2233", trim: "#9b2a3a", detail: "#c8c8d8" } },
     { id: "vesper_cape",    name: "Night-wing cape",   slot: "back",  part: "back_batwings",    rarity: "epic", unlock: { leader: "vesper" },    desc: "Unfolds by itself when the moon rises.", colours: { main: "#2b2233", trim: "#8a5cff", detail: "#b48cff" } },
     { id: "brick_cap",      name: "Captain's cap",     slot: "hat",   part: "hat_explorer",     rarity: "epic", unlock: { leader: "brickhart" }, desc: "Captain Brickhart's lucky cap. Still warm from the last level.", colours: { main: "#e8402a", trim: "#ffd84a", detail: "#ffffff" } },
     { id: "brick_jacket",   name: "High-score jacket", slot: "top",   part: "top_jacket",       rarity: "epic", unlock: { leader: "brickhart" }, desc: "Every patch is a world beaten.", colours: { main: "#2b62d9", trim: "#ffd84a", detail: "#e8402a" } },
@@ -2388,13 +2388,15 @@ const LEADERS = {
   smartMoves: 0.7,          // how often their Unis pick their strongest move (the rest is random)
   fightSignalSeconds: 90,   // other players see effects at a leader for this long after a fight move
   list: [
-    { id: "vesper", land: "gloom", name: "Countess Vesper", title: "Leader of the Dark Universe", landmark: "gloom_manor",
-      colour: "#8a5cff", team: ["wailwisp", "jekkle", "phantasm", "grimlord"], exclusive: "nocturna",
+    // Count Dracula, from Bram Stoker's novel (1897, public domain): the old Transylvanian nobleman who
+    // commands wolves, bats and mist. id stays "vesper" (the first leader here) so saved badges carry over.
+    { id: "vesper", land: "gloom", name: "Count Dracula", title: "Leader of the Dark Universe", landmark: "gloom_manor",
+      colour: "#9b2a3a", team: ["vamplet", "wolfmoor", "phantasm", "grimlord"], exclusive: "nocturna",
       badge: { name: "Crescent Badge", colour: "#b48cff" },
-      look: { skin: "#f1e4dc", hairColour: "#1a1420", hair: "hair_long", hat: "vesper_tiara", top: "vesper_coat", bottoms: "bottoms_trousers", shoes: "shoes_boots", back: "vesper_cape", neck: "neck_amulet" },
-      intro: "The moon is high and my Unis are hungry. Shall we dance?",
-      winLine: "Splendid. Take my Crescent Badge, and walk carefully after dark.",
-      loseLine: "Back to your coffin, little one. Come again when you are stronger." },
+      look: { skin: "#eee4dc", hairColour: "#e8e4dc", hair: "hair_short", hat: "vesper_tiara", top: "vesper_coat", bottoms: "bottoms_trousers", shoes: "shoes_boots", back: "vesper_cape", neck: "neck_amulet" },
+      intro: "Welcome to my house! Enter freely and of your own will, and let us see what your Unis are made of.",
+      winLine: "You have a will of iron, young one. The Crescent Badge is yours. Go now, before the wolves wake.",
+      loseLine: "Listen to them, the children of the night. They sing for my victory. Return when the sun has made you stronger." },
     { id: "brickhart", land: "pixel", name: "Captain Brickhart", title: "Leader of Super Nintendo World", landmark: "pixel_castle",
       colour: "#e8402a", team: ["tilebug", "cartrikin", "turbolt", "hiscore"], exclusive: "megabyte",
       badge: { name: "Power Block Badge", colour: "#ffd84a" },
@@ -2429,7 +2431,7 @@ const LEADERS = {
 /* the leaders' exclusive Unis: only caught after beating their leader (never in the wild, eggs or breeding) */
 const LEADER_UNIS = [
   { id: "nocturna", name: "Nocturna", land: "gloom", types: ["shadow", "divine"], rarity: "legendary", leader: "vesper",
-    dex: "The Countess's oldest companion. It wraps itself in the night sky, and the stars you see through its wings are not the ones above.",
+    dex: "Count Dracula's oldest companion. It wraps itself in the night sky, and the stars you see through its wings are not the ones above.",
     base: { hp: 104, atk: 112, def: 92, spd: 112 },
     learnset: [[1, "shadebite"], [1, "dreadpulse"], [1, "verdict"], [1, "eclipse"], [40, "requiem"]],
     look: { mythic: true, brows: "fierce", body: "round", ears: "bat", wings: "bat", tail: "plume", top: "crescent", pattern: "stars", mouth: "fang", eyes: "glow",

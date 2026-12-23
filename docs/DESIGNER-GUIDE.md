@@ -76,7 +76,7 @@ The five leaders (original characters):
 
 | Leader | Land | Floats above | Team | Badge | Exclusive Uni |
 |---|---|---|---|---|---|
-| Countess Vesper | Dark Universe | Frankenstein Manor | 4 | Crescent Badge | Nocturna |
+| Count Dracula (id `vesper`, from Bram Stoker's novel) | Dark Universe | Frankenstein Manor | 4 | Crescent Badge | Nocturna |
 | Captain Brickhart | Super Nintendo World | Castle mountain | 4 | Power Block Badge | Megabyte |
 | Jarl Sigrun Stormborn | Isle of Berk | Great Mead Hall | 4 | Longship Badge | Skaldrake |
 | Archmage Odile | Wizarding World | The Ministry | 4 | Rune Badge | Grimoireth |
