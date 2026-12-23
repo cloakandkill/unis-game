@@ -1251,3 +1251,112 @@ const CHALLENGES = [
   { id: "dex_pixel",       name: "Completionist",     desc: "Catch every Uni in Super Nintendo World.", stat: "dexLand:pixel", goal: "all" },
   { id: "dex_hub",         name: "Myth keeper",       desc: "Catch every Uni in Celestial Park.",  stat: "dexLand:hub",      goal: "all" },
 ];
+
+/* ---------- WORLD_MAP: the real-world map outside the park -----------------
+   Away from the park the map is drawn from real OpenStreetMap data around
+   you (free vector tiles from OpenFreeMap), with simple 3D buildings, and
+   wild Unis come from the land that suits the place ("biomes": water ->
+   Isle of Berk, parks -> Celestial Park ...). Inside the park you still get
+   the hand-made park map, with the real streets drawn around it.
+   Full guide: docs/WORLDMAP.md. Code: js/worldmap.js, js/worldtile.js.
+   Distances in metres unless they say otherwise.                       */
+const WORLD_MAP = {
+  /* where the map data comes from. Keep the attribution: OpenStreetMap's
+     licence (ODbL) and OpenFreeMap both require it to stay visible. */
+  source: {
+    tilejson: "https://tiles.openfreemap.org/planet",   // lists the current weekly tile set
+    tiles: null,          // or a fixed "https://host/{z}/{x}/{y}.pbf" to skip the TileJSON step
+    zoom: 14,             // OpenFreeMap's most detailed zoom (each tile ~2.4 km wide at the equator)
+    attribution: [
+      ["OpenFreeMap", "https://openfreemap.org"],
+      ["© OpenMapTiles", "https://www.openmaptiles.org/"],
+      ["© OpenStreetMap contributors", "https://www.openstreetmap.org/copyright"],
+    ],
+  },
+  playAnywhere: true,     // true: away from the park, GPS play happens on the real map. false: old explore mode (tap to walk on the park map)
+  surroundPark: true,     // draw the real streets around the park map too (also while exploring the park from home)
+  parkFrameMetres: 3000,  // within this distance of the park the real map lines up with the park map
+  rebaseMetres: 1500,     // the floating origin moves to you after you walk this far (keeps numbers small anywhere on Earth)
+  roamOrigin: [-20000, -20000],   // map units where the real map sits when you're away from the park (kept clear of the park's 0..2000 square)
+
+  /* performance (see "Performance knobs" in docs/WORLDMAP.md) */
+  loadRadiusMetres: 850,  // map drawn this far around you (fog hides the edge). 600 for slow phones
+  lodNearMetres: 450,     // closer than this: trees and ink edges; farther: plainer, small sheds skipped
+  chunksPerTile: 4,       // each tile is cut into 4 x 4 squares, built one at a time and culled separately
+  buildBudgetMs: 8,       // most milliseconds per frame spent building map squares
+  unloadFactor: 1.3,      // squares farther than loadRadius x this are freed
+  maxConcurrentFetches: 2,
+  useWorker: true,        // read tiles in a background thread
+  cache: { name: "epic-map-v1", maxAgeDays: 7, maxTiles: 150, memoryTiles: 8 },   // tiles kept on the phone (Cache Storage) and in memory
+
+  buildings: {
+    heightPerMetre: 0.25, // 3D units per real metre of height (players are about 2 units tall: houses come up to their shoulders)
+    softCapMetres: 18,    // above this, extra height counts only `aboveCap` as much (no towers blocking the view)
+    aboveCap: 0.2,
+    minHeight: 0.6, maxHeight: 9,    // 3D units
+    defaultMetres: 6,     // height when the map has none
+    hipRoofMaxArea: 320,  // m²: small rectangular buildings get a pitched roof
+    roofPitch: 0.45,      // roof height as a share of the building's width
+    farMinArea: 60,       // m²: smaller buildings are skipped in far squares
+    edges: true,          // ink lines on roof edges and corners
+  },
+  roads: {
+    widths: { river: 10, stream: 3.5, rail: 2.2, path: 2.6, track: 3.5, service: 5, minor: 8, tertiary: 10, secondary: 12, primary: 13, trunk: 15, motorway: 17 },   // metres, wider than real so they read at a glance
+    casing: 1.4,          // dark edge on each side of a road
+    bridgeCasing: 2,
+  },
+  trees: { park: 3, wood: 9, cemetery: 2, maxPerChunk: 90, scale: 1 },   // trees per hectare
+
+  /* ---------- biomes: which land's Unis live where ----------
+     Each rule: [OpenMapTiles layer, classes or subclasses ("*" = all), weight].
+     Weight counts per hectare for areas, per 100 m for lines (rivers, rails)
+     and per feature for points (shops, schools...). Layer/class names:
+     https://openmaptiles.org/schema/ . A spot's land is the one with the most
+     points nearby; below biomeMinScore it's your faction's land. Spawns are
+     mostly that land, sometimes your faction's (factionWeight) or any land
+     (anyLandWeight), so every place has some variety. */
+  biomeLands: ["hub", "gloom", "dragon", "arcane", "pixel"],
+  biomes: {
+    dragon: [["water", "*", 10], ["waterway", ["river", "canal"], 2], ["waterway", ["stream", "drain", "ditch"], 0.8], ["landcover", ["wetland", "beach", "marsh", "swamp"], 4], ["poi", ["harbor", "marina", "ferry_terminal"], 3]],
+    gloom: [["landuse", ["cemetery"], 10], ["landcover", ["wood", "forest"], 1.5], ["poi", ["cemetery", "grave_yard", "castle", "monument", "memorial", "ruins", "archaeological_site", "wayside_shrine", "fort"], 3]],
+    hub: [["park", "*", 3], ["landcover", ["park", "garden", "village_green", "recreation_ground", "golf_course", "meadow", "grass"], 2], ["landuse", ["pitch", "playground", "stadium", "zoo"], 2], ["poi", ["park", "garden", "playground", "golf", "pitch", "zoo", "fountain"], 1.5]],
+    pixel: [["landuse", ["commercial", "retail"], 3], ["poi", ["shop", "grocery", "clothing_store", "restaurant", "fast_food", "cafe", "bar", "pub", "ice_cream", "cinema", "railway", "bus", "stadium", "car", "fuel", "mall", "department_store", "toys", "electronics"], 1], ["transportation", ["rail", "transit"], 0.4]],
+    arcane: [["landuse", ["school", "university", "college", "kindergarten", "library"], 5], ["poi", ["school", "college", "university", "library", "museum", "place_of_worship", "town_hall", "art_gallery", "theatre", "kindergarten"], 3]],
+  },
+  biomeCells: 16,         // biome grid per tile (16 x 16 cells of ~150 m)
+  biomeMinScore: 1.0,
+  biomeHysteresis: 1.3,   // the land shown for you changes only when another one beats it by this factor (no flicker at edges)
+  factionWeight: 1.5,
+  anyLandWeight: 0.3,
+  waterLands: ["dragon"], // only these lands' Unis appear on water
+  parkPad: 30,            // map units: real buildings this close to the park square are hidden under the park map
+
+  /* spawns and chests on the real map (instead of the TUNING numbers) */
+  spawns: { maxWild: 8, spawnEvery: 4, spawnRing: [70, 380], maxChests: 7, chestEvery: 12, chestNear: [140, 520], chestFar: [520, 900] },
+  biomeCountsAsVisit: false,   // true: walking into a biome counts for "Visit all five lands"
+
+  /* ---------- colours, per map style (MAP_STYLES ids) ----------
+     "auto" ground = the colour the park map uses outside its paths, so the
+     park's edge blends into the real map. "ground+0.1" = ground, lighter
+     by 10% ("ground-0.1" darker). roofs: buildings pick one at random;
+     walls are the roof colour darkened by wallShade. road = every road's
+     fill; road_<kind> for one kind (path, minor, primary, motorway...). A
+     style that sets road drops the base road_<kind> shades (except rail). */
+  palette: {
+    base: {
+      ground: "auto", residential: "ground+0.08", commercial: "#efd9c0", industrial: "#d6d0d8", institution: "#efe2b4", paved: "#ddd6c8",
+      farm: "#d9d79a", sport: "#9fd68a", grass: "#acd98c", park: "#8fd07a", cemetery: "#a9c2a0", wood: "#71b466", wetland: "#94cbb8",
+      sand: "#f1e3b4", rock: "#c9c3b8", ice: "#f4f8fc", water: "#74c6ec", river: "#74c6ec", waterEdge: "#3e86b0", parkEdge: "#4f8f48",
+      road: "#fbf7ec", road_path: "#f3ead6", road_rail: "#8d8696", road_track: "#efe4c8", road_service: "#fbf7ec", road_primary: "#ffeeb4", road_secondary: "#ffeeb4", road_trunk: "#ffd98a", road_motorway: "#ffcd7a",
+      casing: "#8f8376", bridgeCasing: "#5e5448", ink: "#3d3530", tree: "#5fae5a", pine: "#4a9a56", trunk: "#8a5a3a",
+      roofs: ["#f4efe6", "#ece5f2", "#f6e6d6", "#e4eef4", "#f2ead2"], tallRoofs: ["#e2e6f4", "#e8e2f2"], wallShade: -0.17,
+    },
+    gloom:  { residential: "ground+0.05", park: "#97a57c", grass: "#a3ad86", wood: "#6c7d5c", cemetery: "#8f9a88", water: "#86a7b8", river: "#86a7b8", waterEdge: "#4b5f74", road: "#ece2c8", road_path: "#ddd2b4", road_secondary: "#f6e6bc", road_primary: "#f6e6bc", road_trunk: "#efd49a", road_motorway: "#e8c886", casing: "#4a3a52", bridgeCasing: "#2a1d24", ink: "#2a1d14", tree: "#6f8a5a", pine: "#4f6a4c", roofs: ["#cfc4d8", "#c4bccc", "#d8cfc0", "#bfb2c9"], tallRoofs: ["#b8aac8"] },
+    dragon: { water: "#8cc7d2", river: "#8cc7d2", waterEdge: "#3f7f90", road: "#f4e8cc", road_path: "#e6d6b2", road_secondary: "#fbe2ae", road_primary: "#fbe2ae", road_trunk: "#f5cc8a", road_motorway: "#f0c078", casing: "#6a4a30", bridgeCasing: "#4a3020", ink: "#3b2a1a", roofs: ["#e8c9a0", "#dcb88c", "#ead7b6", "#c99d72"], tallRoofs: ["#d8c2a4"] },
+    arcane: { road: "#f6ecd6", road_path: "#e8dcc2", road_secondary: "#f9e4bc", road_primary: "#f9e4bc", road_trunk: "#f0cc96", road_motorway: "#eac28a", casing: "#5a3a6a", bridgeCasing: "#3d1f4d", ink: "#3d1f4d", water: "#7fb6dc", river: "#7fb6dc", roofs: ["#d6c8ea", "#c9b8e0", "#e8dcc8", "#bca8d8"], tallRoofs: ["#c0b0e0"] },
+    pixel:  { ground: "#7cd46a", residential: "#86da72", commercial: "#f6d08a", grass: "#5ccb4c", park: "#48b83c", wood: "#2f9a3a", water: "#3a9ae8", river: "#3a9ae8", waterEdge: "#1a1a1a", parkEdge: "#1a1a1a", road: "#f1d48a", road_path: "#f6e2a8", road_secondary: "#ffd860", road_primary: "#ffd860", road_trunk: "#ffc040", road_motorway: "#ffc040", casing: "#1a1a1a", bridgeCasing: "#1a1a1a", ink: "#1a1a1a", tree: "#2fb84a", pine: "#1f8a3a", roofs: ["#e8402a", "#3ad0f6", "#f0b400", "#ffffff", "#f07ab0"], tallRoofs: ["#3ad0f6", "#ffffff"], wallShade: -0.25 },
+    hub:    { residential: "#111c46", commercial: "#1a2450", industrial: "#16204a", institution: "#1c2656", paved: "#1a2350", farm: "#142048", sport: "#163a5a", grass: "#14325a", park: "#163c60", cemetery: "#1a3050", wood: "#12304e", wetland: "#163a5c", sand: "#2a2c58", water: "#1d3f86", river: "#1d3f86", waterEdge: "#5a8ae0", parkEdge: "#3a6aa0",
+              road: "#2a3766", road_path: "#26325e", road_secondary: "#3a4778", road_primary: "#3a4778", road_trunk: "#46528a", road_motorway: "#4a5690", casing: "#e8c35a", bridgeCasing: "#f6e3a1", ink: "#e8c35a", tree: "#2a5a8a", pine: "#24507e", trunk: "#3a3a6a",
+              roofs: ["#3a4a8a", "#34427c", "#46508e", "#2e3c74"], tallRoofs: ["#4a5aa0"], wallShade: -0.3 },
+  },
+};

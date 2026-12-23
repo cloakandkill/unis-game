@@ -20,6 +20,7 @@ Most changes are edits to **`js/data.js`**. It's a plain list of tables; each ha
 | How the GPS lines up with the real park | `GEO` (anchor point, rotation, units per metre; `maxAccuracyMetres` ignores vague fixes) |
 | Sharper or faster 3D on phones | `TUNING.graphics.maxPixelRatio` (lower = faster) |
 | Map colours and style per faction | `MAP_STYLES` |
+| The real-world map away from the park: which land's Unis live where (water, parks, shops...), spawn density, colours, building heights, draw distance | `WORLD_MAP` (docs/WORLDMAP.md) |
 
 ## Developer tools
 Hold your name (top left) for about 2–3 seconds (`DEV.holdToOpenMs` in `js/config.js`), or tap the version line in Menu 7 times, and enter the password. From there you can switch faction and map style live, teleport to any land, fake or use real GPS, spawn any Uni (shiny or not, any level), place chests, give items, level the team, force the next spawn shiny, walk egg distance, unlock all outfits, change odds and show FPS. Add your own buttons in `js/dev-tools.js` (each is a label and a function; the notes at the top list what it can do).
