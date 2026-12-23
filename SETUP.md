@@ -24,7 +24,7 @@ When it works, the chip at the top right of the game says **Online** instead of 
 
 ## 2. Developer tools
 
-- Open them by pressing and holding your name (top left) for about 2–3 seconds, or by tapping the version line at the bottom of Menu 7 times.
+- Open them by tapping your name (top left) 7 times quickly, or holding it for about 2–3 seconds, or tapping the version line at the bottom of Menu 7 times.
 - The password is **epic**. Only a scrambled version (a SHA-256 hash) is stored in `js/config.js`.
 - To change it: open dev tools, tap **Make a new password**, then paste the code it gives you into `passwordHash` in `js/config.js`.
 - This keeps casual players out. It isn't real security, because anyone can read a website's code.

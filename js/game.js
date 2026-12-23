@@ -1547,9 +1547,26 @@ async function askDev() {
   if (await sha256(pw) === DEV.passwordHash) { DEVSTATE.unlocked = true; try { sessionStorage.setItem('unis-dev', '1'); } catch (e) { } showDev(); } else toast('That password is not right');
 }
 try { DEVSTATE.unlocked = sessionStorage.getItem('unis-dev') === '1'; } catch (e) { }
-(() => { let tm = null, held = false; const el = $('#mechip'); const start = () => { held = false; tm = setTimeout(() => { held = true; askDev(); }, DEV.holdToOpenMs || 2500); }; const stop = () => clearTimeout(tm);
-  el.addEventListener('click', () => { if (!held && S) OUT.openCustomize(); held = false; });   // short tap: customize · long press: dev tools
-  el.addEventListener('pointerdown', start); el.addEventListener('pointerup', stop); el.addEventListener('pointerleave', stop); el.addEventListener('pointercancel', stop); })();
+/* the name chip (top left)
+   - one tap: customize your explorer
+   - hold for DEV.holdToOpenMs, or tap 7 times quickly: developer tools
+   Android's text selection and long-press menu are switched off on the chip
+   (index.html CSS + contextmenu below) so they can't cancel the hold. */
+(() => {
+  const el = $('#mechip'); let tm = null, held = false, taps = 0, single = null, x0 = 0, y0 = 0;
+  const stop = () => { clearTimeout(tm); tm = null; };
+  el.addEventListener('contextmenu', (e) => e.preventDefault());
+  el.addEventListener('pointerdown', (e) => { held = false; x0 = e.clientX; y0 = e.clientY; stop(); tm = setTimeout(() => { tm = null; held = true; taps = 0; clearTimeout(single); askDev(); }, DEV.holdToOpenMs || 2500); });
+  el.addEventListener('pointermove', (e) => { if (tm && Math.hypot(e.clientX - x0, e.clientY - y0) > 24) stop(); });
+  // pointercancel is ignored on purpose (a long press can fire it); a finger lifted anywhere ends the hold
+  addEventListener('pointerup', stop, true); addEventListener('touchend', stop, true);
+  el.addEventListener('click', () => {
+    if (held) { held = false; return; }
+    taps++; clearTimeout(single);
+    if (taps >= 7) { taps = 0; askDev(); return; }
+    single = setTimeout(() => { if (taps === 1 && S) OUT.openCustomize(); taps = 0; }, 420);   // wait a moment: more taps may follow
+  });
+})();
 const devApi = {
   get S() { return S; }, G, toast, save: () => save(),
   addItem: (id, n = 1) => { if (ITEMS[id]) { S.items[id] = (S.items[id] || 0) + n; save(); } },
