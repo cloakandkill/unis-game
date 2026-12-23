@@ -2513,6 +2513,11 @@ const RAIDS = {
   everyMinutes: 30,       // each platform rolls a boss every this many minutes...
   chance: 0.6,            // ...with this chance...
   activeMinutes: 15,      // ...and the boss stays this long (if nobody beats it, it leaves)
+  // all-day boss days: between from and to (with the time zone), every platform always has a boss,
+  // a fresh one every everyMinutes, for everyone at once. Add a line for another day; old lines do nothing.
+  allDay: [
+    { from: "2026-12-23T00:00:00-05:00", to: "2026-12-24T00:00:00-05:00", everyMinutes: 12 },   // Dec 23 (Eastern), on Jaden's ask
+  ],
   reach: 140,             // how close you must be to join (map units; 2 = 1 metre)
   hover: 9,               // how high the boss floats over its platform (3D units)
   level: { over: 5, min: 10, max: 80 },   // boss level: the best level in the group + over, between min and max
@@ -2527,7 +2532,7 @@ const RAIDS = {
     { id: "rit_gloom",  land: "gloom",  name: "Moonlit altar",     at: [640, 640],   boss: "wraithmaw" },
     { id: "rit_pixel",  land: "pixel",  name: "Glitch pedestal",   at: [560, 1180],  boss: "voidbyte" },
     { id: "rit_dragon", land: "dragon", name: "Storm stones",      at: [1400, 1240], boss: "tempestor" },
-    { id: "rit_arcane", land: "arcane", name: "Rune circle",       at: [1480, 520],  boss: "hexarch" },
+    { id: "rit_arcane", land: "arcane", name: "Rune circle",       at: [1600, 355],  boss: "hexarch" },
     { id: "rit_hub",    land: "hub",    name: "Star altar",        at: [880, 1120],  boss: "cosmagon" },
   ],
 };

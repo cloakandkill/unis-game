@@ -29,23 +29,38 @@ export function init(ctx) { X = ctx; }
 
 /* ---------------------------------------------------------------- when */
 /* the raid of platform p in clock window w, or null when no boss rolls there */
-export function raidOf(p, w) {
-  const R = D(), every = R.everyMinutes * 60e3, act = Math.min(R.activeMinutes, R.everyMinutes) * 60e3;
+/* the schedule in force at time t: normally everyMinutes / activeMinutes / chance; inside a
+   RAIDS.allDay window every platform always has a boss, back to back, everyMinutes each */
+export function scheduleAt(t = X.now()) {
+  const R = D();
+  for (const o of R.allDay || []) {
+    const a = Date.parse(o.from), b = Date.parse(o.to);
+    if (a <= t && t < b) { const m = o.everyMinutes || 12; return { every: m * 60e3, act: m * 60e3, chance: 1, always: true, from: a, to: b }; }
+  }
+  return { every: R.everyMinutes * 60e3, act: Math.min(R.activeMinutes, R.everyMinutes) * 60e3, chance: R.chance ?? .5, always: false };
+}
+/* the raid of platform p in clock window w of schedule P, or null when no boss rolls there.
+   Its id is "<platform>-<window number>" (all-day windows are shorter, so their numbers never meet the normal ones). */
+export function raidOf(p, w, P = scheduleAt(w * D().everyMinutes * 60e3)) {
+  if (P.always) return { rid: `${p.id}-${w}`, p, start: w * P.every, end: w * P.every + P.every, boss: p.boss };   // all day: one boss per window, the whole window
   const h = X.hash32(`raid|${p.id}|${w}`), r = X.prng(h);
-  if (r() >= (R.chance ?? .5)) return null;
-  const start = w * every + Math.floor(r() * (every - act));
-  return { rid: `${p.id}-${w}`, p, start, end: start + act, boss: p.boss };
+  if (r() >= P.chance) return null;
+  const start = w * P.every + Math.floor(r() * (P.every - P.act));
+  return { rid: `${p.id}-${w}`, p, start, end: start + P.act, boss: p.boss };
 }
 export function activeAt(p, t = X.now()) {
   const dv = DEVR[p.id]; if (dv && dv.start <= t && t < dv.end) return dv;   // a dev-tools boss (this phone only)
-  const w = Math.floor(t / (D().everyMinutes * 60e3));
-  for (const k of [w, w - 1]) { const r = raidOf(p, k); if (r && r.start <= t && t < r.end) return r; }
+  const P = scheduleAt(t), w = Math.floor(t / P.every);
+  for (const k of [w, w - 1]) { const r = raidOf(p, k, P); if (r && r.start <= t && t < r.end) return r; }
   return null;
 }
 /* when the next boss rises over p (within a day), for the platform card */
 export function nextAt(p, t = X.now()) {
-  const w = Math.floor(t / (D().everyMinutes * 60e3));
-  for (let k = w; k < w + 48; k++) { const r = raidOf(p, k); if (r && r.start > t) return r.start; }
+  for (let tt = t, n = 0; n < 200; n++) {
+    const P = scheduleAt(tt), w = Math.floor(tt / P.every), r = raidOf(p, w, P);
+    if (r && r.start > t) return r.start;
+    tt = (w + 1) * P.every; if (tt - t > 86400e3) break;
+  }
   return null;
 }
 
@@ -65,7 +80,8 @@ export function mapSpots() {
 function state() {
   const s = X.S(); const st = s.raids = s.raids && typeof s.raids === 'object' ? s.raids : {};
   for (const k of ['done', 'dmg']) if (!st[k] || typeof st[k] !== 'object') st[k] = {};
-  const cut = X.now() - 2 * 86400e3; for (const k of Object.keys(st.dmg)) if (+(k.split('-').pop()) * D().everyMinutes * 60e3 < cut) { delete st.dmg[k]; delete st.done[k]; }   // forget old raids
+  if (!st.at || typeof st.at !== 'object') st.at = {};
+  const cut = Date.now() - 2 * 86400e3; for (const k of Object.keys(st.dmg)) { if (!st.at[k]) st.at[k] = Date.now(); if (st.at[k] < cut) { delete st.dmg[k]; delete st.done[k]; delete st.at[k]; } }   // forget raids from 2+ days ago
   return st;
 }
 
@@ -116,7 +132,7 @@ export function leave(rid) { const g = G_[rid]; if (!g) return; flush(g, true); 
 /* a hit: dmg HP off a boss whose max HP (at your level) is bossMax */
 export function hit(g, dmg, bossMax) {
   const u = Math.min(Math.max(1, left(g)), Math.max(1, Math.round(dmg / Math.max(1, bossMax) * UNIT)));   // no more than the HP that's left
-  g.me += u; state().dmg[g.raid.rid] = g.me; flush(g);
+  g.me += u; const st = state(); st.dmg[g.raid.rid] = g.me; st.at[g.raid.rid] = Date.now(); flush(g);
   return u;
 }
 let flushAt = 0;
