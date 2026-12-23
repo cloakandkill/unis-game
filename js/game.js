@@ -22,7 +22,7 @@ const pickWeighted = (list, w) => { const tot = list.reduce((s, x) => s + w(x), 
 const SPECIES = Object.fromEntries(UNIS.map((u) => [u.id, u]));
 const W = TUNING.worldSize;
 const SAVE_KEY = 'unis-site-save-v1';
-const DEVSTATE = { unlocked: false, fakeLoc: false, fps: false, frames: 0, acc: 0, style: null, catchBoost: 1, spawnBoost: 1 };
+const DEVSTATE = { unlocked: false, fakeLoc: false, fps: false, frames: 0, acc: 0, style: null, catchBoost: 1, spawnBoost: 1, forceShiny: false };
 
 /* =============================== state =============================== */
 let S = null;          // the saved game (see newSave)
@@ -94,6 +94,14 @@ async function giveXP(u, amt, say) {
     for (const [l, m] of SPECIES[u.sid].learnset) if (l === u.lvl && !u.moves.includes(m)) await learnMove(u, m, say);
   }
   save();
+}
+/* the rest of the team (not fainted) learns from watching: TUNING.teamXpShare of the winner's XP */
+async function shareXP(xp) {
+  const amt = Math.round(xp * (TUNING.teamXpShare || 0)), rest = partyUnis().filter((u) => u !== B.me && u.hp > 0 && u.lvl < 100);
+  if (amt < 1 || !rest.length) return;
+  await say(`The rest of your team gained ${amt} XP!`);
+  const quiet = (t) => / gained \d+ XP/.test(t) ? Promise.resolve() : say(t);   // still announce level-ups and new moves
+  for (const u of rest) await giveXP(u, amt, quiet);
 }
 async function learnMove(u, m, say) {
   if (u.moves.length < 4) { u.moves.push(m); await say(`${nameOf(u)} learned ${MOVES[m].name}!`); return true; }
@@ -325,29 +333,59 @@ function update(dt) {
   }
   // spawns
   if (G.t - G.lastSpawn > TUNING.spawnEvery / DEVSTATE.spawnBoost) { G.lastSpawn = G.t; if (G.wild.length < TUNING.maxWild) spawnWild(); }
-  if (G.t - G.lastChest > TUNING.chestEvery) { G.lastChest = G.t; if (G.chests.length < TUNING.maxChests) spawnChest(); }
-  G.wild = G.wild.filter((w) => w.keep || (G.t - w.born < TUNING.wildLife && dist(w.x, w.y, G.px, G.py) < 1000));
+  if (G.t - G.lastChest > TUNING.chestEvery) { G.lastChest = G.t; spawnChest(); }
+  regen(dt);
+  G.wild = G.wild.filter((w) => w.keep || (G.t - w.born < (w.life || TUNING.wildLife) && dist(w.x, w.y, G.px, G.py) < TUNING.despawnDist));
   // save position every few seconds of walking
   if (G.moving && G.t - (G.lastPosSave || 0) > 6) { G.lastPosSave = G.t; try { S.pos = [Math.round(G.px), Math.round(G.py)]; localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { } }
 }
 /* =============================== spawns & chests =============================== */
+/* slow healing out of battle: team Unis that haven't fainted get back TUNING.regenPerMinute of max HP a minute */
+const REGEN = new Map();
+function regen(dt) {
+  if (!TUNING.regenPerMinute || G.busy) return;
+  for (const u of partyUnis()) {
+    const max = stats(u).hp; if (u.hp <= 0 || u.hp >= max) { REGEN.delete(u.uid); continue; }
+    const acc = (REGEN.get(u.uid) || 0) + max * TUNING.regenPerMinute * dt / 60, whole = Math.floor(acc);
+    REGEN.set(u.uid, acc - whole); if (whole) u.hp = Math.min(max, u.hp + whole);
+  }
+}
+/* how much of its HP bar a Uni has lost: 0 at full HP, ~1 at 1 HP */
+const hpLoss = (u) => 1 - clamp(u.hp / stats(u).hp, 0, 1);
+/* chance the wild Uni runs off after breaking out of a coin (lower when weakened or calmed) */
+function fleeChance() {
+  const sp = SPECIES[B.foe.sid], base = sp.flee ?? RARITY[sp.rarity].flee;
+  const weak = 1 - TUNING.lowHpFleeCut * Math.pow(hpLoss(B.foe), TUNING.lowHpFleeCurve);
+  return clamp(base * weak * (B.berry ? B.berry.flee : 1), 0, 1);
+}
+/* every shiny roll for a new wild Uni goes through here (the dev tool can force the next one) */
+function rollShiny() { if (DEVSTATE.forceShiny) { DEVSTATE.forceShiny = false; return true; } return Math.random() < 1 / SHINY.odds; }
 function spawnWild(near = true, landOnly = null) {
+  const [r0, r1] = near ? TUNING.spawnRing : TUNING.lureRing;
   for (let tries = 0; tries < 30; tries++) {
-    const a = rand(0, Math.PI * 2), d = near ? rand(170, 480) : rand(60, 220);
+    const a = rand(0, Math.PI * 2), d = Math.sqrt(rand(r0 * r0, r1 * r1));   // even spread over the ring's area
     const x = clamp(G.px + Math.cos(a) * d, 40, W - 40), y = clamp(G.py + Math.sin(a) * d, 60, W - 40);
     const land = landAt(x, y); if (!land || (landOnly && land !== landOnly)) continue;
+    if (G.wild.some((w) => dist(w.x, w.y, x, y) < TUNING.spawnSpacing)) continue;
     const pool = UNIS.filter((u) => u.land === land); if (!pool.length) continue;   // land-exclusive spawns
-    const sp = pickWeighted(pool, (u) => RARITY[u.rarity].weight);
-    const bump = sp.rarity === 'legendary' ? 3 : sp.rarity === 'epic' ? 2 : 0;
-    const lvl = clamp(avgLevel() + randi(-TUNING.wildLevelSpread, TUNING.wildLevelSpread) + bump, 2, 100);
-    G.wild.push({ x, y, sid: sp.id, lvl, shiny: Math.random() < 1 / SHINY.odds, born: G.t });
+    // pick the rarity tier first (RARITY weights are true percentages), then a Uni of that tier
+    const tier = pickWeighted(Object.keys(RARITY).filter((r) => pool.some((u) => u.rarity === r)), (r) => RARITY[r].weight);
+    const sp = pickWeighted(pool.filter((u) => u.rarity === tier), (u) => u.spawnWeight ?? 1);
+    const lvl = clamp(avgLevel() + (TUNING.wildLevelOffset || 0) + randi(-TUNING.wildLevelSpread, TUNING.wildLevelSpread) + (RARITY[tier].lvlBump || 0), 2, 100);
+    const life = TUNING.wildLife * rand(1 - TUNING.wildLifeJitter, 1 + TUNING.wildLifeJitter);
+    G.wild.push({ x, y, sid: sp.id, lvl, shiny: rollShiny(), born: G.t, life });
     return true;
   }
   return false;
 }
 function spawnChest() {
+  if (G.chests.length >= TUNING.maxChests) {   // map full: recycle the farthest chest if it's out of the way, so new ones keep appearing near you
+    const far = G.chests.reduce((a, c) => dist(c.x, c.y, G.px, G.py) > dist(a.x, a.y, G.px, G.py) ? c : a);
+    if (dist(far.x, far.y, G.px, G.py) < TUNING.chestRecycleDist) return;
+    G.chests = G.chests.filter((c) => c !== far);
+  }
   for (let tries = 0; tries < 30; tries++) {
-    const nearby = Math.random() < .6, a = rand(0, 7), d = rand(260, 700);
+    const nearby = Math.random() < .6, a = rand(0, 7), d = rand(TUNING.chestNear[0], TUNING.chestNear[1]);
     const x = nearby ? clamp(G.px + Math.cos(a) * d, 50, W - 50) : rand(60, W - 60), y = nearby ? clamp(G.py + Math.sin(a) * d, 70, W - 50) : rand(80, W - 60);
     const land = landAt(x, y); if (!land || G.chests.some((c) => dist(c.x, c.y, x, y) < 120)) continue;
     G.chests.push({ x, y, land }); return;
@@ -356,7 +394,8 @@ function spawnChest() {
 async function openChest(c) {
   G.chests = G.chests.filter((x) => x !== c); G.busy = true; if (GFX_OK) VIEWS.world.burstAt(c.x, c.y, LANDS[c.land].chest.glow, 50);
   const L = LANDS[c.land], got = {};
-  const rolls = randi(2, 3);
+  for (const [id, mn, mx] of TUNING.chestAlways || []) got[id] = (got[id] || 0) + randi(mn, mx);
+  const rolls = randi(TUNING.chestRolls[0], TUNING.chestRolls[1]);
   for (let i = 0; i < rolls; i++) { const [id, , mn, mx] = pickWeighted(L.chest.loot, (r) => r[1]); got[id] = (got[id] || 0) + randi(mn, mx); }
   for (const [id, n] of Object.entries(got)) S.items[id] = (S.items[id] || 0) + n;
   S.stats.chests++; save();
@@ -473,7 +512,7 @@ async function checkFaint() {
   if (B.foe.hp <= 0) {
     if (GFX_OK) VIEWS.battle.faint('foe'); await say(`The wild ${SPECIES[B.foe.sid].name} fainted!`);
     const xp = Math.round((10 + B.foe.lvl * 6) * RARITY[SPECIES[B.foe.sid].rarity].xp);
-    await giveXP(B.me, xp, say); updateBoxes(); await endBattle(); return true;
+    await giveXP(B.me, xp, say); await shareXP(xp); updateBoxes(); await endBattle(); return true;
   }
   if (B.me.hp <= 0) {
     if (GFX_OK) VIEWS.battle.faint('me'); await say(`${nameOf(B.me)} fainted!`); save();
@@ -488,7 +527,7 @@ async function checkFaint() {
 }
 async function endBattle() { B.over = true; save(); await sleep(300); $('#battle').classList.add('hidden'); $('#catch').classList.add('hidden'); B = null; G.busy = false; show('map'); }
 async function tryRun() {
-  const r = SPECIES[B.foe.sid].rarity, base = { common: .9, uncommon: .8, rare: .7, epic: .55, legendary: .45 }[r] ?? .7;
+  const base = RARITY[SPECIES[B.foe.sid].rarity].run ?? .7;
   const ok = Math.random() < clamp(base * (stats(B.me).spd / Math.max(1, stats(B.foe).spd)) + .1, .2, .98);
   menu('none');
   if (ok) { await say('Got away safely!'); await endBattle(); return; }
@@ -558,7 +597,7 @@ $('#cBerry').onclick = () => {
 };
 function catchChance(ringMult = 1) {
   const sp = SPECIES[B.foe.sid], R = RARITY[sp.rarity], it = ITEMS[S.coinSel] || ITEMS.coin_ancient;
-  const hpF = 1 + 2 * (1 - B.foe.hp / stats(B.foe).hp);
+  const hpF = 1 + (TUNING.lowHpCatchBonus - 1) * Math.pow(hpLoss(B.foe), TUNING.lowHpCatchCurve);   // weaker = easier
   const landF = it.land && it.land === sp.land ? (it.landBonus || 1) : 1;
   return clamp((sp.catch ?? R.catch) * hpF * it.mult * landF * ringMult * (B.berry ? B.berry.mult : 1) * DEVSTATE.catchBoost, .01, .97);
 }
@@ -684,7 +723,7 @@ function drawCatch() {
 }
 async function breakOut() {
   await sleep(900);
-  const sp = SPECIES[B.foe.sid], fl = (sp.flee ?? RARITY[sp.rarity].flee) * (B.berry ? B.berry.flee : 1); B.berry = false;
+  const sp = SPECIES[B.foe.sid], fl = fleeChance(); B.berry = false;
   if (Math.random() < fl) {
     CC.msg = `${sp.name} fled!`; CC.foeVisible = false; await sleep(1400);
     closeCatch(); menu('none'); await say(`The wild ${sp.name} ran away...`); await endBattle(); return;
@@ -1059,6 +1098,7 @@ const devApi = {
   get S() { return S; }, G, toast, save: () => save(),
   addItem: (id, n = 1) => { if (ITEMS[id]) { S.items[id] = (S.items[id] || 0) + n; save(); } },
   spawn: (sid, o = {}) => { if (!SPECIES[sid]) return; const w = { x: G.px + 50, y: G.py - 20, sid, lvl: o.level || avgLevel(), shiny: !!o.shiny, born: G.t, keep: true }; G.wild.push(w); toast(`${SPECIES[sid].name} appeared next to you`); return w; },
+  forceShiny: (now = true) => { DEVSTATE.forceShiny = true; return now ? spawnWild(false) : false; },   // next wild spawn is shiny; spawns it close by now if it can
   teleport: (lid) => { const L = LANDS[lid]; DEVSTATE.fakeLoc = true; G.px = L.x; G.py = L.y + (lid === 'hub' ? 160 : 0); G.bx = G.px - 30; G.by = G.py + 20; G.route = null; updateModeChip(); toast(`Teleported to ${L.name}`); },
 };
 function showDev() {
