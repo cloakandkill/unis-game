@@ -29,7 +29,10 @@ input{font:inherit;font-size:16px}
 #modechip,#netchip{padding:6px 12px;font-size:13px}
 #fps{position:absolute;right:10px;bottom:calc(env(safe-area-inset-bottom) + 86px);background:rgba(0,0,0,.6);color:#0f0;font:12px monospace;padding:2px 6px;border-radius:6px;z-index:45}
 #nogl{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:30px;color:#fff;z-index:5}
-#hud{position:absolute;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 10px) 12px 10px;display:flex;gap:10px;align-items:center;pointer-events:none}
+#hud{position:absolute;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 10px) 12px 10px;display:flex;gap:10px;align-items:flex-start;pointer-events:none}
+#mename{max-width:min(34vw,150px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#mechip{flex-shrink:1;min-width:0}
+#landchip{max-width:min(52vw,230px)}#landchip #landname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block;max-width:calc(100% - 22px);vertical-align:bottom}
 .chip{pointer-events:auto;display:flex;align-items:center;gap:8px;background:var(--panel);border:2.5px solid var(--line);border-radius:999px;padding:4px 12px 4px 4px;box-shadow:0 3px 0 var(--line);font-weight:600}
 .chip .dot{width:30px;height:30px;border-radius:50%;background:var(--fc);border:2px solid var(--line);display:grid;place-items:center;color:#fff;font-size:13px}
 #landchip{margin-left:auto;padding:6px 12px;font-size:14px}
@@ -126,8 +129,8 @@ h4{margin:14px 0 8px;font-size:15px;color:var(--mute);font-weight:600}
 .bsprite svg{width:100%;height:100%}
 #foeSpr{right:10%;top:7%;width:min(36%,190px);aspect-ratio:1}
 #meSpr{left:6%;bottom:21%;width:min(42%,220px);aspect-ratio:1}
-.ibox{position:absolute;background:#fffaf0;color:#1e1a24;border:3px solid #0c0a10;border-radius:12px 4px 12px 4px;padding:6px 10px;min-width:44%;box-shadow:3px 3px 0 rgba(0,0,0,.35)}
-.ibox .nm{display:flex;align-items:center;gap:4px;font-weight:700;font-size:15px}
+.ibox{position:absolute;background:#fffaf0;color:#1e1a24;border:3px solid #0c0a10;border-radius:12px 4px 12px 4px;padding:6px 10px;min-width:44%;max-width:60%;box-shadow:3px 3px 0 rgba(0,0,0,.35)}
+.ibox .nm{display:flex;align-items:center;gap:4px;font-weight:700;font-size:15px;min-width:0}.ibox .nm>*:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .ibox .nm span:last-child{margin-left:auto;font-size:13px}
 .ibox .hpl{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700}
 .ibox .bar{flex:1;height:9px;margin:0;border:2px solid #0c0a10;background:#3a3040}
@@ -164,7 +167,7 @@ h4{margin:14px 0 8px;font-size:15px;color:var(--mute);font-weight:600}
 #catch{position:fixed;inset:0;z-index:35;background:#000;touch-action:none}
 #catch video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #catch canvas{z-index:1}
-#cTop{position:absolute;top:calc(env(safe-area-inset-top) + 10px);left:10px;right:10px;display:flex;gap:8px;align-items:center;z-index:2}
+#cTop{position:absolute;top:calc(env(safe-area-inset-top) + 10px);left:10px;right:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;z-index:2}
 #cTop .chip{padding:4px 12px}
 #cTop .btn{min-height:44px}
 #cBot{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 10px);display:flex;justify-content:space-between;align-items:flex-end;padding:0 12px;z-index:2;pointer-events:none}
@@ -355,9 +358,9 @@ input,textarea,select,[contenteditable],.selectable,.diag{-webkit-user-select:te
 <div id="modal" class="hidden"><div class="box" id="modalBox"></div></div>
 <div id="reveal" class="hidden"></div>
 
-<script>window.EPIC_BUILD = '20261223.2338';</script>
-<script src="js/data.js?v=20261223.2338"></script>
-<script src="js/art.js?v=20261223.2338"></script>
-<script type="module" src="js/game.js?v=20261223.2338"></script>
+<script>window.EPIC_BUILD = '20261223.2342';</script>
+<script src="js/data.js?v=20261223.2342"></script>
+<script src="js/art.js?v=20261223.2342"></script>
+<script type="module" src="js/game.js?v=20261223.2342"></script>
 </body>
 </html>

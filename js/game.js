@@ -6,26 +6,26 @@
    battle · catching · team/bag/dex sheets · friends & trading · boot
    ===================================================================== */
 import * as THREE from 'three';
-import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261223.2338';
-import { connect } from './net.js?v=20261223.2338';
-import { tickAnims } from './models.js?v=20261223.2338';
-import { FIREBASE, DEV } from './config.js?v=20261223.2338';
-import { DEV_TOOLS } from './dev-tools.js?v=20261223.2338';
-import * as DIAG from './diag.js?v=20261223.2338';
-import * as PERM from './perms.js?v=20261223.2338';
-import { resolveLandmarks } from './landmarks.js?v=20261223.2338';
-import * as OUT from './outfits.js?v=20261223.2338';
-import * as LEAD from './leaders.js?v=20261223.2338';   // land leaders (LEADERS in data.js)
-import * as RAID from './raids.js?v=20261223.2338';   // ritual bosses (RAIDS in data.js)
-import { WM } from './worldmap.js?v=20261223.2338';
-import { paintParkMap, themeOf } from './themes.js?v=20261223.2338';
-import * as EV from './events.js?v=20261223.2338';
-import * as EVO from './evolve.js?v=20261223.2338';
-import * as UB from './unibox.js?v=20261223.2338';
-import * as SOC from './social.js?v=20261223.2338';
-import * as AUTH from './auth.js?v=20261223.2338';
-import * as MY from './mythic.js?v=20261223.2338';
-import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261223.2338';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
+import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261223.2342';
+import { connect } from './net.js?v=20261223.2342';
+import { tickAnims } from './models.js?v=20261223.2342';
+import { FIREBASE, DEV } from './config.js?v=20261223.2342';
+import { DEV_TOOLS } from './dev-tools.js?v=20261223.2342';
+import * as DIAG from './diag.js?v=20261223.2342';
+import * as PERM from './perms.js?v=20261223.2342';
+import { resolveLandmarks } from './landmarks.js?v=20261223.2342';
+import * as OUT from './outfits.js?v=20261223.2342';
+import * as LEAD from './leaders.js?v=20261223.2342';   // land leaders (LEADERS in data.js)
+import * as RAID from './raids.js?v=20261223.2342';   // ritual bosses (RAIDS in data.js)
+import { WM } from './worldmap.js?v=20261223.2342';
+import { paintParkMap, themeOf } from './themes.js?v=20261223.2342';
+import * as EV from './events.js?v=20261223.2342';
+import * as EVO from './evolve.js?v=20261223.2342';
+import * as UB from './unibox.js?v=20261223.2342';
+import * as SOC from './social.js?v=20261223.2342';
+import * as AUTH from './auth.js?v=20261223.2342';
+import * as MY from './mythic.js?v=20261223.2342';
+import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261223.2342';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
 {
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -485,6 +485,36 @@ function emergencyRevive() {
   for (const u of back) u.hp = Math.max(1, Math.ceil(stats(u).hp * (TUNING.emergencyRevive?.hp ?? .25)));
   S.wipedAt = 0; save(); updateHealGuide();
   toast(`${back.map(nameOf).join(', ')} ${back.length > 1 ? 'are' : 'is'} back on their feet with ${Math.round((TUNING.emergencyRevive?.hp ?? .25) * 100)}% HP.`, 3200);
+}
+/* ---------- keep the map's floating pieces from overlapping ----------
+   Top, under the name / land chips (whose height changes with the land name, text size and
+   screen width): the new-version bar, then the heal bar, then the compass (left) and the
+   "My GPS" button (right); messages (toasts) start under all of them. Bottom, above the menu
+   buttons: the camera/location cards, then the hint line. Re-run whenever any of them
+   changes size or shows / hides. */
+function layoutHud() {
+  const app = $('#app'); if (!app) return;
+  const top0 = app.getBoundingClientRect().top, vis = (el) => el && !el.classList.contains('hidden') && el.style.display !== 'none' && el.offsetParent !== null;
+  const bottomOf = (el) => el.getBoundingClientRect().bottom - top0, set = (el, k, v) => { if (el.style[k] !== v) el.style[k] = v; };   // only write a change, so the watchers below don't loop
+  let y = bottomOf($('#hud')) - 4;
+  const place = (el) => { if (!vis(el)) return; set(el, 'top', `${Math.round(y + 6)}px`); y = bottomOf(el); };
+  place($('#updBar')); place($('#healGuide'));
+  const comp = document.querySelector('.thCompass'), gps = $('#syncGps'); let row = y;
+  for (const el of [comp, gps]) if (vis(el)) { set(el, 'top', `${Math.round(y + 6)}px`); row = Math.max(row, bottomOf(el)); }
+  set($('#toasts'), 'top', `${Math.round(row + 6)}px`);
+  // bottom: above the menu buttons
+  const nav = $('#nav'), appH = app.getBoundingClientRect().height; if (!nav) return;
+  let b = appH - (nav.getBoundingClientRect().top - top0);
+  const lift = (el) => { if (!vis(el)) return; set(el, 'bottom', `${Math.round(b + 6)}px`); b += el.getBoundingClientRect().height + 6; };
+  lift($('#permCard')); lift($('#locHelp')); lift($('#hint'));
+}
+function watchHud() {
+  let queued = false; const go = () => { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; layoutHud(); }); };
+  const ids = ['#hud', '#updBar', '#healGuide', '#syncGps', '#permCard', '#locHelp', '#hint', '#nav'];
+  if (typeof ResizeObserver !== 'undefined') { const ro = new ResizeObserver(go); for (const id of ids) if ($(id)) ro.observe($(id)); }
+  if (typeof MutationObserver !== 'undefined') { const mo = new MutationObserver(go); for (const id of ids) if ($(id)) mo.observe($(id), { attributes: true, attributeFilter: ['class'], childList: true, subtree: id === '#hud' }); const c = document.querySelector('.thCompass'); if (c) mo.observe(c, { attributes: true, attributeFilter: ['style'] }); }
+  addEventListener('resize', go); setInterval(go, 2000);   // and now and then, for anything missed (the compass is made later)
+  go();
 }
 /* the bar at the top while your team is down: the way to the carousel, and the emergency revive */
 function updateHealGuide() {
@@ -2109,7 +2139,7 @@ function devFrame(dt) {
 
 function boot() {
   window.__epicBooted = true;
-  initGfx();
+  initGfx(); watchHud();   // keeps the map's top and bottom pieces from overlapping
   S = loadLocal();
   if (S) { $('#boot')?.remove(); startGame(); }
   else if (onlineConfigured()) {   // a new phone: sign in first (a returning player gets their online game back), then name + faction
