@@ -108,3 +108,12 @@ Add an entry to `SOCIAL.stickers`: `id`, `label`, `set` (which friendship level'
 Tested here: the full rules file against the Firestore emulator (114 checks, allowed and refused cases), the battle engine (300 random battles replay identically; damage matches the wild-battle formula; team checks), and two simulated phones playing through the real Firebase SDK against the Auth and Firestore emulators: email sign-up and its error messages, guest, search by name and code, request and accept, chat with stickers and the rate limit, unread badges, gifts, nearby, a trade with costs, a full battle where both phones agree on the winner, a forfeit, a guest adding an email (same account), blocking, a guest adding a Google account that already had a game (switch, then the which-save prompt), and local mode with no Firebase.
 
 Needs a real phone and the real project: the Google pop-up (and the redirect fallback), the authorized-domain message, the reset email arriving, real GPS for Nearby, how the screens feel on a small phone, and the free-plan usage over a day of play.
+
+## Trade offer pop-ups
+When a friend sends you a trade offer, a pop-up shows who sent it and the Uni they offer, with **Pick a Uni to trade**, **Decline** and **Later**.
+- It waits until you're back on the map with nothing open: not during a battle, a catch, a hatch, or while a menu or another pop-up is open.
+- Several offers queue up and show one at a time.
+- Offers that arrived while the game was closed pop up the next time you open it.
+- An offer that was cancelled or answered while it waited is skipped. Offers from blocked players never pop up.
+- **Later** leaves it in Social > Play > Trade offers for you; it pops up again next time you open the game.
+Code: `notifyTrades` and `pumpTrades` in js/social.js. No database rules change was needed.

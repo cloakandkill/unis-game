@@ -27,7 +27,7 @@ let SP = null;
 const SPECIES = () => SP || (SP = Object.fromEntries((typeof ALL_UNIS !== 'undefined' ? ALL_UNIS : UNIS).map((u) => [u.id, u])));
 
 let X = null, DB = null, UID = null;
-const F = {
+const F = { tradeQ: [], tradePopping: false,
   pairs: {}, pairsLive: false, cards: {}, cardAt: {}, cardLoading: new Set(),
   trades: {}, tradeSides: { from: {}, to: {} }, tradeLive: { from: false, to: false },
   battles: {}, blocks: [], subs: [], started: false, lastCard: '', lastCardAt: 0,
@@ -46,6 +46,7 @@ const toast = (t, ms) => X?.toast?.(t, ms);
 const warn = (what, e) => console.warn('[social]', what, e?.code || e);
 
 /* =============================== start / stop =============================== */
+setInterval(() => { try { pumpTrades(); } catch (e) { } }, 1500);   // offers that waited for a battle or a catch to finish
 export function init(ctx) {
   X = ctx; injectCss();
   PVP.init({ db: () => DB, uid: () => UID, X, name: nameOf, portrait, award, perks: perksOf, soc, refresh, toast });
@@ -158,8 +159,31 @@ function onPairs() {
   onNearby(); badge(); refresh(); if (F.chat) drawChat();
 }
 function notifyTrades() {
-  for (const [id, t] of Object.entries(F.trades)) if (t.to === UID && t.status === 'offered' && !F.seen.trade.has(id)) { if (F.tradeLive.to && F.seen.tradeReady) toast(`${nameOf(t.from)} sent you a trade offer`); F.seen.trade.add(id); }
+  // every offer to you pops up once per app session (also ones that came while the game was closed);
+  // the pop-up waits until you're not in a battle, a catch, a hatch or a menu (see pumpTrades)
+  for (const [id, t] of Object.entries(F.trades)) if (t.to === UID && t.status === 'offered' && !F.seen.trade.has(id)) { F.seen.trade.add(id); if (!F.tradeQ.includes(id)) F.tradeQ.push(id); }
   if (F.tradeLive.to) F.seen.tradeReady = true;
+  pumpTrades();
+}
+/* trade offer pop-ups, one at a time */
+function pumpTrades() {
+  if (F.tradePopping || !F.tradeQ.length || !X.canShowBattle?.()) return;
+  while (F.tradeQ.length) {   // drop offers that were cancelled, answered or expired while waiting
+    const t = F.trades[F.tradeQ[0]];
+    if (t && t.to === UID && t.status === 'offered' && !isBlocked(t.from)) break;
+    F.tradeQ.shift();
+  }
+  if (!F.tradeQ.length) return;
+  const id = F.tradeQ.shift(), t = F.trades[id], cost = tradeCost(t.from);
+  F.tradePopping = true;
+  X.modal(`Trade offer from ${nameOf(t.from)}`, `${nameOf(t.from)} wants to trade you this Uni${cost ? ` (costs ${costLabel(cost)})` : ''}. If you accept, you pick one of yours to send back.`,
+    [{ label: 'Pick a Uni to trade', value: 'yes', cls: 'gold' }, { label: 'Decline', value: 'no' }, { label: 'Later', value: null }], tradeUniCard(t.offer))
+    .then(async (v) => {
+      F.tradePopping = false;
+      if (v === 'yes') await acceptTrade(id);
+      else if (v === 'no') await declineTrade(id);
+      setTimeout(pumpTrades, 600);
+    });
 }
 /* move friendships made before friend requests existed (links/) over, once per account */
 async function migrate() {
