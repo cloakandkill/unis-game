@@ -6,25 +6,25 @@
    battle · catching · team/bag/dex sheets · friends & trading · boot
    ===================================================================== */
 import * as THREE from 'three';
-import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261223.2141';
-import { connect } from './net.js?v=20261223.2141';
-import { tickAnims } from './models.js?v=20261223.2141';
-import { FIREBASE, DEV } from './config.js?v=20261223.2141';
-import { DEV_TOOLS } from './dev-tools.js?v=20261223.2141';
-import * as DIAG from './diag.js?v=20261223.2141';
-import * as PERM from './perms.js?v=20261223.2141';
-import { resolveLandmarks } from './landmarks.js?v=20261223.2141';
-import * as OUT from './outfits.js?v=20261223.2141';
-import * as LEAD from './leaders.js?v=20261223.2141';   // land leaders (LEADERS in data.js)
-import { WM } from './worldmap.js?v=20261223.2141';
-import { paintParkMap, themeOf } from './themes.js?v=20261223.2141';
-import * as EV from './events.js?v=20261223.2141';
-import * as EVO from './evolve.js?v=20261223.2141';
-import * as UB from './unibox.js?v=20261223.2141';
-import * as SOC from './social.js?v=20261223.2141';
-import * as AUTH from './auth.js?v=20261223.2141';
-import * as MY from './mythic.js?v=20261223.2141';
-import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261223.2141';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
+import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261223.2233';
+import { connect } from './net.js?v=20261223.2233';
+import { tickAnims } from './models.js?v=20261223.2233';
+import { FIREBASE, DEV } from './config.js?v=20261223.2233';
+import { DEV_TOOLS } from './dev-tools.js?v=20261223.2233';
+import * as DIAG from './diag.js?v=20261223.2233';
+import * as PERM from './perms.js?v=20261223.2233';
+import { resolveLandmarks } from './landmarks.js?v=20261223.2233';
+import * as OUT from './outfits.js?v=20261223.2233';
+import * as LEAD from './leaders.js?v=20261223.2233';   // land leaders (LEADERS in data.js)
+import { WM } from './worldmap.js?v=20261223.2233';
+import { paintParkMap, themeOf } from './themes.js?v=20261223.2233';
+import * as EV from './events.js?v=20261223.2233';
+import * as EVO from './evolve.js?v=20261223.2233';
+import * as UB from './unibox.js?v=20261223.2233';
+import * as SOC from './social.js?v=20261223.2233';
+import * as AUTH from './auth.js?v=20261223.2233';
+import * as MY from './mythic.js?v=20261223.2233';
+import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261223.2233';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
 {
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -421,7 +421,7 @@ function update(dt) {
   const land = landHere(G.px, G.py, true);
   if (land !== G.land) { G.land = land; $('#landname').textContent = land ? LANDS[land].name : 'Off the paths'; $('#landchip').style.setProperty('--lc', land ? LANDS[land].colour : '#888'); if (G.t > 1 && land) toast(`Entering ${LANDS[land].name}`, 1800); if (landAt(G.px, G.py) || !G.real || WORLD_MAP.biomeCountsAsVisit) OUT.visit(land); }
   // carousel: free healing (tap it), resting, and the arrow pointing to it
-  if (!TUNING.carousel?.onlyWhenAllFainted && carouselReachable() && dist(G.px, G.py, PARK.heal[0], PARK.heal[1]) < 60 && partyUnis().some((u) => u.hp < stats(u).hp) && G.t - (G.healedAt || 0) > 20) { G.healedAt = G.t; healAtCarousel(); }
+  if (!TUNING.carousel?.onlyWhenAllFainted && carouselReachable() && dist(G.px, G.py, PARK.heal[0], PARK.heal[1]) < (TUNING.carousel?.walkOnto ?? 120) && partyUnis().some((u) => u.hp < stats(u).hp) && G.t - (G.healedAt || 0) > 20) { G.healedAt = G.t; healAtCarousel(); }
   restTick(); if (G.t - (G.guideAt || 0) > .25) { G.guideAt = G.t; updateHealGuide(); }
   if (G.t - (G.locAt || 0) > 1.5) { G.locAt = G.t; updateLocHelp(); updateBuildBar(); }
   // spawns
@@ -445,7 +445,7 @@ const allFainted = () => { const p = partyUnis(); return p.length > 0 && p.every
 const carouselReachable = () => !(WORLD.on && WORLD.land) && !G.real;
 function healAtCarousel() {
   const C = TUNING.carousel || {};
-  if (dist(G.px, G.py, PARK.heal[0], PARK.heal[1]) > (C.reach || 140)) {
+  if (dist(G.px, G.py, PARK.heal[0], PARK.heal[1]) > (C.reach || 280)) {
     if (!tapMode()) return toast(`Walk closer to the carousel: about ${Math.round(dist(G.px, G.py, PARK.heal[0], PARK.heal[1]) / GEO.unitsPerMetre)} m away`, 2000);
     setDest(PARK.heal[0], PARK.heal[1] + 70); return toast('Walking to the Constellation Carousel...', 1500);
   }
@@ -457,21 +457,47 @@ function healAtCarousel() {
 }
 /* resting away from the carousel */
 function restTick() {
+  if (S && !S.wipedAt && allFainted() && !G.busy) { S.wipedAt = Date.now(); save(); }   // fainted some other way: the clock starts now
   if (!S || !S.wipedAt || !allFainted()) { if (S && S.wipedAt && !allFainted()) S.wipedAt = 0; return; }
   if (carouselReachable()) return;
   const C = TUNING.carousel || {}, done = S.wipedAt + (C.restMinutes ?? 5) * 60000;
   if (Date.now() >= done) { partyUnis().forEach((u) => u.hp = Math.max(1, Math.round(stats(u).hp * (C.restHp ?? .5)))); S.wipedAt = 0; save(); toast('Your team has rested and is ready to go again!', 3000); }
 }
-/* the arrow at the top that points to the carousel while your team is down */
+/* ---------- emergency revive (TUNING.emergencyRevive): once the whole team has been down for
+   waitSeconds, bring back the first `share` of the team (rounded up, in team order, so your lead
+   comes back) at `hp` of their max HP, from anywhere. The clock is S.wipedAt, which is saved, so
+   it keeps running through a reload; healing any other way clears it. */
+const reviveLeft = () => { const E = TUNING.emergencyRevive; return !E?.on || !S.wipedAt ? Infinity : Math.max(0, S.wipedAt + (E.waitSeconds ?? 30) * 1000 - Date.now()); };
+const reviveCount = () => { const n = partyUnis().length; return Math.max(1, Math.min(n, Math.ceil(n * (TUNING.emergencyRevive?.share ?? .5)))); };
+function emergencyRevive() {
+  if (!allFainted() || reviveLeft() > 0 || G.busy) return;
+  const back = partyUnis().slice(0, reviveCount());
+  for (const u of back) u.hp = Math.max(1, Math.ceil(stats(u).hp * (TUNING.emergencyRevive?.hp ?? .25)));
+  S.wipedAt = 0; save(); updateHealGuide();
+  toast(`${back.map(nameOf).join(', ')} ${back.length > 1 ? 'are' : 'is'} back on their feet with ${Math.round((TUNING.emergencyRevive?.hp ?? .25) * 100)}% HP.`, 3200);
+}
+/* the bar at the top while your team is down: the way to the carousel, and the emergency revive */
 function updateHealGuide() {
   const el = $('#healGuide'); if (!el || !S) return;
   const show = allFainted() && VIEW === 'map';
   el.classList.toggle('hidden', !show); if (!show) return;
-  if (!carouselReachable()) { const left = Math.max(0, (S.wipedAt || Date.now()) + (TUNING.carousel?.restMinutes ?? 5) * 60000 - Date.now()); el.innerHTML = `<span>Team resting · ${Math.ceil(left / 60000)} min</span>`; return; }
+  if (!el.querySelector('#revHalf')) {   // built once; the parts are updated in place so a tap on the button is never lost
+    el.innerHTML = '<span class="arr">▲</span><span class="txt"></span><button class="revBtn" id="revHalf"></button>';
+    el.querySelector('#revHalf').onclick = emergencyRevive;
+  }
+  const arr = el.querySelector('.arr'), txt = el.querySelector('.txt'), btn = el.querySelector('#revHalf');
+  const E = TUNING.emergencyRevive, rl = reviveLeft(), on = !!(E?.on && S.wipedAt);
+  btn.classList.toggle('hidden', !on); btn.disabled = rl > 0; btn.classList.toggle('ready', rl <= 0);
+  const bt = rl > 0 ? `Revive ${reviveCount()} in ${Math.ceil(rl / 1000)}s` : `Revive ${reviveCount()} now`; if (on && btn.textContent !== bt) btn.textContent = bt;
+  if (!carouselReachable()) {
+    const left = Math.max(0, (S.wipedAt || Date.now()) + (TUNING.carousel?.restMinutes ?? 5) * 60000 - Date.now());
+    arr.classList.add('hidden'); txt.textContent = `Team resting · ${Math.ceil(left / 60000)} min`; return;
+  }
   const dx = PARK.heal[0] - G.px, dy = PARK.heal[1] - G.py, m = Math.round(Math.hypot(dx, dy) / GEO.unitsPerMetre);
   const yaw = GFX_OK ? VIEWS.world.yaw : 0, fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
   const ang = Math.atan2(dx * rx + dy * rz, dx * fx + dy * fz) * 180 / Math.PI;
-  el.innerHTML = `<span class="arr" style="transform:rotate(${ang.toFixed(0)}deg)">▲</span><span>Carousel heal · ${m < 20 ? 'here: tap it' : m + ' m'}</span>`;
+  arr.classList.remove('hidden'); arr.style.transform = `rotate(${ang.toFixed(0)}deg)`;
+  txt.textContent = `Carousel heal · ${m * GEO.unitsPerMetre <= (TUNING.carousel?.reach ?? 280) ? 'in reach: tap it' : m + ' m'}`;
 }
 /* =============================== spawns & chests =============================== */
 /* slow healing out of battle: team Unis that haven't fainted get back TUNING.regenPerMinute of max HP a minute */

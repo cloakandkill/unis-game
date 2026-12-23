@@ -16,7 +16,7 @@
        skipped quietly: the fights themselves never need the database.
    Your wins are saved in your own game only (S.leaders).
    ===================================================================== */
-import { damageRange, rulesFrom, typeChips } from './pvp.js?v=20261223.2141';
+import { damageRange, rulesFrom, typeChips } from './pvp.js?v=20261223.2233';
 
 let X = null;   // context from game.js (see init)
 const D = () => (typeof LEADERS !== 'undefined' ? LEADERS : { list: [] });
@@ -61,7 +61,7 @@ export function mapSpots() {
 
 /* ---------------------------------------------------------------- teams */
 /* the highest evolved form a base Uni reaches by this level (level only; leaders don't need items) */
-function formAt(sid, lvl) {
+export function formAt(sid, lvl) {
   let id = sid;
   for (let i = 0; i < 4; i++) {
     const next = X.SPECIES[id]?.evo?.next, f = next && X.SPECIES[next];
@@ -78,7 +78,9 @@ export function teamLevel(L) {
 export function makeTeam(L) {
   const lvl = teamLevel(L);
   return L.team.filter((sid) => X.SPECIES[sid]).map((sid, i) => {
-    const u = X.makeUni(formAt(sid, lvl), Math.min(100, lvl + (i === L.team.length - 1 ? 2 : 0)), false);   // their ace is 2 levels higher
+    const lv = sid === L.exclusive ? lvl + (L.exclusiveLevel ?? D().exclusiveLevel ?? -6)   // their own exclusive Uni: strong already, so it comes in a few levels lower
+      : lvl + (i === L.team.length - 1 ? 2 : 0);                          // otherwise the last one (their ace) is 2 levels higher
+    const u = X.makeUni(formAt(sid, Math.max(1, lv)), Math.max(1, Math.min(100, lv)), false);
     u.leaderTeam = true; return u;
   });
 }
