@@ -937,6 +937,21 @@ const TUNING = {
   aimAssist: 0.3,         // 0 = none, 1 = every throw flies straight at the Uni
   throwWindow: [0.5, 3.4],// flick speed range that reaches the Uni (x the 'just right' speed)
   uniSway: 0.12,          // how far the Uni drifts side to side in the catch view
+  // AR+ catching (WebXR on Android Chrome). Distances are metres.
+  ar: {
+    scale: 0.28,          // size of the Uni in AR (0.28 makes most Unis knee to waist high)
+    minDistance: 1.3,     // the Uni never stands closer than this to you
+    maxDistance: 4.5,     // ...or farther than this
+    settleTime: 0.7,      // seconds the floor must be found before the Uni appears
+    giveUpAfter: 7,       // no floor found after this many seconds: the Uni appears 2 m ahead anyway
+  },
+  // Map camera. Pinch (or mouse wheel) zooms, one-finger drag turns,
+  // two fingers twist to turn and slide up/down to tilt.
+  camera: {
+    zoom: 30, zoomMin: 12, zoomMax: 75,   // distance from you (3D units); smaller = closer
+    tilt: 0.95, tiltMin: 0.35, tiltMax: 1.4,   // radians above the ground; bigger = more top-down
+    ease: 10,                             // how quickly the camera glides to where you moved it
+  },
 };
 
 /* ---------- Eggs & breeding ---------------------------------------------

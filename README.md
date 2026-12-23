@@ -1,3 +1,33 @@
-# Unis
+# EPIC
 
-A GPS creature-collecting web game. The playable site and setup notes are coming in the next push.
+A GPS creature-collecting game for phones, played in the browser. Walk the five lands of the park, battle chibi **Unis**, weaken them, and catch them with an ancient coin, in 3D and in AR.
+
+**Play:** https://cloakandkill.github.io/unis-game/ (open it in Chrome on your phone).
+
+## What's in it
+- 151 Unis across five lands, each land with its own exclusive Unis, rarity tiers and very rare shinies (1 in 4096).
+- Real GPS at the park (each land spawns its own Unis), tap-to-walk explore mode anywhere else.
+- 3D map with landmarks placed where the real ones stand; pinch to zoom, twist to turn, two-finger slide to tilt.
+- Turn-based battles, a flick-to-throw coin catch, and **AR+** catching where the Uni stands on your real floor (Android Chrome with Google Play Services for AR), with a plain camera mode and a no-camera mode as fallbacks.
+- Eggs and breeding: two Unis make an egg, the baby takes one type from each parent, and you hatch it by walking.
+- Trainer customization with outfits unlocked by challenges and rare chest finds.
+- Friends, trading and cloud saves through your own free Firebase project (optional; the game plays in local mode without it).
+- Hidden developer tools (password protected).
+
+## Setting it up
+See **[SETUP.md](SETUP.md)**: Firebase, the developer password, GPS and AR.
+
+## Changing the game (no coding needed for most things)
+Nearly everything a designer would tune lives in **`js/data.js`**, with notes beside each table: Unis, moves, items, types, lands, chest loot, spawn and catch tuning, eggs, outfits and challenges, landmarks. Guides:
+
+| Guide | Covers |
+|---|---|
+| [docs/DESIGNER-GUIDE.md](docs/DESIGNER-GUIDE.md) | Where everything lives and the common changes |
+| [docs/BALANCE.md](docs/BALANCE.md) | Spawn rates, rarity, catch and flee odds, XP, item economy |
+| [docs/EGGS.md](docs/EGGS.md) | Breeding, egg sizes, incubators, walking |
+| [docs/OUTFITS.md](docs/OUTFITS.md) | Adding clothes, accessories and challenges |
+| [docs/MODELS.md](docs/MODELS.md) | Regenerating the 3D models or swapping in your own .glb |
+| [docs/LANDMARKS.md](docs/LANDMARKS.md) | Moving or adding park landmarks |
+
+## Files
+- `index.html` page and styles · `js/game.js` engine · `js/scenes.js` 3D views (map, battle, catch, AR) · `js/models.js` model loading and toon look · `js/outfits.js` and `js/landmarks.js` features · `js/config.js` settings you fill in · `models/` generated 3D models · `tools/` model generators and the balance simulator.

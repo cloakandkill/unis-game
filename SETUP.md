@@ -26,3 +26,17 @@ When it works, the chip at the top right of the game says **Online** instead of 
 - The password is **epic**. Only a scrambled version (a SHA-256 hash) is stored in `js/config.js`.
 - To change it: open dev tools, tap **Make a new password**, then paste the code it gives you into `passwordHash` in `js/config.js`.
 - This keeps casual players out. It isn't real security, because anyone can read a website's code.
+
+## 3. Playing at the park (GPS)
+- Allow location when the game asks. Inside the park the chip at the top says **GPS** and you move by walking; each land only spawns its own Unis.
+- Anywhere else the chip says **Explore** and you move by tapping the map.
+- If the GPS position looks shifted from the real park, adjust `GEO` in `js/data.js` (anchor point, rotation).
+
+## 4. AR catching
+- Open the game in **Chrome on Android** from its https address (GitHub Pages is https).
+- **AR+** (the Uni stands on your real floor and stays put as you walk around it) needs **Google Play Services for AR** from the Play Store. Phones without it get plain **AR** (the camera picture behind the Uni).
+- The first time, Chrome asks to use the camera: tap **Allow**. If you tapped Block, tap the icon left of the web address > Permissions > Camera > Allow, then tap **Try again** in the game.
+- In AR+, point the phone at the floor and move it slowly; the Uni appears once the floor is found.
+
+## 5. Putting it on your home screen
+In Chrome, open the menu (three dots) > **Add to Home screen**. It opens full screen as **EPIC**.

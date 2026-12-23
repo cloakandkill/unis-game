@@ -4,8 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#151020">
-<title>Unis</title>
-<meta name="description" content="Unis: a GPS creature-collecting game. Walk the park, battle chibi Unis and catch them with an ancient coin.">
+<title>EPIC</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="description" content="EPIC: a GPS creature-collecting game. Walk the park, battle chibi Unis and catch them with an ancient coin.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=IM+Fell+English&family=Pirata+One&family=Press+Start+2P&family=Cinzel:wght@600&display=swap" rel="stylesheet">
 <script type="importmap">{ "imports": { "three": "https://unpkg.com/three@0.164.1/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.164.1/examples/jsm/" } }</script>
@@ -240,6 +244,9 @@ h4{margin:14px 0 8px;font-size:15px;color:var(--mute);font-weight:600}
 .czReveal{display:grid;place-items:center;margin:6px auto;animation:czPop .5s ease-out}
 .czReveal .czIcon{width:120px;height:120px;filter:drop-shadow(0 0 14px #ffd84a)}
 @keyframes czPop{0%{transform:scale(.3) rotate(-12deg);opacity:0}70%{transform:scale(1.12)}}
+#catch.xr{background:transparent!important}
+#catch.xr canvas{visibility:hidden}
+#catch.xr #cHelp{background:rgba(0,0,0,.45);border-radius:12px;padding:4px 10px}
 </style>
 </head>
 <body>
@@ -266,7 +273,8 @@ h4{margin:14px 0 8px;font-size:15px;color:var(--mute);font-weight:600}
 </div>
 <div id="onboard" class="hidden"><div class="inner">
   <div class="parade" id="parade"></div>
-  <div class="logo">Unis</div>
+  <div class="logo">EPIC</div>
+  <div class="sub" style="margin-top:-4px;letter-spacing:.08em">Catch them: the Unis</div>
   <p class="lede">Explore a park of five lands. Every land has its own chibi Unis, and they never leave home. Battle them, weaken them, then throw an ancient coin to catch them.</p>
   <label for="pname">Your explorer name</label>
   <input id="pname" maxlength="14" autocomplete="off" placeholder="Name">

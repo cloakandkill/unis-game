@@ -253,22 +253,31 @@ async function buildMap() {
   if (GFX_OK) { VIEWS.world.reset(); VIEWS.world.setStyle({ ...st, outside }, off, scenery); if (VIEW === 'map') show('map'); }
 }
 
-/* ---------- input: tap to walk or interact, drag to turn, pinch to zoom ---------- */
-const ptrs = new Map(); let tap = null, pinch0 = 0;
+/* ---------- input ----------
+   one finger: tap to walk or interact, drag to turn the view
+   two fingers: pinch to zoom, twist to turn, slide up/down together to tilt
+   mouse: wheel zooms. Limits and smoothing live in TUNING.camera (data.js) */
+const ptrs = new Map(); let tap = null, two = null;
+const twoInfo = () => { const [a, b] = [...ptrs.values()]; return { d: Math.hypot(a[0] - b[0], a[1] - b[1]), ang: Math.atan2(b[1] - a[1], b[0] - a[0]), my: (a[1] + b[1]) / 2 }; };
 mapHost.addEventListener('pointerdown', (e) => {
   if (!S || G.busy || VIEW !== 'map') return; ptrs.set(e.pointerId, [e.clientX, e.clientY]); mapHost.setPointerCapture?.(e.pointerId); $('#hint').classList.add('hidden');
   if (ptrs.size === 1) tap = { t: performance.now(), moved: 0 };
-  if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch0 = Math.hypot(a[0] - b[0], a[1] - b[1]); tap = null; }
+  if (ptrs.size === 2) { two = twoInfo(); tap = null; }
 });
 mapHost.addEventListener('pointermove', (e) => {
   if (!ptrs.has(e.pointerId) || !GFX_OK) return; const prev = ptrs.get(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]); const W3 = VIEWS.world;
-  if (ptrs.size === 2) { const [a, b] = [...ptrs.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch0) W3.dist = clamp(W3.dist * pinch0 / d, 16, 60); pinch0 = d; return; }
+  if (ptrs.size === 2 && two) {
+    const n = twoInfo(); if (n.d > 10 && two.d > 10) W3.zoomBy(two.d / n.d);
+    let da = n.ang - two.ang; if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI; W3.turnBy(-da);
+    W3.tiltBy((n.my - two.my) * .005); two = n; return;
+  }
   if (!tap) return; const dx = e.clientX - prev[0], dy = e.clientY - prev[1]; tap.moved += Math.abs(dx) + Math.abs(dy);
-  if (tap.moved > 12) { W3.yaw -= dx * .008; W3.pitch = clamp(W3.pitch + dy * .004, .45, 1.35); }
+  if (tap.moved > 12) { W3.turnBy(-dx * .008); W3.tiltBy(dy * .004); }
 });
-mapHost.addEventListener('pointerup', (e) => { if (!ptrs.has(e.pointerId)) return; ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch0 = 0; if (tap && tap.moved <= 12 && performance.now() - tap.t < 600) onTap(e.clientX, e.clientY); tap = null; });
-mapHost.addEventListener('pointercancel', (e) => { ptrs.delete(e.pointerId); tap = null; });
-mapHost.addEventListener('wheel', (e) => { if (GFX_OK) VIEWS.world.dist = clamp(VIEWS.world.dist * (e.deltaY > 0 ? 1.1 : .9), 16, 60); e.preventDefault(); }, { passive: false });
+const endPtr = (e) => { ptrs.delete(e.pointerId); if (ptrs.size < 2) two = null; };
+mapHost.addEventListener('pointerup', (e) => { if (!ptrs.has(e.pointerId)) return; const wasTap = tap && tap.moved <= 12 && performance.now() - tap.t < 600 && ptrs.size === 1; endPtr(e); if (wasTap) onTap(e.clientX, e.clientY); tap = null; });
+mapHost.addEventListener('pointercancel', (e) => { endPtr(e); tap = null; });
+mapHost.addEventListener('wheel', (e) => { if (GFX_OK) VIEWS.world.zoomBy(Math.exp(e.deltaY * .0015)); e.preventDefault(); }, { passive: false });
 function onTap(x0, y0) {
   if (!GFX_OK) return; const hit = VIEWS.world.pick(x0, y0); if (!hit) return;
   if (hit.obj) {
@@ -296,7 +305,7 @@ function frame(now) {
     Gfx.draw();
   }
   devFrame(dt);
-  requestAnimationFrame(frame);
+  if (!GFX_OK) requestAnimationFrame(frame);
 }
 function worldState() {
   const b = byUid(S.buddy);
@@ -580,8 +589,8 @@ function battleBag() {
 /* =============================== catching =============================== */
 const CC = { el: $('#catch'), stream: null, ar: false, phase: 'idle', coin: null, t: 0, msg: '', w: innerWidth, h: innerHeight };
 async function catchChooser() {
-  const choice = await modal('How do you want to throw?', 'AR mode puts the Uni in front of your camera. You can switch any time.',
-    [{ label: 'AR camera', value: 'ar', cls: 'gold' }, { label: 'Throw without camera', value: 'plain', cls: 'primary' }, { label: 'Cancel', value: null }]);
+  const choice = await modal('How do you want to throw?', CC.xrOK ? 'AR+ puts the Uni on the real ground in front of you. You can switch any time.' : 'AR puts the Uni in front of your camera. You can switch any time.',
+    [{ label: CC.xrOK ? 'AR+ camera' : 'AR camera', value: 'ar', cls: 'gold' }, { label: 'Throw without camera', value: 'plain', cls: 'primary' }, { label: 'Cancel', value: null }]);
   if (choice) openCatch(choice === 'ar');
 }
 function coinKinds() { return Object.keys(ITEMS).filter((k) => ITEMS[k].kind === 'catch' && (S.items[k] || 0) > 0); }
@@ -593,21 +602,55 @@ async function openCatch(ar) {
   if (GFX_OK) show('catch');
   await setAR(ar); updateCatchUi(); VIEW = 'catch';
 }
+/* AR modes
+   - AR+ : WebXR (Chrome on Android with Google Play Services for AR). The
+           phone finds your real floor and the Uni stands on it, staying put
+           as you move around it.
+   - AR  : the camera picture behind the Uni (phones without AR+).
+   - off : the land's own backdrop.
+   AR needs the site on https (GitHub Pages is) and camera permission.  */
 async function setAR(on) {
-  stopCam(); CC.ar = false;
+  const wasXR = !!VIEWS.catch?.xr; stopCam(); if (wasXR) VIEWS.catch.stopAR();
+  CC.ar = false; CC.mode = 'off'; $('#catch').classList.remove('xr');
   if (on) {
-    try {
-      const st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
-      CC.stream = st; const v = $('#cVid'); v.srcObject = st; v.classList.remove('hidden'); await v.play().catch(() => {}); CC.ar = true;
-    } catch (e) { toast("The camera isn't available, so you're throwing without it.", 3200); }
+    let denied = false;
+    if (GFX_OK && CC.xrOK) {
+      try {
+        CC.phase = 'place'; CC.msg = ''; $('#cHelp').textContent = 'Point your phone at the floor and move it slowly';
+        $('#catch').classList.add('xr'); VIEWS.catch.set(B.land, B.foe, true);
+        await VIEWS.catch.startAR($('#catch'), () => { CC.phase = 'idle'; $('#cHelp').textContent = TUNING.ar?.helpText || 'Hold the coin, then flick it up at the Uni'; toast(`${SPECIES[B.foe.sid].name} appeared!`); },
+          () => { if (!$('#catch').classList.contains('hidden') && CC.mode === 'xr') { CC.mode = 'off'; CC.ar = false; $('#catch').classList.remove('xr'); if (CC.phase === 'place') CC.phase = 'idle'; if (B) { VIEWS.catch.set(B.land, B.foe, false); $('#catch').style.background = VIEWS.catch.sky; } $('#cAR').textContent = 'AR on'; updateCatchUi(); } });
+        CC.mode = 'xr'; CC.ar = true;
+      } catch (e) {
+        $('#catch').classList.remove('xr'); CC.phase = 'idle'; $('#cHelp').textContent = 'Hold the coin, then flick it up at the Uni';
+        denied = e && (e.name === 'NotAllowedError' || e.name === 'SecurityError');
+        console.warn('[AR+] not started:', e);
+      }
+    }
+    if (!CC.ar && !denied) {
+      try {
+        const st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+        CC.stream = st; const v = $('#cVid'); v.srcObject = st; v.classList.remove('hidden'); await v.play().catch(() => {}); CC.ar = true; CC.mode = 'cam';
+      } catch (e) { denied = e && (e.name === 'NotAllowedError' || e.name === 'SecurityError'); }
+    }
+    if (!CC.ar) cameraHelp(denied);
   }
   S.arPref = CC.ar; $('#cAR').textContent = CC.ar ? 'AR off' : 'AR on';
-  if (GFX_OK && B) { VIEWS.catch.set(B.land, B.foe, CC.ar); $('#catch').style.background = CC.ar ? '#000' : VIEWS.catch.sky; }
+  if (GFX_OK && B && CC.mode !== 'xr') { VIEWS.catch.set(B.land, B.foe, CC.ar); $('#catch').style.background = CC.ar ? '#000' : VIEWS.catch.sky; }
+  if (CC.mode === 'xr') $('#catch').style.background = 'transparent';
+}
+/* explain why the camera didn't open, and offer to try again */
+async function cameraHelp(denied) {
+  const text = denied
+    ? 'Your browser is blocking the camera for this game. In Chrome, tap the icon left of the web address, then Permissions, then turn Camera on. Then tap Try again.'
+    : location.protocol !== 'https:' ? 'AR only works when the game is opened from its https web address.' : "This phone's browser couldn't open the camera.";
+  const v = await modal('Camera not available', text, [{ label: 'Try again', value: 1, cls: 'gold' }, { label: 'Throw without camera', value: 0, cls: 'primary' }]);
+  if (v && !$('#catch').classList.contains('hidden')) setAR(true);   // the tap on Try again counts as a fresh tap for the permission prompt
 }
 function stopCam() { if (CC.stream) { CC.stream.getTracks().forEach((t) => t.stop()); CC.stream = null; } $('#cVid').classList.add('hidden'); }
-function closeCatch() { stopCam(); $('#catch').classList.add('hidden'); if (B && !B.over) { if (GFX_OK) show('battle'); VIEW = 'battle'; } }
+function closeCatch() { stopCam(); if (VIEWS.catch?.xr) VIEWS.catch.stopAR(); $('#catch').classList.remove('xr'); $('#catch').classList.add('hidden'); if (B && !B.over) { if (GFX_OK) show('battle'); VIEW = 'battle'; } }
 $('#cAR').onclick = () => setAR(!CC.ar);
-$('#cBack').onclick = () => { if (CC.phase !== 'idle') return; closeCatch(); menu('main'); };
+$('#cBack').onclick = () => { if (CC.phase !== 'idle' && CC.phase !== 'place') return; closeCatch(); menu('main'); };
 $('#cCoin').onclick = () => { if (CC.phase !== 'idle') return; const ks = coinKinds(); if (!ks.length) return; S.coinSel = ks[(ks.indexOf(S.coinSel) + 1) % ks.length]; updateCatchUi(); };
 $('#cBerry').onclick = () => {
   if (CC.phase !== 'idle' || B.berry) return; const k = Object.keys(ITEMS).find((x) => ITEMS[x].kind === 'berry' && S.items[x] > 0);
@@ -704,7 +747,7 @@ function drawCatch() {
   if (!GFX_OK || !B) return;
   const V = VIEWS.catch, U3 = V.uniWorld(CC.t, TUNING.uniSway * 16), uni = V.uni; if (!uni) return;
   if (CC.hit && !CC.hit.p3 && CC.coin?.b) CC.hit.p3 = CC.coin.b.clone();
-  uni.root.visible = CC.foeVisible;
+  uni.root.visible = CC.foeVisible && CC.phase !== 'place';
   uni.root.position.copy(U3); uni.root.position.y = Math.abs(Math.sin(CC.t * 2.1)) * .25;
   uni.model.rotation.y = Math.sin(CC.t * .7 + 1) * .35;
   let s = 1;
@@ -712,19 +755,19 @@ function drawCatch() {
   uni.root.scale.setScalar(s);
   const ringVis = (CC.phase === 'idle' || CC.phase === 'fly') && CC.foeVisible;
   const rc = U3.clone(); rc.y = 1.3;
-  for (const r of [V.ringOuter, V.ringInner]) { r.visible = ringVis; r.position.copy(rc); r.lookAt(V.cam.position); }
+  for (const r of [V.ringOuter, V.ringInner]) { r.visible = ringVis; r.position.copy(rc); r.lookAt(V.camWorld()); }
   V.ringOuter.scale.setScalar(1.5); V.ringInner.scale.setScalar(1.5 * CC.ringR); V.ringInner.material.color.set(ringCol());
   const it = ITEMS[S.coinSel], coin = V.coin(it?.colour || '#c9a04a');
   for (const c of Object.values(V.coins)) c.visible = false;
-  if (coin.parent !== V.scene) V.scene.add(coin);
+  if (coin.parent !== V.stage) V.stage.add(coin);
   coin.visible = true;
-  if (CC.phase === 'idle') {
+  if (CC.phase === 'idle' || CC.phase === 'place') {
     if (!(S.items[S.coinSel] > 0)) coin.visible = false;
     const rp = restCoin(), dp = drag ? drag.pts[drag.pts.length - 1] : null;
     coin.position.copy(V.fromScreen(dp ? dp[0] : rp.x, dp ? dp[1] : rp.y, 1.6)); coin.rotation.set(Math.PI / 2 - .35, 0, Math.sin(CC.t * 2) * .2);
   } else if (CC.phase === 'fly' || CC.phase === 'miss') {
     const co = CC.coin;
-    if (!co.a) { co.a = V.fromScreen(co.x0, co.y0, 1.6); const depth = co.result === 'reach' ? 7 : co.result === 'over' ? 16 : 4.2; co.b = V.fromScreen(co.x1, co.y1, depth); if (co.result === 'short') co.b.y = Math.max(.15, co.b.y); }
+    if (!co.a) { co.a = V.fromScreen(co.x0, co.y0, 1.6); const ud = V.uniDepth(), depth = co.result === 'reach' ? ud : co.result === 'over' ? ud * 2.3 : ud * .6; co.b = V.fromScreen(co.x1, co.y1, depth); if (co.result === 'short') co.b.y = Math.max(.15, co.b.y); }
     const t = Math.min(1, co.t), p = co.a.clone().lerp(co.b, t); p.y += Math.sin(Math.PI * t) * 1.3;
     if (CC.phase === 'miss') { const k = CC.pt, v = co.b.clone().sub(co.a).multiplyScalar(1 / co.dur); p.copy(co.b).addScaledVector(v, k * .6); p.y = co.result === 'over' ? co.b.y + v.y * k * .6 : Math.max(.1, co.b.y - 9 * k * k); }
     coin.position.copy(p); coin.rotation.x += .45; coin.rotation.z = 0;
@@ -877,7 +920,7 @@ function showMenu() {
     <div class="btns"><button class="btn" id="mGps">${GPS.on ? 'Turn GPS off' : 'Turn GPS on'}</button></div>
     <h4>Saving</h4><p class="note">${saveStatus()}</p>
     <h4>About</h4><p class="note">All Unis, moves, items, lands, chests, rarities and shiny odds live in js/data.js, with notes at the top on how to add more.</p>
-    <p class="note" id="ver" style="user-select:none">Unis web build 1</p>
+    <p class="note" id="ver" style="user-select:none">EPIC web build 2</p>
     <div class="btns" style="margin-top:12px"><button class="btn danger" id="reset">Start a new game</button></div>`);
   body.querySelector('#goEggs').onclick = showEggs; body.querySelector('#goLook').onclick = () => OUT.openCustomize();
   body.querySelector('#mGps').onclick = () => { GPS.on = !GPS.on; updateModeChip(); showMenu(); };
@@ -1413,7 +1456,7 @@ function boot() {
   S = loadLocal();
   if (S) startGame(); else showOnboard();
   connectDb(); startGps();
-  requestAnimationFrame(frame);
+  if (GFX_OK) { Gfx.loop(frame); CatchView.arSupported().then((ok) => { CC.xrOK = ok; }); } else requestAnimationFrame(frame);
 }
 boot();
 }

@@ -24,11 +24,15 @@ export const Gfx = {
     this.r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
     this.r.outputColorSpace = THREE.SRGBColorSpace;
     this.r.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none';
+    if (this.r.xr) { this.r.xr.enabled = true; this.r.xr.setReferenceSpaceType('local'); }   // AR catching (WebXR)
     addEventListener('resize', () => this.fit());
     return true;
   },
+  /* run fn every frame; uses the AR session's clock while AR is on */
+  loop(fn) { this.r.setAnimationLoop(fn); },
+  get xrOn() { return !!this.r?.xr?.isPresenting; },
   attach(host, scene, cam) { this.host = host; this.scene = scene; this.cam = cam; if (this.r.domElement.parentNode !== host) host.prepend(this.r.domElement); this.fit(); },
-  fit() { if (!this.host) return; const w = this.host.clientWidth || innerWidth, h = this.host.clientHeight || innerHeight; this.r.setSize(w, h, false); if (this.cam) { this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); } },
+  fit() { if (!this.host || this.xrOn) return; const w = this.host.clientWidth || innerWidth, h = this.host.clientHeight || innerHeight; this.r.setSize(w, h, false); if (this.cam) { this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); } },
   draw() { if (this.r && this.scene && this.cam) this.r.render(this.scene, this.cam); },
   get canvas() { return this.r?.domElement; },
 };
@@ -80,7 +84,10 @@ export class WorldView {
     this.o = opts;           // { landAt, walkable, species, rarity, shinyColour, lands, landmarks, portals }
     this.scene = new THREE.Scene();
     this.cam = new THREE.PerspectiveCamera(50, 1, .5, 900);
-    this.yaw = 0; this.pitch = .95; this.dist = 30; this.target = new THREE.Vector3();
+    const C = (typeof TUNING !== 'undefined' && TUNING.camera) || {};
+    this.camCfg = { zoom: 30, zoomMin: 12, zoomMax: 75, tilt: .95, tiltMin: .35, tiltMax: 1.4, ease: 10, ...C };
+    this.yaw = 0; this.pitch = this.camCfg.tilt; this.dist = this.camCfg.zoom; this.target = new THREE.Vector3();
+    this.goal = { yaw: 0, pitch: this.pitch, dist: this.dist };   // input moves the goal; frame() glides to it
     this.hemi = new THREE.HemisphereLight(0xffffff, 0x8890a0, 1.6); this.sun = new THREE.DirectionalLight(0xffffff, 1.6); this.sun.position.set(30, 60, 20);
     this.scene.add(this.hemi, this.sun);
     this.objs = new Map(); this.sparks = new Sparks(this.scene, 260); this.t = 0;
@@ -173,11 +180,18 @@ export class WorldView {
     this.t += dt; this.sparks.step(dt);
     const s = this.state; if (!s) return;
     this.target.lerp(new THREE.Vector3(s.px * K, 1.5, s.py * K), Math.min(1, dt * 6));
+    const g = this.goal, c = this.camCfg, k = 1 - Math.exp(-dt * c.ease);
+    g.dist = Math.min(c.zoomMax, Math.max(c.zoomMin, g.dist)); g.pitch = Math.min(c.tiltMax, Math.max(c.tiltMin, g.pitch));
+    this.yaw += (g.yaw - this.yaw) * k; this.pitch += (g.pitch - this.pitch) * k; this.dist += (g.dist - this.dist) * k;
+    if (this.scene.fog) { this.scene.fog.near = 60 + this.dist * 1.2; this.scene.fog.far = 170 + this.dist * 2; }
     const d = this.dist;
     this.cam.position.set(this.target.x + Math.sin(this.yaw) * Math.cos(this.pitch) * d, this.target.y + Math.sin(this.pitch) * d, this.target.z + Math.cos(this.yaw) * Math.cos(this.pitch) * d);
     this.cam.lookAt(this.target);
     for (const l of this.labels) { const far = this.cam.position.distanceTo(l.position); l.material.opacity = Math.max(0, Math.min(1, (120 - far) / 40)); }
   }
+  zoomBy(f) { this.goal.dist *= f; }
+  turnBy(a) { this.goal.yaw += a; }
+  tiltBy(a) { this.goal.pitch += a; }
   /* screen tap -> { obj } or { ground: [mapX, mapY] } */
   pick(clientX, clientY, state) {
     const rect = Gfx.canvas.getBoundingClientRect();
@@ -261,34 +275,99 @@ function pad() { const g = new THREE.Group(); const a = new THREE.Mesh(new THREE
    CATCH VIEW
    The throw is judged in screen space (see game.js); this view draws it.
    ===================================================================== */
+/* =====================================================================
+   CATCH VIEW
+   All catch objects live in a "stage" group. Without AR the stage sits at
+   the origin: the camera is at (0,1.5,0) and the Uni stands 7 units ahead.
+   In AR+ (WebXR) the same stage is scaled down (TUNING.ar.scale) and moved
+   so the Uni stands on the real floor where the phone found it; the game's
+   throw maths keeps working in stage units because toScreen/fromScreen
+   convert through the stage and the live AR camera.
+   ===================================================================== */
 export class CatchView {
   constructor(opts) {
     this.o = opts; this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(55, 1, .05, 200);
     this.cam.position.set(0, 1.5, 0); this.cam.lookAt(0, 1, -7);
     this.scene.add(new THREE.HemisphereLight(0xffffff, 0x8888aa, 1.8)); const d = new THREE.DirectionalLight(0xffffff, 1.4); d.position.set(2, 6, 3); this.scene.add(d);
-    this.sparks = new Sparks(this.scene, 220); this.t = 0;
+    this.stage = new THREE.Group(); this.scene.add(this.stage);
+    this.sparks = new Sparks(this.stage, 220); this.t = 0;
     this.groundMat = new THREE.MeshLambertMaterial({ color: '#9ac87a' });
-    this.ground = new THREE.Mesh(new THREE.CircleGeometry(60, 40), this.groundMat); this.ground.rotation.x = -Math.PI / 2; this.scene.add(this.ground);
+    this.ground = new THREE.Mesh(new THREE.CircleGeometry(60, 40), this.groundMat); this.ground.rotation.x = -Math.PI / 2; this.stage.add(this.ground);
     this.ringOuter = new THREE.Mesh(new THREE.TorusGeometry(1, .035, 8, 48), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .9 }));
     this.ringInner = new THREE.Mesh(new THREE.TorusGeometry(1, .06, 8, 48), new THREE.MeshBasicMaterial({ color: '#3fc85a' }));
-    this.scene.add(this.ringOuter, this.ringInner);
-    this.coins = {};
+    this.stage.add(this.ringOuter, this.ringInner);
+    // AR floor finder: a soft ring that sits on the real floor while you look for a spot
+    this.reticle = new THREE.Mesh(new THREE.RingGeometry(.16, .2, 36).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .85 }));
+    this.reticle.matrixAutoUpdate = false; this.reticle.visible = false; this.scene.add(this.reticle);
+    this.coins = {}; this.xr = null;
   }
   set(land, foe, ar) {
     const L = this.o.lands[land];
     this.groundMat.color.set(mixHex(L.ground, '#ffffff', .1)); this.ground.visible = !ar; this.scene.fog = ar ? null : new THREE.Fog(L.battleBg[1], 15, 60);
-    if (this.uni) this.scene.remove(this.uni.root);
+    if (this.uni) this.stage.remove(this.uni.root);
     const sp = this.o.species[foe.sid], root = new THREE.Group(), model = uniModel(sp, { shiny: foe.shiny }); model.scale.setScalar(1.3); root.add(model, blobShadow(1.4));
     this.uni = { root, model }; if (foe.shiny) { this.uni.halo = shinyHalo(this.o.shinyColour); root.add(this.uni.halo); }
-    this.scene.add(root); this.sky = ar ? 'transparent' : `linear-gradient(${L.battleBg[0]}, ${L.battleBg[1]})`;
+    this.stage.add(root); this.sky = ar ? 'transparent' : `linear-gradient(${L.battleBg[0]}, ${L.battleBg[1]})`;
+    if (!this.xr) this.resetStage();
   }
+  resetStage() { this.stage.position.set(0, 0, 0); this.stage.rotation.set(0, 0, 0); this.stage.scale.setScalar(1); this.stage.updateMatrixWorld(true); }
   coin(colour) { if (!this.coins[colour]) { const c = buildCoin(colour); c.scale.setScalar(1); this.coins[colour] = c; } return this.coins[colour]; }
   attach(host) { Gfx.attach(host, this.scene, this.cam); }
-  /* where the Uni stands in 3D for a given sway time */
+  /* the camera that is really drawing: the phone's AR camera, or ours */
+  liveCam() { if (Gfx.xrOn) { const c = Gfx.r.xr.getCamera(); return c.cameras?.[0] || c; } return this.cam; }
+  camWorld() { const c = this.liveCam(); return new THREE.Vector3().setFromMatrixPosition(c.matrixWorld); }
+  /* where the Uni stands in stage units for a given sway time */
   uniWorld(t, sway) { return new THREE.Vector3(Math.sin(t * .7) * sway, 0, -7); }
-  /* project a 3D point to screen pixels */
-  toScreen(v) { const p = v.clone().project(this.cam), r = screenRect(); return { x: (p.x + 1) / 2 * r.width + r.left, y: (1 - p.y) / 2 * r.height + r.top }; }
-  /* screen pixels at a given depth (distance along -z from the camera) -> 3D */
-  fromScreen(x, y, depth) { const r = screenRect(); const v = new THREE.Vector3(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1, .5).unproject(this.cam); const dir = v.sub(this.cam.position).normalize(); return this.cam.position.clone().add(dir.multiplyScalar(depth / Math.max(.2, -dir.z))); }
-  frame(dt) { this.t += dt; this.sparks.step(dt); if (this.uni?.halo) this.uni.halo.userData.spin(this.t, 1.9, 2.2); }
+  /* how far ahead of the camera the Uni is, in stage units */
+  uniDepth() { const c = this.stage.worldToLocal(this.camWorld()); return Math.max(2, c.z + 7); }
+  /* project a stage point to screen pixels */
+  toScreen(v) { const p = this.stage.localToWorld(v.clone()).project(this.liveCam()), r = Gfx.xrOn ? { left: 0, top: 0, width: innerWidth, height: innerHeight } : screenRect(); return { x: (p.x + 1) / 2 * r.width + r.left, y: (1 - p.y) / 2 * r.height + r.top }; }
+  /* screen pixels at a given depth (stage units ahead of the camera) -> stage point */
+  fromScreen(x, y, depth) {
+    const r = Gfx.xrOn ? { left: 0, top: 0, width: innerWidth, height: innerHeight } : screenRect(), cam = this.liveCam();
+    const far = new THREE.Vector3(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1, .5).unproject(cam);
+    const o = this.stage.worldToLocal(this.camWorld()), dir = this.stage.worldToLocal(far).sub(o).normalize();
+    return o.add(dir.multiplyScalar(depth / Math.max(.2, -dir.z)));
+  }
+  /* ---------- AR+ (WebXR: the Uni stands on your real floor) ---------- */
+  static async arSupported() { try { return !!(navigator.xr && await navigator.xr.isSessionSupported('immersive-ar')); } catch (e) { return false; } }
+  /* must be called straight from a tap. overlay = the element kept on top (buttons, messages) */
+  async startAR(overlay, onPlaced, onEnd) {
+    const session = await navigator.xr.requestSession('immersive-ar', { requiredFeatures: ['hit-test'], optionalFeatures: ['dom-overlay', 'light-estimation'], domOverlay: { root: overlay } });
+    this.xr = { session, hitSource: null, placed: false, steady: 0, since: 0, onPlaced, onEnd };
+    session.addEventListener('end', () => { const x = this.xr; this.xr = null; this.reticle.visible = false; this.resetStage(); x?.hitSource?.cancel?.(); x?.onEnd?.(); });
+    await Gfx.r.xr.setSession(session);
+    try { const viewer = await session.requestReferenceSpace('viewer'); this.xr.hitSource = await session.requestHitTestSource({ space: viewer }); } catch (e) { /* no floor finding: we place the Uni ahead of you after a moment */ }
+    if (this.uni) this.uni.root.visible = false;
+  }
+  stopAR() { const s = this.xr?.session; if (s) s.end().catch(() => {}); }
+  /* put the stage so the Uni's spot (stage 0,0,-7) is at `spot` on the real floor, facing you */
+  placeAt(spot) {
+    const k = (typeof TUNING !== 'undefined' && TUNING.ar?.scale) || .28, cam = this.camWorld();
+    const flat = new THREE.Vector3(spot.x - cam.x, 0, spot.z - cam.z); let dist = flat.length();
+    const near = TUNING?.ar?.minDistance ?? 1.3, far = TUNING?.ar?.maxDistance ?? 4.5;
+    if (dist < 1e-3) flat.set(0, 0, -1), dist = 1;
+    flat.normalize(); const dc = Math.min(far, Math.max(near, dist));
+    const at = new THREE.Vector3(cam.x + flat.x * dc, spot.y, cam.z + flat.z * dc);
+    this.stage.scale.setScalar(k); this.stage.rotation.set(0, Math.atan2(-flat.x, -flat.z), 0);
+    this.stage.position.copy(at).sub(new THREE.Vector3(0, 0, -7 * k).applyEuler(this.stage.rotation));
+    this.stage.updateMatrixWorld(true);
+    this.xr.placed = true; this.reticle.visible = false; if (this.uni) this.uni.root.visible = true;
+    this.sparks.burst(new THREE.Vector3(0, 1, -7), '#ffffff', 40, 5, .8);
+    this.xr.onPlaced?.();
+  }
+  frame(dt) {
+    this.t += dt; this.sparks.step(dt); if (this.uni?.halo) this.uni.halo.userData.spin(this.t, 1.9, 2.2);
+    const x = this.xr; if (!x || x.placed) return;
+    x.since += dt; const fr = Gfx.r.xr.getFrame(), ref = Gfx.r.xr.getReferenceSpace();
+    const hits = fr && x.hitSource ? fr.getHitTestResults(x.hitSource) : [];
+    const pose = hits.length ? hits[0].getPose(ref) : null;
+    if (pose) {
+      this.reticle.visible = true; this.reticle.matrix.fromArray(pose.transform.matrix); x.steady += dt;
+      if (x.steady > ((TUNING?.ar?.settleTime) ?? .7)) this.placeAt(new THREE.Vector3().setFromMatrixPosition(this.reticle.matrix));
+    } else {
+      this.reticle.visible = false; x.steady = 0;
+      if (x.since > ((TUNING?.ar?.giveUpAfter) ?? 7)) { const cam = this.camWorld(), fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(new THREE.Quaternion().setFromRotationMatrix(this.liveCam().matrixWorld)); fwd.y = 0; fwd.normalize(); this.placeAt(cam.clone().addScaledVector(fwd, 2.2).setY(cam.y - 1.35)); }
+    }
+  }
 }
