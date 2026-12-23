@@ -1,0 +1,358 @@
+/* =====================================================================
+   UNIS — BALANCE SIMULATOR (Monte Carlo)
+   Run:   node tools/balance-sim.mjs            (uses js/data.js)
+          node tools/balance-sim.mjs path/to/data.js [hours] [seed]
+   Reads the live tables from data.js and plays thousands of simulated
+   minutes. It mirrors the formulas in js/game.js (spawnWild, catchChance,
+   fleeChance, doMove, giveXP, openChest). If you change one of those
+   functions in game.js, change its copy here too (search "MIRROR").
+   Prints: spawn tier mix, Unis on screen, encounters/hour, catch odds,
+   battle difficulty, levelling speed and the coin/heal economy.
+   ===================================================================== */
+import fs from 'fs'; import vm from 'vm'; import path from 'path'; import { fileURLToPath } from 'url';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const dataPath = process.argv[2] || path.join(here, '../js/data.js');
+const HOURS = +process.argv[3] || 20;
+let seed = +process.argv[4] || 12345;
+const D = vm.runInNewContext(fs.readFileSync(dataPath, 'utf8') +
+  ';({RARITY,SHINY,TYPES,TYPE_CHART,MOVES,ITEMS,START_ITEMS,LANDS,PARK,PORTALS,UNIS,TUNING})', {});
+const { RARITY, SHINY, TYPE_CHART, MOVES, ITEMS, START_ITEMS, LANDS, PARK, PORTALS, UNIS, TUNING } = D;
+const SPECIES = Object.fromEntries(UNIS.map((u) => [u.id, u]));
+
+/* ---------- helpers (MIRROR game.js) ---------- */
+const random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+const rand = (a, b) => a + random() * (b - a);
+const randi = (a, b) => Math.floor(rand(a, b + 1));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const dist = (a, b, c, d) => Math.hypot(a - c, b - d);
+const pickWeighted = (list, w) => { const tot = list.reduce((s, x) => s + w(x), 0); let r = random() * tot; for (const x of list) { r -= w(x); if (r <= 0) return x; } return list[list.length - 1]; };
+const W = TUNING.worldSize;
+function inOval(x, y, a) { const dx = (x - a.x) / a.rx, dy = (y - a.y) / a.ry; return dx * dx + dy * dy <= 1; }
+function segInfo(x, y, [ax, ay], [bx, by]) { const vx = bx - ax, vy = by - ay, L = vx * vx + vy * vy; const t = clamp(((x - ax) * vx + (y - ay) * vy) / L, 0, 1); return { d: dist(x, y, ax + vx * t, ay + vy * t), t }; }
+function landAt(x, y) {
+  for (const [id, L] of Object.entries(LANDS)) if (L.area && inOval(x, y, L.area)) return id;
+  if (inOval(x, y, PARK.plaza)) return 'hub';
+  for (const p of PORTALS) { const s = segInfo(x, y, p.from, p.to); if (s.d <= p.width / 2) return s.t < .5 ? 'hub' : p.land; }
+  return null;
+}
+function stats(u) {
+  const b = SPECIES[u.sid].base, L = u.lvl;
+  return { hp: Math.floor(b.hp * 2 * L / 100 + L + 10), atk: Math.floor(b.atk * 2 * L / 100 + 5), def: Math.floor(b.def * 2 * L / 100 + 5), spd: Math.floor(b.spd * 2 * L / 100 + 5) };
+}
+const movesAt = (sid, lvl) => [...new Set(SPECIES[sid].learnset.filter(([l]) => l <= lvl).map(([, m]) => m))].slice(-4);
+const makeUni = (sid, lvl) => { const u = { sid, lvl, xp: 0, moves: movesAt(sid, lvl), hp: 0 }; u.hp = stats(u).hp; return u; };
+const hpLoss = (u) => 1 - clamp(u.hp / stats(u).hp, 0, 1);
+const effOf = (type, def) => SPECIES[def.sid].types.reduce((m, t) => m * ((TYPE_CHART[type] || {})[t] ?? 1), 1);
+const STAGE = (s) => s >= 0 ? (2 + s) / 2 : 2 / (2 - s);
+const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const pct = (v, d = 1) => (v * 100).toFixed(d) + '%';
+const line = (t) => console.log('\n=== ' + t + ' ' + '='.repeat(Math.max(0, 66 - t.length)));
+
+/* MIRROR the wild level line in spawnWild */
+const wildLevel = (avg, tier) => clamp(avg + (TUNING.wildLevelOffset || 0) + randi(-TUNING.wildLevelSpread, TUNING.wildLevelSpread) + (RARITY[tier].lvlBump || 0), 2, 100);
+/* MIRROR spawnWild: tier first, then a Uni of that tier in the land under the spawn point */
+function spawnWild(G, avgLvl, near = true, landOnly = null) {
+  const [r0, r1] = near ? TUNING.spawnRing : TUNING.lureRing;
+  for (let tries = 0; tries < 30; tries++) {
+    const a = rand(0, Math.PI * 2), d = Math.sqrt(rand(r0 * r0, r1 * r1));
+    const x = clamp(G.px + Math.cos(a) * d, 40, W - 40), y = clamp(G.py + Math.sin(a) * d, 60, W - 40);
+    const land = landAt(x, y); if (!land || (landOnly && land !== landOnly)) continue;
+    if (G.wild.some((w) => dist(w.x, w.y, x, y) < TUNING.spawnSpacing)) continue;
+    const pool = UNIS.filter((u) => u.land === land); if (!pool.length) continue;
+    const tier = pickWeighted(Object.keys(RARITY).filter((r) => pool.some((u) => u.rarity === r)), (r) => RARITY[r].weight);
+    const sp = pickWeighted(pool.filter((u) => u.rarity === tier), (u) => u.spawnWeight ?? 1);
+    const lvl = wildLevel(avgLvl, tier);
+    const life = TUNING.wildLife * rand(1 - TUNING.wildLifeJitter, 1 + TUNING.wildLifeJitter);
+    const w = { x, y, sid: sp.id, land, lvl, shiny: random() < 1 / SHINY.odds, born: G.t, life };
+    G.wild.push(w); return w;
+  }
+  return null;
+}
+/* MIRROR spawnChest */
+function spawnChest(G) {
+  if (G.chests.length >= TUNING.maxChests) {
+    const far = G.chests.reduce((a, c) => dist(c.x, c.y, G.px, G.py) > dist(a.x, a.y, G.px, G.py) ? c : a);
+    if (dist(far.x, far.y, G.px, G.py) < TUNING.chestRecycleDist) return;
+    G.chests = G.chests.filter((c) => c !== far);
+  }
+  for (let tries = 0; tries < 30; tries++) {
+    const nearby = random() < .6, a = rand(0, 7), d = rand(TUNING.chestNear[0], TUNING.chestNear[1]);
+    const x = nearby ? clamp(G.px + Math.cos(a) * d, 50, W - 50) : rand(60, W - 60), y = nearby ? clamp(G.py + Math.sin(a) * d, 70, W - 50) : rand(80, W - 60);
+    const land = landAt(x, y); if (!land || G.chests.some((c) => dist(c.x, c.y, x, y) < 120)) continue;
+    G.chests.push({ x, y, land }); return;
+  }
+}
+/* MIRROR openChest */
+function openChest(land, items) {
+  const L = LANDS[land], got = {};
+  for (const [id, mn, mx] of TUNING.chestAlways || []) got[id] = (got[id] || 0) + randi(mn, mx);
+  const rolls = randi(TUNING.chestRolls[0], TUNING.chestRolls[1]);
+  for (let i = 0; i < rolls; i++) { const [id, , mn, mx] = pickWeighted(L.chest.loot, (r) => r[1]); got[id] = (got[id] || 0) + randi(mn, mx); }
+  for (const [id, n] of Object.entries(got)) items[id] = (items[id] || 0) + n;
+  return got;
+}
+/* MIRROR catchChance / fleeChance */
+function catchChance(foe, coin, ring = 1, berry = null) {
+  const sp = SPECIES[foe.sid], R = RARITY[sp.rarity], it = ITEMS[coin];
+  const hpF = 1 + (TUNING.lowHpCatchBonus - 1) * Math.pow(hpLoss(foe), TUNING.lowHpCatchCurve);
+  const landF = it.land && it.land === sp.land ? (it.landBonus || 1) : 1;
+  return clamp((sp.catch ?? R.catch) * hpF * it.mult * landF * ring * (berry ? berry.mult : 1), .01, .97);
+}
+function fleeChance(foe, berry = null) {
+  const sp = SPECIES[foe.sid], base = sp.flee ?? RARITY[sp.rarity].flee;
+  const weak = 1 - TUNING.lowHpFleeCut * Math.pow(hpLoss(foe), TUNING.lowHpFleeCurve);
+  return clamp(base * weak * (berry ? berry.flee : 1), 0, 1);
+}
+/* MIRROR doMove (damage, accuracy, crits, drain/heal/buffs) */
+function doMove(A, D, aSt, dSt, mId) {
+  const mv = MOVES[mId];
+  if (random() * 100 >= mv.acc) return;
+  if (mv.power > 0) {
+    const as = stats(A), ds = stats(D), L = A.lvl;
+    const atk = as.atk * STAGE(aSt.atk), def = ds.def * STAGE(dSt.def);
+    const stab = SPECIES[A.sid].types.includes(mv.type) ? 1.25 : 1, eff = effOf(mv.type, D), crit = random() < 1 / 16 ? 1.5 : 1;
+    const dmg = Math.max(1, Math.floor((Math.floor(Math.floor(2 * L / 5 + 2) * mv.power * atk / def / 50) + 2) * stab * eff * crit * rand(.85, 1)));
+    D.hp = Math.max(0, D.hp - dmg);
+    if (mv.effect?.drain) A.hp = Math.min(stats(A).hp, A.hp + Math.max(1, Math.floor(dmg * mv.effect.drain)));
+  }
+  const ef = mv.effect || {};
+  if (ef.heal) A.hp = Math.min(stats(A).hp, A.hp + Math.floor(stats(A).hp * ef.heal));
+  if (ef.buff) aSt[ef.buff] = clamp(aSt[ef.buff] + ef.stages, -4, 4);
+  if (ef.debuff) dSt[ef.debuff] = clamp(dSt[ef.debuff] - ef.stages, -4, 4);
+}
+/* MIRROR foeChoice */
+function foeChoice(foe) {
+  const ms = foe.moves, hp = foe.hp / stats(foe).hp;
+  const heal = ms.find((m) => MOVES[m].effect?.heal); if (heal && hp < .4 && random() < .6) return heal;
+  return ms[randi(0, ms.length - 1)];
+}
+/* a sensible player: best expected damage, but holds back when trying to catch */
+function myChoice(me, foe, gentle) {
+  let best = null, bv = -1;
+  for (const m of me.moves) {
+    const mv = MOVES[m]; if (!mv.power) continue;
+    let v = mv.power * mv.acc / 100 * (SPECIES[me.sid].types.includes(mv.type) ? 1.25 : 1) * effOf(mv.type, foe);
+    if (gentle) v = -Math.abs(v - 45);           // pick a mid-strength hit so it doesn't faint
+    if (v > bv) { bv = v; best = m; }
+  }
+  return best || me.moves[0];
+}
+/* one wild battle. mode 'ko' = fight to the end, 'catch' = weaken below catchAt then return */
+function battle(me, foe, mode, catchAt = .5) {
+  const st = { me: { atk: 0, def: 0, spd: 0 }, foe: { atk: 0, def: 0, spd: 0 } }; let turns = 0;
+  while (me.hp > 0 && foe.hp > 0 && turns < 40) {
+    if (mode === 'catch' && foe.hp / stats(foe).hp <= catchAt) return { result: 'weak', turns };
+    turns++;
+    const my = myChoice(me, foe, mode === 'catch' && foe.hp / stats(foe).hp < .8), fm = foeChoice(foe);
+    const mySpd = stats(me).spd * STAGE(st.me.spd), foeSpd = stats(foe).spd * STAGE(st.foe.spd);
+    const myPri = MOVES[my].effect?.priority || 0, foePri = MOVES[fm].effect?.priority || 0;
+    const meFirst = myPri !== foePri ? myPri > foePri : mySpd === foeSpd ? random() < .5 : mySpd > foeSpd;
+    if (meFirst) { doMove(me, foe, st.me, st.foe, my); if (foe.hp > 0) doMove(foe, me, st.foe, st.me, fm); }
+    else { doMove(foe, me, st.foe, st.me, fm); if (me.hp > 0) doMove(me, foe, st.me, st.foe, my); }
+  }
+  return { result: foe.hp <= 0 ? 'win' : me.hp <= 0 ? 'lose' : 'stall', turns };
+}
+/* a throw: 85% of throws land; ring results 40% none, 35% nice, 20% great, 5% excellent */
+const throwRing = () => { const r = random(); return r < .4 ? 1 : r < .75 ? TUNING.ringBonus.nice : r < .95 ? TUNING.ringBonus.great : TUNING.ringBonus.excellent; };
+
+/* ======================= 1. spawn tier mix ======================= */
+line('1. Spawn tier mix (200,000 spawns per land, any spot in the land)');
+{
+  const tiers = Object.keys(RARITY), rows = [];
+  for (const land of Object.keys(LANDS)) {
+    const c = Object.fromEntries(tiers.map((t) => [t, 0])); let bad = 0;
+    const G = { px: LANDS[land].x, py: LANDS[land].y, wild: [], t: 0 };
+    for (let i = 0; i < 200000; i++) {
+      G.wild.length = 0;
+      const w = spawnWild(G, 15); if (!w) continue;
+      c[SPECIES[w.sid].rarity]++; if (SPECIES[w.sid].land !== landAt(w.x, w.y)) bad++;
+    }
+    const n = Object.values(c).reduce((a, b) => a + b, 0);
+    rows.push(land.padEnd(7) + tiers.map((t) => `${t.slice(0, 4)} ${pct(c[t] / n, 2).padStart(6)}`).join('  ') + `   wrong-land spawns: ${bad}`);
+  }
+  console.log(rows.join('\n'));
+  const tot = tiers.reduce((s, t) => s + RARITY[t].weight, 0);
+  console.log('target  ' + tiers.map((t) => `${t.slice(0, 4)} ${pct(RARITY[t].weight / tot, 2).padStart(6)}`).join('  '));
+}
+
+/* ======================= 2. a walking session ======================= */
+/* The player wanders the park. Wild Unis within 300 units are walked to
+   and battled (60 s each); chests within 300 are opened (5 s). */
+function session(speed, hours, label) {
+  const G = { px: PARK.start[0], py: PARK.start[1], wild: [], chests: [], t: 0 }, dt = 1;
+  let lastSpawn = 0, lastChest = 0, busy = 0, goal = null, wander = null;
+  const tally = { spawns: 0, tiers: {}, onScreen: 0, onScreen360: 0, samples: 0, enc: 0, encT: {}, chests: 0, shiny: 0, legSeen: 0, legEnc: 0, lands: {} };
+  const randomPoint = () => { for (;;) { const x = rand(200, 1800), y = rand(200, 1800); if (landAt(x, y)) return [x, y]; } };
+  const end = hours * 3600;
+  while (G.t < end) {
+    G.t += dt;
+    if (busy > 0) { busy -= dt; continue; }
+    // spawns (MIRROR update)
+    if (G.t - lastSpawn > TUNING.spawnEvery) { lastSpawn = G.t; if (G.wild.length < TUNING.maxWild) { const w = spawnWild(G, 15); if (w) { tally.spawns++; const r = SPECIES[w.sid].rarity; tally.tiers[r] = (tally.tiers[r] || 0) + 1; if (w.shiny) tally.shiny++; if (r === 'legendary') tally.legSeen++; } } }
+    if (G.t - lastChest > TUNING.chestEvery) { lastChest = G.t; spawnChest(G); }
+    G.wild = G.wild.filter((w) => G.t - w.born < (w.life || TUNING.wildLife) && dist(w.x, w.y, G.px, G.py) < TUNING.despawnDist);
+    if (G.t % 5 === 0) { tally.samples++; for (const w of G.wild) { const d = dist(w.x, w.y, G.px, G.py); if (d < 250) tally.onScreen++; if (d < 360) tally.onScreen360++; } }
+    const ld = landAt(G.px, G.py) || 'off'; tally.lands[ld] = (tally.lands[ld] || 0) + 1;
+    // pick a goal: nearest wild, else nearest chest, else wander
+    if (!goal || (goal.kind === 'w' && !G.wild.includes(goal.o)) || (goal.kind === 'c' && !G.chests.includes(goal.o))) {
+      goal = null;   // walk to the nearest thing worth tapping: a wild Uni you want (3 in 5) or a chest
+      for (const w of G.wild) if (w.skip === undefined) w.skip = random() < .4;
+      const cands = [...G.wild.filter((o) => !o.skip).map((o) => ({ kind: 'w', o })), ...G.chests.map((o) => ({ kind: 'c', o }))]
+        .filter((c) => dist(c.o.x, c.o.y, G.px, G.py) < 300).sort((a, b) => dist(a.o.x, a.o.y, G.px, G.py) - dist(b.o.x, b.o.y, G.px, G.py));
+      goal = cands[0] || null;
+    }
+    const [tx, ty] = goal ? [goal.o.x, goal.o.y] : (wander = wander && dist(wander[0], wander[1], G.px, G.py) > 5 ? wander : randomPoint());
+    const d = dist(G.px, G.py, tx, ty);
+    if (goal && d <= TUNING.reach) {
+      if (goal.kind === 'w') { G.wild = G.wild.filter((x) => x !== goal.o); tally.enc++; const r = SPECIES[goal.o.sid].rarity; tally.encT[r] = (tally.encT[r] || 0) + 1; if (r === 'legendary') tally.legEnc++; busy = 60; }
+      else { G.chests = G.chests.filter((x) => x !== goal.o); tally.chests++; busy = 5; }
+      goal = null; continue;
+    }
+    const s = Math.min(d, speed * dt); G.px += (tx - G.px) / d * s; G.py += (ty - G.py) / d * s;   // straight walking (paths ignored)
+  }
+  const h = hours;
+  console.log(`\n${label}: walking ${speed} map units/s for ${h} h`);
+  console.log(`  wild Unis spawned ${(tally.spawns / h).toFixed(0)}/h · on screen (within 250) avg ${(tally.onScreen / tally.samples).toFixed(1)} · within 360 avg ${(tally.onScreen360 / tally.samples).toFixed(1)}`);
+  console.log(`  encounters ${(tally.enc / h).toFixed(1)}/h · chests opened ${(tally.chests / h).toFixed(1)}/h · legendaries spawned ${(tally.legSeen / h).toFixed(2)}/h, battled ${(tally.legEnc / h).toFixed(2)}/h · shinies: ${tally.shiny} seen, expected 1 per ${(SHINY.odds / (tally.spawns / h)).toFixed(0)} h at 1 in ${SHINY.odds}`);
+  const tn = Object.values(tally.tiers).reduce((a, b) => a + b, 0);
+  console.log('  spawn mix: ' + Object.keys(RARITY).map((t) => `${t} ${pct((tally.tiers[t] || 0) / tn, 2)}`).join(', '));
+  return { encPerH: tally.enc / h, chestsPerH: tally.chests / h, encT: tally.encT, enc: tally.enc };
+}
+line('2. Walking sessions (spawn density, encounters, chests)');
+const gps = session(2.6, HOURS, 'GPS mode (1.3 m/s walk)');
+const exp = session(TUNING.walkSpeed, Math.max(2, HOURS / 4), 'Explore mode (tap to walk)');
+
+/* ======================= 3. catch odds ======================= */
+line('3. Catch odds, plain Ancient Coin, no ring, no berry');
+{
+  const rows = [['tier', 'HP', 'per throw', 'flee/breakout', 'caught before it flees', 'coins (avg)']];
+  for (const r of ['common', 'uncommon', 'rare', 'epic', 'legendary']) for (const hp of [1, .5, .1]) {
+    const sp = UNIS.find((u) => u.rarity === r && u.catch == null && u.flee == null);
+    const foe = makeUni(sp.id, 15); foe.hp = Math.max(1, Math.round(stats(foe).hp * hp));
+    const p = catchChance(foe, 'coin_ancient'), f = fleeChance(foe);
+    const win = p / (p + (1 - p) * f), coins = 1 / (p + (1 - p) * f);
+    rows.push([r, pct(hp, 0), pct(p), pct(f), pct(win), coins.toFixed(1)]);
+  }
+  for (const row of rows) console.log('  ' + row.map((c, i) => String(c).padEnd([10, 6, 11, 15, 24, 8][i])).join(''));
+  const foe = makeUni(UNIS.find((u) => u.rarity === 'legendary').id, 15); foe.hp = Math.max(1, Math.round(stats(foe).hp * .1));
+  const p = catchChance(foe, 'coin_gilded', TUNING.ringBonus.great, ITEMS.berry), f = fleeChance(foe, ITEMS.berry);
+  console.log(`  legendary at 10% HP, Gilded Coin + Great ring + Calm Berry: ${pct(p)} per throw, flee ${pct(f)}, caught before it flees ${pct(p / (p + (1 - p) * f))}`);
+}
+
+/* ======================= 4. battles ======================= */
+line('4. Wild battles (lead = a random starter, wild = a normal spawn for that level)');
+{
+  const starters = UNIS.filter((u) => u.starter);
+  for (const L of [5, 12, 20, 30]) {
+    let wins = 0, lost = 0, turns = 0; const N = 4000;
+    for (let i = 0; i < N; i++) {
+      const me = makeUni(starters[randi(0, starters.length - 1)].id, L);
+      const land = Object.keys(LANDS)[randi(0, 4)], pool = UNIS.filter((u) => u.land === land);
+      const tier = pickWeighted(Object.keys(RARITY), (r) => RARITY[r].weight), sp = pickWeighted(pool.filter((u) => u.rarity === tier), () => 1);
+      const foe = makeUni(sp.id, wildLevel(L, tier));
+      const r = battle(me, foe, 'ko'); if (r.result === 'win') wins++; turns += r.turns; lost += hpLoss(me);
+    }
+    console.log(`  level ${String(L).padEnd(3)} win ${pct(wins / N)} · lead loses ${pct(lost / N, 0)} of its HP per battle · ${(turns / N).toFixed(1)} turns`);
+  }
+}
+
+/* ======================= 5. levelling ======================= */
+line('5. Levelling (team of 6, GPS-mode encounter rate)');
+{
+  console.log('  XP to next level: ' + [5, 10, 15, 20, 25, 30, 40, 50].map((l) => `L${l} ${TUNING.xpCurve(l)}`).join(' · '));
+  const encPerH = gps.encPerH, tiers = Object.keys(RARITY);
+  // the player either rotates the lead every 10 encounters, or keeps one favourite lead.
+  // The lead gets the winner's XP; the rest of the team get TUNING.teamXpShare of battle wins.
+  for (const swap of [true, false]) {
+    const team = Array.from({ length: 6 }, () => ({ lvl: 5, xp: 0 }));
+    const give = (u, amt) => { u.xp += amt; while (u.xp >= TUNING.xpCurve(u.lvl) && u.lvl < 100) { u.xp -= TUNING.xpCurve(u.lvl); u.lvl++; } };
+    const marks = {}; let t = 0, lead = 0;
+    for (let e = 0; t < 60; e++) {
+      t = e / encPerH;
+      const avg = Math.round(team.reduce((s, u) => s + u.lvl, 0) / 6), tier = pickWeighted(tiers, (r) => RARITY[r].weight), foeLvl = wildLevel(avg, tier);
+      const catchIt = random() < .5, xp = Math.round(((catchIt ? 14 : 10) + foeLvl * 6) * RARITY[tier].xp);
+      give(team[lead], xp); if (!catchIt) for (const u of team) if (u !== team[lead]) give(u, Math.round(xp * TUNING.teamXpShare));
+      if (swap && e % 10 === 9) lead = (lead + 1) % 6;
+      const top = Math.max(...team.map((u) => u.lvl));
+      for (const L of [10, 15, 20, 25, 30, 35, 40]) if (top >= L && !marks[L]) marks[L] = t;
+      for (const L of [10, 15, 20, 25, 30]) if (avg >= L && !marks['avg' + L]) marks['avg' + L] = t;
+    }
+    console.log(swap ? `  rotating the lead (${encPerH.toFixed(0)} encounters/h, half caught, half beaten):` : '  always the same lead:');
+    console.log('    best Uni reaches: ' + [10, 15, 20, 25, 30, 35, 40].map((L) => `L${L} ${marks[L] ? marks[L].toFixed(1) + ' h' : '60+ h'}`).join(' · '));
+    console.log('    team average:     ' + [10, 15, 20, 25, 30].map((L) => `L${L} ${marks['avg' + L] ? marks['avg' + L].toFixed(1) + ' h' : '60+ h'}`).join(' · '));
+  }
+}
+
+/* ======================= 6. economy ======================= */
+/* Each simulated player has a team of 6 at level 12 and plays 4 hours at
+   the GPS-mode rates above. 65% of encounters are catch attempts (weaken
+   to <45% HP, then throw), the rest are fought to the end. The healthiest
+   Uni leads. Between encounters the team regens (TUNING.regenPerMinute).
+   Heal items are used when the healthiest Uni is under 50%, feathers when
+   fewer than 3 are standing; when the whole team is under 30% (or fainted)
+   the player walks to the carousel. */
+line('6. Coin & heal economy (GPS mode, 4-hour sessions, 300 players each)');
+for (const [who, hitRate, catchAt, catchShare] of [['careful player', .85, .45, .65], ['casual player', .65, .75, .8]]) {
+  const H = 4, P = 300, coinIds = Object.keys(ITEMS).filter((k) => ITEMS[k].kind === 'catch');
+  const starters = UNIS.filter((u) => u.starter), lands = Object.keys(LANDS);
+  const gap = 60 / (gps.encPerH + gps.chestsPerH);   // minutes between events
+  let revives = 0, ranOut = 0, endCoins = 0, endHeals = 0, caughtN = 0, triedN = 0, fled = 0, thrown = 0, gained = 0, healsUsed = 0, trips = 0, healsGot = 0, lowCoins = 0;
+  for (let p = 0; p < P; p++) {
+    const items = { ...START_ITEMS }; let dry = false;
+    const team = Array.from({ length: 6 }, () => makeUni(starters[randi(0, starters.length - 1)].id, 12));
+    const encs = Math.round(gps.encPerH * H), chests = Math.round(gps.chestsPerH * H);
+    const order = shuffle([...Array(encs).fill('e'), ...Array(chests).fill('c')]);
+    let minCoins = 99;
+    for (const ev of order) {
+      for (const u of team) if (u.hp > 0) u.hp = Math.min(stats(u).hp, u.hp + Math.floor(stats(u).hp * (TUNING.regenPerMinute || 0) * gap));
+      if (ev === 'c') {
+        const before = coinIds.reduce((s, k) => s + (items[k] || 0), 0), hb = Object.keys(ITEMS).filter((k) => ITEMS[k].kind === 'heal').reduce((s, k) => s + (items[k] || 0), 0);
+        openChest(lands[randi(0, 4)], items);
+        gained += coinIds.reduce((s, k) => s + (items[k] || 0), 0) - before; healsGot += Object.keys(ITEMS).filter((k) => ITEMS[k].kind === 'heal').reduce((s, k) => s + (items[k] || 0), 0) - hb; continue;
+      }
+      const land = lands[randi(0, 4)], pool = UNIS.filter((u) => u.land === land);
+      const tier = pickWeighted(Object.keys(RARITY), (r) => RARITY[r].weight), sp = pickWeighted(pool.filter((u) => u.rarity === tier), () => 1);
+      const foe = makeUni(sp.id, wildLevel(12, tier));
+      const wantCatch = random() < catchShare;
+      // fight with the healthiest Uni, switching in the next one if it faints
+      let b = null;
+      for (;;) {
+        const me = team.filter((u) => u.hp > 0).sort((a, c) => c.hp / stats(c).hp - a.hp / stats(a).hp)[0]; if (!me) break;
+        b = battle(me, foe, wantCatch ? 'catch' : 'ko', catchAt); if (b.result !== 'lose') break;
+      }
+      if (b && b.result === 'weak') {
+        triedN++;
+        let berry = null; if (tier !== 'common' && items.berry > 0) { items.berry--; berry = ITEMS.berry; }
+        for (;;) {
+          const have = coinIds.filter((k) => items[k] > 0); if (!have.length) { dry = true; break; }
+          const val = (k) => ITEMS[k].mult * (ITEMS[k].land === land ? ITEMS[k].landBonus : 1);
+          const coin = tier === 'common' || tier === 'uncommon' ? (items.coin_ancient > 0 ? 'coin_ancient' : have.sort((a, c) => val(a) - val(c))[0]) : have.sort((a, c) => val(c) - val(a))[0];
+          items[coin]--; thrown++;
+          if (random() > hitRate) continue;                  // missed throw
+          if (random() < catchChance(foe, coin, throwRing(), berry)) { caughtN++; break; }
+          if (random() < fleeChance(foe, berry)) { fled++; break; }
+          berry = null;
+        }
+      }
+      minCoins = Math.min(minCoins, coinIds.reduce((s, k) => s + (items[k] || 0), 0));
+      // heal: items when even the best Uni is under 50%, carousel when the whole team is under 30%
+      const frac = (u) => u.hp / stats(u).hp, best = () => Math.max(...team.map(frac));
+      while (best() < .5) {
+        const heal = Object.keys(ITEMS).filter((k) => ITEMS[k].kind === 'heal' && items[k] > 0).sort((a, c) => ITEMS[a].amount - ITEMS[c].amount)[0];
+        const target = team.filter((u) => u.hp > 0).sort((a, c) => frac(c) - frac(a))[0];
+        if (!heal || !target) break;
+        items[heal]--; healsUsed++; target.hp = Math.min(stats(target).hp, target.hp + ITEMS[heal].amount);
+      }
+      while (team.filter((u) => u.hp > 0).length < 3 && items.feather > 0) { const f = team.find((u) => u.hp <= 0); items.feather--; revives++; f.hp = Math.max(1, Math.floor(stats(f).hp * ITEMS.feather.amount)); }
+      if (best() < .3) { trips++; for (const u of team) u.hp = stats(u).hp; }
+    }
+    if (dry) ranOut++; if (minCoins < 5) lowCoins++;
+    endCoins += coinIds.reduce((s, k) => s + (items[k] || 0), 0);
+    endHeals += Object.keys(ITEMS).filter((k) => ITEMS[k].kind === 'heal').reduce((s, k) => s + (items[k] || 0), 0);
+  }
+  console.log(`  ${who} (lands ${pct(hitRate, 0)} of throws, throws below ${pct(catchAt, 0)} HP, tries to catch ${pct(catchShare, 0)} of encounters):`);
+  console.log(`  per hour: ${(gained / P / H).toFixed(1)} coins found, ${(thrown / P / H).toFixed(1)} thrown · ${(healsGot / P / H).toFixed(1)} heal items found, ${(healsUsed / P / H).toFixed(1)} used · ${(revives / P / H).toFixed(1)} feathers used · forced carousel trips ${(trips / P / H).toFixed(2)}/h`);
+  console.log(`  catch attempts ${(triedN / P / H).toFixed(1)}/h: caught ${pct(caughtN / triedN, 0)}, fled ${pct(fled / triedN, 0)}`);
+  console.log(`  after ${H} h: ${(endCoins / P).toFixed(0)} coins and ${(endHeals / P).toFixed(0)} heal items left on average · dropped under 5 coins: ${pct(lowCoins / P, 0)} of players · ran out completely: ${pct(ranOut / P, 0)}`);
+}

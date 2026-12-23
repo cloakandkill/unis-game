@@ -6,9 +6,11 @@
      api.G        live map state (player position, wild Unis, chests)
      api.toast(text), api.save(), api.spawn(uniId, { shiny, level })
      api.addItem(itemId, count), api.teleport(landId)
+     api.forceShiny()  makes the next wild spawn shiny (and spawns it near you)
    ===================================================================== */
 export const DEV_TOOLS = [
   { label: 'Give 50 Ancient Coins', run: (api) => { api.addItem('coin_ancient', 50); api.toast('Added 50 Ancient Coins'); } },
   { label: 'Spawn a random legendary here', run: (api) => { const l = UNIS.filter((u) => u.rarity === 'legendary'); api.spawn(l[Math.floor(Math.random() * l.length)].id, { level: 30 }); } },
+  { label: 'Force next spawn shiny', run: (api) => { const near = api.forceShiny(); api.toast(near ? 'A shiny Uni appeared near you' : 'The next wild Uni will be shiny'); } },
   { label: 'Clear wild Unis and chests', run: (api) => { api.G.wild.length = 0; api.G.chests.length = 0; api.toast('Cleared'); } },
 ];

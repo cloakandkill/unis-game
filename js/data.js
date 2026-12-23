@@ -21,8 +21,11 @@
    Add a land ....... add an entry to LANDS with a map position, then add
                       Unis with that land id. Spawns are land-exclusive:
                       a Uni only appears inside its own land's zone.
-   Rarity / shinies . edit RARITY (spawn weight, catch rate, flee chance)
-                      and SHINY (odds and sparkle colour).
+   Rarity / shinies . edit RARITY (spawn share, catch rate, flee chance,
+                      run chance, level bump) and SHINY (odds, colour).
+   Balance .......... spawn, catch, XP and chest numbers live in TUNING.
+                      docs/BALANCE.md explains every knob; run
+                      node tools/balance-sim.mjs to check a change.
    Type matchups .... edit TYPE_CHART (2 = strong, 0.5 = weak).
    Map look ......... edit MAP_STYLES (one per faction).
 
@@ -46,28 +49,48 @@
    ===================================================================== */
 
 /* ---------- Rarity tiers ----------------------------------------------
-   weight : how often this tier spawns relative to others
-   catch  : base catch chance before HP, coin and throw bonuses (0-1)
-   flee   : chance the Uni runs away after breaking out of a coin (0-1)
-   xp     : multiplier on XP earned from battling / catching it
-   colour : ring colour on the map and label colour in menus          */
+   weight  : share of wild spawns that roll this tier. The game picks a
+             tier first, then a Uni of that tier from the land you're in,
+             so these are true percentages however many Unis each land has
+             (62 + 26 + 9 + 2.5 + 0.5 = 100). See docs/BALANCE.md.
+   catch   : base catch chance with a plain Ancient Coin at full HP (0-1).
+             Lower HP, better coins, ring bonuses and berries multiply it.
+   flee    : chance the Uni runs away each time it breaks out of a coin
+             (0-1), at full HP. Weakened Unis flee less (TUNING.lowHpFleeCut).
+   run     : base chance that you get away when you press Run
+   lvlBump : extra levels on top of your team's average level
+   xp      : multiplier on XP earned from battling / catching it
+   colour  : ring colour on the map and label colour in menus
+   Roughly: 1 in 200 wild Unis is legendary, 1 in 40 epic, 1 in 11 rare. */
 const RARITY = {
-  common:    { label: "Common",    weight: 60, catch: 0.55, flee: 0.08, xp: 1.0, colour: "#9aa4ad" },
-  uncommon:  { label: "Uncommon",  weight: 25, catch: 0.40, flee: 0.14, xp: 1.2, colour: "#4fbf6a" },
-  rare:      { label: "Rare",      weight: 10, catch: 0.27, flee: 0.22, xp: 1.5, colour: "#3d8ef0" },
-  epic:      { label: "Epic",      weight: 4,  catch: 0.15, flee: 0.32, xp: 2.0, colour: "#a956f0" },
-  legendary: { label: "Legendary", weight: 1,  catch: 0.07, flee: 0.42, xp: 3.0, colour: "#f0a020" },
+  common:    { label: "Common",    weight: 62,  catch: 0.36,  flee: 0.07, run: 0.90, lvlBump: 0, xp: 1.0, colour: "#9aa4ad" },
+  uncommon:  { label: "Uncommon",  weight: 26,  catch: 0.26,  flee: 0.10, run: 0.80, lvlBump: 0, xp: 1.2, colour: "#4fbf6a" },
+  rare:      { label: "Rare",      weight: 9,   catch: 0.17,  flee: 0.15, run: 0.70, lvlBump: 1, xp: 1.5, colour: "#3d8ef0" },
+  epic:      { label: "Epic",      weight: 2.5, catch: 0.09,  flee: 0.22, run: 0.55, lvlBump: 2, xp: 2.0, colour: "#a956f0" },
+  legendary: { label: "Legendary", weight: 0.5, catch: 0.045, flee: 0.30, run: 0.45, lvlBump: 3, xp: 3.0, colour: "#f0a020" },
 };
 
 /* ---------- Shiny Unis ------------------------------------------------
-   odds   : 1 in N wild Unis is shiny (Pokemon-style hunts use ~450;
-            this prototype uses a friendlier number so you see some)
+   odds   : 1 in N Unis is shiny. 4096 = extremely rare: a player who
+            meets ~100 wild Unis an hour sees one about every 40 hours.
+            Every shiny roll in the game (wild spawns, lures, starters)
+            uses this one number. The dev panel can change it until
+            reload, and has a "Force next spawn shiny" tool for testing.
    marker : colour of the sparkle badge shown everywhere a shiny is drawn
    Each Uni's `shiny` block below sets its alternate colours.          */
-const SHINY = { odds: 64, marker: "#ffd84a", label: "Shiny" };
+const SHINY = { odds: 4096, marker: "#ffd84a", label: "Shiny" };
 
 /* ---------- Types & matchups ------------------------------------------
-   TYPE_CHART[attacker][defender] = multiplier. Missing pairs are 1.   */
+   TYPE_CHART[attacker][defender] = multiplier. Missing pairs are 1.
+   2 = super effective, 0.5 = not very effective. There are no immunities.
+   Balance rule: every type hits exactly 2 types super effectively and is
+   hit super effectively by exactly 2 types, so no type is a free win or a
+   dead weight. Beast is the plain "normal" type: it resists nothing.
+     Fire   > Nature, Beast     Water  > Fire, Earth
+     Nature > Water, Earth      Wind   > Nature, Shadow (clears the fog)
+     Earth  > Fire, Pixel       Arcane > Pixel, Beast
+     Shadow > Arcane, Water     Divine > Shadow, Arcane
+     Pixel  > Divine, Wind      Beast  > Wind, Divine (the wolf that eats the sun)  */
 const TYPES = {
   shadow: { label: "Shadow", colour: "#5b3a8c" },
   fire:   { label: "Fire",   colour: "#e8562a" },
@@ -84,13 +107,13 @@ const TYPE_CHART = {
   fire:   { nature: 2, beast: 2, water: 0.5, earth: 0.5, fire: 0.5 },
   water:  { fire: 2, earth: 2, nature: 0.5, water: 0.5 },
   nature: { water: 2, earth: 2, fire: 0.5, wind: 0.5, nature: 0.5 },
-  wind:   { nature: 2, beast: 2, earth: 0.5, pixel: 0.5 },
+  wind:   { nature: 2, shadow: 2, earth: 0.5, pixel: 0.5 },
   earth:  { fire: 2, pixel: 2, nature: 0.5, wind: 0.5 },
   arcane: { pixel: 2, beast: 2, shadow: 0.5, arcane: 0.5 },
-  shadow: { arcane: 2, beast: 2, divine: 0.5, shadow: 0.5 },
+  shadow: { arcane: 2, water: 2, divine: 0.5, shadow: 0.5 },
   divine: { shadow: 2, arcane: 2, divine: 0.5, pixel: 0.5 },
   pixel:  { divine: 2, wind: 2, earth: 0.5, pixel: 0.5 },
-  beast:  { arcane: 2, earth: 0.5, shadow: 0.5 },
+  beast:  { wind: 2, divine: 2, earth: 0.5, shadow: 0.5 },
 };
 
 /* ---------- Lands & factions ------------------------------------------
@@ -100,7 +123,14 @@ const TYPE_CHART = {
              touch: like the real park, you reach each world through its
              portal path from the central hub (see PORTALS below)
    decor   : map decorations scattered in the land (drawn in art.js)
-   chest   : chest name, colours and loot table [itemId, weight, min, max]
+   chest   : chest name, colours and loot table [itemId, weight, min, max].
+             Each chest also gives TUNING.chestAlways, then rolls this table
+             TUNING.chestRolls times (1-2). Weights are relative within one
+             land. Every land's table is built the same way (weights add to
+             ~90): Ancient Coins 22, the land's own coin 12, a better coin
+             ~7, the land's food (55 HP) 12, Mend Tonic 8, Rally Feather 5,
+             Calm Berry 9, plus stardust / lures / scrolls. That's ~2.8 coins
+             and ~0.5 heal items per chest on average.
    battleBg: two colours for the battle backdrop                       */
 const LANDS = {
   hub: {
@@ -109,8 +139,8 @@ const LANDS = {
     decor: ["column", "column", "hedge", "constellation", "hedge"],
     battleBg: ["#1d2a5a", "#e8c35a"],
     chest: { name: "Starlit Urn", body: "#f2efe6", trim: "#d4a520", glow: "#fff2b0",
-      loot: [["coin_ancient", 30, 2, 4], ["coin_gilded", 14, 1, 2], ["coin_sun", 10, 1, 2], ["tonic", 18, 1, 2],
-             ["ambrosia", 6, 1, 1], ["feather", 8, 1, 1], ["stardust", 10, 1, 2], ["scroll_sunflare", 3, 1, 1], ["scroll_blessing", 4, 1, 1]] },
+      loot: [["coin_ancient", 22, 2, 3], ["coin_gilded", 12, 1, 2], ["coin_sun", 10, 1, 2], ["tonic", 14, 1, 2],
+             ["ambrosia", 4, 1, 1], ["feather", 8, 1, 1], ["stardust", 12, 1, 2], ["scroll_sunflare", 3, 1, 1], ["scroll_blessing", 4, 1, 1]] },
   },
   gloom: {
     name: "Dark Universe", faction: "Monster", motto: "Classic monsters after dark",
@@ -118,8 +148,8 @@ const LANDS = {
     decor: ["deadtree", "tomb", "tomb", "castle", "lamp", "deadtree"],
     battleBg: ["#120c1e", "#4a3570"],
     chest: { name: "Coffin Chest", body: "#2b2233", trim: "#9b7bd0", glow: "#c9a8ff",
-      loot: [["coin_ancient", 30, 2, 4], ["coin_moon", 14, 1, 2], ["coin_gilded", 8, 1, 1], ["tea", 18, 1, 2],
-             ["tonic", 12, 1, 2], ["smoke", 8, 1, 2], ["berry", 8, 1, 2], ["scroll_dread", 4, 1, 1]] },
+      loot: [["coin_ancient", 22, 2, 3], ["coin_moon", 12, 1, 2], ["coin_gilded", 7, 1, 1], ["tea", 12, 1, 2],
+             ["tonic", 8, 1, 2], ["feather", 5, 1, 1], ["smoke", 6, 1, 1], ["berry", 9, 1, 2], ["stardust", 6, 1, 1], ["scroll_dread", 4, 1, 1]] },
   },
   dragon: {
     name: "Isle of Berk", faction: "Dragon Tamer", motto: "Viking cliffs and wild dragons",
@@ -127,8 +157,8 @@ const LANDS = {
     decor: ["pine", "rock", "longhouse", "pine", "sea", "rock"],
     battleBg: ["#3c6d8f", "#c9a066"],
     chest: { name: "Longship Chest", body: "#8a5a32", trim: "#c9c9c9", glow: "#ffb070",
-      loot: [["coin_ancient", 30, 2, 4], ["coin_scale", 14, 1, 2], ["coin_gilded", 8, 1, 1], ["fish", 18, 1, 2],
-             ["tonic", 12, 1, 2], ["berry", 10, 1, 2], ["lure", 6, 1, 1], ["scroll_inferno", 3, 1, 1], ["scroll_cyclone", 3, 1, 1]] },
+      loot: [["coin_ancient", 22, 2, 3], ["coin_scale", 12, 1, 2], ["coin_gilded", 7, 1, 1], ["fish", 12, 1, 2],
+             ["tonic", 8, 1, 2], ["feather", 5, 1, 1], ["berry", 9, 1, 2], ["lure", 5, 1, 1], ["stardust", 6, 1, 1], ["scroll_inferno", 3, 1, 1], ["scroll_cyclone", 3, 1, 1]] },
   },
   arcane: {
     name: "Wizarding World", faction: "Wizard", motto: "Magical beasts of folklore",
@@ -136,8 +166,8 @@ const LANDS = {
     decor: ["crookedhouse", "lamp", "cauldron", "crookedhouse", "owltree"],
     battleBg: ["#2c1f45", "#b08ad8"],
     chest: { name: "Spellbook Trunk", body: "#5a2f6e", trim: "#e2c262", glow: "#f2a8ff",
-      loot: [["coin_ancient", 30, 2, 4], ["coin_rune", 14, 1, 2], ["coin_relic", 3, 1, 1], ["tart", 18, 1, 2],
-             ["tonic", 12, 1, 2], ["stardust", 8, 1, 2], ["berry", 8, 1, 1], ["scroll_rune", 4, 1, 1], ["scroll_bloom", 3, 1, 1]] },
+      loot: [["coin_ancient", 22, 2, 3], ["coin_rune", 12, 1, 2], ["coin_gilded", 5, 1, 1], ["coin_relic", 2, 1, 1], ["tart", 12, 1, 2],
+             ["tonic", 8, 1, 2], ["feather", 5, 1, 1], ["stardust", 8, 1, 2], ["berry", 9, 1, 2], ["scroll_rune", 4, 1, 1], ["scroll_bloom", 3, 1, 1]] },
   },
   pixel: {
     name: "Super Nintendo World", faction: "Gamer", motto: "Bouncy heroes from a bright game world",
@@ -145,8 +175,8 @@ const LANDS = {
     decor: ["block", "hill", "flowerpix", "towerpix", "block", "cloudpix"],
     battleBg: ["#5fb8ff", "#5ccb4c"],
     chest: { name: "Loot Cube", body: "#3ad0f6", trim: "#1a4aa8", glow: "#b0f4ff",
-      loot: [["coin_ancient", 30, 2, 4], ["coin_pixel", 14, 1, 2], ["coin_gilded", 8, 1, 1], ["bouncyberry", 18, 1, 2],
-             ["tonic", 12, 1, 2], ["stardust", 10, 1, 2], ["lure", 6, 1, 1], ["scroll_glitch", 4, 1, 1]] },
+      loot: [["coin_ancient", 22, 2, 3], ["coin_pixel", 12, 1, 2], ["coin_gilded", 7, 1, 1], ["bouncyberry", 12, 1, 2],
+             ["tonic", 8, 1, 2], ["feather", 5, 1, 1], ["berry", 9, 1, 2], ["stardust", 8, 1, 2], ["lure", 5, 1, 1], ["scroll_glitch", 4, 1, 1]] },
   },
 };
 /* Order the lands appear in the faction picker */
@@ -220,11 +250,18 @@ const MAP_STYLES = {
             { debuff: "atk"|"def"|"spd", stages: 1 } lowers the foe's,
             { priority: 1 } always goes first
    anyone : true lets a scroll teach it to any Uni (otherwise the Uni
-            must share the move's type)                                 */
+            must share the move's type)
+   POWER TIERS (keep new moves inside these so no move is a must-have)
+     starter : 40-45 power, 100 acc
+     middle  : 55-70 power (drain/debuff moves at the low end), 90-100 acc
+     big     : 90-95 power, 85-90 acc (about 80 expected damage)
+   A move's same-type bonus is x1.25, so a starter move of your own type
+   (40 x 1.25 = 50) roughly matches an off-type middle move.            */
 const MOVES = {
   bonk:        { name: "Bonk",            type: "beast",  power: 40, acc: 100 },
   pounce:      { name: "Quick Pounce",    type: "beast",  power: 40, acc: 100, effect: { priority: 1 } },
-  fangfrenzy:  { name: "Fang Frenzy",     type: "beast",  power: 75, acc: 95, anyone: true },
+  fangfrenzy:  { name: "Fang Frenzy",     type: "beast",  power: 70, acc: 95, anyone: true },   // 75 -> 70: anyone can learn it and new players start with the scroll
+  stampede:    { name: "Stampede",        type: "beast",  power: 90, acc: 90 },                 // new: Beast's big move (it had none)
   howl:        { name: "Big Howl",        type: "beast",  power: 0,  acc: 100, effect: { buff: "atk", stages: 1 } },
   hide:        { name: "Hide",            type: "beast",  power: 0,  acc: 100, effect: { buff: "def", stages: 1 } },
 
@@ -239,7 +276,7 @@ const MOVES = {
   inferno:     { name: "Inferno Roar",    type: "fire",   power: 95, acc: 85 },
 
   splash:      { name: "Splash Jet",      type: "water",  power: 40, acc: 100 },
-  tidecrash:   { name: "Tide Crash",      type: "water",  power: 70, acc: 100 },
+  tidecrash:   { name: "Tide Crash",      type: "water",  power: 65, acc: 100 },   // 70 -> 65: other 100%-accurate middle moves are 65
   maelstrom:   { name: "Maelstrom",       type: "water",  power: 95, acc: 85 },
 
   leafflick:   { name: "Leaf Flick",      type: "nature", power: 40, acc: 100 },
@@ -250,15 +287,15 @@ const MOVES = {
   gust:        { name: "Gust",            type: "wind",   power: 40, acc: 100 },
   skydive:     { name: "Sky Dive",        type: "wind",   power: 70, acc: 95 },
   tailwind:    { name: "Tailwind",        type: "wind",   power: 0,  acc: 100, effect: { buff: "spd", stages: 2 } },
-  cyclone:     { name: "Cyclone",         type: "wind",   power: 90, acc: 85 },
+  cyclone:     { name: "Cyclone",         type: "wind",   power: 90, acc: 90 },    // acc 85 -> 90: was the weakest big move
 
   pebble:      { name: "Pebble Toss",     type: "earth",  power: 40, acc: 100 },
   rockslam:    { name: "Rock Slam",       type: "earth",  power: 70, acc: 90 },
   stoneskin:   { name: "Stone Skin",      type: "earth",  power: 0,  acc: 100, effect: { buff: "def", stages: 2 } },
-  quake:       { name: "Quake Stomp",     type: "earth",  power: 90, acc: 85 },
+  quake:       { name: "Quake Stomp",     type: "earth",  power: 90, acc: 90 },    // acc 85 -> 90: was the weakest big move
 
   sparkle:     { name: "Sparkle Bolt",    type: "arcane", power: 45, acc: 100 },
-  hexray:      { name: "Hex Ray",         type: "arcane", power: 70, acc: 100, effect: { debuff: "def", stages: 1 } },
+  hexray:      { name: "Hex Ray",         type: "arcane", power: 55, acc: 100, effect: { debuff: "def", stages: 1 } },   // 70 -> 55: the defence drop always lands
   mirrorcharm: { name: "Mirror Charm",    type: "arcane", power: 0,  acc: 100, effect: { buff: "def", stages: 1 } },
   runestorm:   { name: "Rune Storm",      type: "arcane", power: 90, acc: 90 },
 
@@ -267,8 +304,8 @@ const MOVES = {
   powerup:     { name: "Power-Up",        type: "pixel",  power: 0,  acc: 100, effect: { buff: "atk", stages: 2 } },
   megaglitch:  { name: "Mega Glitch",     type: "pixel",  power: 95, acc: 85 },
 
-  halobeam:    { name: "Halo Beam",       type: "divine", power: 50, acc: 100 },
-  verdict:     { name: "Thunder Verdict", type: "divine", power: 80, acc: 90 },
+  halobeam:    { name: "Halo Beam",       type: "divine", power: 45, acc: 100 },   // 50 -> 45: starter moves are 40-45
+  verdict:     { name: "Thunder Verdict", type: "divine", power: 75, acc: 90 },    // 80 -> 75: top of the middle tier
   blessing:    { name: "Blessing",        type: "divine", power: 0,  acc: 100, effect: { heal: 0.5 }, anyone: true },
   sunflare:    { name: "Sun Flare",       type: "divine", power: 95, acc: 85 },
 };
@@ -277,6 +314,8 @@ const MOVES = {
    ITEM KINDS
    catch   : a coin. `mult` multiplies the catch chance. `landBonus`
              multiplies again when the target's land matches `land`.
+             Strength ladder: Ancient x1, a land coin x1.2 (x3 on its own
+             land's Unis), Gilded x1.6, Relic x2.6.
    heal    : restores `amount` HP (999 = full) to one Uni
    revive  : brings a fainted Uni back with `amount` (0-1) of max HP
    teach   : a scroll that teaches the move `move`
@@ -305,7 +344,7 @@ const ITEMS = {
   ambrosia:     { name: "Ambrosia",        kind: "heal", amount: 999, icon: "cake",   colour: "#fff2b0", desc: "Food of the gods. Fully restores HP." },
   feather:      { name: "Rally Feather",   kind: "revive", amount: 0.5, icon: "feather", colour: "#ff9a3c", desc: "Revives a fainted Uni with half HP." },
 
-  stardust:     { name: "Stardust",        kind: "xp", amount: 60, icon: "dust",    colour: "#bfe3ff", desc: "Gives a Uni 60 XP." },
+  stardust:     { name: "Stardust",        kind: "xp", amount: 100, icon: "dust",    colour: "#bfe3ff", desc: "Gives a Uni 100 XP." },   // 60 -> 100: about half a level at level 10, a tenth at level 20
   lure:         { name: "Lantern Lure",    kind: "lure", amount: 3, icon: "lantern", colour: "#ffb347", desc: "Calls 3 wild Unis from the land you're standing in." },
   smoke:        { name: "Fog Bomb",        kind: "escape", icon: "smoke",  colour: "#9aa4ad", desc: "Escape any wild battle." },
   berry:        { name: "Calm Berry",      kind: "berry", mult: 1.5, flee: 0.5, icon: "berry", colour: "#6fd06f", desc: "Feed it during a catch: easier to catch, less likely to flee." },
@@ -321,13 +360,16 @@ const ITEMS = {
   scroll_fang:     { name: "Scroll: Fang Frenzy",  kind: "teach", move: "fangfrenzy", icon: "scroll", colour: "#a3826a", desc: "Teaches Fang Frenzy to any Uni." },
 };
 
-/* Items every new player starts with */
-const START_ITEMS = { coin_ancient: 15, tonic: 5, berry: 2, feather: 1, smoke: 1, scroll_fang: 1 };
+/* Items every new player starts with. 40 coins (was 15) carry a new player
+   through the first hour even if they throw at healthy Unis and miss a lot. */
+const START_ITEMS = { coin_ancient: 40, tonic: 5, berry: 2, feather: 1, smoke: 1, scroll_fang: 1 };
 
 /* ---------- Unis -------------------------------------------------------
    base : hp / atk / def / spd at the core of the stat formula
    learnset : [level, moveId] — a Uni knows its newest 4 moves
-   catch / flee : optional per-Uni overrides of the rarity values      */
+   catch / flee : optional per-Uni overrides of the rarity values
+   spawnWeight : optional. How often this Uni spawns compared with other
+                 Unis of the same rarity in its land (default 1)      */
 const UNIS = [
   /* ---------------- Nightfall Hollow (classic monsters) --------------- */
   { id: "vamplet", name: "Vamplet", land: "gloom", types: ["shadow"], rarity: "common", starter: true,
@@ -711,7 +753,7 @@ const AUTO_MOVES = {
   arcane: ["sparkle", "hexray", "mirrorcharm", "runestorm"],
   pixel:  ["bitblast", "combojump", "powerup", "megaglitch"],
   divine: ["halobeam", "verdict", "blessing", "sunflare"],
-  beast:  ["bonk", "fangfrenzy", "howl", "fangfrenzy"],
+  beast:  ["bonk", "fangfrenzy", "howl", "stampede"],
 };
 
 (() => {
@@ -741,21 +783,54 @@ const AUTO_MOVES = {
 })();
 
 /* ---------- Tuning ------------------------------------------------------
-   Gameplay numbers that aren't tied to one Uni or item.              */
+   Gameplay numbers that aren't tied to one Uni or item. Distances are in
+   map units: 2 map units = 1 metre, and the map view shows roughly 250
+   units around you at the default zoom. docs/BALANCE.md explains each one
+   and has a simulator (tools/balance-sim.mjs) to check changes.       */
 const TUNING = {
   worldSize: 2000,        // map is worldSize x worldSize
-  walkSpeed: 170,         // map pixels per second
+  walkSpeed: 170,         // map pixels per second (tap-to-walk Explore mode; GPS follows your feet)
   reach: 110,             // how close you must be to tap a Uni or chest
-  maxWild: 9,             // wild Unis on the map at once
+
+  /* --- wild spawns --- */
+  maxWild: 10,            // wild Unis on the map at once (was 9)
+  spawnEvery: 3,          // seconds between spawn attempts while under maxWild (was 3.5)
+  spawnRing: [80, 360],   // new wild Unis appear this far from you (was 170-480: most landed off-screen)
+  lureRing: [60, 200],    // Lantern Lure Unis appear this close
+  spawnSpacing: 60,       // never two wild Unis closer than this (stops clumps)
+  wildLife: 300,          // seconds a wild Uni stays if left alone (was 120: too short to walk to one with GPS)
+  wildLifeJitter: 0.25,   // each Uni lives wildLife +/- this share, so they don't all vanish together
+  despawnDist: 700,       // a wild Uni this far behind you disappears and makes room for new ones (was 1000)
+  wildLevelOffset: -2,    // wild Unis are this many levels below your team's average (was 0: fights were coin flips)
+  wildLevelSpread: 2,     // ... then +/- this many levels at random (plus RARITY.lvlBump for rarer tiers)
+
+  /* --- chests --- */
   maxChests: 12,          // chests on the map at once
-  spawnEvery: 3.5,        // seconds between wild spawn attempts
   chestEvery: 9,          // seconds between chest spawn attempts
-  wildLife: 120,          // seconds before an unbothered wild Uni wanders off
+  chestNear: [180, 600],  // 60% of chests appear this far from you (was 260-700), the rest anywhere
+  chestRecycleDist: 700,  // when the map is full, a chest farther than this is removed to make room (chests used to pile up far away and stop appearing)
+  chestAlways: [["coin_ancient", 1, 2]],   // every chest also holds these [itemId, min, max], on top of its loot rolls
+  chestRolls: [1, 2],     // loot-table rolls per chest (was 2-3: chests now keep appearing near you, so each holds a bit less)
+
+  /* --- team & levels --- */
   partySize: 6,           // Unis in your team
-  wildLevelSpread: 2,     // wild Unis are your team's average level +/- this
   startLevel: 5,          // starter level
-  healRadius: 90,         // walk this close to the Star Fountain to heal
-  xpCurve: (lvl) => 12 + lvl * lvl * 2,   // XP needed to go from lvl to lvl+1
+  healRadius: 90,         // walk this close to the Constellation Carousel to heal
+  regenPerMinute: 0.03,   // out of battle, team Unis that haven't fainted heal this share of max HP a minute (full in ~30 min)
+  teamXpShare: 0.5,       // after a battle win, the rest of your team gets this share of the XP (0 = off)
+  // XP needed to go from lvl to lvl+1. Early levels take 1-2 battles, level 20 takes ~10,
+  // level 30 ~20, level 40 ~33. Saves keep working if you change these.
+  xpBase: 10, xpSquare: 1.6, xpCube: 0.06,
+  xpCurve: (lvl) => Math.round(TUNING.xpBase + TUNING.xpSquare * lvl * lvl + TUNING.xpCube * lvl * lvl * lvl),
+
+  /* --- catching --- */
+  // HP bonus: catch chance x1 at full HP rising to x lowHpCatchBonus at 1 HP.
+  // The curve > 1 means most of the bonus comes from the last half of the HP bar.
+  lowHpCatchBonus: 4,     // (was a fixed x3 that capped out at half HP for commons)
+  lowHpCatchCurve: 1.3,
+  // Flee cut: a Uni at 1 HP flees (1 - lowHpFleeCut) as often as at full HP.
+  lowHpFleeCut: 0.6,
+  lowHpFleeCurve: 1.3,
   ringBonus: { nice: 1.15, great: 1.5, excellent: 1.85 },
   shakes: 3,              // coin wobbles before a catch is confirmed
   aimAssist: 0.3,         // 0 = none, 1 = every throw flies straight at the Uni
