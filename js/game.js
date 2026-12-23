@@ -1078,10 +1078,26 @@ function showDex() {
     modal(sp.name, sp.dex, [{ label: 'Close', value: 0 }], `<div>${ART.uni(sp, { size: 140 })}</div><div>${typeTags(sp)} ${rarityTag(sp)}</div><div class="sub">Lives in ${esc(LANDS[sp.land].name)}</div>${EVO.lineHtml(sp)}<div style="margin-top:8px">${ART.uni(sp, { shiny: true, size: 70 })}<div class="sub">Shiny colours</div></div>`);
   });
 }
+/* ---------- Settings (Menu > Settings) ----------
+   Each entry is one section of the Settings sheet, in order. To add a setting, add an entry:
+     { title: 'Sound', html: () => '<p>...</p><button class="btn" id="setSound">...</button>', wire: (body) => { ... } }
+   html() builds the section (run each time Settings opens), wire(body) hooks up its buttons.
+   Save choices in S.settings (it's saved with the game). Guide: docs/DESIGNER-GUIDE.md. */
+const SETTINGS = [
+  { title: 'Map credits',
+    html: () => `<p class="note">The real-world map uses free map data. These credits are required by their licences: thank you to everyone who makes them.</p>
+      <div class="credits">${WM.creditLinks().map(([t, u]) => `<a class="row" href="${esc(u)}" target="_blank" rel="noopener"><div class="info"><div class="name">${esc(t)}</div><div class="sub">${esc(u.replace(/^https?:\/\//, ''))}</div></div></a>`).join('')}</div>
+      <p class="note">Map data is available under the Open Database License. A small credit also shows in the corner for a few seconds when the real map opens.</p>` },
+];
+function showSettings() {
+  const body = openSheet('Settings', SETTINGS.map((s) => `<h4>${esc(s.title)}</h4>${s.html()}`).join(''));
+  for (const s of SETTINGS) s.wire?.(body);
+}
 function showMenu() {
   const L = LANDS[S.faction];
   const body = openSheet('Menu', `<div class="row" style="display:block"><div class="name" style="font-size:18px">${esc(S.name)}</div><div class="sub">${esc(L.faction)} · ${esc(L.name)} · Map style: ${esc(MAP_STYLES[S.faction].name)}</div>
     <div class="sub">Caught ${S.stats.caught} · Shinies ${S.stats.shinies} · Battles ${S.stats.battles} · Chests ${S.stats.chests}</div></div>
+    <div class="btns"><button class="btn" id="goSettings">⚙ Settings</button></div>
     <h4>Explorer</h4>${OUT.menuRow()}
     <h4>Eggs</h4>${eggsButton()}
     <h4>Events</h4>${EV.menuRow()}
@@ -1092,6 +1108,7 @@ function showMenu() {
     <h4>About</h4><p class="note">All Unis, moves, items, lands, chests, rarities and shiny odds live in js/data.js, with notes at the top on how to add more.</p>
     <p class="note" id="ver" style="user-select:none">EPIC web build 2</p>
     <div class="btns" style="margin-top:12px"><button class="btn danger" id="reset">Start a new game</button></div>`);
+  body.querySelector('#goSettings').onclick = showSettings;
   body.querySelector('#goEggs').onclick = showEggs; body.querySelector('#goLook').onclick = () => OUT.openCustomize(); body.querySelector('#goEvents').onclick = () => EV.openEvents();
   AUTH.wireMenu(body);
   body.querySelector('#mGps')?.addEventListener('click', () => { startGps(); closeSheet(); });

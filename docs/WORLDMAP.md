@@ -36,12 +36,18 @@ surroundings.
 
 ### Credit (required)
 
-A small credit sits at the bottom right of the map whenever real map data is
-on screen: **OpenFreeMap · © OpenMapTiles · © OpenStreetMap contributors**.
-Each part is a link; "© OpenStreetMap contributors" opens
-https://www.openstreetmap.org/copyright. The ODbL requires this credit to be
-visible, and OpenFreeMap asks for it too. Don't hide it or cover it with
-other buttons. The text and links are in `WORLD_MAP.source.attribution`.
+The map data's licences ask for a visible credit: OpenStreetMap (ODbL) and OpenMapTiles
+(CC-BY, which also asks for it in the corner of a browsable map). OpenFreeMap's own credit
+is optional. EPIC shows it in three places:
+
+- **Menu > Settings > Map credits:** all three credits with their links, any time.
+- **Loading screen:** one line at the bottom.
+- **On the map:** a small "© OpenMapTiles · © OpenStreetMap contributors" in the bottom-right
+  corner each time the real map opens, fading out after `WORLD_MAP.credits.onMapSeconds`
+  (8 s; `null` keeps it on). Don't remove it completely: that would break OpenMapTiles' terms
+  unless MapTiler grants a written exception.
+
+The text and links are in `WORLD_MAP.source.attribution`.
 
 ### Usage policy: how the game stays a polite user
 

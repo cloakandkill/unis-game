@@ -38,6 +38,9 @@ Most changes are edits to **`js/data.js`**. It's a plain list of tables; each ha
 - It refreshes every time the move list opens, so it follows switches, boosts and the opponent's HP.
 - Change the wording in `damageLabel` and the chip look in `typeChips` (js/pvp.js); type colours and names are `TYPES` in js/data.js. CSS: `.bb.mv small.dmg`, `.btypes` in index.html.
 
+## Settings menu
+Menu > ⚙ Settings opens a sheet built from the `SETTINGS` list near `showSettings` in js/game.js. Each entry is one section: `{ title, html(), wire(body) }`. Add an entry to add a setting, and save choices in `S.settings` so they're kept with the game. It holds the map credits for now (see docs/WORLDMAP.md, Credit).
+
 ## Unibox and stats
 Team → Unibox lists every Uni you own; sort by Recent, Power, Level, Name, Species, Type, Rarity or Land caught in (tap a sort again to flip it), search and filter, tap a Uni for its stats page (stats, moves, Uni Power, evolution needs with Evolve / Use item buttons, team, buddy, favourite, rename, release). In battle, higher Agility moves first. Details: docs/UNIBOX.md.
 

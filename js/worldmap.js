@@ -269,7 +269,7 @@ export const WM = {
       if (active) { v.skirt.material.color.setRGB(...this.pal.ground); v.skirt.renderOrder = RO.skirt; if (!this.F.park) v.skirt.position.set(s.px * K, -.05, s.py * K); else v.skirt.position.set(100, -.05, 100); }
       else if (this.savedSkirt != null) { v.skirt.material.color.setHex(this.savedSkirt); v.skirt.position.set(100, -.05, 100); v.skirt.renderOrder = 0; }
     }
-    if (this.attrib) this.attrib.style.display = active && s.show !== false ? '' : 'none';
+    { const want = active && s.show !== false; if (want !== this.creditOn) { this.creditOn = want; this.showCredit(want); } }   // corner credit: once per opening of the real map
     if (!active) return;
     // fog: the loaded ring fades out before its edge
     if (v.scene.fog) { const R3 = c.loadRadiusMetres * SK(), fm = fogMul(v); v.scene.fog.far = (R3 + v.dist * .35) * Math.min(1, fm.far); v.scene.fog.near = v.scene.fog.far * .45 * fm.near; }
@@ -710,10 +710,20 @@ export const WM = {
   makeAttribution() {
     if (typeof document === 'undefined' || this.attrib) return;
     const host = document.getElementById('app') || document.body, el = document.createElement('div');
-    el.id = 'mapAttrib'; el.style.cssText = 'position:absolute;right:6px;bottom:calc(env(safe-area-inset-bottom) + 84px);z-index:20;font:11px/1.3 system-ui,sans-serif;background:rgba(255,250,240,.85);color:#2a2a2a;border-radius:8px;padding:3px 7px;max-width:70vw;text-align:right;pointer-events:auto;display:none';
-    const links = cfg().source.attribution?.length ? cfg().source.attribution : [['© OpenStreetMap contributors', 'https://www.openstreetmap.org/copyright']];
-    el.innerHTML = links.map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline;text-underline-offset:2px">${t.replace(/[<>&]/g, '')}</a>`).join(' · ');
+    // small corner credit: shows when the real map opens, then fades (WORLD_MAP.credits); full credits are in Menu > Settings
+    const fade = cfg().credits?.fadeSeconds ?? 1.2;
+    el.id = 'mapAttrib'; el.style.cssText = `position:absolute;right:6px;bottom:calc(env(safe-area-inset-bottom) + 84px);z-index:20;font:10px/1.3 system-ui,sans-serif;background:rgba(255,250,240,.8);color:#2a2a2a;border-radius:8px;padding:2px 6px;max-width:70vw;text-align:right;pointer-events:auto;display:none;transition:opacity ${fade}s`;
+    el.innerHTML = this.creditLinks().filter(([t]) => t.includes('©')).map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline;text-underline-offset:2px">${t.replace(/[<>&]/g, '')}</a>`).join(' · ');
     host.appendChild(el); this.attrib = el;
+  },
+  creditLinks() { return cfg().source.attribution?.length ? cfg().source.attribution : [['© OpenStreetMap contributors', 'https://www.openstreetmap.org/copyright']]; },
+  showCredit(on) {
+    const el = this.attrib; if (!el) return;
+    clearTimeout(this.creditTimer);
+    if (!on) { el.style.display = 'none'; return; }
+    el.style.display = ''; el.style.opacity = '1'; el.style.pointerEvents = 'auto';
+    const secs = cfg().credits?.onMapSeconds;
+    if (secs != null) this.creditTimer = setTimeout(() => { el.style.opacity = '0'; el.style.pointerEvents = 'none'; }, Math.max(3, secs) * 1000);
   },
 
   /* ---------- numbers for the dev tools / tests ---------- */

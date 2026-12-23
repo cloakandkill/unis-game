@@ -1384,8 +1384,11 @@ const CHALLENGES = [
    Full guide: docs/WORLDMAP.md. Code: js/worldmap.js, js/worldtile.js.
    Distances in metres unless they say otherwise.                       */
 const WORLD_MAP = {
-  /* where the map data comes from. Keep the attribution: OpenStreetMap's
-     licence (ODbL) and OpenFreeMap both require it to stay visible. */
+  /* where the map data comes from. Keep the attribution: OpenStreetMap's licence (ODbL)
+     and OpenMapTiles' licence (CC-BY) both require a visible credit. The full credits with
+     their links live in Menu > Settings > Map credits, and one line shows on the loading
+     screen. OpenMapTiles also asks for it in the corner of a browsable map, so a small
+     credit still shows there when the real map opens and fades out (see credits below). */
   source: {
     tilejson: "https://tiles.openfreemap.org/planet",   // lists the current weekly tile set
     tiles: null,          // or a fixed "https://host/{z}/{x}/{y}.pbf" to skip the TileJSON step
@@ -1395,6 +1398,10 @@ const WORLD_MAP = {
       ["© OpenMapTiles", "https://www.openmaptiles.org/"],
       ["© OpenStreetMap contributors", "https://www.openstreetmap.org/copyright"],
     ],
+  },
+  credits: {
+    onMapSeconds: 8,      // the small corner credit fades out this many seconds after the real map opens (null = always shown)
+    fadeSeconds: 1.2,     // how long the fade takes
   },
   playAnywhere: true,     // true: away from the park, GPS play happens on the real map. false: old explore mode (tap to walk on the park map)
   surroundPark: true,     // draw the real streets around the park map too (also while exploring the park from home)
