@@ -1,0 +1,764 @@
+/* =====================================================================
+   UNIS — GAME DATA  (the only file a designer needs to touch)
+   =====================================================================
+
+   Everything that makes up the game's content lives in this file as
+   plain tables. Change a number, save, republish: the game picks it up.
+   You never need to edit game.js or art.js to add content.
+
+   QUICK GUIDE
+   -----------
+   Add a Uni ........ copy any entry in UNIS, give it a new unique `id`,
+                      set `land`, `types`, `rarity`, `base` stats, a
+                      `learnset`, and a `look` built from the parts in
+                      art.js (see PARTS LIST below). Add `starter:true`
+                      to make it a possible starter for its land.
+   Add a move ....... add an entry to MOVES. Unis learn it through their
+                      `learnset` ([level, moveId]) or from a scroll item.
+   Add an item ...... add an entry to ITEMS. `kind` decides what it does
+                      (see ITEM KINDS). Put it in a chest's `loot` table
+                      or in START_ITEMS so players can get it.
+   Add a land ....... add an entry to LANDS with a map position, then add
+                      Unis with that land id. Spawns are land-exclusive:
+                      a Uni only appears inside its own land's zone.
+   Rarity / shinies . edit RARITY (spawn weight, catch rate, flee chance)
+                      and SHINY (odds and sparkle colour).
+   Type matchups .... edit TYPE_CHART (2 = strong, 0.5 = weak).
+   Map look ......... edit MAP_STYLES (one per faction).
+
+   PARTS LIST for a Uni's `look` (all optional except body + colours)
+     body:    round | egg | blob | square | tall
+     ears:    cat | bat | wolf | round | long | jackal | fin | leaf | none
+     horns:   small | dragon | uni | antler | ram | none
+     wings:   bat | dragon | feather | fairy | none
+     tail:    dragon | fluffy | fox | bolt | serpent | flame | none
+     top:     wizard | crown | halo | sundisc | viking | cap | flame |
+              sprout | mushroom | laurel | flattop | slick | cloud |
+              crest | snakes | nightcap | none
+     pattern: stitches | bandages | scales | stars | spots | pixels |
+              stripes | none
+     mouth:   smile | fang | beak | grin | cat | o
+     eyes:    normal | sleepy | glow | pixel | star
+     extras:  list of any of: collar, bolts, scarf, gem, mane, whiskers,
+              cape, bowtie, glasses
+     colours: body, belly, accent, (optional) eye, extra
+   `shiny` holds the alternate colours used when a Uni is shiny.
+   ===================================================================== */
+
+/* ---------- Rarity tiers ----------------------------------------------
+   weight : how often this tier spawns relative to others
+   catch  : base catch chance before HP, coin and throw bonuses (0-1)
+   flee   : chance the Uni runs away after breaking out of a coin (0-1)
+   xp     : multiplier on XP earned from battling / catching it
+   colour : ring colour on the map and label colour in menus          */
+const RARITY = {
+  common:    { label: "Common",    weight: 60, catch: 0.55, flee: 0.08, xp: 1.0, colour: "#9aa4ad" },
+  uncommon:  { label: "Uncommon",  weight: 25, catch: 0.40, flee: 0.14, xp: 1.2, colour: "#4fbf6a" },
+  rare:      { label: "Rare",      weight: 10, catch: 0.27, flee: 0.22, xp: 1.5, colour: "#3d8ef0" },
+  epic:      { label: "Epic",      weight: 4,  catch: 0.15, flee: 0.32, xp: 2.0, colour: "#a956f0" },
+  legendary: { label: "Legendary", weight: 1,  catch: 0.07, flee: 0.42, xp: 3.0, colour: "#f0a020" },
+};
+
+/* ---------- Shiny Unis ------------------------------------------------
+   odds   : 1 in N wild Unis is shiny (Pokemon-style hunts use ~450;
+            this prototype uses a friendlier number so you see some)
+   marker : colour of the sparkle badge shown everywhere a shiny is drawn
+   Each Uni's `shiny` block below sets its alternate colours.          */
+const SHINY = { odds: 64, marker: "#ffd84a", label: "Shiny" };
+
+/* ---------- Types & matchups ------------------------------------------
+   TYPE_CHART[attacker][defender] = multiplier. Missing pairs are 1.   */
+const TYPES = {
+  shadow: { label: "Shadow", colour: "#5b3a8c" },
+  fire:   { label: "Fire",   colour: "#e8562a" },
+  water:  { label: "Water",  colour: "#2b82d9" },
+  nature: { label: "Nature", colour: "#3fa34d" },
+  wind:   { label: "Wind",   colour: "#7fc8c8" },
+  earth:  { label: "Earth",  colour: "#a07440" },
+  arcane: { label: "Arcane", colour: "#c24fc8" },
+  pixel:  { label: "Pixel",  colour: "#f0b400" },
+  divine: { label: "Divine", colour: "#e8c35a" },
+  beast:  { label: "Beast",  colour: "#a3826a" },
+};
+const TYPE_CHART = {
+  fire:   { nature: 2, beast: 2, water: 0.5, earth: 0.5, fire: 0.5 },
+  water:  { fire: 2, earth: 2, nature: 0.5, water: 0.5 },
+  nature: { water: 2, earth: 2, fire: 0.5, wind: 0.5, nature: 0.5 },
+  wind:   { nature: 2, beast: 2, earth: 0.5, pixel: 0.5 },
+  earth:  { fire: 2, pixel: 2, nature: 0.5, wind: 0.5 },
+  arcane: { pixel: 2, beast: 2, shadow: 0.5, arcane: 0.5 },
+  shadow: { arcane: 2, beast: 2, divine: 0.5, shadow: 0.5 },
+  divine: { shadow: 2, arcane: 2, divine: 0.5, pixel: 0.5 },
+  pixel:  { divine: 2, wind: 2, earth: 0.5, pixel: 0.5 },
+  beast:  { arcane: 2, earth: 0.5, shadow: 0.5 },
+};
+
+/* ---------- Lands & factions ------------------------------------------
+   Each land is one zone of the park map and one starting faction.
+   x, y    : centre of the land on the 2000 x 2000 map
+   area    : the walkable oval of the land { x, y, rx, ry }. Lands don't
+             touch: like the real park, you reach each world through its
+             portal path from the central hub (see PORTALS below)
+   decor   : map decorations scattered in the land (drawn in art.js)
+   chest   : chest name, colours and loot table [itemId, weight, min, max]
+   battleBg: two colours for the battle backdrop                       */
+const LANDS = {
+  hub: {
+    name: "Celestial Park", faction: "World Hopper", motto: "Gods and myths of the ancient world",
+    x: 1000, y: 990, area: { x: 1000, y: 990, rx: 240, ry: 470 }, colour: "#e8c35a", ground: "#cfe3b6",
+    decor: ["column", "column", "hedge", "constellation", "hedge"],
+    battleBg: ["#1d2a5a", "#e8c35a"],
+    chest: { name: "Starlit Urn", body: "#f2efe6", trim: "#d4a520", glow: "#fff2b0",
+      loot: [["coin_ancient", 30, 2, 4], ["coin_gilded", 14, 1, 2], ["coin_sun", 10, 1, 2], ["tonic", 18, 1, 2],
+             ["ambrosia", 6, 1, 1], ["feather", 8, 1, 1], ["stardust", 10, 1, 2], ["scroll_sunflare", 3, 1, 1], ["scroll_blessing", 4, 1, 1]] },
+  },
+  gloom: {
+    name: "Dark Universe", faction: "Monster", motto: "Classic monsters after dark",
+    x: 600, y: 660, area: { x: 600, y: 660, rx: 190, ry: 180 }, colour: "#6b4a9b", ground: "#4a4458",
+    decor: ["deadtree", "tomb", "tomb", "castle", "lamp", "deadtree"],
+    battleBg: ["#120c1e", "#4a3570"],
+    chest: { name: "Coffin Chest", body: "#2b2233", trim: "#9b7bd0", glow: "#c9a8ff",
+      loot: [["coin_ancient", 30, 2, 4], ["coin_moon", 14, 1, 2], ["coin_gilded", 8, 1, 1], ["tea", 18, 1, 2],
+             ["tonic", 12, 1, 2], ["smoke", 8, 1, 2], ["berry", 8, 1, 2], ["scroll_dread", 4, 1, 1]] },
+  },
+  dragon: {
+    name: "Isle of Berk", faction: "Dragon Tamer", motto: "Viking cliffs and wild dragons",
+    x: 1520, y: 1300, area: { x: 1520, y: 1300, rx: 230, ry: 210 }, colour: "#d5672b", ground: "#7da36a",
+    decor: ["pine", "rock", "longhouse", "pine", "sea", "rock"],
+    battleBg: ["#3c6d8f", "#c9a066"],
+    chest: { name: "Longship Chest", body: "#8a5a32", trim: "#c9c9c9", glow: "#ffb070",
+      loot: [["coin_ancient", 30, 2, 4], ["coin_scale", 14, 1, 2], ["coin_gilded", 8, 1, 1], ["fish", 18, 1, 2],
+             ["tonic", 12, 1, 2], ["berry", 10, 1, 2], ["lure", 6, 1, 1], ["scroll_inferno", 3, 1, 1], ["scroll_cyclone", 3, 1, 1]] },
+  },
+  arcane: {
+    name: "Wizarding World", faction: "Wizard", motto: "Magical beasts of folklore",
+    x: 1500, y: 430, area: { x: 1500, y: 430, rx: 200, ry: 170 }, colour: "#b04fc8", ground: "#8f8a72",
+    decor: ["crookedhouse", "lamp", "cauldron", "crookedhouse", "owltree"],
+    battleBg: ["#2c1f45", "#b08ad8"],
+    chest: { name: "Spellbook Trunk", body: "#5a2f6e", trim: "#e2c262", glow: "#f2a8ff",
+      loot: [["coin_ancient", 30, 2, 4], ["coin_rune", 14, 1, 2], ["coin_relic", 3, 1, 1], ["tart", 18, 1, 2],
+             ["tonic", 12, 1, 2], ["stardust", 8, 1, 2], ["berry", 8, 1, 1], ["scroll_rune", 4, 1, 1], ["scroll_bloom", 3, 1, 1]] },
+  },
+  pixel: {
+    name: "Super Nintendo World", faction: "Gamer", motto: "Bouncy heroes from a bright game world",
+    x: 590, y: 1260, area: { x: 590, y: 1260, rx: 190, ry: 180 }, colour: "#e8402a", ground: "#5ccb4c",
+    decor: ["block", "hill", "flowerpix", "towerpix", "block", "cloudpix"],
+    battleBg: ["#5fb8ff", "#5ccb4c"],
+    chest: { name: "Loot Cube", body: "#3ad0f6", trim: "#1a4aa8", glow: "#b0f4ff",
+      loot: [["coin_ancient", 30, 2, 4], ["coin_pixel", 14, 1, 2], ["coin_gilded", 8, 1, 1], ["bouncyberry", 18, 1, 2],
+             ["tonic", 12, 1, 2], ["stardust", 10, 1, 2], ["lure", 6, 1, 1], ["scroll_glitch", 4, 1, 1]] },
+  },
+};
+/* Order the lands appear in the faction picker */
+const LAND_ORDER = ["gloom", "dragon", "arcane", "pixel", "hub"];
+
+/* ---------- Park layout -------------------------------------------------
+   Positions come from the real park: each world sits where its rides are
+   (ride coordinates from Coasterpedia), turned 45 degrees so the entrance
+   is at the bottom like the official guest map. Real compass directions
+   from the hub: Super Nintendo World south, Dark Universe west, Wizarding
+   World north, Isle of Berk east, entrance south-east.
+   Worlds never connect to each other; each is reached only by its portal
+   path from the hub. The map is 2000 x 2000; 2 map units = 1 metre.     */
+const PARK = {
+  start: [1050, 1560],          // where new players appear (entrance plaza)
+  heal: [1000, 990],            // walk here to heal your team (the carousel)
+  plaza: { x: 1044, y: 1565, rx: 160, ry: 130 },   // walkable entrance plaza
+  promenade: [[1055, 1660], [1020, 1400], [1000, 990], [1000, 560]],   // main walk, gate to hotel
+  ring: 140,                    // radius of the path circling the heal spot
+};
+/* Portal paths from the hub (from) into each world (to). width = path width */
+const PORTALS = [
+  { land: "pixel",  from: [830, 1200], to: [700, 1240], width: 70, name: "Pipe portal" },
+  { land: "gloom",  from: [850, 770],  to: [720, 700],  width: 70, name: "Gothic portal" },
+  { land: "arcane", from: [1120, 620], to: [1380, 500], width: 70, name: "Paris portal" },
+  { land: "dragon", from: [1180, 1150], to: [1350, 1240], width: 70, name: "Viking portal" },
+];
+/* Hub landmarks (drawn in art.js / models.js). label is shown on the map. */
+const LANDMARKS = [
+  { k: "gate",       x: 1060, y: 1680, s: 1.1 },
+  { k: "clockspire", x: 1050, y: 1600, s: 1.1, label: "Chronos" },
+  { k: "overlook",   x: 1020, y: 1400, s: 1,   label: "Luna Overlook" },
+  { k: "carousel",   x: 1000, y: 990,  s: 1,   label: "Constellation Carousel" },
+  { k: "pool",       x: 1000, y: 640,  s: 1.1, label: "Oculus Fountain" },
+  { k: "hotel",      x: 980,  y: 420,  s: 1.2, label: "Helios Grand Hotel" },
+  { k: "coaster",    x: 1330, y: 990,  s: 1,   label: "Stardust Racers" },
+  { k: "pool",       x: 900,  y: 1180, s: 0.7 },
+  { k: "pool",       x: 1100, y: 800,  s: 0.6 },
+];
+/* Real-world placement for the GPS version: the carousel's coordinates sit
+   at the heal spot; 2 map units per metre; the map is turned 45 degrees.  */
+const GEO = {
+  anchorLat: 28.440373, anchorLon: -81.447799,   // Constellation Carousel
+  anchorMap: [1000, 990],
+  unitsPerMetre: 2,
+  rotation: 45,                 // degrees: map "up" points north-west
+  parkRadiusMetres: 700,        // farther than this from the anchor = not at the park
+};
+
+
+/* ---------- Map styles (one per faction) --------------------------------
+   The whole park map is redrawn in the look of the faction you picked.
+   paper   : background colour        line : outline colour
+   wobble  : how hand-drawn the lines are (0 = ruler straight)
+   hatch   : ink cross-hatching       pixel : render resolution divider
+   tint    : how strongly each land keeps its own colour (0-1)
+   night   : stars in the background  font  : label font               */
+const MAP_STYLES = {
+  gloom:  { sky: ['#3a2f4a', '#cbb89a'], name: "Gothic ink",       paper: "#e9dcc0", line: "#2a1d14", path: "#cdb88e", wobble: 2.4, hatch: true,  pixel: 1, tint: 0.28, night: false, labelInk: "#2a1d14", font: "'IM Fell English', serif" },
+  dragon: { sky: ['#7fb0d8', '#e6dcc2'], name: "Sea-chart",        paper: "#e6dcc2", line: "#3b2a1a", path: "#c9a874", wobble: 1.4, hatch: false, pixel: 1, tint: 0.55, night: false, labelInk: "#3b2a1a", font: "'Pirata One', serif", sea: "#9cc3c9" },
+  arcane: { sky: ['#4a3a6a', '#e8d8b8'], name: "Spell parchment",  paper: "#efe3c8", line: "#3d1f4d", path: "#d6c29a", wobble: 1.8, hatch: false, pixel: 1, tint: 0.45, night: false, labelInk: "#4a1f60", font: "'IM Fell English', serif" },
+  pixel:  { name: "8-bit overworld",  paper: "#5fb8ff", line: "#1a1a1a", path: "#f1d48a", wobble: 0,   hatch: false, pixel: 4, tint: 1,    night: false, labelInk: "#ffffff", font: "'Press Start 2P', monospace" },
+  hub:    { name: "Star chart",       paper: "#0f1838", line: "#e8c35a", path: "#2a3766", wobble: 0.6, hatch: false, pixel: 1, tint: 0.35, night: true,  labelInk: "#f6e3a1", font: "'Cinzel', serif" },
+};
+
+/* ---------- Moves ------------------------------------------------------
+   power  : 0 for a status move         acc : hit chance in %
+   effect : optional. { heal: 0.5 } heals half max HP,
+            { drain: 0.5 } heals half the damage dealt,
+            { buff: "atk"|"def"|"spd", stages: 1 } raises your stat,
+            { debuff: "atk"|"def"|"spd", stages: 1 } lowers the foe's,
+            { priority: 1 } always goes first
+   anyone : true lets a scroll teach it to any Uni (otherwise the Uni
+            must share the move's type)                                 */
+const MOVES = {
+  bonk:        { name: "Bonk",            type: "beast",  power: 40, acc: 100 },
+  pounce:      { name: "Quick Pounce",    type: "beast",  power: 40, acc: 100, effect: { priority: 1 } },
+  fangfrenzy:  { name: "Fang Frenzy",     type: "beast",  power: 75, acc: 95, anyone: true },
+  howl:        { name: "Big Howl",        type: "beast",  power: 0,  acc: 100, effect: { buff: "atk", stages: 1 } },
+  hide:        { name: "Hide",            type: "beast",  power: 0,  acc: 100, effect: { buff: "def", stages: 1 } },
+
+  nightnip:    { name: "Night Nip",       type: "shadow", power: 45, acc: 100 },
+  shadebite:   { name: "Shade Bite",      type: "shadow", power: 65, acc: 100 },
+  frightmask:  { name: "Fright Mask",     type: "shadow", power: 0,  acc: 100, effect: { debuff: "atk", stages: 1 } },
+  drainkiss:   { name: "Drain Kiss",      type: "shadow", power: 55, acc: 100, effect: { drain: 0.5 } },
+  dreadpulse:  { name: "Dread Pulse",     type: "shadow", power: 90, acc: 90 },
+
+  ember:       { name: "Ember Puff",      type: "fire",   power: 40, acc: 100 },
+  flamedash:   { name: "Flame Dash",      type: "fire",   power: 65, acc: 100 },
+  inferno:     { name: "Inferno Roar",    type: "fire",   power: 95, acc: 85 },
+
+  splash:      { name: "Splash Jet",      type: "water",  power: 40, acc: 100 },
+  tidecrash:   { name: "Tide Crash",      type: "water",  power: 70, acc: 100 },
+  maelstrom:   { name: "Maelstrom",       type: "water",  power: 95, acc: 85 },
+
+  leafflick:   { name: "Leaf Flick",      type: "nature", power: 40, acc: 100 },
+  rootgrab:    { name: "Root Grab",       type: "nature", power: 55, acc: 100, effect: { drain: 0.5 } },
+  shriek:      { name: "Root Shriek",     type: "nature", power: 0,  acc: 90,  effect: { debuff: "spd", stages: 2 } },
+  bloomburst:  { name: "Bloom Burst",     type: "nature", power: 90, acc: 90 },
+
+  gust:        { name: "Gust",            type: "wind",   power: 40, acc: 100 },
+  skydive:     { name: "Sky Dive",        type: "wind",   power: 70, acc: 95 },
+  tailwind:    { name: "Tailwind",        type: "wind",   power: 0,  acc: 100, effect: { buff: "spd", stages: 2 } },
+  cyclone:     { name: "Cyclone",         type: "wind",   power: 90, acc: 85 },
+
+  pebble:      { name: "Pebble Toss",     type: "earth",  power: 40, acc: 100 },
+  rockslam:    { name: "Rock Slam",       type: "earth",  power: 70, acc: 90 },
+  stoneskin:   { name: "Stone Skin",      type: "earth",  power: 0,  acc: 100, effect: { buff: "def", stages: 2 } },
+  quake:       { name: "Quake Stomp",     type: "earth",  power: 90, acc: 85 },
+
+  sparkle:     { name: "Sparkle Bolt",    type: "arcane", power: 45, acc: 100 },
+  hexray:      { name: "Hex Ray",         type: "arcane", power: 70, acc: 100, effect: { debuff: "def", stages: 1 } },
+  mirrorcharm: { name: "Mirror Charm",    type: "arcane", power: 0,  acc: 100, effect: { buff: "def", stages: 1 } },
+  runestorm:   { name: "Rune Storm",      type: "arcane", power: 90, acc: 90 },
+
+  bitblast:    { name: "Bit Blast",       type: "pixel",  power: 40, acc: 100 },
+  combojump:   { name: "Combo Jump",      type: "pixel",  power: 65, acc: 100 },
+  powerup:     { name: "Power-Up",        type: "pixel",  power: 0,  acc: 100, effect: { buff: "atk", stages: 2 } },
+  megaglitch:  { name: "Mega Glitch",     type: "pixel",  power: 95, acc: 85 },
+
+  halobeam:    { name: "Halo Beam",       type: "divine", power: 50, acc: 100 },
+  verdict:     { name: "Thunder Verdict", type: "divine", power: 80, acc: 90 },
+  blessing:    { name: "Blessing",        type: "divine", power: 0,  acc: 100, effect: { heal: 0.5 }, anyone: true },
+  sunflare:    { name: "Sun Flare",       type: "divine", power: 95, acc: 85 },
+};
+
+/* ---------- Items ------------------------------------------------------
+   ITEM KINDS
+   catch   : a coin. `mult` multiplies the catch chance. `landBonus`
+             multiplies again when the target's land matches `land`.
+   heal    : restores `amount` HP (999 = full) to one Uni
+   revive  : brings a fainted Uni back with `amount` (0-1) of max HP
+   teach   : a scroll that teaches the move `move`
+   xp      : gives `amount` XP to one Uni
+   lure    : calls `amount` extra wild Unis around you
+   escape  : guaranteed escape from a battle
+   berry   : feed during a catch: catch chance x`mult`, flee chance x`flee`
+   icon    : coin | potion | feather | scroll | dust | lantern | smoke |
+             berry | food | cake  (drawn in art.js)                    */
+const ITEMS = {
+  coin_ancient: { name: "Ancient Coin",    kind: "catch", mult: 1.0, icon: "coin", colour: "#c9a04a", desc: "An old gold coin with a spiral sigil. Throw it at a weakened Uni and it pulls them inside." },
+  coin_gilded:  { name: "Gilded Coin",     kind: "catch", mult: 1.6, icon: "coin", colour: "#f0c94a", desc: "A brighter, stronger pull. Better for rare Unis." },
+  coin_relic:   { name: "Relic Coin",      kind: "catch", mult: 2.6, icon: "coin", colour: "#7fe0d0", desc: "A coin older than the park itself. Very strong pull." },
+  coin_moon:    { name: "Moonsilver Coin", kind: "catch", mult: 1.2, land: "gloom",  landBonus: 2.5, icon: "coin", colour: "#c8c8e0", desc: "Silver works best on creatures of the night." },
+  coin_scale:   { name: "Scale Coin",      kind: "catch", mult: 1.2, land: "dragon", landBonus: 2.5, icon: "coin", colour: "#d5672b", desc: "Pressed from a shed dragon scale. Strong on dragons." },
+  coin_rune:    { name: "Rune Coin",       kind: "catch", mult: 1.2, land: "arcane", landBonus: 2.5, icon: "coin", colour: "#c24fc8", desc: "Etched with binding runes. Strong on magical beasts." },
+  coin_pixel:   { name: "Pixel Coin",      kind: "catch", mult: 1.2, land: "pixel",  landBonus: 2.5, icon: "coin", colour: "#f6b31b", desc: "Goes 'bling'. Strong on Pixel Peaks Unis." },
+  coin_sun:     { name: "Sun Coin",        kind: "catch", mult: 1.2, land: "hub",    landBonus: 2.5, icon: "coin", colour: "#ffde6b", desc: "Warm as morning. Strong on mythic Unis." },
+
+  tonic:        { name: "Mend Tonic",      kind: "heal", amount: 30,  icon: "potion", colour: "#ff6f7d", desc: "Restores 30 HP." },
+  elixir:       { name: "Grand Elixir",    kind: "heal", amount: 999, icon: "potion", colour: "#ffd84a", desc: "Fully restores HP." },
+  tea:          { name: "Nightshade Tea",  kind: "heal", amount: 55,  icon: "potion", colour: "#7b5bb0", desc: "A Nightfall brew. Restores 55 HP." },
+  fish:         { name: "Smoked Fish",     kind: "heal", amount: 55,  icon: "food",   colour: "#c98a4a", desc: "Dragons and Unis alike love it. Restores 55 HP." },
+  tart:         { name: "Starberry Tart",  kind: "heal", amount: 55,  icon: "cake",   colour: "#e37ad6", desc: "Fizzes on the tongue. Restores 55 HP." },
+  bouncyberry:  { name: "Bouncy Berry",    kind: "heal", amount: 55,  icon: "berry",  colour: "#ff4f6a", desc: "Boing! Restores 55 HP." },
+  ambrosia:     { name: "Ambrosia",        kind: "heal", amount: 999, icon: "cake",   colour: "#fff2b0", desc: "Food of the gods. Fully restores HP." },
+  feather:      { name: "Rally Feather",   kind: "revive", amount: 0.5, icon: "feather", colour: "#ff9a3c", desc: "Revives a fainted Uni with half HP." },
+
+  stardust:     { name: "Stardust",        kind: "xp", amount: 60, icon: "dust",    colour: "#bfe3ff", desc: "Gives a Uni 60 XP." },
+  lure:         { name: "Lantern Lure",    kind: "lure", amount: 3, icon: "lantern", colour: "#ffb347", desc: "Calls 3 wild Unis from the land you're standing in." },
+  smoke:        { name: "Fog Bomb",        kind: "escape", icon: "smoke",  colour: "#9aa4ad", desc: "Escape any wild battle." },
+  berry:        { name: "Calm Berry",      kind: "berry", mult: 1.5, flee: 0.5, icon: "berry", colour: "#6fd06f", desc: "Feed it during a catch: easier to catch, less likely to flee." },
+
+  scroll_dread:    { name: "Scroll: Dread Pulse",  kind: "teach", move: "dreadpulse", icon: "scroll", colour: "#5b3a8c", desc: "Teaches Dread Pulse to a Shadow Uni." },
+  scroll_inferno:  { name: "Scroll: Inferno Roar", kind: "teach", move: "inferno",    icon: "scroll", colour: "#e8562a", desc: "Teaches Inferno Roar to a Fire Uni." },
+  scroll_cyclone:  { name: "Scroll: Cyclone",      kind: "teach", move: "cyclone",    icon: "scroll", colour: "#7fc8c8", desc: "Teaches Cyclone to a Wind Uni." },
+  scroll_rune:     { name: "Scroll: Rune Storm",   kind: "teach", move: "runestorm",  icon: "scroll", colour: "#c24fc8", desc: "Teaches Rune Storm to an Arcane Uni." },
+  scroll_bloom:    { name: "Scroll: Bloom Burst",  kind: "teach", move: "bloomburst", icon: "scroll", colour: "#3fa34d", desc: "Teaches Bloom Burst to a Nature Uni." },
+  scroll_glitch:   { name: "Scroll: Mega Glitch",  kind: "teach", move: "megaglitch", icon: "scroll", colour: "#f0b400", desc: "Teaches Mega Glitch to a Pixel Uni." },
+  scroll_sunflare: { name: "Scroll: Sun Flare",    kind: "teach", move: "sunflare",   icon: "scroll", colour: "#e8c35a", desc: "Teaches Sun Flare to a Divine Uni." },
+  scroll_blessing: { name: "Scroll: Blessing",     kind: "teach", move: "blessing",   icon: "scroll", colour: "#fff2b0", desc: "Teaches Blessing to any Uni." },
+  scroll_fang:     { name: "Scroll: Fang Frenzy",  kind: "teach", move: "fangfrenzy", icon: "scroll", colour: "#a3826a", desc: "Teaches Fang Frenzy to any Uni." },
+};
+
+/* Items every new player starts with */
+const START_ITEMS = { coin_ancient: 15, tonic: 5, berry: 2, feather: 1, smoke: 1, scroll_fang: 1 };
+
+/* ---------- Unis -------------------------------------------------------
+   base : hp / atk / def / spd at the core of the stat formula
+   learnset : [level, moveId] — a Uni knows its newest 4 moves
+   catch / flee : optional per-Uni overrides of the rarity values      */
+const UNIS = [
+  /* ---------------- Nightfall Hollow (classic monsters) --------------- */
+  { id: "vamplet", name: "Vamplet", land: "gloom", types: ["shadow"], rarity: "common", starter: true,
+    dex: "A tiny count who bows before every bite. Sleeps upside down in coat pockets.",
+    base: { hp: 48, atk: 55, def: 42, spd: 62 },
+    learnset: [[1, "nightnip"], [1, "bonk"], [6, "drainkiss"], [11, "frightmask"], [16, "shadebite"], [24, "dreadpulse"]],
+    look: { body: "round", ears: "bat", wings: "bat", top: "slick", mouth: "fang", eyes: "normal", extras: ["collar"],
+      body_c: "#e9e1f2", belly: "#2b2233", accent: "#b0203c", extra: "#2b2233" },
+    shiny: { body_c: "#c9f0e2", belly: "#1f3a5a", accent: "#ffd84a", extra: "#1f3a5a" } },
+  { id: "stitchkin", name: "Stitchkin", land: "gloom", types: ["earth", "shadow"], rarity: "common", starter: true,
+    dex: "Sewn together from spare toys on a stormy night. Lightning makes it giggle.",
+    base: { hp: 62, atk: 52, def: 58, spd: 32 },
+    learnset: [[1, "bonk"], [1, "pebble"], [6, "stoneskin"], [11, "nightnip"], [16, "rockslam"], [24, "quake"]],
+    look: { body: "square", top: "flattop", pattern: "stitches", mouth: "grin", eyes: "sleepy", extras: ["bolts"],
+      body_c: "#8fc07a", belly: "#7aa866", accent: "#2b2b2b", extra: "#9aa4ad" },
+    shiny: { body_c: "#7fb0e0", belly: "#6a98c8", accent: "#3a2050", extra: "#ffd84a" } },
+  { id: "howlpup", name: "Howlpup", land: "gloom", types: ["beast", "shadow"], rarity: "common", starter: true,
+    dex: "Fluffs up to twice its size when the moon is full. Very good at hugs.",
+    base: { hp: 52, atk: 60, def: 44, spd: 58 },
+    learnset: [[1, "bonk"], [1, "nightnip"], [6, "howl"], [11, "pounce"], [16, "shadebite"], [24, "fangfrenzy"]],
+    look: { body: "round", ears: "wolf", tail: "fluffy", mouth: "fang", eyes: "normal", extras: ["mane"],
+      body_c: "#7a6a62", belly: "#cdbfae", accent: "#4a3c36" },
+    shiny: { body_c: "#c9d4e8", belly: "#ffffff", accent: "#6f7fa8" } },
+  { id: "wrapsy", name: "Wrapsy", land: "gloom", types: ["shadow", "earth"], rarity: "uncommon",
+    dex: "Unwraps one bandage per century. It has a lot of centuries left.",
+    base: { hp: 58, atk: 48, def: 64, spd: 38 },
+    learnset: [[1, "pebble"], [1, "nightnip"], [8, "hide"], [13, "drainkiss"], [18, "rockslam"], [26, "dreadpulse"]],
+    look: { body: "egg", pattern: "bandages", mouth: "o", eyes: "glow", extras: ["gem"],
+      body_c: "#efe4c6", belly: "#efe4c6", accent: "#3a2a1a", eye: "#3fd0c9", extra: "#3fd0c9" },
+    shiny: { body_c: "#3a3550", belly: "#3a3550", accent: "#ffd84a", eye: "#ff7ac0", extra: "#ff7ac0" } },
+  { id: "wailwisp", name: "Wailwisp", land: "gloom", types: ["shadow"], rarity: "rare",
+    dex: "Its wail sounds terrifying until you realise it is humming a lullaby.",
+    base: { hp: 50, atk: 66, def: 40, spd: 72 },
+    learnset: [[1, "nightnip"], [1, "frightmask"], [10, "drainkiss"], [15, "shadebite"], [22, "dreadpulse"]],
+    look: { body: "tall", top: "nightcap", mouth: "o", eyes: "glow", tail: "serpent",
+      body_c: "#cfe8ff", belly: "#eaf5ff", accent: "#6f8fbf", eye: "#2b3b6a", extra: "#6f8fbf" },
+    shiny: { body_c: "#ffd0ea", belly: "#fff0f8", accent: "#c0508f", eye: "#5a1f40", extra: "#c0508f" } },
+  { id: "grimlord", name: "Count Grimdusk", land: "gloom", types: ["shadow", "divine"], rarity: "legendary",
+    dex: "The oldest Uni in the Hollow. Throws a ball every midnight and nobody ever leaves early.",
+    base: { hp: 78, atk: 84, def: 70, spd: 76 },
+    learnset: [[1, "drainkiss"], [1, "frightmask"], [1, "shadebite"], [20, "dreadpulse"], [28, "verdict"]],
+    look: { body: "round", ears: "bat", wings: "bat", top: "crown", mouth: "fang", eyes: "glow", extras: ["collar", "cape"],
+      body_c: "#d8cde8", belly: "#1a1222", accent: "#8a0f2a", eye: "#ff3b5c", extra: "#1a1222" },
+    shiny: { body_c: "#f2e6c0", belly: "#0f2a3a", accent: "#ffd84a", eye: "#4fe0ff", extra: "#0f2a3a" } },
+
+  /* ---------------- Emberreach Isles (dragons) ------------------------ */
+  { id: "emberwing", name: "Emberwing", land: "dragon", types: ["fire"], rarity: "common", starter: true,
+    dex: "Sneezes sparks when excited. Keep it away from paper maps.",
+    base: { hp: 50, atk: 62, def: 44, spd: 56 },
+    learnset: [[1, "ember"], [1, "bonk"], [6, "howl"], [11, "flamedash"], [16, "skydive"], [24, "inferno"]],
+    look: { body: "round", horns: "dragon", wings: "dragon", tail: "dragon", pattern: "scales", mouth: "smile", eyes: "normal",
+      body_c: "#e8562a", belly: "#ffcf7a", accent: "#8a2a10" },
+    shiny: { body_c: "#3a3a46", belly: "#ff8a3a", accent: "#1a1a22" } },
+  { id: "tidefang", name: "Tidefang", land: "dragon", types: ["water"], rarity: "common", starter: true,
+    dex: "Surfs the waves on its own tail. Collects shiny shells.",
+    base: { hp: 56, atk: 54, def: 52, spd: 50 },
+    learnset: [[1, "splash"], [1, "bonk"], [6, "hide"], [11, "tidecrash"], [16, "rootgrab"], [24, "maelstrom"]],
+    look: { body: "egg", ears: "fin", tail: "serpent", pattern: "scales", mouth: "fang", eyes: "normal",
+      body_c: "#2b82d9", belly: "#a8e0ff", accent: "#14508f" },
+    shiny: { body_c: "#e86aa8", belly: "#ffd6ea", accent: "#9a2a64" } },
+  { id: "gustail", name: "Gustail", land: "dragon", types: ["wind"], rarity: "common", starter: true,
+    dex: "So light that a sneeze sends it across the island. Loves kites.",
+    base: { hp: 46, atk: 52, def: 40, spd: 78 },
+    learnset: [[1, "gust"], [1, "pounce"], [6, "tailwind"], [11, "skydive"], [16, "flamedash"], [24, "cyclone"]],
+    look: { body: "round", horns: "small", wings: "feather", tail: "bolt", mouth: "smile", eyes: "normal", extras: ["scarf"],
+      body_c: "#9be0d8", belly: "#ffffff", accent: "#e85a5a" },
+    shiny: { body_c: "#ffe27a", belly: "#ffffff", accent: "#5a6ae8" } },
+  { id: "boulderback", name: "Boulderback", land: "dragon", types: ["earth"], rarity: "uncommon",
+    dex: "Naps so long that moss grows on its back. Wakes up for snacks only.",
+    base: { hp: 72, atk: 60, def: 76, spd: 22 },
+    learnset: [[1, "pebble"], [1, "bonk"], [8, "stoneskin"], [13, "rockslam"], [20, "quake"]],
+    look: { body: "blob", horns: "ram", tail: "dragon", pattern: "spots", mouth: "smile", eyes: "sleepy", top: "sprout",
+      body_c: "#9a8a76", belly: "#d8cbb4", accent: "#5c8a3a" },
+    shiny: { body_c: "#6a7a9a", belly: "#c8d4e8", accent: "#e8a03a" } },
+  { id: "voltwing", name: "Voltwing", land: "dragon", types: ["wind", "fire"], rarity: "epic",
+    dex: "Only shows up during thunderstorms. Its wingbeats crackle.",
+    base: { hp: 58, atk: 78, def: 52, spd: 90 },
+    learnset: [[1, "gust"], [1, "ember"], [10, "tailwind"], [16, "skydive"], [22, "cyclone"], [28, "inferno"]],
+    look: { body: "egg", horns: "dragon", wings: "dragon", tail: "bolt", pattern: "stripes", mouth: "fang", eyes: "glow",
+      body_c: "#2a2f4a", belly: "#5a6aa8", accent: "#ffe14a", eye: "#ffe14a" },
+    shiny: { body_c: "#f2f2f2", belly: "#c8e8ff", accent: "#3a8aff", eye: "#3a8aff" } },
+  { id: "skyking", name: "Frostcrown", land: "dragon", types: ["water", "wind"], rarity: "legendary",
+    dex: "The great dragon of the northern sea. Every flake of snow is one of its sighs.",
+    base: { hp: 86, atk: 80, def: 78, spd: 70 },
+    learnset: [[1, "tidecrash"], [1, "skydive"], [1, "hide"], [20, "maelstrom"], [28, "cyclone"]],
+    look: { body: "round", horns: "antler", wings: "dragon", tail: "dragon", pattern: "scales", top: "crown", mouth: "smile", eyes: "glow",
+      body_c: "#dff4ff", belly: "#ffffff", accent: "#4fa8e0", eye: "#4fa8e0" },
+    shiny: { body_c: "#1f2240", belly: "#3a3f70", accent: "#ffd84a", eye: "#ffd84a" } },
+
+  /* ---------------- Spellstone Village (magical beasts) --------------- */
+  { id: "hootome", name: "Hootome", land: "arcane", types: ["arcane", "wind"], rarity: "common", starter: true,
+    dex: "A bookish owl who delivers letters to the wrong house on purpose, for the gossip.",
+    base: { hp: 50, atk: 52, def: 46, spd: 64 },
+    learnset: [[1, "sparkle"], [1, "gust"], [6, "mirrorcharm"], [11, "skydive"], [16, "hexray"], [24, "runestorm"]],
+    look: { body: "round", ears: "cat", wings: "feather", mouth: "beak", eyes: "normal", top: "wizard", extras: ["glasses"],
+      body_c: "#a88a6a", belly: "#f2e6cf", accent: "#3d2a5a", extra: "#3d2a5a" },
+    shiny: { body_c: "#f2f2f2", belly: "#ffffff", accent: "#1f5a8a", extra: "#1f5a8a" } },
+  { id: "mandrook", name: "Mandrook", land: "arcane", types: ["nature", "arcane"], rarity: "common", starter: true,
+    dex: "Pulled up from a pot, it screams. Tucked back in, it snores.",
+    base: { hp: 54, atk: 50, def: 54, spd: 46 },
+    learnset: [[1, "leafflick"], [1, "sparkle"], [6, "shriek"], [11, "rootgrab"], [16, "hexray"], [24, "bloomburst"]],
+    look: { body: "egg", top: "sprout", mouth: "o", eyes: "sleepy", pattern: "spots",
+      body_c: "#d9b08a", belly: "#efd2b0", accent: "#3fa34d" },
+    shiny: { body_c: "#b0a8e8", belly: "#dcd8ff", accent: "#e85aa0" } },
+  { id: "griffling", name: "Griffling", land: "arcane", types: ["beast", "wind"], rarity: "common", starter: true,
+    dex: "Half kitten, half eagle, all mischief. Guards anything shiny.",
+    base: { hp: 52, atk: 60, def: 48, spd: 58 },
+    learnset: [[1, "bonk"], [1, "gust"], [6, "pounce"], [11, "skydive"], [16, "fangfrenzy"], [24, "cyclone"]],
+    look: { body: "round", ears: "cat", wings: "feather", tail: "fluffy", mouth: "beak", eyes: "normal",
+      body_c: "#e8c07a", belly: "#ffffff", accent: "#a8702a" },
+    shiny: { body_c: "#5a5a6a", belly: "#d8d8e8", accent: "#ff6a8a" } },
+  { id: "glimmerhoof", name: "Glimmerhoof", land: "arcane", types: ["arcane", "divine"], rarity: "rare",
+    dex: "Leaves glittering hoofprints that last until sunrise.",
+    base: { hp: 58, atk: 58, def: 54, spd: 66 },
+    learnset: [[1, "sparkle"], [1, "halobeam"], [10, "mirrorcharm"], [15, "hexray"], [20, "blessing"], [26, "runestorm"]],
+    look: { body: "egg", horns: "uni", ears: "round", tail: "fluffy", mouth: "smile", eyes: "star", extras: ["mane"],
+      body_c: "#ffffff", belly: "#f2eaff", accent: "#c48af2", eye: "#7a3fb0" },
+    shiny: { body_c: "#2a2440", belly: "#3a3460", accent: "#ffd84a", eye: "#ffd84a" } },
+  { id: "flarefeather", name: "Flarefeather", land: "arcane", types: ["fire", "divine"], rarity: "epic",
+    dex: "When it grows tired it bursts into sparks and hatches again, a little sleepier.",
+    base: { hp: 62, atk: 76, def: 54, spd: 78 },
+    learnset: [[1, "ember"], [1, "halobeam"], [12, "flamedash"], [18, "blessing"], [24, "inferno"], [30, "sunflare"]],
+    look: { body: "round", wings: "feather", tail: "flame", top: "crest", mouth: "beak", eyes: "glow",
+      body_c: "#ff7a2a", belly: "#ffd86a", accent: "#c8281a", eye: "#fff2a0" },
+    shiny: { body_c: "#3ac8ff", belly: "#c8f2ff", accent: "#1a5ac8", eye: "#ffffff" } },
+  { id: "basiliss", name: "Basiliss", land: "arcane", types: ["shadow", "nature"], rarity: "legendary",
+    dex: "King of serpents. It wears sunglasses so nobody turns to stone by accident.",
+    base: { hp: 80, atk: 86, def: 72, spd: 68 },
+    learnset: [[1, "rootgrab"], [1, "shadebite"], [1, "frightmask"], [20, "bloomburst"], [28, "dreadpulse"]],
+    look: { body: "tall", tail: "serpent", top: "crown", pattern: "scales", mouth: "fang", eyes: "glow", extras: ["glasses"],
+      body_c: "#3fa34d", belly: "#c8e89a", accent: "#1f5a2a", eye: "#ffe14a", extra: "#1a1a1a" },
+    shiny: { body_c: "#c8a83a", belly: "#fff2b0", accent: "#6a4a10", eye: "#ff3a3a", extra: "#1a1a1a" } },
+
+  /* ---------------- Pixel Peaks (platformer heroes) ------------------- */
+  { id: "hopspring", name: "Hopspring", land: "pixel", types: ["nature", "pixel"], rarity: "common", starter: true,
+    dex: "Its ears are springs. One good hop and it can clear a whole level.",
+    base: { hp: 54, atk: 52, def: 50, spd: 56 },
+    learnset: [[1, "leafflick"], [1, "bitblast"], [6, "powerup"], [11, "combojump"], [16, "rootgrab"], [24, "bloomburst"]],
+    look: { body: "blob", ears: "long", mouth: "cat", eyes: "pixel", pattern: "spots",
+      body_c: "#ff9ccc", belly: "#ffe0ef", accent: "#3fae5a" },
+    shiny: { body_c: "#9cf0ff", belly: "#e0fbff", accent: "#f0a020" } },
+  { id: "bitknight", name: "Bitknight", land: "pixel", types: ["pixel", "earth"], rarity: "common", starter: true,
+    dex: "A tiny hero made of exactly 64 pixels. Saves the day twice before lunch.",
+    base: { hp: 56, atk: 60, def: 56, spd: 44 },
+    learnset: [[1, "bitblast"], [1, "pebble"], [6, "stoneskin"], [11, "combojump"], [16, "rockslam"], [24, "megaglitch"]],
+    look: { body: "square", top: "viking", mouth: "smile", eyes: "pixel", extras: ["scarf"],
+      body_c: "#5a8aff", belly: "#a8c4ff", accent: "#c8c8c8", extra: "#e8402a" },
+    shiny: { body_c: "#2a2a2a", belly: "#6a6a6a", accent: "#ffd84a", extra: "#ffd84a" } },
+  { id: "jumpjelly", name: "Jumpjelly", land: "pixel", types: ["water", "pixel"], rarity: "common", starter: true,
+    dex: "Wobbles to the beat of any song. Tastes like grape (do not check).",
+    base: { hp: 60, atk: 48, def: 46, spd: 60 },
+    learnset: [[1, "splash"], [1, "bitblast"], [6, "hide"], [11, "combojump"], [16, "tidecrash"], [24, "megaglitch"]],
+    look: { body: "blob", ears: "round", mouth: "cat", eyes: "pixel", pattern: "pixels",
+      body_c: "#9a5af0", belly: "#c8a8ff", accent: "#5a2ab0" },
+    shiny: { body_c: "#5af0a0", belly: "#c8ffe0", accent: "#1a8a50" } },
+  { id: "cloudrush", name: "Cloudrush", land: "pixel", types: ["wind", "pixel"], rarity: "uncommon",
+    dex: "Races the other clouds every afternoon and always claims it won.",
+    base: { hp: 50, atk: 54, def: 46, spd: 80 },
+    learnset: [[1, "gust"], [1, "bitblast"], [8, "tailwind"], [13, "combojump"], [18, "skydive"], [26, "megaglitch"]],
+    look: { body: "blob", top: "cloud", mouth: "grin", eyes: "pixel", extras: ["glasses"],
+      body_c: "#ffffff", belly: "#e8f2ff", accent: "#5fb8ff", extra: "#1a1a1a" },
+    shiny: { body_c: "#ffd0e8", belly: "#fff0f8", accent: "#ff6ab0", extra: "#1a1a1a" } },
+  { id: "blockbo", name: "Blockbo", land: "pixel", types: ["earth", "pixel"], rarity: "rare",
+    dex: "Stacks itself into towers to see over the hills. Usually topples over.",
+    base: { hp: 70, atk: 58, def: 74, spd: 30 },
+    learnset: [[1, "pebble"], [1, "bitblast"], [10, "stoneskin"], [15, "rockslam"], [20, "powerup"], [26, "quake"]],
+    look: { body: "square", pattern: "pixels", mouth: "grin", eyes: "pixel", ears: "none",
+      body_c: "#ff8a3a", belly: "#ffc89a", accent: "#a8420c" },
+    shiny: { body_c: "#3ad0f6", belly: "#a8f0ff", accent: "#0c5aa8" } },
+  { id: "hiscore", name: "Champion Blip", land: "pixel", types: ["pixel", "divine"], rarity: "legendary",
+    dex: "The high-score champion of Pixel Peaks. Nobody has ever seen it lose a life.",
+    base: { hp: 76, atk: 88, def: 66, spd: 86 },
+    learnset: [[1, "combojump"], [1, "powerup"], [1, "halobeam"], [20, "megaglitch"], [28, "sunflare"]],
+    look: { body: "square", top: "crown", mouth: "grin", eyes: "star", extras: ["scarf"], pattern: "pixels",
+      body_c: "#ff7ac0", belly: "#ffd0ea", accent: "#7a3af0", eye: "#1a1a1a", extra: "#3ad0f6" },
+    shiny: { body_c: "#2a2a3a", belly: "#4a4a6a", accent: "#ffd84a", eye: "#ffd84a", extra: "#ffd84a" } },
+
+  /* ---------------- Celestial Gardens (gods & myths) ------------------ */
+  { id: "anubun", name: "Anubun", land: "hub", types: ["shadow", "divine"], rarity: "common", starter: true,
+    dex: "Weighs everyone's heart against a feather. Everyone passes. It just likes the ceremony.",
+    base: { hp: 52, atk: 58, def: 50, spd: 56 },
+    learnset: [[1, "halobeam"], [1, "nightnip"], [6, "frightmask"], [11, "shadebite"], [16, "verdict"], [24, "dreadpulse"]],
+    look: { body: "egg", ears: "jackal", mouth: "smile", eyes: "normal", extras: ["collar", "gem"],
+      body_c: "#2a2a34", belly: "#3a3a46", accent: "#e8c35a", extra: "#2b8ad9" },
+    shiny: { body_c: "#f2ead8", belly: "#ffffff", accent: "#2b8ad9", extra: "#e8c35a" } },
+  { id: "rakit", name: "Ra-kit", land: "hub", types: ["fire", "divine"], rarity: "common", starter: true,
+    dex: "Rides the sun across the sky every day and naps through every sunset.",
+    base: { hp: 50, atk: 60, def: 46, spd: 60 },
+    learnset: [[1, "ember"], [1, "halobeam"], [6, "howl"], [11, "flamedash"], [16, "blessing"], [24, "sunflare"]],
+    look: { body: "round", top: "sundisc", mouth: "beak", eyes: "normal", wings: "feather",
+      body_c: "#ffb84a", belly: "#ffe8b0", accent: "#e8402a" },
+    shiny: { body_c: "#c8b8ff", belly: "#f2ecff", accent: "#5a3ae8" } },
+  { id: "boltlet", name: "Boltlet", land: "hub", types: ["divine", "wind"], rarity: "common", starter: true,
+    dex: "Throws tiny lightning bolts when it's grumpy. Calm it down with grapes.",
+    base: { hp: 54, atk: 62, def: 46, spd: 56 },
+    learnset: [[1, "halobeam"], [1, "gust"], [6, "powerup"], [11, "skydive"], [16, "verdict"], [24, "cyclone"]],
+    look: { body: "round", top: "laurel", mouth: "grin", eyes: "normal", extras: ["mane"], tail: "bolt",
+      body_c: "#f2f2f8", belly: "#ffffff", accent: "#5a9ae8", extra: "#e8c35a" },
+    shiny: { body_c: "#3a3448", belly: "#5a5070", accent: "#ffe14a", extra: "#ffe14a" } },
+  { id: "kitsuko", name: "Kitsuko", land: "hub", types: ["arcane", "fire"], rarity: "uncommon",
+    dex: "A fox spirit that grows a new tail for every prank that lands.",
+    base: { hp: 50, atk: 60, def: 46, spd: 72 },
+    learnset: [[1, "ember"], [1, "sparkle"], [8, "mirrorcharm"], [13, "flamedash"], [18, "hexray"], [26, "runestorm"]],
+    look: { body: "egg", ears: "cat", tail: "fox", mouth: "cat", eyes: "sleepy", extras: ["whiskers"],
+      body_c: "#ffffff", belly: "#ffffff", accent: "#e8562a", extra: "#e8562a" },
+    shiny: { body_c: "#1f2040", belly: "#2a2c58", accent: "#5ae0ff", extra: "#5ae0ff" } },
+  { id: "gorgie", name: "Gorgie", land: "hub", types: ["earth", "shadow"], rarity: "rare",
+    dex: "Its hair snakes all want to be the one who says hello first.",
+    base: { hp: 60, atk: 64, def: 62, spd: 50 },
+    learnset: [[1, "pebble"], [1, "nightnip"], [10, "frightmask"], [15, "rockslam"], [20, "shadebite"], [26, "quake"]],
+    look: { body: "round", top: "snakes", mouth: "smile", eyes: "glow", pattern: "scales",
+      body_c: "#a8d8a0", belly: "#e0f2d8", accent: "#3a8a4a", eye: "#e8402a" },
+    shiny: { body_c: "#f0b0d0", belly: "#ffe0f0", accent: "#a83a7a", eye: "#2a8ad9" } },
+  { id: "quetzi", name: "Quetzi", land: "hub", types: ["wind", "divine"], rarity: "epic",
+    dex: "A feathered serpent who loops through rainbows to keep them bright.",
+    base: { hp: 64, atk: 74, def: 58, spd: 80 },
+    learnset: [[1, "gust"], [1, "halobeam"], [12, "tailwind"], [18, "skydive"], [24, "verdict"], [30, "cyclone"]],
+    look: { body: "tall", wings: "feather", tail: "serpent", top: "crest", pattern: "scales", mouth: "smile", eyes: "normal",
+      body_c: "#3ac89a", belly: "#c8f2e0", accent: "#e8402a" },
+    shiny: { body_c: "#e85ab0", belly: "#ffd8ee", accent: "#3a6ae8" } },
+  { id: "fenrikin", name: "Fenrikin", land: "hub", types: ["beast", "divine"], rarity: "legendary",
+    dex: "A wolf so big in the old tales that it could swallow the moon. This one prefers snacks.",
+    base: { hp: 84, atk: 90, def: 66, spd: 74 },
+    learnset: [[1, "fangfrenzy"], [1, "howl"], [1, "halobeam"], [20, "verdict"], [28, "sunflare"]],
+    look: { body: "round", ears: "wolf", tail: "fluffy", top: "halo", mouth: "fang", eyes: "glow", extras: ["mane"], pattern: "stars",
+      body_c: "#3a4a7a", belly: "#c8d4ff", accent: "#e8c35a", eye: "#ffe14a" },
+    shiny: { body_c: "#f2f2f2", belly: "#ffffff", accent: "#ff7a3a", eye: "#3a8aff" } },
+];
+
+/* ---------- The bigger roster (compact rows) ------------------------------
+   Same Unis, written one per line so the list stays easy to scan and edit:
+   [ id, name, land, "types", rarity, "hp atk def spd",
+     "body ears horns wings tail top pattern mouth eyes extras",
+     "body belly accent eye extra", dex ]
+   Use - for "none" in the look. extras can list several with commas
+   (scarf,gem). Colours after the first three are optional.
+   Shiny colours are made automatically by shifting the hue; add an
+   optional 10th field "body belly accent" to pick them yourself.
+   Moves are filled in automatically from the Uni's types (see AUTO_MOVES),
+   or add an 11th field like [[1,"bonk"],[12,"shadebite"]].              */
+const MORE_UNIS = [
+  /* ---------------- Dark Universe (24 more) ---------------- */
+  ["batling", "Batling", "gloom", "shadow wind", "common", "44 50 38 74", "round bat - bat - - - fang normal -", "#5a4a7a #c8b8e8 #ff6a8a", "Hangs upside down from gas lamps and squeaks hello."],
+  ["gargoylet", "Gargoylet", "gloom", "earth shadow", "common", "56 50 62 28", "square - small bat - - spots grin glow -", "#8a8a96 #b8b8c4 #4a4a56 #ff8a3a", "Sits perfectly still on rooftops all day, then dances at night."],
+  ["ghoulie", "Ghoulie", "gloom", "shadow", "common", "48 54 42 52", "egg - - - - - - o glow -", "#a8d8a0 #d8f2d0 #3a6a3a #ff3a5a", "Wanders cemeteries looking for anyone who wants a hug."],
+  ["pumpkid", "Pumpkid", "gloom", "nature fire", "common", "52 50 48 46", "round - - - - pumpkin - grin glow -", "#f08a2a #ffc87a #8a3a10 #ffe14a", "Glows brighter the more you compliment it."],
+  ["ravenwick", "Ravenwick", "gloom", "wind shadow", "common", "44 54 38 70", "round - - feather - - - beak normal -", "#2a2a3a #4a4a5a #8a6ab0", "Collects lost buttons and gives them back on Tuesdays."],
+  ["cryptmouse", "Cryptmouse", "gloom", "beast shadow", "common", "42 48 40 72", "round round - - serpent - - cat normal whiskers", "#8a8a9a #d8d8e0 #5a5a6a", "Lives in old crypts and knows every secret passage."],
+  ["lanternling", "Lanternling", "gloom", "fire shadow", "common", "46 56 40 56", "tall - - - flame flame - smile glow -", "#3a3a4a #ffd86a #ff8a2a #ffe14a", "A will-o'-wisp that leads lost travellers home, the long way round."],
+  ["cobwebber", "Cobwebber", "gloom", "beast shadow", "common", "48 52 46 54", "round antenna - - - - spots fang glow -", "#3a2a4a #6a5a7a #c8c8e0 #ff3a5a", "Spins webs shaped like doilies. Very proud of them."],
+  ["candlewick", "Candlewick", "gloom", "fire", "common", "44 58 38 58", "tall - - - - flame - o sleepy -", "#f6efe0 #ffffff #ff8a2a", "A living candle. Tries very hard not to melt."],
+  ["bonebun", "Bonebun", "gloom", "shadow beast", "uncommon", "50 58 48 62", "round long - - fluffy - stripes grin glow -", "#f2f0e8 #ffffff #2a2a34 #3a3a4a", "A skeleton bunny. Rattles happily when it hops."],
+  ["bogling", "Bogling", "gloom", "water shadow", "uncommon", "62 56 58 40", "blob fin - - - - scales smile normal -", "#4a7a5a #8ab88a #2a4a3a", "Lives at the bottom of foggy swamps and sings to the frogs."],
+  ["hollowcloak", "Hollowcloak", "gloom", "shadow", "uncommon", "48 62 44 66", "tall - - - - hood - o glow glasses", "#2a2a3a #2a2a3a #3a3a5a #ffe14a #1a1a1a", "Nobody has ever seen what is under the cloak. Probably more cloak."],
+  ["stitchbelle", "Stitchbelle", "gloom", "earth shadow", "uncommon", "58 56 56 46", "square - - - - - stitches smile normal bolts,bowtie", "#a8d0a0 #c8e8c0 #3a3a3a #1e1a24 #e86aa8", "Sewn from velvet and lightning. Waltzes during thunderstorms."],
+  ["hunchling", "Hunchling", "gloom", "earth beast", "uncommon", "66 60 62 30", "blob - - - - nightcap - smile normal scarf", "#c8a888 #e8d4bc #6a4a8a #1e1a24 #a83a3a", "Rings the old bell tower every hour, exactly on time."],
+  ["banshling", "Banshling", "gloom", "shadow wind", "uncommon", "46 60 40 72", "tall - - fairy serpent - - o glow -", "#d8e8f8 #ffffff #8ab0d8 #3a5a8a", "Its wail can be heard three valleys away. It is saying goodnight."],
+  ["mothmire", "Mothmire", "gloom", "wind shadow", "uncommon", "50 56 44 68", "round antenna - fairy - - spots smile normal mane", "#a8987a #e8dcc0 #5a4a3a", "Drawn to porch lights and anyone telling a ghost story."],
+  ["igorlet", "Igorlet", "gloom", "earth", "uncommon", "62 58 60 36", "blob - - - - - stitches grin sleepy glasses", "#b8a898 #d8ccc0 #5a4a3a #1e1a24 #c8a84a", "A loyal lab assistant. Hands you the wrong tool every time."],
+  ["phantomime", "Phantomime", "gloom", "shadow arcane", "rare", "54 70 50 70", "round - - - - slick - smile normal mask,cape", "#e8e0f0 #2a2233 #2a1a3a #1e1a24 #2a2233", "Plays the organ beneath the old opera house. Takes requests."],
+  ["jekkle", "Jekkle", "gloom", "shadow beast", "rare", "60 72 50 62", "round wolf - - - - stripes fang glow bowtie", "#7a9a6a #b8c8a8 #3a2a4a #ff3a5a #3a2a4a", "Polite and tidy by day. Do not offer it sugar after dark."],
+  ["mummikin", "Mummikin", "gloom", "earth shadow", "rare", "64 60 66 46", "tall jackal - - - - bandages o glow gem", "#efe4c6 #efe4c6 #d4a520 #3fd0c9 #3fd0c9", "A royal mummy who still expects everyone to bow."],
+  ["wolfmoor", "Wolfmoor", "gloom", "beast shadow", "rare", "64 72 54 60", "round wolf - - fluffy - - fang glow mane", "#5a4a42 #a8988a #3a2a24 #ffe14a", "Howlpup all grown up. Still scared of baths."],
+  ["moonhowl", "Moonhowl", "gloom", "beast divine", "epic", "70 82 60 72", "round wolf - - fluffy halo stars fang glow mane", "#3a3a5a #c8c8e8 #e8c35a #ffe14a", "Only appears under a full moon. Its howl makes the fog glow."],
+  ["pharaun", "Pharaun", "gloom", "earth divine", "epic", "74 76 72 54", "tall jackal - - - crown bandages smile glow collar", "#efe4c6 #efe4c6 #2b8ad9 #3fd0c9", "A mummy king who woke up early and refuses to go back to sleep."],
+  ["phantasm", "Phantasm", "gloom", "shadow arcane", "epic", "62 84 54 80", "tall - - bat serpent hood stars o glow -", "#2a2a46 #4a4a7a #a83ad8 #ff7af2", "A storm of shadows with one very bright smile."],
+  ["titanstitch", "Titanstitch", "gloom", "earth shadow", "legendary", "92 84 84 48", "square - - - - flattop stitches grin glow bolts", "#7ab06a #6a9a5a #1e1a24 #ffe14a #9aa4ad", "The biggest of the stitched giants. Gentle, but its hugs bend lampposts."],
+
+  /* ---------------- Isle of Berk (24 more) ---------------- */
+  ["sparkwhelp", "Sparkwhelp", "dragon", "fire", "common", "46 58 42 62", "round - small dragon dragon - scales smile normal -", "#ff9a3a #ffe0a8 #c84a1a", "A baby dragon that hiccups sparks."],
+  ["mudsnout", "Mudsnout", "dragon", "earth", "common", "62 52 60 30", "blob - small - dragon - spots smile sleepy -", "#8a6a4a #c8a888 #5a3a20", "Rolls in mud to keep cool. Smells fine, honest."],
+  ["fjordfin", "Fjordfin", "dragon", "water", "common", "52 50 50 56", "egg fin - - serpent - scales smile normal -", "#3a9ab0 #b0e8f0 #1a5a7a", "Races the longships out of the fjord every morning."],
+  ["puffsnap", "Puffsnap", "dragon", "wind", "common", "44 50 42 70", "round - small feather fluffy - - beak normal -", "#f0f0f8 #ffffff #8ab0e8", "Puffs up like a cloud when startled, then floats away."],
+  ["woolhorn", "Woolhorn", "dragon", "beast", "common", "60 48 58 36", "blob round ram - fluffy - - smile sleepy -", "#f4f0e6 #ffffff #6a5a4a", "A Viking sheep. Dragons keep trying to borrow it."],
+  ["yakbun", "Yakbun", "dragon", "beast earth", "common", "64 52 60 30", "blob round ram - fluffy - - smile normal mane", "#7a5a3a #c8a888 #3a2a1a", "Shaggy, sleepy and very warm to lean on."],
+  ["thornscale", "Thornscale", "dragon", "nature", "common", "52 56 50 46", "egg - spikes dragon dragon - scales fang normal -", "#5a9a3a #c8e8a0 #2a5a1a", "Its back spikes grow a little flower each spring."],
+  ["pinewhisk", "Pinewhisk", "dragon", "nature wind", "common", "46 52 42 66", "round leaf - feather fluffy sprout - smile normal -", "#3a8a5a #b8e8c8 #2a5a3a", "Nests in the tallest pines and drops cones on visitors."],
+  ["hearthling", "Hearthling", "dragon", "fire earth", "common", "54 56 50 44", "round - small - dragon viking scales smile normal -", "#c84a2a #ffc88a #8a8a8a", "Curls up in Viking fireplaces and keeps the house toasty."],
+  ["cinderhorn", "Cinderhorn", "dragon", "fire", "uncommon", "54 64 48 56", "egg - dragon dragon dragon - stripes fang glow -", "#3a2a2a #ff8a3a #ff5a1a #ffe14a", "Its horns glow like coals when it's thinking hard."],
+  ["reefrunner", "Reefrunner", "dragon", "water", "uncommon", "56 58 52 64", "egg fin small - serpent - scales fang normal -", "#2a6ad8 #a8d8ff #ffb83a", "Skims along coral reefs faster than any boat."],
+  ["cliffclaw", "Cliffclaw", "dragon", "earth wind", "uncommon", "58 62 56 54", "round - dragon dragon dragon - spots fang normal -", "#8a8a7a #d8d4c4 #5a5a4a", "Nests on sea cliffs and dives for fish at sunrise."],
+  ["smokesnout", "Smokesnout", "dragon", "fire shadow", "uncommon", "56 62 52 52", "blob - small bat dragon - - grin sleepy -", "#4a4a52 #8a8a92 #ff8a3a", "Breathes smoke rings and is very smug about it."],
+  ["runeshield", "Runeshield", "dragon", "earth beast", "uncommon", "66 52 72 28", "square - - - - viking - smile normal scarf", "#a87a4a #d8b88a #c8c8c8 #1e1a24 #c84a2a", "A round Viking shield that grew legs and a sense of duty."],
+  ["mossmaw", "Mossmaw", "dragon", "nature earth", "uncommon", "68 58 64 30", "blob - ram - dragon sprout spots smile sleepy -", "#6a8a4a #b8c89a #3a5a2a", "So mossy that birds nest on it. It doesn't mind."],
+  ["shellwing", "Shellwing", "dragon", "water earth", "uncommon", "64 54 70 34", "round - small shell dragon - - smile normal -", "#5ab0a0 #c8f0e8 #3a7a8a", "Carries its own shell house and invites crabs to stay."],
+  ["gemscale", "Gemscale", "dragon", "earth arcane", "rare", "60 62 68 50", "egg - dragon dragon dragon - scales smile star gem", "#8a5ad8 #d8c8ff #5a2aa8 #1e1a24 #5af0d0", "Eats crystals and sparkles brighter after every meal."],
+  ["stormtalon", "Stormtalon", "dragon", "wind", "rare", "54 70 48 82", "egg - dragon dragon bolt - stripes fang glow -", "#3a4a7a #8aa8d8 #ffe14a #ffe14a", "Rides lightning bolts for fun."],
+  ["lavaback", "Lavaback", "dragon", "fire earth", "rare", "70 70 66 38", "blob - spikes - dragon - spots fang glow -", "#3a2a2a #ff6a2a #ff3a1a #ffe14a", "Sleeps inside volcanoes. Wakes up grumpy and hot."],
+  ["bogwing", "Bogwing", "dragon", "water nature", "rare", "60 64 58 56", "egg fin small dragon serpent - spots smile normal -", "#3a7a5a #a8d8a8 #8a5a2a", "Hides in marsh reeds with only its eyes showing."],
+  ["seastack", "Seastack", "dragon", "water earth", "rare", "74 60 72 36", "blob fin dragon - dragon - scales smile sleepy -", "#4a6a8a #a8c8d8 #2a3a5a", "Mistaken for a small island at least once a week."],
+  ["skyreaver", "Skyreaver", "dragon", "wind fire", "epic", "66 84 58 82", "egg - dragon dragon dragon - stripes fang glow -", "#c83a2a #ffd86a #2a1a1a #ffe14a", "The fastest dragon over Berk. Leaves a trail of warm wind."],
+  ["tidewyrm", "Tidewyrm", "dragon", "water shadow", "epic", "76 78 64 64", "tall fin dragon - serpent - scales fang glow -", "#1a3a6a #4a7ab8 #5af0f0 #5af0f0", "Sleeps deep under the sea. Its snores make the tides."],
+  ["volcanorr", "Volcanorr", "dragon", "fire earth", "legendary", "90 92 80 56", "round - dragon dragon dragon crown spikes fang glow -", "#2a1a1a #ff6a2a #ffb83a #ffe14a", "Ancient king of the fire mountains. Every eruption is a yawn."],
+
+  /* ---------------- Wizarding World (24 more) ---------------- */
+  ["gnomish", "Gnomish", "arcane", "earth", "common", "56 50 56 40", "round round - - - wizard - grin normal mane", "#e8b89a #f8e0d0 #c83a3a", "A garden gnome who throws tiny tantrums when uprooted."],
+  ["pixwick", "Pixwick", "arcane", "arcane wind", "common", "42 52 38 76", "egg cat - fairy - - stars grin normal -", "#7ab0ff #c8e0ff #3a5ab0", "A pixie who swaps everyone's socks for fun."],
+  ["sprigsprite", "Sprigsprite", "arcane", "nature arcane", "common", "48 50 48 58", "egg leaf - fairy - sprout - smile normal -", "#8ad87a #d8f8c8 #3a8a3a", "A house sprite that tidies kitchens when nobody is looking."],
+  ["boggle", "Boggle", "arcane", "shadow", "common", "48 56 42 58", "blob round - - - - - o glow -", "#6a5a8a #a898c8 #3a2a5a #ffe14a", "Hides in wardrobes and turns into whatever makes you giggle."],
+  ["leprechling", "Leprechling", "arcane", "arcane earth", "common", "48 52 50 56", "round round - - - wizard - grin normal bowtie", "#f2d0b0 #ffffff #2a8a3a #1e1a24 #d4a520", "Hides gold coins and forgets where. Follow it for treasure."],
+  ["cauldrabbit", "Cauldrabbit", "arcane", "arcane", "common", "50 50 46 60", "round long - - fluffy - - cat normal -", "#f2f0f8 #ffffff #a86ad8", "Pops out of potion cauldrons. Smells faintly of mint."],
+  ["spellcat", "Spellcat", "arcane", "shadow arcane", "common", "46 56 40 66", "round cat - - fluffy wizard - cat glow -", "#2a2a3a #4a4a5a #5a3ab0 #7af0a0", "A witch's familiar that purrs in rhyme."],
+  ["broomkin", "Broomkin", "arcane", "wind", "common", "44 52 40 72", "tall - - - fluffy - stripes smile normal scarf", "#c8a86a #e8d8b0 #8a6a3a #1e1a24 #c83a3a", "A runaway broom that sweeps the sky clean of clouds."],
+  ["inkimp", "Inkimp", "arcane", "shadow arcane", "common", "44 58 40 64", "egg cat small - serpent - - grin glow -", "#2a2a4a #4a4a7a #3a3ab0 #7ab0ff", "Lives in inkwells and doodles on homework."],
+  ["kelplet", "Kelplet", "arcane", "water", "uncommon", "54 58 50 60", "egg fin - - fluffy - - smile normal mane", "#3a8a8a #a8e0d8 #1a5a5a", "A water horse foal that leaves wet hoofprints on the pier."],
+  ["salamandle", "Salamandle", "arcane", "fire", "uncommon", "50 62 46 62", "egg - - - flame - spots smile normal -", "#ff6a3a #ffd0a0 #c83a1a", "Born in a magic fire. Lives as long as the fire burns."],
+  ["cockatrix", "Cockatrix", "arcane", "shadow wind", "uncommon", "52 62 46 60", "round - - feather serpent crest - beak glow -", "#e8c84a #fff2b0 #c83a2a #3a2a1a", "Half rooster, half snake. Crows at sunset just to be different."],
+  ["dryadling", "Dryadling", "arcane", "nature divine", "uncommon", "56 54 56 50", "tall leaf - - - laurel spots smile normal -", "#9ac87a #e0f2c8 #5a8a3a", "A tree spirit. Hums when the wind blows through its leaves."],
+  ["mermidge", "Mermidge", "arcane", "water arcane", "uncommon", "54 56 50 58", "egg fin - - serpent crown scales smile normal -", "#5ab0d8 #c8f0ff #d8a84a", "A merfolk child who trades shiny pebbles for stories."],
+  ["hobgob", "Hobgob", "arcane", "earth shadow", "uncommon", "58 62 54 44", "round bat - - - - spots grin normal -", "#8aa86a #c8d8a8 #4a5a2a", "Messy, noisy and very good at finding lost keys."],
+  ["quillfox", "Quillfox", "arcane", "beast arcane", "uncommon", "50 60 44 68", "egg cat - - fox - - cat normal whiskers", "#e8a84a #fff2d8 #3a2a8a", "Its tail feathers double as quill pens."],
+  ["moonmoth", "Moonmoth", "arcane", "arcane wind", "uncommon", "50 58 46 66", "round antenna - fairy - - stars smile star -", "#c8d8ff #ffffff #7a8ad8 #3a3a8a", "Its wings glow with moonlight it saved up all day."],
+  ["hipkin", "Hipkin", "arcane", "wind beast", "rare", "60 68 54 66", "round cat - feather fluffy - - beak normal -", "#a8a8b8 #e8e8f0 #8a6a4a", "Half eagle, half horse. Bow politely before saying hello."],
+  ["crystowl", "Crystowl", "arcane", "arcane earth", "rare", "58 64 62 56", "round cat - feather - - - beak star gem", "#b8e8f8 #ffffff #5ab0d8 #3a5ab0 #ff7ab0", "An owl carved from living crystal. Sees the future, but only Tuesdays."],
+  ["hydrakin", "Hydrakin", "arcane", "water shadow", "rare", "66 68 60 52", "tall - spikes - serpent - scales fang glow -", "#3a8a7a #a8e0c8 #1a4a3a #ffe14a", "Grows an extra bow tie every time it gets a compliment."],
+  ["manticub", "Manticub", "arcane", "beast shadow", "rare", "62 72 54 60", "round wolf - bat dragon - - fang normal mane", "#e8a85a #fff0d0 #8a3a2a", "A lion cub with bat wings and a very unbothered attitude."],
+  ["wyvernette", "Wyvernette", "arcane", "fire wind", "epic", "64 80 56 76", "egg - dragon dragon dragon - scales fang glow -", "#5a3a8a #c8a8e8 #ff6a3a #ffe14a", "A two-legged dragon that guards the old castle library."],
+  ["thunderowl", "Stormowl", "arcane", "wind arcane", "epic", "62 82 56 80", "round cat - feather bolt - stripes beak glow -", "#2a3a6a #8aa8e8 #ffe14a #ffe14a", "Its feathers crackle before every storm."],
+  ["sphynxa", "Sphynxa", "arcane", "divine arcane", "legendary", "88 84 80 70", "round cat - feather - sundisc - cat glow collar", "#e8c88a #fff0d0 #2b8ad9 #2b8ad9", "Asks a riddle to everyone who passes. Gives the answer if you look sad."],
+
+  /* ---------------- Super Nintendo World (24 more) ---------------- */
+  ["shroomkin", "Shroomkin", "pixel", "nature pixel", "common", "54 50 52 50", "round - - - - mushroom stripes smile pixel -", "#ffe8c8 #fff6e8 #7a3ad8 #1e1a24 #ffd84a", "Mushroom folk from the meadows. Waves at everyone twice."],
+  ["shellbo", "Shellbo", "pixel", "water pixel", "common", "56 50 62 40", "round - - shell - - - smile pixel -", "#f8d88a #fff2c8 #3ab07a", "Hides in its shell to think. Thinks a lot."],
+  ["spinyball", "Spinyball", "pixel", "earth pixel", "common", "50 56 58 44", "round - spikes - - - - fang pixel -", "#e8702a #ffd0a8 #f8f0d8", "Rolls into a ball and bounces off walls on purpose."],
+  ["coinbug", "Coinbug", "pixel", "pixel", "common", "44 50 46 70", "round antenna - fairy - - - smile pixel -", "#f6c83a #fff2a8 #c8862a", "Goes 'bling' when it lands. Collects itself."],
+  ["blazebloom", "Blazebloom", "pixel", "fire nature", "common", "48 60 42 56", "egg leaf - - - flame - smile pixel -", "#5ac84a #c8f0b8 #ff8a2a", "A tulip that sneezes little fireballs."],
+  ["jumpfrog", "Jumpfrog", "pixel", "water pixel", "common", "50 54 44 64", "blob round - - - - spots cat pixel -", "#5ad86a #c8ffc8 #2a8a3a", "Can jump the height of ten blocks. Lands with a squeak."],
+  ["brickbird", "Brickbird", "pixel", "wind earth", "common", "46 54 52 62", "square - - feather - - pixels beak pixel -", "#c86a3a #e8a87a #8a3a1a", "Builds its nest one brick at a time."],
+  ["pixelpup", "Pixelpup", "pixel", "beast pixel", "common", "52 56 46 60", "square cat - - fluffy - pixels cat pixel -", "#ffb85a #fff0d0 #c85a2a", "Wags its blocky tail at 8 frames per second."],
+  ["joybit", "Joybit", "pixel", "pixel", "common", "48 56 44 62", "square antenna - - - - - grin pixel -", "#5a8aff #c8d8ff #e8402a", "Shaped like a game controller. Presses its own buttons."],
+  ["glitchling", "Glitchling", "pixel", "pixel shadow", "uncommon", "48 64 42 70", "square - - - - - pixels o pixel -", "#7a3ad8 #c8a8ff #3af0a0", "Flickers in and out of the level. Sometimes it's in two places."],
+  ["kartlet", "Kartlet", "pixel", "pixel earth", "uncommon", "54 58 52 72", "square round - - - cap - grin pixel scarf", "#e8402a #ffc8c0 #1a1a1a #1e1a24 #ffd84a", "A tiny go-kart with feelings. Always wants one more lap."],
+  ["bubblop", "Bubblop", "pixel", "water", "uncommon", "56 56 50 56", "blob - - - - cloud - o pixel -", "#7ad8ff #e0f8ff #3a8ad8", "Blows bubbles you can ride across gaps."],
+  ["gearling", "Gearling", "pixel", "earth pixel", "uncommon", "60 58 66 40", "round antenna - - - - pixels grin pixel bolts", "#9aa4ad #d8dce0 #f0b400 #1e1a24 #f0b400", "A wind-up toy that never runs down."],
+  ["lavablob", "Lavablob", "pixel", "fire", "uncommon", "54 64 50 50", "blob - - - - flame - grin pixel -", "#ff5a2a #ffb87a #c82a1a", "Jumps out of lava pits in a perfect arc, every time."],
+  ["iceblock", "Iceblock", "pixel", "water earth", "uncommon", "64 52 68 34", "square - - - - - - smile pixel scarf", "#b8e8ff #ffffff #5ab0e8 #1e1a24 #e8402a", "Slides around frozen levels and can't stop."],
+  ["rocketbolt", "Rocketbolt", "pixel", "fire pixel", "uncommon", "48 64 42 76", "tall antenna - - flame - stripes grin pixel -", "#f2f2f8 #ffffff #e8402a", "Launches itself between platforms. Forgets to brake."],
+  ["tilebug", "Tilebug", "pixel", "earth pixel", "rare", "62 62 64 52", "square antenna - fairy - - pixels smile pixel -", "#3ab07a #a8f0c8 #1a6a4a", "Swaps level tiles around when nobody's looking."],
+  ["cartrikin", "Cartrikin", "pixel", "pixel arcane", "rare", "58 66 56 62", "square - - - - - stripes grin star gem", "#8a8a9a #c8c8d8 #e8402a #1e1a24 #ffd84a", "A living game cartridge. Blow on it for good luck."],
+  ["boomerling", "Boomerling", "pixel", "wind beast", "rare", "56 68 50 70", "round cat - - bolt viking - grin pixel -", "#5ab0ff #c8e8ff #f2f2f2", "Throws a little boomerang that always comes back with a snack."],
+  ["chompling", "Bitechomp", "pixel", "beast shadow", "rare", "64 72 58 50", "round - - - - - - grin glow collar", "#3a3a4a #6a6a7a #c8c8c8 #ff3a3a", "Snaps at anything that sparkles, then apologizes."],
+  ["turbolt", "Turbolt", "pixel", "pixel wind", "epic", "62 80 56 88", "egg - small feather bolt cap stripes grin star -", "#ffe14a #fff6c8 #3a6ae8 #1e1a24", "The fastest racer in the park. Has never seen a red light."],
+  ["bosskin", "Bosskin", "pixel", "fire earth", "epic", "80 84 72 46", "round - spikes - dragon crown scales fang glow -", "#5a8a3a #f8d88a #e8402a #ff3a3a", "The final boss of every level. Secretly loves tea parties."],
+  ["neonix", "Neonix", "pixel", "pixel divine", "epic", "64 82 58 80", "tall antenna - fairy - halo pixels smile star -", "#ff5ab0 #ffd0ea #3af0ff #1e1a24", "Glows in all the colours of an arcade at night."],
+  ["grandglitch", "Grand Glitch", "pixel", "pixel shadow", "legendary", "86 92 74 76", "square - - bat - crown pixels grin glow cape", "#2a1a4a #5a3a8a #3af0a0 #3af0a0", "The oldest secret in the game. Some say it wrote the levels."],
+
+  /* ---------------- Celestial Park (23 more) ---------------- */
+  ["bastykit", "Bastykit", "hub", "beast divine", "common", "48 56 44 66", "egg cat - - fluffy - - cat normal collar,gem", "#2a2a34 #3a3a46 #e8c35a #2a8ad9 #2a8ad9", "A guardian cat of the old temples. Naps in sunbeams on purpose."],
+  ["horlet", "Horlet", "hub", "wind divine", "common", "46 56 42 70", "round - - feather - - - beak normal collar", "#a87a4a #f2e0c8 #2b8ad9", "A sky falcon that watches the park with its sharp eyes."],
+  ["thothy", "Thothy", "hub", "arcane wind", "common", "46 54 44 64", "tall - - feather - - - beak sleepy glasses", "#f2f2f2 #ffffff #2a2a34 #1e1a24 #2a2a34", "A wise ibis that writes down everything you say."],
+  ["pegasi", "Pegasi", "hub", "wind divine", "common", "50 54 46 66", "egg round - feather fluffy - - smile normal mane", "#f2f2ff #ffffff #a8c8ff", "A winged foal that trips over clouds."],
+  ["minotot", "Minotot", "hub", "beast earth", "common", "62 60 56 34", "round round ram - - - - smile normal -", "#8a5a3a #d8a888 #f2e0c8", "Lives in a hedge maze and gives directions to everyone."],
+  ["cyclopip", "Cyclopip", "hub", "earth", "common", "64 58 58 30", "round round small - - - - grin one -", "#a8b8d8 #d8e0f0 #5a6a8a", "One big eye, one big heart. Builds walls for fun."],
+  ["muninn", "Muninn", "hub", "wind shadow", "common", "44 54 40 72", "round - - feather - - - beak normal -", "#2a2a3a #4a4a5a #5a8ad8", "A raven that flies around the world each day and remembers everything."],
+  ["goatling", "Goatling", "hub", "beast wind", "common", "54 58 48 54", "round round ram - fluffy - - smile normal -", "#d8d0c0 #f8f4ec #8a7a6a", "Pulls a tiny thunder chariot. Bleats at lightning."],
+  ["yggling", "Yggling", "hub", "nature divine", "common", "56 50 56 44", "tall leaf - - - laurel - smile sleepy -", "#8a6a4a #c8e8a0 #3a8a3a", "A sprout from the great world tree. Wants a hug and some sun."],
+  ["hermey", "Hermey", "hub", "wind", "uncommon", "48 58 42 80", "round - - feather - helmet - grin normal -", "#f2e0c8 #fff6e8 #5a8ad8", "Delivers messages faster than thought. Sometimes before you send them."],
+  ["athenowl", "Athenowl", "hub", "arcane divine", "uncommon", "54 58 54 58", "round cat - feather - helmet - beak normal -", "#a8a8b8 #f2f2f8 #3a5ab0", "An owl of wisdom. Very good at board games."],
+  ["selenette", "Selenette", "hub", "divine shadow", "uncommon", "52 60 48 62", "egg - - fairy - halo stars smile sleepy -", "#c8d0f8 #f2f4ff #5a6ab0", "Pulls the moon across the sky and hums while doing it."],
+  ["cerbipup", "Cerbipup", "hub", "beast fire", "uncommon", "58 64 50 56", "round wolf - - fluffy - - fang normal collar", "#3a2a2a #6a4a4a #ff6a3a", "A guard pup of the underworld. Wags three times as hard."],
+  ["tengulet", "Tengulet", "hub", "wind arcane", "uncommon", "50 60 44 68", "round - - feather - - - beak glow scarf", "#c83a3a #f2c8c0 #2a2a3a #1e1a24 #2a2a3a", "A mountain spirit from old tales. Teaches swordplay to squirrels."],
+  ["chimerkit", "Chimerkit", "hub", "fire beast", "uncommon", "56 64 50 58", "round cat ram dragon serpent - - fang normal mane", "#e8a85a #fff0d0 #5a8a3a", "Part lion, part goat, part snake, all mischief."],
+  ["hadeskid", "Hadeskid", "hub", "shadow divine", "uncommon", "54 64 50 56", "round - - - - flame - grin glow cape", "#5a6ab0 #8a9ad8 #2a2a3a #ffe14a", "Rules a very small underworld under the bandstand."],
+  ["valkyrlet", "Valkyrlet", "hub", "divine wind", "rare", "58 70 56 66", "round - - feather - viking - smile normal scarf", "#f2e0c8 #fff6e8 #c8c8c8 #1e1a24 #5a8ad8", "Chooses the bravest Unis to ride with it across the sky."],
+  ["tridento", "Tridento", "hub", "water divine", "rare", "64 68 60 56", "round fin - - serpent crown - smile normal mane", "#3a8ad8 #c8e8ff #e8c35a", "Small ruler of the sea. Makes waves when it's in a good mood."],
+  ["sleipkin", "Sleipkin", "hub", "wind beast", "rare", "60 66 54 76", "egg round - - fluffy - stripes smile normal mane", "#d8d8e0 #f2f2f8 #3a3a4a", "A grey foal with eight legs. Never trips, never loses a race."],
+  ["krakenkin", "Krakenkin", "hub", "water shadow", "rare", "72 66 62 46", "blob - - - serpent - spots o normal -", "#c84a6a #f8c8d8 #6a1a3a", "Sank a ship once. It was a toy boat, but still."],
+  ["jormy", "Jormy", "hub", "water earth", "epic", "80 78 72 54", "tall - small - serpent - scales smile glow -", "#3a7a6a #a8d8c8 #1a3a3a #ffe14a", "A world serpent so long it can bite its own tail. It's a hobby."],
+  ["sekhmara", "Sekhmara", "hub", "fire divine", "epic", "70 84 60 70", "round cat - - fluffy sundisc - fang glow collar", "#e8a84a #fff0d0 #c83a2a #ff3a1a", "A lioness of the sun. Roars, then purrs, then roars again."],
+  ["olympa", "Olympa", "hub", "divine wind", "legendary", "90 88 76 72", "round - - feather bolt laurel stars grin glow mane", "#f2f2f8 #ffffff #e8c35a #5ab0ff", "Ruler of the sky in the old myths. Throws bolts when the band plays off-key."],
+];
+
+/* Moves each type teaches automatically: [first, middle, support, big] */
+const AUTO_MOVES = {
+  shadow: ["nightnip", "shadebite", "frightmask", "dreadpulse"],
+  fire:   ["ember", "flamedash", "howl", "inferno"],
+  water:  ["splash", "tidecrash", "hide", "maelstrom"],
+  nature: ["leafflick", "rootgrab", "shriek", "bloomburst"],
+  wind:   ["gust", "skydive", "tailwind", "cyclone"],
+  earth:  ["pebble", "rockslam", "stoneskin", "quake"],
+  arcane: ["sparkle", "hexray", "mirrorcharm", "runestorm"],
+  pixel:  ["bitblast", "combojump", "powerup", "megaglitch"],
+  divine: ["halobeam", "verdict", "blessing", "sunflare"],
+  beast:  ["bonk", "fangfrenzy", "howl", "fangfrenzy"],
+};
+
+(() => {
+  const hx = (c) => { const n = parseInt(c.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
+  const shift = (c, deg) => {   // hue-shift a colour for automatic shinies
+    let [r, g, b] = hx(c).map((v) => v / 255); const mx = Math.max(r, g, b), mn = Math.min(r, g, b); let h = 0, s = 0; const l = (mx + mn) / 2;
+    if (mx !== mn) { const d = mx - mn; s = l > .5 ? d / (2 - mx - mn) : d / (mx + mn); h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h /= 6; }
+    h = (h + deg / 360) % 1; const q = l < .5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q;
+    const f = (t) => { t = (t + 1) % 1; return t < 1 / 6 ? p + (q - p) * 6 * t : t < .5 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p; };
+    return '#' + [f(h + 1 / 3), f(h), f(h - 1 / 3)].map((v) => Math.round(v * 255).toString(16).padStart(2, '0')).join('');
+  };
+  const autoLearn = (types) => {
+    const a = AUTO_MOVES[types[0]], b = AUTO_MOVES[types[1] || types[0]];
+    return [[1, a[0]], [1, types[1] ? b[0] : "bonk"], [7, a[2]], [12, a[1]], [18, b[1]], [26, a[3]]];
+  };
+  for (const row of MORE_UNIS) {
+    const [id, name, land, types, rarity, st, look, cols, dex, shinyCols, learn] = row;
+    const [hp, atk, def, spd] = st.split(' ').map(Number);
+    const [body, ears, horns, wings, tail, top, pattern, mouth, eyes, extras] = look.split(' ').map((v) => v === '-' ? undefined : v);
+    const [body_c, belly, accent, eye, extra] = cols.split(' ');
+    const ts = types.split(' ');
+    const sc = shinyCols ? shinyCols.split(' ') : null, deg = 140 + (id.length * 37) % 120;
+    UNIS.push({ id, name, land, types: ts, rarity, dex, base: { hp, atk, def, spd }, learnset: learn || autoLearn(ts),
+      look: { body, ears, horns, wings, tail, top, pattern, mouth, eyes, extras: extras ? extras.split(',') : [], body_c, belly, accent, eye, extra },
+      shiny: sc ? { body_c: sc[0], belly: sc[1], accent: sc[2] } : { body_c: shift(body_c, deg), belly: shift(belly, deg), accent: shift(accent, deg), extra: extra ? shift(extra, deg) : undefined } });
+  }
+})();
+
+/* ---------- Tuning ------------------------------------------------------
+   Gameplay numbers that aren't tied to one Uni or item.              */
+const TUNING = {
+  worldSize: 2000,        // map is worldSize x worldSize
+  walkSpeed: 170,         // map pixels per second
+  reach: 110,             // how close you must be to tap a Uni or chest
+  maxWild: 9,             // wild Unis on the map at once
+  maxChests: 12,          // chests on the map at once
+  spawnEvery: 3.5,        // seconds between wild spawn attempts
+  chestEvery: 9,          // seconds between chest spawn attempts
+  wildLife: 120,          // seconds before an unbothered wild Uni wanders off
+  partySize: 6,           // Unis in your team
+  wildLevelSpread: 2,     // wild Unis are your team's average level +/- this
+  startLevel: 5,          // starter level
+  healRadius: 90,         // walk this close to the Star Fountain to heal
+  xpCurve: (lvl) => 12 + lvl * lvl * 2,   // XP needed to go from lvl to lvl+1
+  ringBonus: { nice: 1.15, great: 1.5, excellent: 1.85 },
+  shakes: 3,              // coin wobbles before a catch is confirmed
+  aimAssist: 0.3,         // 0 = none, 1 = every throw flies straight at the Uni
+  throwWindow: [0.5, 3.4],// flick speed range that reaches the Uni (x the 'just right' speed)
+  uniSway: 0.12,          // how far the Uni drifts side to side in the catch view
+};
