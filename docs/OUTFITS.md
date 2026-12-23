@@ -71,7 +71,7 @@ Add a line to `CHALLENGES`, then point one or more items at it with
 { id: "catch_wind_10", name: "Breezy", desc: "Catch 10 Wind-type Unis.", stat: "caughtType:wind", goal: 10 },
 ```
 
-`stat` can be:
+`stat` can be (`dex`, `dexLand`, `caughtType` and `caughtRarity` count base Unis only; evolved forms caught in the wild or evolved don't change them):
 
 | stat | counts |
 | --- | --- |
@@ -89,6 +89,8 @@ Add a line to `CHALLENGES`, then point one or more items at it with
 | `caughtRarity:<rarity>` | Unis of that rarity caught |
 | `dexLand:<land>` | different Unis of that land caught; use `goal: "all"` for "every Uni in the land" |
 | `chestsLand:<land>` | chests of that land opened |
+| `evolved` | evolutions done (see docs/EVOLUTIONS.md) |
+| `finalForms` | Unis raised to a final form |
 
 Challenges are checked every time the game saves, so progress made before a
 challenge existed counts straight away. A challenge with no reward item still

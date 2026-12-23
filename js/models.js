@@ -367,8 +367,9 @@ export function textSprite(text, { font = "bold 44px 'Fredoka', sans-serif", fg 
 const GLTF = new Map();            // url -> { p: Promise, gltf, failed }
 let LOADER = null;
 function gltfLoader() {
-  return LOADER || (LOADER = Promise.all([import('three/addons/loaders/GLTFLoader.js'), import('three/addons/utils/SkeletonUtils.js')])
-    .then(([g, su]) => ({ loader: new g.GLTFLoader(), clone: su.clone })));
+  // the meshopt decoder reads compressed files (EXT_meshopt_compression, used by the evolved forms; see tools/blender/squash_glb.mjs)
+  return LOADER || (LOADER = Promise.all([import('three/addons/loaders/GLTFLoader.js'), import('three/addons/utils/SkeletonUtils.js'), import('three/addons/libs/meshopt_decoder.module.js').catch(() => null)])
+    .then(([g, su, mo]) => { const loader = new g.GLTFLoader(); if (mo?.MeshoptDecoder) loader.setMeshoptDecoder(mo.MeshoptDecoder); return { loader, clone: su.clone }; }));
 }
 export function fetchGLTF(url) {
   let e = GLTF.get(url);

@@ -1251,3 +1251,376 @@ const CHALLENGES = [
   { id: "dex_pixel",       name: "Completionist",     desc: "Catch every Uni in Super Nintendo World.", stat: "dexLand:pixel", goal: "all" },
   { id: "dex_hub",         name: "Myth keeper",       desc: "Catch every Uni in Celestial Park.",  stat: "dexLand:hub",      goal: "all" },
 ];
+
+/* =====================================================================
+   EVOLUTIONS                                  (guide: docs/EVOLUTIONS.md)
+   ---------------------------------------------------------------------
+   Every Uni in UNIS is the first stage of a line and evolves three times:
+     base  ->  stage 1  ->  stage 2  ->  stage 3 (final form)
+   The evolved forms are made from the base Uni by the code below (look,
+   stats, moves and types grow with each stage), so a line only needs one
+   row in EVOLUTIONS.lines:
+
+     [ baseId, "Stage 1 name", "Stage 2 name", "Stage 3 name", "when" ]
+
+   "when" holds one condition per stage, separated by spaces. Each is a
+   level, optionally followed by + and ONE extra need:
+     32            reach level 32
+     30+night      level 30, and it's night where the player is (local
+                   time). Times: dawn, day, dusk, night (see `times`)
+     28+evo_moon   level 28, and use one Moonshard (an evolution item,
+                   see `items`; it is used up)
+     15+walk:3     level 15, and walk 3 km with it as your buddy
+   Evolved forms have stable ids: <baseId>_1, <baseId>_2, <baseId>_3
+   (e.g. vamplet_2). They are saved in players' saves, so never change a
+   line's baseId. Renaming a form is safe (the id stays the same).
+
+   Optional per-form overrides: add an object as the 6th field, keyed by
+   stage, with any fields of a Uni entry to replace the generated ones:
+     ["vamplet", ..., "16 32 48", { 3: { dex: "My own text", types: ["shadow", "divine"] } }]
+   ===================================================================== */
+const EVOLUTIONS = {
+  /* how much the base stats grow per stage (0.14 = +14% per stage, so a
+     final form has base stats x1.42). Rarer lines start stronger, so
+     they grow a little less. */
+  statGrowth: { common: 0.14, uncommon: 0.13, rare: 0.12, epic: 0.10, legendary: 0.08 },
+  /* model size per stage (1 = the base Uni's size) */
+  size: [1, 1.08, 1.16, 1.25],
+  /* wild spawns: when a wild Uni's level is at or above a stage's
+     evolution level, it shows up as that stage with this chance (checked
+     from the highest stage down). 0 = never in the wild. Final forms
+     never spawn: you have to raise them. */
+  wild: [1, 0.06, 0.015, 0],
+  /* evolved forms are harder to catch: catch chance x this per stage */
+  catchMult: [1, 0.8, 0.6, 0.45],
+  /* local-time windows for time-of-day evolutions (24 h clock, from <= hour < to;
+     a window can wrap past midnight) */
+  times: {
+    dawn:  { label: "dawn",      from: 5,  to: 8,  icon: "🌅" },
+    day:   { label: "daytime",   from: 8,  to: 17, icon: "☀️" },
+    dusk:  { label: "dusk",      from: 17, to: 20, icon: "🌇" },
+    night: { label: "night",     from: 20, to: 5,  icon: "🌙" },
+  },
+  /* evolution items: added to ITEMS (kind "evolve") and to chest loot.
+     land = whose chests hold it ("any" = every land); chestWeight is the
+     loot-table weight (a land's table adds up to ~92, ~1.5 rolls a chest) */
+  items: {
+    evo_moon:  { name: "Moonshard",    land: "gloom",  chestWeight: 2.5, icon: "stone", colour: "#b8c0ff", desc: "A sliver of the midnight moon. Some Dark Universe Unis need one to evolve." },
+    evo_ember: { name: "Dragon Ember", land: "dragon", chestWeight: 2.5, icon: "stone", colour: "#ff7a2a", desc: "Still warm from a dragon's hearth. Some Isle of Berk Unis need one to evolve." },
+    evo_rune:  { name: "Elder Rune",   land: "arcane", chestWeight: 2.5, icon: "stone", colour: "#d86af0", desc: "Carved before the castle was built. Some Wizarding World Unis need one to evolve." },
+    evo_chip:  { name: "Turbo Chip",   land: "pixel",  chestWeight: 2.5, icon: "stone", colour: "#3af0a0", desc: "Blinks like a high score. Some Super Nintendo World Unis need one to evolve." },
+    evo_star:  { name: "Star Prism",   land: "hub",    chestWeight: 2.5, icon: "stone", colour: "#ffe14a", desc: "Holds a little starlight. Some Celestial Park Unis need one to evolve." },
+    evo_relic: { name: "Apex Relic",   land: "any",    chestWeight: 0.5, icon: "relic", colour: "#7fe0d0", desc: "Very rare. The final form of every Epic and Legendary Uni needs one." },
+  },
+  /* the strongest move of each type, learned by final forms */
+  ultimateMoves: {
+    shadow: { id: "eclipse",    name: "Total Eclipse",  power: 105, acc: 85 },
+    fire:   { id: "supernova",  name: "Supernova",      power: 105, acc: 85 },
+    water:  { id: "tsunami",    name: "Tsunami",        power: 105, acc: 85 },
+    nature: { id: "worldroot",  name: "World Root",     power: 105, acc: 85 },
+    wind:   { id: "skysplit",   name: "Sky Splitter",   power: 105, acc: 85 },
+    earth:  { id: "tectonic",   name: "Tectonic Slam",  power: 105, acc: 85 },
+    arcane: { id: "astralrift", name: "Astral Rift",    power: 105, acc: 85 },
+    pixel:  { id: "gameover",   name: "Game Over",      power: 105, acc: 85 },
+    divine: { id: "judgement",  name: "Judgement Ray",  power: 105, acc: 85 },
+    beast:  { id: "rampage",    name: "Primal Rampage", power: 105, acc: 85 },
+  },
+  /* a final form of a one-type line gains its land's type (or the type
+     in finalTypeAlt when it already has that one) */
+  finalType: { gloom: "shadow", dragon: "fire", arcane: "arcane", pixel: "pixel", hub: "divine" },
+  finalTypeAlt: { shadow: "arcane", fire: "earth", arcane: "divine", pixel: "divine", divine: "arcane", water: "wind", earth: "beast", wind: "divine", nature: "earth", beast: "earth" },
+
+  lines: [
+  /* ---------------- Dark Universe ---------------- */
+  ["vamplet",      "Vampdusk",        "Vampwraith",      "Vampnoctis", "16 32 48"],
+  ["stitchkin",    "Stitchbolt",      "Stitchcrag",      "Stitchgolem", "16 32 48"],
+  ["howlpup",      "Howlhound",       "Howlfang",        "Howlalpha", "16 32 48"],
+  ["wrapsy",       "Wrapmurk",        "Wrapdread",       "Wrapsovereign", "19 35 51+night"],
+  ["wailwisp",     "Wailshade",       "Wailwraith",      "Wailnoctis", "20 36 52"],
+  ["grimlord",     "Duke Grimdusk",   "Prince Grimdusk", "King Grimdusk", "29 47 61+evo_relic"],
+  ["batling",      "Batdusk",         "Batwraith",       "Bateclipse", "18 30+evo_moon 50"],
+  ["gargoylet",    "Gargstone",       "Gargcrag",        "Gargolith", "15+walk:3 31 47"],
+  ["ghoulie",      "Ghoulish",        "Ghoulgrave",      "Ghoulreign", "17 33 49"],
+  ["pumpkid",      "Pumpjack",        "Pumpvine",        "Pumpking", "16 32 48+day"],
+  ["ravenwick",    "Ravenflit",       "Ravengale",       "Ravenstorm", "18 34+dawn 50"],
+  ["cryptmouse",   "Cryptrat",        "Cryptclaw",       "Cryptrex", "15 31 47"],
+  ["lanternling",  "Lanternglow",     "Lanternblaze",    "Lanternpyre", "15 31 47"],
+  ["cobwebber",    "Webweaver",       "Webfang",         "Webtyrant", "16 32 48"],
+  ["candlewick",   "Candleflick",     "Candleblaze",     "Candlepyre", "18+walk:3 34 50"],
+  ["bonebun",      "Bonehare",        "Bonejack",        "Bonereaper", "17 33 49+night"],
+  ["bogling",      "Bogslosh",        "Bogsurge",        "Boghemoth", "18 30+evo_moon 50"],
+  ["hollowcloak",  "Hollowshade",     "Hollowshroud",    "Hollowumbra", "19 35 47+evo_moon"],
+  ["stitchbelle",  "Spoolbelle",      "Velvetbelle",     "Stormbelle", "17 29+evo_moon 49"],
+  ["hunchling",    "Hunchbell",       "Hunchbelfry",     "Hunchtitan", "18+walk:3 34 50"],
+  ["banshling",    "Banshee",         "Banshriek",       "Banshnoctis", "16 32 48"],
+  ["mothmire",     "Mothglow",        "Mothsquall",      "Mothtempest", "19 35 51"],
+  ["igorlet",      "Igorclod",        "Igorcrag",        "Igormonolith", "16 32 44+evo_moon"],
+  ["phantomime",   "Phantenor",       "Phantaria",       "Phantopera", "22 38 54+night"],
+  ["jekkle",       "Jekhyde",         "Hydefang",        "Hydelord", "21 33+evo_moon 53"],
+  ["mummikin",     "Mummidust",       "Mummitomb",       "Mummiregent", "20 36 52"],
+  ["wolfmoor",     "Moorprowl",       "Moorstalker",     "Moorlycan", "19 35 51+night"],
+  ["moonhowl",     "Moonmane",        "Moonfang",        "Moonrex", "23 35+evo_moon 51+evo_relic"],
+  ["pharaun",      "Pharadune",       "Pharascarab",     "Pharasolis", "25 37+evo_moon 53+evo_relic"],
+  ["phantasm",     "Phasmist",        "Phasmora",        "Phasmeclipse", "25 37+evo_moon 53+evo_relic"],
+  ["titanstitch",  "Titanbolt",       "Titanquake",      "Titanmount", "29+walk:3 47 61+evo_relic"],
+  /* ---------------- Isle of Berk ---------------- */
+  ["emberwing",    "Emberscale",      "Emberdrake",      "Emberwyrm", "16 32 48"],
+  ["tidefang",     "Tidesnap",        "Tidecrest",       "Tideabyss", "16 32 48"],
+  ["gustail",      "Gustwhip",        "Gustsquall",      "Gusttempest", "16 32 48"],
+  ["boulderback",  "Boulderhorn",     "Bouldertusk",     "Bouldermount", "17 29+evo_ember 49"],
+  ["voltwing",     "Voltglider",      "Voltstrike",      "Voltstorm", "24 36+evo_ember 52+evo_relic"],
+  ["skyking",      "Frostspire",      "Frostregent",     "Frostsovereign", "31 49 63+evo_relic"],
+  ["sparkwhelp",   "Sparkclaw",       "Sparkfury",       "Sparkinferno", "16 32 48"],
+  ["mudsnout",     "Mudwallow",       "Mudslide",        "Mudbehemoth", "14 30+day 46"],
+  ["fjordfin",     "Fjordskip",       "Fjordsurge",      "Fjordtyphoon", "14 30 46"],
+  ["puffsnap",     "Puffdrift",       "Puffsquall",      "Pufftempest", "17+walk:3 33 49"],
+  ["woolhorn",     "Woolram",         "Woolcharge",      "Woolmammoth", "15 31 47"],
+  ["yakbun",       "Yakshag",         "Yakhorn",         "Yakcolossus", "16 32 48+night"],
+  ["thornscale",   "Thornback",       "Thornbriar",      "Thornwarden", "15 31 43+evo_ember"],
+  ["pinewhisk",    "Pinebough",       "Pinesquall",      "Pinegrove", "14 30 46+day"],
+  ["hearthling",   "Hearthglow",      "Hearthflame",     "Hearthforge", "18 30+evo_ember 50"],
+  ["cinderhorn",   "Cinderbrand",     "Cinderblaze",     "Cindernova", "17 29+evo_ember 49"],
+  ["reefrunner",   "Reefdash",        "Reefsurge",       "Reeftyphoon", "18+walk:3 34 50"],
+  ["cliffclaw",    "Cliffdiver",      "Cliffsoar",       "Cliffpeak", "18 30+evo_ember 50"],
+  ["smokesnout",   "Smokering",       "Smokestack",      "Smokecaldera", "18 34 50+day"],
+  ["runeshield",   "Runebuckler",     "Runebulwark",     "Runebastion", "20+walk:3 36 52"],
+  ["mossmaw",      "Mossjaw",         "Mossbrute",       "Mossgrove", "19+walk:3 35 51"],
+  ["shellwing",    "Shellcove",       "Shellfort",       "Shellcitadel", "18 34 50+night"],
+  ["gemscale",     "Gemshard",        "Gemprism",        "Gemdiadem", "18 34 50+day"],
+  ["stormtalon",   "Stormrake",       "Stormrend",       "Stormwrath", "22 34+evo_ember 54"],
+  ["lavaback",     "Lavacrust",       "Lavaflow",        "Lavamagnus", "19+walk:3 35 51"],
+  ["bogwing",      "Marshreed",       "Marshglide",      "Marshdrake", "19+walk:3 35 51"],
+  ["seastack",     "Seacliff",        "Seamount",        "Seatitan", "19 35+night 51"],
+  ["skyreaver",    "Skyrender",       "Skyravager",      "Skyscourge", "25 41 53+evo_relic"],
+  ["tidewyrm",     "Deepwyrm",        "Abysswyrm",       "Maelwyrm", "26 42 54+evo_relic"],
+  ["volcanorr",    "Magmanorr",       "Infernorr",       "Cataclorr", "30 48 62+evo_relic"],
+  /* ---------------- Wizarding World ---------------- */
+  ["hootome",      "Hootscroll",      "Hootlibram",      "Hootgrimoire", "16 32 48"],
+  ["mandrook",     "Mandroot",        "Mandrashriek",    "Mandragora", "16 32 48"],
+  ["griffling",    "Griffclaw",       "Griffsoar",       "Griffempyre", "16 32 48"],
+  ["glimmerhoof",  "Glimmermane",     "Glimmerhorn",     "Glimmerzenith", "18 34 50"],
+  ["flarefeather", "Flareplume",      "Flarecrest",      "Flarephoenix", "24+walk:3 40 52+evo_relic"],
+  ["basiliss",     "Basilisk",        "Basilgaze",       "Basilemperor", "29 43+evo_rune 61+evo_relic"],
+  ["gnomish",      "Gnomebeard",      "Gnomesmith",      "Gnomekeeper", "14 30 46"],
+  ["pixwick",      "Pixglint",        "Pixprank",        "Pixarchon", "16 32 48"],
+  ["sprigsprite",  "Sprigbloom",      "Sprigsylph",      "Sprigelder", "17 33 49"],
+  ["boggle",       "Boggart",         "Bogshade",        "Bogphantom", "17 33+night 49"],
+  ["leprechling",  "Leprechaun",      "Lepregold",       "Leprefortune", "17 33 45+evo_rune"],
+  ["cauldrabbit",  "Cauldhare",       "Cauldbubble",     "Cauldmagus", "14 30 46+dusk"],
+  ["spellcat",     "Spellpaw",        "Spellcoven",      "Spellwarlock", "17 33 49+night"],
+  ["broomkin",     "Broomsweep",      "Broomgale",       "Broomtempest", "16 32+dawn 48"],
+  ["inkimp",       "Inkblot",         "Inkscrawl",       "Inkcodex", "15 27+evo_rune 47"],
+  ["kelplet",      "Kelpie",          "Kelpmane",        "Kelpstallion", "18 34 50"],
+  ["salamandle",   "Salamander",      "Salamagma",       "Salamancer", "18 34 50"],
+  ["cockatrix",    "Roostrix",        "Roostcrest",      "Roostreign", "19 35 51"],
+  ["dryadling",    "Dryad",           "Dryadbloom",      "Dryadelder", "19 35 51"],
+  ["mermidge",     "Merrow",          "Mersong",         "Mermajesty", "16+walk:3 32 48"],
+  ["hobgob",       "Hobgoblin",       "Hobbrute",        "Hobwarlord", "18 34+day 50"],
+  ["quillfox",     "Quilltail",       "Quillscribe",     "Quillsage", "20 36 52"],
+  ["moonmoth",     "Moonwing",        "Moonveil",        "Moonmonarch", "19 35 51"],
+  ["hipkin",       "Hipwing",         "Hippogriff",      "Hipaurora", "21 37+dawn 53"],
+  ["crystowl",     "Crystglint",      "Crystseer",       "Crystoracle", "19 35 47+evo_rune"],
+  ["hydrakin",     "Hydratwin",       "Hydratrio",       "Hydralegion", "19+walk:3 35 51"],
+  ["manticub",     "Manticore",       "Mantistinger",    "Mantiprime", "22 38 54"],
+  ["wyvernette",   "Wyvern",          "Wyvernblaze",     "Wyvernpyre", "24 40 52+evo_relic"],
+  ["thunderowl",   "Stormstrix",      "Thunderstrix",    "Tempeststrix", "26 42+dawn 54+evo_relic"],
+  ["sphynxa",      "Sphinx",          "Sphinxsage",      "Sphinxzenith", "30+walk:3 48 62+evo_relic"],
+  /* ---------------- Super Nintendo World ---------------- */
+  ["hopspring",    "Hopleaf",         "Hopbloom",        "Hopgrove", "16 32 48"],
+  ["bitknight",    "Byteknight",      "Bytepaladin",     "Bytechampion", "16 32 48"],
+  ["jumpjelly",    "Jellyhop",        "Jellybounce",     "Gigajelly", "16 32 48"],
+  ["cloudrush",    "Clouddash",       "Cloudblitz",      "Cloudturbo", "17 29+evo_chip 49"],
+  ["blockbo",      "Blockstack",      "Blocktower",      "Blockcastle", "18 34+day 50"],
+  ["hiscore",      "Master Blip",     "Legend Blip",     "Ultimate Blip", "31 49 63+evo_relic"],
+  ["shroomkin",    "Shroomcap",       "Shroomspore",     "Shroomsage", "14 30 42+evo_chip"],
+  ["shellbo",      "Shellspin",       "Shelltank",       "Shellmegaton", "14 26+evo_chip 46"],
+  ["spinyball",    "Spikeroll",       "Spikewheel",      "Spikecrusher", "15 31+day 47"],
+  ["coinbug",      "Coinbeetle",      "Coinhoard",       "Coinjackpot", "18 34+night 50"],
+  ["blazebloom",   "Blazepetal",      "Blazeblossom",    "Blazeflora", "17 33 49"],
+  ["jumpfrog",     "Jumptoad",        "Jumpbullfrog",    "Jumpgoliath", "18 34 50+night"],
+  ["brickbird",    "Brickfinch",      "Brickhawk",       "Brickcondor", "18+walk:3 34 50"],
+  ["pixelpup",     "Pixelmutt",       "Pixelwolf",       "Pixeldire", "18 34 50+night"],
+  ["joybit",       "Joystick",        "Joypad",          "Joyarcade", "16 32 48"],
+  ["glitchling",   "Glitchbyte",      "Glitchwarp",      "Glitchvoid", "16 32 48+night"],
+  ["kartlet",      "Kartdrift",       "Kartboost",       "Kartnitro", "16 32+night 48"],
+  ["bubblop",      "Bubblepop",       "Bubblefoam",      "Bubbleflood", "19 35+night 51"],
+  ["gearling",     "Gearspring",      "Gearclock",       "Gearcolossus", "19 31+evo_chip 51"],
+  ["lavablob",     "Magmaglob",       "Magmaooze",       "Magmatitan", "20 36 48+evo_chip"],
+  ["iceblock",     "Icefloe",         "Iceberg",         "Iceglacier", "17 33 49"],
+  ["rocketbolt",   "Rocketjet",       "Rocketcomet",     "Rocketnova", "20 36 52"],
+  ["tilebug",      "Tilebeetle",      "Tilemosaic",      "Tilearchitect", "20 36 48+evo_chip"],
+  ["cartrikin",    "Cartridge",       "Cartrimega",      "Cartrigiga", "19 35 51"],
+  ["boomerling",   "Boomerang",       "Boomerwhirl",     "Boomercyclone", "20 36+dawn 52"],
+  ["chompling",    "Bitecrunch",      "Bitegnash",       "Bitegorge", "20 36 52"],
+  ["turbolt",      "Machbolt",        "Hyperbolt",       "Warpbolt", "24 40 52+evo_relic"],
+  ["bosskin",      "Bossbrute",       "Megaboss",        "Overboss", "22 38+day 50+evo_relic"],
+  ["neonix",       "Neonflash",       "Neonprism",       "Neonzenith", "22+walk:3 38 50+evo_relic"],
+  ["grandglitch",  "Prime Glitch",    "Omega Glitch",    "Null Glitch", "32 46+evo_chip 64+evo_relic"],
+  /* ---------------- Celestial Park ---------------- */
+  ["anubun",       "Anuhare",         "Anujackal",       "Anuguardian", "16 32 48"],
+  ["rakit",        "Ra-lynx",         "Ra-lion",         "Ra-solaris", "16 32 48"],
+  ["boltlet",      "Boltflash",       "Boltthunder",     "Boltjove", "16 32 48"],
+  ["kitsuko",      "Kitsune",         "Kitsuflare",      "Kitsunine", "18+walk:3 34 50"],
+  ["gorgie",       "Gorgon",          "Gorgpetra",       "Gorgmedusa", "20 36+day 52"],
+  ["quetzi",       "Quetzal",         "Quetzplume",      "Quetzcoatl", "25 41 53+evo_relic"],
+  ["fenrikin",     "Fenrir",          "Fenrimaw",        "Fenrieclipse", "31 45+evo_star 63+evo_relic"],
+  ["bastykit",     "Bastpaw",         "Bastet",          "Bastradiant", "15 31 47"],
+  ["horlet",       "Horhawk",         "Horus",           "Horuseye", "15 31 43+evo_star"],
+  ["thothy",       "Thoth",           "Thothscribe",     "Thotharchive", "15 31+dusk 47"],
+  ["pegasi",       "Pegasus",         "Pegaswift",       "Pegastellar", "16+walk:3 32 48"],
+  ["minotot",      "Minotaur",        "Minomaze",        "Minolabyrinth", "18 34 50+night"],
+  ["cyclopip",     "Cyclops",         "Cyclosmith",      "Cyclotitan", "16 32 48"],
+  ["muninn",       "Muninwing",       "Muninlore",       "Muninomen", "18+walk:3 34 50"],
+  ["goatling",     "Goathorn",        "Goatchariot",     "Goatthunder", "16 28+evo_star 48"],
+  ["yggling",      "Yggsapling",      "Yggbranch",       "Yggdrasil", "16+walk:3 32 48"],
+  ["hermey",       "Hermes",          "Hermdash",        "Hermcaduceus", "17+walk:3 33 49"],
+  ["athenowl",     "Athenscholar",    "Athenvalor",      "Athenaegis", "19 31+evo_star 51"],
+  ["selenette",    "Selene",          "Selecrescent",    "Seleclipse", "20 36 48+evo_star"],
+  ["cerbipup",     "Cerbihound",      "Cerbiguard",      "Cerberus", "20 36 48+evo_star"],
+  ["tengulet",     "Tengu",           "Tengublade",      "Tengusensei", "20+walk:3 36 52"],
+  ["chimerkit",    "Chimerclaw",      "Chimerbeast",     "Chimera", "19 35+day 51"],
+  ["hadeskid",     "Hadesflame",      "Hadesgate",       "Hadesthrone", "18 34+night 50"],
+  ["valkyrlet",    "Valkyrie",        "Valkyrspear",     "Valkyrsaga", "22+walk:3 38 54"],
+  ["tridento",     "Triton",          "Tritontide",      "Tritonreign", "18 34+night 50"],
+  ["sleipkin",     "Sleipstride",     "Sleipgallop",     "Sleipnir", "22+walk:3 38 54"],
+  ["krakenkin",    "Kraken",          "Krakengrip",      "Krakentitan", "21 37+night 53"],
+  ["jormy",        "Jormcoil",        "Jormserpent",     "Jormungandr", "22+walk:3 38 50+evo_relic"],
+  ["sekhmara",     "Sekhmane",        "Sekhroar",        "Sekhmet", "22 38 50+evo_relic"],
+  ["olympa",       "Olympian",        "Olympstorm",      "Olympus", "30 48 62+evo_relic"],
+  ],
+};
+
+/* Evolution challenges + their outfit rewards (see CHALLENGES above).
+   evolved = evolutions done · finalForms = Unis raised to a final form */
+CHALLENGES.push(
+  { id: "evolve_1",     name: "Growing up",         desc: "Evolve a Uni.",                       stat: "evolved",    goal: 1 },
+  { id: "evolve_10",    name: "Evolution expert",   desc: "Evolve Unis 10 times.",               stat: "evolved",    goal: 10 },
+  { id: "evolve_final", name: "Final form",         desc: "Raise a Uni to its final form.",      stat: "finalForms", goal: 1 },
+);
+OUTFITS.items.push(
+  { id: "neck_evoamulet", name: "Evolver's amulet", slot: "neck", part: "neck_amulet", rarity: "rare", unlock: { challenge: "evolve_1" }, desc: "Your first evolution. It glows a little brighter every level.", colours: { main: "#7fe0d0", trim: "#3a8a8a", detail: "#ffe14a" } },
+  { id: "neck_evoscarf",  name: "Prism scarf",      slot: "neck", part: "neck_scarf",  rarity: "epic", unlock: { challenge: "evolve_10" }, desc: "Ten evolutions, every colour of them.", colours: { main: "#b8c0ff", trim: "#7fe0d0", detail: "#7fe0d0" } },
+  { id: "hat_apexcrown",  name: "Apex circlet",     slot: "hat",  part: "hat_crown",   rarity: "legendary", unlock: { challenge: "evolve_final" }, desc: "Worn by trainers who raised a Uni all the way.", colours: { main: "#7fe0d0", trim: "#3a5ab0", detail: "#ffe14a" } },
+);
+
+/* ---------- builds the evolved forms (no need to edit) ----------------
+   EVO_FORMS  every evolved form, in the same shape as a UNIS entry, plus
+              evo: { line, stage, prev, next } and evolve: { level, item,
+              time, walk } (what it takes to evolve INTO this form)
+   ALL_UNIS   UNIS + EVO_FORMS (use this to look up any species id)
+   Base Unis get evo: { line, stage: 0, next } too.                      */
+const EVO_FORMS = [];
+const ALL_UNIS = [];
+(() => {
+  const E = EVOLUTIONS;
+  const hx = (c) => { const n = parseInt(String(c).slice(1, 7), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
+  const toHex = (a) => '#' + a.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+  const mix = (a, b, t) => { const A = hx(a), B = hx(b); return toHex(A.map((v, i) => v + (B[i] - v) * t)); };
+  const hash = (s) => { let h = 2166136261; for (const ch of s) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
+
+  /* items + chest loot */
+  for (const [id, it] of Object.entries(E.items)) {
+    ITEMS[id] = { name: it.name, kind: "evolve", icon: it.icon || "stone", colour: it.colour, desc: it.desc };
+    for (const [lid, L] of Object.entries(LANDS)) if (L.chest && (it.land === "any" || it.land === lid) && it.chestWeight > 0 && !L.chest.loot.some((r) => r[0] === id)) L.chest.loot.push([id, it.chestWeight, 1, 1]);
+  }
+  /* ultimate moves */
+  for (const [type, m] of Object.entries(E.ultimateMoves)) if (!MOVES[m.id]) MOVES[m.id] = { name: m.name, type, power: m.power, acc: m.acc };
+
+  /* ---- how each stage changes the look (see docs/EVOLUTIONS.md) ---- */
+  const FIERCE = ["shadow", "fire", "beast", "earth"];
+  const PATTERN = { beast: "stripes", wind: "stripes", water: "scales", fire: "scales", nature: "spots", earth: "spots", arcane: "stars", divine: "stars", pixel: "pixels", shadow: null };
+  const TAIL = { fire: "flame", water: "serpent", beast: "fluffy", wind: "fox", earth: "dragon", nature: "fox", arcane: "fox", pixel: "bolt", divine: "fluffy", shadow: "serpent" };
+  const WINGS = { wind: "feather", divine: "feather", shadow: "bat", fire: "dragon", arcane: "fairy", nature: "fairy" };
+  const HORNED = ["beast", "earth", "fire", "shadow"];
+  const tintCols = (c, s) => {   // a little deeper and richer each stage
+    if (!c) return c; const o = { ...c };
+    if (o.body_c && o.accent) o.body_c = mix(o.body_c, o.accent, 0.07 * s);
+    if (o.body_c) o.body_c = mix(o.body_c, "#000000", 0.035 * s);
+    if (o.accent) o.accent = mix(o.accent, "#ffffff", 0.04 * s);
+    return o;
+  };
+  function evolveLook(sp, s) {
+    const t0 = sp.types[0], b = sp.look, dragonLand = sp.land === "dragon";
+    const L = { ...tintCols(b, s), extras: [...(b.extras || [])], stage: s, size: E.size[s] || 1 };
+    const add = (x) => { if (!L.extras.includes(x)) L.extras.push(x); };
+    if (L.eyes !== "sleepy") L.brows = FIERCE.includes(t0) || dragonLand ? "fierce" : "soft";
+    if (s >= 1) add(FIERCE.includes(t0) || dragonLand ? "claws" : "gem");
+    if (s >= 2 && !L.pattern && PATTERN[t0] && L.top !== "hood") L.pattern = PATTERN[t0];
+    if (s >= 2 && !L.tail) L.tail = dragonLand ? "dragon" : TAIL[t0];
+    if (s >= 2 && !L.horns && (HORNED.includes(t0) || dragonLand) && L.top !== "viking") L.horns = "small";
+    if (s >= 2) add(FIERCE.includes(t0) || dragonLand ? "dorsal" : "mane");
+    if (s >= 3) {
+      if (L.horns === "small" && (dragonLand || t0 === "fire" || t0 === "shadow")) L.horns = "dragon";
+      if (!L.wings && (dragonLand || WINGS[t0])) L.wings = dragonLand ? "dragon" : WINGS[t0];
+      if (!L.top) L.top = sp.rarity === "legendary" || sp.rarity === "epic" ? "crown" : (t0 === "divine" ? "halo" : undefined);
+      add(L.wings || ["shadow", "arcane"].indexOf(t0) < 0 ? "armor" : "cape");
+      if (sp.rarity === "legendary" || sp.rarity === "epic") add("aura");
+    }
+    return L;
+  }
+
+  /* ---- dex text ---- */
+  const STAGE_TXT = [null,
+    ["When {prev} grows up a little it becomes {name}: braver, louder and twice as curious.", "{name} is what a {prev} turns into after a lot of adventures and even more snacks.", "Older than {prev} and very proud of it. It still loves a head pat."],
+    ["A fully grown {name}. It looks after any young {base} it meets on the path.", "{name} has grown strong enough to guard its whole corner of the park.", "Few trainers raise a {base} this far. {name} remembers every one of them."],
+    ["The final form of {base}. The ground hums when {name} walks past.", "{name} is the legend every {base} dreams of becoming.", "A {name} appears in the oldest stories of the park. It is real, and it is yours."],
+  ];
+  const TYPE_TXT = {
+    shadow: ["Its shadow sometimes wanders off for a walk on its own.", "Street lamps flicker politely as it passes.", "It hums old lullabies when the fog rolls in."],
+    fire:   ["Its breath keeps a whole campsite warm.", "Sparks fly when it laughs.", "It toasts marshmallows perfectly, every time."],
+    water:  ["It leaves little rain clouds wherever it naps.", "It can hold its breath for a whole afternoon.", "Puddles ripple when it is happy."],
+    nature: ["Flowers open early when it walks by.", "Birds build nests in its leaves.", "It knows every tree in the park by name."],
+    wind:   ["It rides the breeze above the rooftops.", "It can whistle in three directions at once.", "Kites follow it around like ducklings."],
+    earth:  ["It can sleep standing up, like a statue.", "Little pebbles orbit it when it concentrates.", "It is very hard to push over. Many have tried."],
+    arcane: ["Its spells smell faintly of peppermint.", "It reads books by glowing at them.", "Runes appear on its skin when it's thinking."],
+    pixel:  ["It goes 'bloop' when it jumps.", "It has found every secret warp in the park.", "Its high score has never been beaten."],
+    divine: ["A soft glow follows it, even at noon.", "It hums with the music of the stars.", "Lost travellers find their way when it is near."],
+    beast:  ["Its roar is mostly a very loud purr.", "It sniffs out snacks from across the park.", "It never loses a game of tag."],
+  };
+
+  const KEYS = ["hp", "atk", "def", "spd"];
+  const byId = Object.fromEntries(UNIS.map((u) => [u.id, u]));
+  for (const row of E.lines) {
+    const [baseId, n1, n2, n3, when, over] = row, sp = byId[baseId];
+    if (!sp || sp.evo) continue;
+    const names = [sp.name, n1, n2, n3];
+    const conds = String(when || "").trim().split(/\s+/).map((c) => {
+      const [lv, extra] = c.split("+"), o = { level: Math.max(1, +lv || 1) };
+      if (extra && E.times[extra]) o.time = extra;
+      else if (extra && /^walk:/.test(extra)) o.walk = +extra.slice(5) || 1;
+      else if (extra && E.items[extra]) o.item = extra;
+      return o;
+    });
+    while (conds.length < 3) conds.push({ level: (conds[conds.length - 1]?.level || 16) + 16 });
+    const g = E.statGrowth[sp.rarity] ?? 0.12, h = hash(sp.id);
+    const t0 = sp.types[0], t1 = sp.types[1];
+    const AM = AUTO_MOVES;
+    // the move each stage teaches (offered when it evolves, and kept in the learnset)
+    const known = new Set(sp.learnset.map(([, m]) => m));
+    const pickNew = (...list) => list.find((m) => m && MOVES[m] && !known.has(m)) || null;
+    const clash = (x) => !x || x === t0 || (TYPE_CHART[x] || {})[t0] === 2 || (TYPE_CHART[t0] || {})[x] === 2;   // no type that beats (or is beaten by) its own
+    const finalTypes = t1 ? [...sp.types] : (() => { let x = E.finalType[sp.land]; if (clash(x)) x = E.finalTypeAlt[t0]; return x && TYPES[x] ? [t0, x] : [t0]; })();
+    const spare = [...AM[t0], ...(AM[finalTypes[1]] || []), ...(t1 ? AM[t1] : []), "stampede", "fangfrenzy", "skydive", "rockslam", "blessing"];
+    const mv1 = pickNew(t1 && AM[t1][1], AM[t0][2], AM[t0][1], finalTypes[1] && AM[finalTypes[1]][0], ...spare); if (mv1) known.add(mv1);
+    const mv2 = pickNew(AM[t0][3], t1 && AM[t1][3], finalTypes[1] && AM[finalTypes[1]][1], ...spare); if (mv2) known.add(mv2);
+    const mv3 = pickNew(E.ultimateMoves[t0]?.id);
+    const stageMoves = [null, mv1, mv2, mv3];
+    sp.evo = { line: sp.id, stage: 0, prev: null, next: sp.id + "_1" };
+    let prev = sp, learn = sp.learnset.map((x) => [...x]);
+    for (let s = 1; s <= 3; s++) {
+      const id = sp.id + "_" + s, c = conds[s - 1];
+      if (stageMoves[s]) learn = learn.concat([[c.level, stageMoves[s]]]);
+      const base = Object.fromEntries(KEYS.map((k) => [k, Math.round(sp.base[k] * (1 + g * s))]));
+      const look = evolveLook(sp, s), shiny = sp.shiny ? tintCols({ ...sp.shiny }, s) : undefined;
+      const rc = (sp.catch ?? RARITY[sp.rarity].catch) * (E.catchMult[s] ?? 1);
+      const dex = STAGE_TXT[s][(h + s) % 3].replace(/\{prev\}/g, prev.name).replace(/\{name\}/g, names[s]).replace(/\{base\}/g, sp.name) + " " + TYPE_TXT[t0][((h >>> 4) + s) % 3];
+      const f = { id, name: names[s] || (sp.name + " " + s), land: sp.land, types: s === 3 ? finalTypes : [...sp.types], rarity: sp.rarity, dex, base, learnset: learn.map((x) => [...x]),
+        look, shiny, catch: Math.round(rc * 10000) / 10000, evo: { line: sp.id, stage: s, prev: prev.id, next: s < 3 ? sp.id + "_" + (s + 1) : null },
+        evolve: { level: c.level, item: c.item || null, time: c.time || null, walk: c.walk || 0, move: stageMoves[s] } };
+      if (sp.flee != null) f.flee = sp.flee;
+      if (over && over[s]) Object.assign(f, over[s]);
+      EVO_FORMS.push(f); prev = f;
+    }
+  }
+  ALL_UNIS.push(...UNIS, ...EVO_FORMS);
+})();

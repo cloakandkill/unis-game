@@ -17,6 +17,7 @@ It reads the live tables and prints:
 - battle win rates
 - levelling speed
 - the coin and heal economy
+- evolutions: evolved leads vs wild Unis, wild evolved forms, levels needed
 
 It copies the formulas from `game.js`. If you change `spawnWild`, `catchChance`, `fleeChance`, `doMove`, `openChest` or `spawnChest` in `game.js`, change the matching `MIRROR` function in the simulator too.
 
@@ -281,3 +282,29 @@ Heal items come in at about 9 an hour and players use 2–5 an hour, so healing 
 | `xpCurve` | `giveXP()` |
 | RARITY.run | `tryRun()` |
 | SHINY.odds | `rollShiny()` |
+
+---
+
+## 7. Evolutions
+
+Knobs live in `EVOLUTIONS` (end of `js/data.js`, guide: docs/EVOLUTIONS.md).
+Simulator section 7 (4-hour run):
+
+| Level | Unevolved lead wins | Evolved lead wins (stage) |
+|---|---|---|
+| 16 | 83% (loses 42% HP) | 90% (stage 1, loses 31%) |
+| 32 | 73% (53%) | 92% (stage 2, 28%) |
+| 48 | 71% (55%) | 95% (final, 21%) |
+
+- Evolving is the reward for levelling: it undoes the slow slide in win
+  rate at higher levels (wild Unis get their big moves).
+- A wild stage 1-2 form (6% / 1.5% of spawns once their level allows) two
+  levels below an unevolved lead wins about half its fights: worth a Gilded
+  Coin.
+- Levels: commons evolve at 16/32/48, legendaries at about 30/48/66. One Uni
+  needs about 40 wins for level 16, 210 for 32, 580 for 48 (less with team
+  XP sharing and Stardust): stage 1 in the first sessions, final forms are a
+  long-term goal. Lower a line's levels in its row to make it faster.
+- Stat growth per stage (`statGrowth`): commons +14%, legendaries +8%, so a
+  common final form (x1.42) is about as strong as an epic base Uni and a
+  legendary final form (x1.24) stays on top.

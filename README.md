@@ -10,6 +10,7 @@ A GPS creature-collecting game for phones, played in the browser. Walk the five 
 - 3D map with landmarks placed where the real ones stand; pinch to zoom, twist to turn, two-finger slide to tilt.
 - Turn-based battles, a flick-to-throw coin catch, and **AR+** catching where the Uni stands on your real floor (Android Chrome with Google Play Services for AR), with a plain camera mode and a no-camera mode as fallbacks.
 - Eggs and breeding: two Unis make an egg, the baby takes one type from each parent, and you hatch it by walking.
+- Evolutions: every Uni evolves three times (453 evolved forms, each with its own name, 3D model and moves), at set levels; some also need an evolution item, a time of day or walking together as buddies.
 - Trainer customization with outfits unlocked by challenges and rare chest finds.
 - Friends, trading and cloud saves through your own free Firebase project (optional; the game plays in local mode without it).
 - Hidden developer tools (password protected).
@@ -25,6 +26,7 @@ Nearly everything a designer would tune lives in **`js/data.js`**, with notes be
 | [docs/DESIGNER-GUIDE.md](docs/DESIGNER-GUIDE.md) | Where everything lives and the common changes |
 | [docs/BALANCE.md](docs/BALANCE.md) | Spawn rates, rarity, catch and flee odds, XP, item economy |
 | [docs/EGGS.md](docs/EGGS.md) | Breeding, egg sizes, incubators, walking |
+| [docs/EVOLUTIONS.md](docs/EVOLUTIONS.md) | Evolution lines, levels, items, time of day, the full table |
 | [docs/OUTFITS.md](docs/OUTFITS.md) | Adding clothes, accessories and challenges |
 | [docs/MODELS.md](docs/MODELS.md) | Regenerating the 3D models or swapping in your own .glb |
 | [docs/LANDMARKS.md](docs/LANDMARKS.md) | Moving or adding park landmarks |

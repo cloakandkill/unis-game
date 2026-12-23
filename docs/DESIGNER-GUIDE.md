@@ -13,6 +13,7 @@ Most changes are edits to **`js/data.js`**. It's a plain list of tables; each ha
 | Add an item | `ITEMS`, then add it to a land's `chest.loot` |
 | Change type matchups | `TYPE_CHART` |
 | Tune eggs and breeding | `EGGS` (docs/EGGS.md) |
+| Evolutions: names, levels, items, time of day | `EVOLUTIONS` at the end of `js/data.js` (docs/EVOLUTIONS.md) |
 | Add clothing or a challenge | `OUTFITS` and `CHALLENGES` (docs/OUTFITS.md) |
 | Move a landmark on the map | `LANDMARK_MODELS` (docs/LANDMARKS.md) |
 | Map camera zoom and tilt limits | `TUNING.camera` |

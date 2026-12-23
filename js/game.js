@@ -14,6 +14,7 @@ import { DEV_TOOLS } from './dev-tools.js';
 import * as DIAG from './diag.js';
 import { resolveLandmarks } from './landmarks.js';
 import * as OUT from './outfits.js';
+import * as EVO from './evolve.js';
 {
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -23,7 +24,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const dist = (a, b, c, d) => Math.hypot(a - c, b - d);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const pickWeighted = (list, w) => { const tot = list.reduce((s, x) => s + w(x), 0); let r = Math.random() * tot; for (const x of list) { r -= w(x); if (r <= 0) return x; } return list[list.length - 1]; };
-const SPECIES = Object.fromEntries(UNIS.map((u) => [u.id, u]));
+const SPECIES = Object.fromEntries((typeof ALL_UNIS !== 'undefined' ? ALL_UNIS : UNIS).map((u) => [u.id, u]));   // base Unis + evolved forms (EVOLUTIONS in data.js)
 const W = TUNING.worldSize;
 const SAVE_KEY = 'unis-site-save-v1';
 const DEVSTATE = { unlocked: false, fakeLoc: false, fps: false, frames: 0, acc: 0, style: null, catchBoost: 1, spawnBoost: 1, forceShiny: false };
@@ -104,7 +105,7 @@ async function giveXP(u, amt, say) {
     await say(`${nameOf(u)} grew to level ${u.lvl}!`);
     for (const [l, m] of SPECIES[u.sid].learnset) if (l === u.lvl && !u.moves.includes(m)) await learnMove(u, m, say);
   }
-  save();
+  save(); EVO.afterLevel(u);   // ready to evolve? (asks once the battle/screen is done)
 }
 /* the rest of the team (not fainted) learns from watching: TUNING.teamXpShare of the winner's XP */
 async function shareXP(xp) {
@@ -158,7 +159,7 @@ function repair(s) {
   if (!s.unis.some((u) => u.uid === s.buddy)) s.buddy = s.party[0];
   for (const k of Object.keys(s.items || {})) if (!ITEMS[k]) delete s.items[k];
   s.trades = s.trades || []; s.shinies = s.shinies || {};
-  repairEggs(s); OUT.repairOutfit(s);
+  repairEggs(s); OUT.repairOutfit(s); EVO.repair(s);
   return s;
 }
 
@@ -423,7 +424,7 @@ function spawnWild(near = true, landOnly = null) {
     const sp = pickWeighted(pool.filter((u) => u.rarity === tier), (u) => u.spawnWeight ?? 1);
     const lvl = clamp(avgLevel() + (TUNING.wildLevelOffset || 0) + randi(-TUNING.wildLevelSpread, TUNING.wildLevelSpread) + (RARITY[tier].lvlBump || 0), 2, 100);
     const life = TUNING.wildLife * rand(1 - TUNING.wildLifeJitter, 1 + TUNING.wildLifeJitter);
-    G.wild.push({ x, y, sid: sp.id, lvl, shiny: rollShiny(), born: G.t, life });
+    G.wild.push({ x, y, sid: EVO.wildForm(sp.id, lvl), lvl, shiny: rollShiny(), born: G.t, life });   // high-level spawns are sometimes evolved (EVOLUTIONS.wild)
     return true;
   }
   return false;
@@ -452,7 +453,7 @@ async function openChest(c) {
   for (const [id, n] of Object.entries(got)) S.items[id] = (S.items[id] || 0) + n;
   const egg = chestEgg(c.land);   // rare wild egg
   const fit = OUT.chestFind(c.land);   // rare outfit piece (OUTFITS in data.js)
-  S.stats.chests++; save();
+  S.stats.chests++; save(); EVO.onItems();
   const list = Object.entries(got).map(([id, n]) => `<div class="row">${ART.item(ITEMS[id], 40)}<div class="info"><div class="name">${esc(ITEMS[id].name)} × ${n}</div></div></div>`).join('') + eggLootRow(egg) + OUT.chestFindRow(fit);
   await modal(`You opened a ${L.chest.name}!`, '', [{ label: 'Nice', value: 1, cls: 'primary' }], `<div style="margin:6px auto">${ART.chest(c.land, 120, true)}</div><div style="text-align:left">${list}</div>`);
   G.busy = false;
@@ -890,7 +891,7 @@ function useItemOn(k, u) {
 }
 function itemRow(k, battle) {
   const it = ITEMS[k], n = S.items[k] || 0;
-  const can = battle ? ['heal', 'revive', 'escape', 'catch'].includes(it.kind) : ['heal', 'revive', 'teach', 'xp', 'lure', 'incubator'].includes(it.kind);
+  const can = battle ? ['heal', 'revive', 'escape', 'catch'].includes(it.kind) : ['heal', 'revive', 'teach', 'xp', 'lure', 'incubator', 'evolve'].includes(it.kind);
   return `<div class="row">${ART.item(it, 42)}<div class="info"><div class="name">${esc(it.name)} <span class="sub">× ${n}</span></div><div class="sub">${esc(it.desc)}</div></div>${can && n > 0 ? `<button class="btn" data-use="${k}">Use</button>` : ''}</div>`;
 }
 function pickUni(title, ok) {
@@ -905,6 +906,7 @@ function pickUni(title, ok) {
 async function useFromBag(k) {
   const it = ITEMS[k];
   if (it.kind === 'incubator') return showEggs();
+  if (it.kind === 'evolve') return EVO.useItem(k);
   if (it.kind === 'lure') { S.items[k]--; let n = 0; for (let i = 0; i < it.amount; i++) if (spawnWild(false, landHere(G.px, G.py))) n++; save(); closeSheet(); toast(`The lantern glows... ${n} Unis came to look!`); return; }
   const u = await pickUni(`Use ${it.name} on...`, (x) => {
     if (it.kind === 'heal') return x.hp > 0 && x.hp < stats(x).hp;
@@ -924,7 +926,7 @@ async function useFromBag(k) {
 /* =============================== sheets =============================== */
 function unisRow(u, cls = '') {
   const st = stats(u), sp = SPECIES[u.sid], pct = clamp(u.hp / st.hp * 100, 0, 100);
-  const badges = [u.uid === S.buddy ? 'Buddy' : '', u.lock ? 'In a trade' : ''].filter(Boolean).join(' · ');
+  const badges = [u.uid === S.buddy ? 'Buddy' : '', u.lock ? 'In a trade' : '', EVO.badge(u)].filter(Boolean).join(' · ');
   return `<button class="row ${cls}" data-uid="${u.uid}" ${cls === 'disabled' ? 'style="opacity:.45"' : ''}><div class="sprite">${uniSvg(u)}</div><div class="info">
     <div class="name">${nameHtml(u)} <span class="sub">Lv ${u.lvl}</span></div><div class="sub">${rarityTag(sp)} ${badges ? '· ' + badges : ''}${u.hp <= 0 ? ' · fainted' : ''}</div>
     <div class="bar"><i style="width:${pct}%;background:${pct > 50 ? '#3fc85a' : pct > 20 ? '#f0b400' : '#e8402a'}"></i></div></div></button>`;
@@ -947,6 +949,7 @@ function showUni(u) {
     <div class="stats"><div>HP<b>${Math.max(0, u.hp)}/${st.hp}</b></div><div>Atk<b>${st.atk}</b></div><div>Def<b>${st.def}</b></div><div>Spd<b>${st.spd}</b></div></div>
     <div class="bar xp"><i style="width:${u.xp / TUNING.xpCurve(u.lvl) * 100}%"></i></div><div class="sub">${u.xp} / ${TUNING.xpCurve(u.lvl)} XP to next level</div>
     <div class="moves">${u.moves.map((m) => `<div class="mv" style="background:${TYPES[MOVES[m].type].colour}">${esc(MOVES[m].name)}<small>${TYPES[MOVES[m].type].label} · ${MOVES[m].power ? MOVES[m].power + ' pow' : 'status'} · ${MOVES[m].acc}%</small></div>`).join('')}</div>
+    ${EVO.uniBlock(u)}
     <div class="sub">Met by ${esc(u.ot || S.name)}${u.traded ? ' · traded' : ''}</div>
     <div class="field"><input id="nick" maxlength="14" placeholder="Nickname" value="${esc(u.nick)}"><button class="btn" id="setNick">Rename</button></div>
     <div class="btns">
@@ -965,10 +968,11 @@ function showUni(u) {
   on('release', async () => { const ok = await modal(`Release ${nameOf(u)}?`, 'It will go back to its land for good.', [{ label: 'Release', value: 1, cls: 'danger' }, { label: 'Keep', value: 0 }]); if (!ok) return; S.unis = S.unis.filter((x) => x !== u); S.party = S.party.filter((x) => x !== u.uid); repair(S); save(); showTeam(); });
   on('backTeam', showTeam);
   on('breedMe', () => startBreed(u));
+  EVO.bindUni(body, u);
 }
 function showBag() {
   const keys = Object.keys(ITEMS).filter((k) => S.items[k] > 0);
-  const groups = [['Coins', ['catch']], ['Healing', ['heal', 'revive']], ['Scrolls', ['teach']], ['Other', ['xp', 'lure', 'escape', 'berry', 'incubator']]];
+  const groups = [['Coins', ['catch']], ['Healing', ['heal', 'revive']], ['Scrolls', ['teach']], ['Evolution', ['evolve']], ['Other', ['xp', 'lure', 'escape', 'berry', 'incubator']]];
   const body = openSheet('Bag', groups.map(([t, kinds]) => { const ks = keys.filter((k) => kinds.includes(ITEMS[k].kind)); return ks.length ? `<h4>${t}</h4>${ks.map((k) => itemRow(k, false)).join('')}` : ''; }).join('') || '<p class="note">Your bag is empty. Open chests on the map to fill it.</p>');
   body.querySelectorAll('[data-use]').forEach((b) => b.onclick = () => useFromBag(b.dataset.use));
 }
@@ -980,7 +984,7 @@ function showDex() {
   }).join('')}</div>`).join('') + `<p class="note">${ART.shinyBadge(14)} marks a species you've caught a shiny of.</p>`);
   body.querySelectorAll('[data-sid]').forEach((el) => el.onclick = () => {
     const sp = SPECIES[el.dataset.sid]; if (!S.seen[sp.id] && !S.caught[sp.id]) return toast('Find it in ' + LANDS[sp.land].name);
-    modal(sp.name, sp.dex, [{ label: 'Close', value: 0 }], `<div>${ART.uni(sp, { size: 140 })}</div><div>${typeTags(sp)} ${rarityTag(sp)}</div><div class="sub">Lives in ${esc(LANDS[sp.land].name)}</div><div style="margin-top:8px">${ART.uni(sp, { shiny: true, size: 70 })}<div class="sub">Shiny colours</div></div>`);
+    modal(sp.name, sp.dex, [{ label: 'Close', value: 0 }], `<div>${ART.uni(sp, { size: 140 })}</div><div>${typeTags(sp)} ${rarityTag(sp)}</div><div class="sub">Lives in ${esc(LANDS[sp.land].name)}</div>${EVO.lineHtml(sp)}<div style="margin-top:8px">${ART.uni(sp, { shiny: true, size: 70 })}<div class="sub">Shiny colours</div></div>`);
   });
 }
 function showMenu() {
@@ -1067,7 +1071,7 @@ function addWalk(m) {
     const e = inc.egg && eggById(inc.egg); if (!e || eggDone(e)) continue;
     e.walked = Math.min(e.km, e.walked + km * (inc.speed || 1)); if (eggDone(e)) finished = true;
   }
-  WALK.unsaved += m;
+  WALK.unsaved += m; EVO.onWalk(km);   // km walked with your buddy (some evolutions need it)
   if (finished || WALK.unsaved >= 25) { WALK.unsaved = 0; save(); }
   if (G.sheetRefresh === showEggs) { if (finished) showEggs(true); else if (performance.now() - WALK.drawn > 400) { WALK.drawn = performance.now(); updateEggBars(); } }
 }
@@ -1143,8 +1147,8 @@ const breedTier = (a, b) => tierFor(RAR_ORDER[Math.max(RAR_ORDER.indexOf(SPECIES
 function breedOutcomes(a, b) {
   const out = new Map();
   for (const [p, q, ch] of [[a, b, EGGS.firstParentChance], [b, a, 1 - EGGS.firstParentChance]]) {
-    if (ch <= 0) continue; const tp = typesOf(p), tq = typesOf(q), o = out.get(p.sid) || { sid: p.sid, chance: 0, types: {} };
-    o.chance += ch; out.set(p.sid, o);
+    if (ch <= 0) continue; const bs = EVO.baseOf(p.sid), tp = typesOf(p), tq = typesOf(q), o = out.get(bs) || { sid: bs, chance: 0, types: {} };   // eggs hatch the base form of a line
+    o.chance += ch; out.set(bs, o);
     for (const x of tp) for (const y of tq) { const k = x === y ? x : `${x}/${y}`; o.types[k] = (o.types[k] || 0) + ch / (tp.length * tq.length); }
   }
   for (const o of out.values()) for (const k in o.types) o.types[k] /= o.chance;
@@ -1155,8 +1159,9 @@ function rollChild(a, b) {
   const [p, q] = Math.random() < EGGS.firstParentChance ? [a, b] : [b, a];
   const tp = typesOf(p), tq = typesOf(q), t1 = tp[randi(0, tp.length - 1)], t2 = tq[randi(0, tq.length - 1)];
   let move = null;
-  if (EGGS.inheritMove && t2 !== t1 && !SPECIES[p.sid].types.includes(t2)) { const ms = q.moves.filter((m) => MOVES[m]?.type === t2); if (ms.length) move = ms[randi(0, ms.length - 1)]; }
-  return { sid: p.sid, types: t1 === t2 ? [t1] : [t1, t2], move };
+  const bs = EVO.baseOf(p.sid);   // eggs hatch the base form of a line
+  if (EGGS.inheritMove && t2 !== t1 && !SPECIES[bs].types.includes(t2)) { const ms = q.moves.filter((m) => MOVES[m]?.type === t2); if (ms.length) move = ms[randi(0, ms.length - 1)]; }
+  return { sid: bs, types: t1 === t2 ? [t1] : [t1, t2], move };
 }
 function pickParent(title, exclude) {
   return new Promise((res) => {
@@ -1292,6 +1297,10 @@ async function startGame() {
   $('#mename').textContent = S.name; $('#medot').textContent = S.name[0]?.toUpperCase() || '?';
   OUT.init({ S: () => S, save, toast, modal, openSheet, closeSheet, faction: () => LANDS[S.faction].colour,
     idle: () => !G.busy && VIEW === 'map' && $('#modal').classList.contains('hidden') && $('#reveal').classList.contains('hidden') && $('#sheet').classList.contains('hidden') });
+  EVO.init({ S: () => S, SPECIES, save, toast, modal, learnMove, stats, nameOf, byUid, pickUni,
+    idle: () => !B && !G.busy && !G.hatching && VIEW === 'map' && uiIdle(),
+    setBusy: (b) => { if (b) { G.evoWasBusy = G.busy; G.busy = true; G.route = null; } else { G.busy = !!G.evoWasBusy; } },
+    refresh: (u) => { if (u && !$('#sheet').classList.contains('hidden')) showUni(u); } });
   updateModeChip(); await buildMap(); show('map');
   for (let i = 0; i < 5; i++) spawnWild(); for (let i = 0; i < 6; i++) spawnChest();
   startFriends();
@@ -1592,7 +1601,7 @@ async function showDiag() {
   };
 }
 function showDev() {
-  const opts = LAND_ORDER.flatMap((l) => UNIS.filter((u) => u.land === l)).map((u) => `<option value="${u.id}">${esc(LANDS[u.land].name)}: ${esc(u.name)} (${RARITY[u.rarity].label})</option>`).join('');
+  const opts = LAND_ORDER.flatMap((l) => Object.values(SPECIES).filter((u) => u.land === l)).map((u) => `<option value="${u.id}">${esc(LANDS[u.land].name)}: ${esc(u.name)}${u.evo?.stage ? ` (stage ${u.evo.stage})` : ''} (${RARITY[u.rarity].label})</option>`).join('');   // base Unis + evolved forms
   const body = openSheet('Developer tools', `
     <h4>Map style (look only)</h4><div class="btns">${LAND_ORDER.map((l) => `<button class="btn" data-style="${l}">${esc(MAP_STYLES[l].name)}</button>`).join('')}<button class="btn" data-style="">My faction's</button></div>
     <h4>Switch my faction</h4><div class="btns">${LAND_ORDER.map((l) => `<button class="btn" data-fac="${l}">${esc(LANDS[l].faction)}</button>`).join('')}</div>
