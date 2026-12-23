@@ -12,6 +12,8 @@ rules_version = '2';
 //   trades/{id}                  trade offers between two friends
 //   battles/{id}                 friend battles (turn-based, commit-then-reveal moves)
 //   saves/{uid}                  your cloud save (only you can read it)
+//   fights/{leader}_{uid}        "someone is fighting this land leader" (leader id + server time only),
+//                                so other players see effects at the leader. Anyone signed in reads.
 //   links/{uid}                  OLD friend lists (before friend requests). Kept only so
 //                                old friendships move over to friends/ once.
 //
@@ -257,6 +259,20 @@ service cloud.firestore {
                         || (me() == resource.data.from && request.resource.data.status == 'cancelled'));
       // the sender clears a trade once it's finished
       allow delete: if signedIn() && resource.data.from == me() && resource.data.status != 'offered';
+    }
+
+    /* ---------------- land leaders: who is fighting where (js/leaders.js) ----------------
+       one tiny doc per player and leader: { l: leader id, at: server time }. Nothing else,
+       so nobody learns more than "someone fought this leader a minute ago". */
+    match /fights/{id} {
+      allow get: if signedIn();
+      allow list: if signedIn() && request.query.limit != null && request.query.limit <= 40;
+      allow create, update: if signedIn()
+        && request.resource.data.keys().hasOnly(['l', 'at'])
+        && request.resource.data.l is string && request.resource.data.l.size() >= 1 && request.resource.data.l.size() <= 20
+        && id == request.resource.data.l + '_' + me()
+        && request.resource.data.at == request.time;
+      allow delete: if signedIn() && resource.data.l + '_' + me() == id;
     }
 
     /* ---------------- friend battles ----------------

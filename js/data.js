@@ -519,6 +519,7 @@ const MOVES = {
 const ITEMS = {
   coin_ancient: { name: "Ancient Coin",    kind: "catch", mult: 1.0, icon: "coin", colour: "#c9a04a", desc: "An old gold coin with a spiral sigil. Throw it at a weakened Uni and it pulls them inside." },
   coin_gilded:  { name: "Gilded Coin",     kind: "catch", mult: 1.6, icon: "coin", colour: "#f0c94a", desc: "A brighter, stronger pull. Better for rare Unis." },
+  coin_summit:  { name: "Summit Coin",     kind: "catch", mult: 2.0, icon: "coin", colour: "#9ad8ff", bonusOnly: true, desc: "Given to you after beating a leader or a boss, only to catch its exclusive Uni. Unused ones fade away." },
   coin_relic:   { name: "Relic Coin",      kind: "catch", mult: 2.6, icon: "coin", colour: "#7fe0d0", desc: "A coin older than the park itself. Very strong pull." },
   coin_moon:    { name: "Moonsilver Coin", kind: "catch", mult: 1.2, land: "gloom",  landBonus: 2.5, icon: "coin", colour: "#c8c8e0", desc: "Silver works best on creatures of the night." },
   coin_scale:   { name: "Scale Coin",      kind: "catch", mult: 1.2, land: "dragon", landBonus: 2.5, icon: "coin", colour: "#d5672b", desc: "Pressed from a shed dragon scale. Strong on dragons." },
@@ -1251,6 +1252,22 @@ const OUTFITS = {
   },
 
   items: [
+    /* ---------- land leaders' pieces (LEADERS in data.js): a chance after every fight with that leader ---------- */
+    { id: "vesper_tiara",   name: "Moonlit tiara",     slot: "hat",   part: "hat_crown",        rarity: "epic", unlock: { leader: "vesper" },    desc: "Countess Vesper's silver crescent crown.", colours: { main: "#c8c8d8", trim: "#2b2233", detail: "#b48cff" } },
+    { id: "vesper_coat",    name: "Countess's coat",   slot: "top",   part: "top_tailcoat",     rarity: "epic", unlock: { leader: "vesper" },    desc: "Velvet tails with a blood-red lining.", colours: { main: "#2b2233", trim: "#9b2a3a", detail: "#c8c8d8" } },
+    { id: "vesper_cape",    name: "Night-wing cape",   slot: "back",  part: "back_batwings",    rarity: "epic", unlock: { leader: "vesper" },    desc: "Unfolds by itself when the moon rises.", colours: { main: "#2b2233", trim: "#8a5cff", detail: "#b48cff" } },
+    { id: "brick_cap",      name: "Captain's cap",     slot: "hat",   part: "hat_explorer",     rarity: "epic", unlock: { leader: "brickhart" }, desc: "Captain Brickhart's lucky cap. Still warm from the last level.", colours: { main: "#e8402a", trim: "#ffd84a", detail: "#ffffff" } },
+    { id: "brick_jacket",   name: "High-score jacket", slot: "top",   part: "top_jacket",       rarity: "epic", unlock: { leader: "brickhart" }, desc: "Every patch is a world beaten.", colours: { main: "#2b62d9", trim: "#ffd84a", detail: "#e8402a" } },
+    { id: "brick_sneakers", name: "Turbo sneakers",    slot: "shoes", part: "shoes_pixel",      rarity: "epic", unlock: { leader: "brickhart" }, desc: "Jump height not guaranteed.", colours: { main: "#e8402a", trim: "#ffffff", detail: "#ffd84a" } },
+    { id: "sigrun_helm",    name: "Stormborn helm",    slot: "hat",   part: "hat_viking",       rarity: "epic", unlock: { leader: "sigrun" },    desc: "Jarl Sigrun's helmet, dented by three dragons.", colours: { main: "#c8ccd4", trim: "#c98a4a", detail: "#f4efe6" } },
+    { id: "sigrun_tunic",   name: "Jarl's tunic",      slot: "top",   part: "top_tunic",        rarity: "epic", unlock: { leader: "sigrun" },    desc: "Woven with the colours of the longship sails.", colours: { main: "#3d6fb0", trim: "#c98a4a", detail: "#e8dcc4" } },
+    { id: "sigrun_shield",  name: "Longship shield",   slot: "back",  part: "back_shield",      rarity: "epic", unlock: { leader: "sigrun" },    desc: "Painted with a storm cloud and a dragon.", colours: { main: "#3d8ef0", trim: "#8a5a32", detail: "#ffe680" } },
+    { id: "odile_hat",      name: "Archmage's hat",    slot: "hat",   part: "hat_wizard",       rarity: "epic", unlock: { leader: "odile" },     desc: "Odile's hat. It hums when spells are near.", colours: { main: "#1e2a5a", trim: "#e2c262", detail: "#9ad8ff" } },
+    { id: "odile_robe",     name: "Runeweave robe",    slot: "top",   part: "top_robe",         rarity: "epic", unlock: { leader: "odile" },     desc: "The runes on it rearrange themselves while you sleep.", colours: { main: "#1e2a5a", trim: "#e2c262", detail: "#b48cff" } },
+    { id: "odile_cape",     name: "Starlit cape",      slot: "back",  part: "back_cape",        rarity: "epic", unlock: { leader: "odile" },     desc: "Cut from a Paris night sky.", colours: { main: "#2a1f4a", trim: "#e2c262", detail: "#9ad8ff" } },
+    { id: "astra_halo",     name: "Star Keeper's halo", slot: "hat",  part: "hat_halo",         rarity: "legendary", unlock: { leader: "astra" }, desc: "A ring of tiny orbiting stars.", colours: { main: "#ffd24a", trim: "#9ad8ff", detail: "#ffffff" } },
+    { id: "astra_toga",     name: "Champion's toga",   slot: "top",   part: "top_toga",         rarity: "legendary", unlock: { leader: "astra" }, desc: "Worn by every Champion of Celestial Park.", colours: { main: "#f4f2ff", trim: "#ffd24a", detail: "#9ad8ff" } },
+    { id: "astra_wings",    name: "Constellation wings", slot: "back", part: "back_featherwings", rarity: "legendary", unlock: { leader: "astra" }, desc: "Each feather is a star you can name.", colours: { main: "#f4f2ff", trim: "#9ad8ff", detail: "#ffd24a" } },
     /* ---------- hair (styles; colour is picked separately) ---------- */
     { id: "hair_short",    name: "Tousled",    slot: "hair", part: "hair_short",    rarity: "common", unlock: "start", desc: "Messy in a good way." },
     { id: "hair_bob",      name: "Bob",        slot: "hair", part: "hair_bob",      rarity: "common", unlock: "start", desc: "A tidy rounded cut with a fringe." },
@@ -2320,6 +2337,120 @@ const MYTHICALS = [
     sp.rarity = "mythical"; delete sp.evo; sp.noBreed = true;     // no eggs, no breeding, no evolutions
     sp.learnset = sp.learnset.filter(([, m]) => MOVES[m]);
     if (!ALL_UNIS.some((u) => u.id === sp.id)) ALL_UNIS.push(sp);   // known everywhere (SPECIES), but not in UNIS (eggs, land dex goals and normal spawns use UNIS)
+  }
+})();
+
+/* =====================================================================
+   LAND LEADERS — one boss trainer per land (js/leaders.js; guide:
+   docs/DESIGNER-GUIDE.md, "Land leaders")
+   =====================================================================
+   Each leader floats above an iconic landmark of their land (landmark: an
+   id from LANDMARK_MODELS). Tap them when you're close to see their team
+   and challenge them. Solo fights: a win counts for you only.
+   - First win: their badge (once). Every win: a chance at their exclusive
+     Uni, with Summit Coins to catch it.
+   - Every fight (win or lose): a chance at one of their outfit pieces.
+   - The final leader (final: true) opens once you hold every other badge.
+   To add a leader: add an entry to list (and its exclusive Uni to
+   LEADER_UNIS and its outfit pieces to OUTFITS.items with unlock: { leader: id }).
+   Team: base Uni ids; each one battles in the highest form its level allows. */
+const LEADERS = {
+  teamLevel: { over: 3, min: 12, max: 65 },   // land leaders: your best Uni's level + over, kept between min and max
+  finalLevel: 100,          // the final leader's team is always this level (the max)
+  hover: 16,                // how high the leaders float above their landmark (3D units are map units / 10)
+  reach: 120,               // how close you must be to challenge one (map units; 2 = 1 metre)
+  exclusiveFirstWin: 1,     // chance their exclusive Uni appears after your first win (1 = always)
+  exclusiveRematch: 0.25,   // ... after any later win
+  summitCoins: 3,           // tries you get to catch it (Summit Coins, only for that catch)
+  pieceOnWin: 0.5,          // chance of one of their outfit pieces after a win (each piece once)
+  pieceOnLoss: 0.2,         // ... after a loss
+  xpMult: 1.5,              // XP from their Unis compared to wild ones
+  winCoins: [["coin_ancient", 3, 6], ["coin_gilded", 1, 2]],   // items after every win: [item, min, max]
+  smartMoves: 0.7,          // how often their Unis pick their strongest move (the rest is random)
+  fightSignalSeconds: 90,   // other players see effects at a leader for this long after a fight move
+  list: [
+    { id: "vesper", land: "gloom", name: "Countess Vesper", title: "Leader of the Dark Universe", landmark: "gloom_manor",
+      colour: "#8a5cff", team: ["wailwisp", "jekkle", "phantasm", "grimlord"], exclusive: "nocturna",
+      badge: { name: "Crescent Badge", colour: "#b48cff" },
+      look: { skin: "#f1e4dc", hairColour: "#1a1420", hair: "hair_long", hat: "vesper_tiara", top: "vesper_coat", bottoms: "bottoms_trousers", shoes: "shoes_boots", back: "vesper_cape", neck: "neck_amulet" },
+      intro: "The moon is high and my Unis are hungry. Shall we dance?",
+      winLine: "Splendid. Take my Crescent Badge, and walk carefully after dark.",
+      loseLine: "Back to your coffin, little one. Come again when you are stronger." },
+    { id: "brickhart", land: "pixel", name: "Captain Brickhart", title: "Leader of Super Nintendo World", landmark: "pixel_castle",
+      colour: "#e8402a", team: ["tilebug", "cartrikin", "turbolt", "hiscore"], exclusive: "megabyte",
+      badge: { name: "Power Block Badge", colour: "#ffd84a" },
+      look: { skin: "#f1c29a", hairColour: "#5a3a2a", hair: "hair_spiky", hat: "brick_cap", face: "face_pixelshades", top: "brick_jacket", bottoms: "bottoms_shorts", shoes: "brick_sneakers", back: "back_jetpack" },
+      intro: "Player two has entered the game! Press start when you're ready.",
+      winLine: "New high score! The Power Block Badge is yours.",
+      loseLine: "Game over! Insert a coin and try again." },
+    { id: "sigrun", land: "dragon", name: "Jarl Sigrun Stormborn", title: "Leader of the Isle of Berk", landmark: "berk_hall",
+      colour: "#3d8ef0", team: ["stormtalon", "lavaback", "tidewyrm", "skyking"], exclusive: "skaldrake",
+      badge: { name: "Longship Badge", colour: "#c98a4a" },
+      look: { skin: "#ffe0c8", hairColour: "#e8c070", hair: "hair_braids", hat: "sigrun_helm", top: "sigrun_tunic", bottoms: "bottoms_furpants", shoes: "shoes_furboots", back: "sigrun_shield", neck: "neck_furcollar" },
+      intro: "The dragons sing of storms today. Let's see if you can ride one!",
+      winLine: "Skål! You fight like a true Viking. Take the Longship Badge.",
+      loseLine: "The sea has no mercy, and neither do I. Come back stronger." },
+    { id: "odile", land: "arcane", name: "Archmage Odile", title: "Leader of the Wizarding World", landmark: "arcane_ministry",
+      colour: "#5a2f6e", team: ["crystowl", "hydrakin", "thunderowl", "sphynxa"], exclusive: "grimoireth",
+      badge: { name: "Rune Badge", colour: "#e2c262" },
+      look: { skin: "#ffd9bd", hairColour: "#e8e4dc", hair: "hair_bun", hat: "odile_hat", face: "face_monocle", top: "odile_robe", bottoms: "bottoms_skirt", shoes: "shoes_pointy", back: "odile_cape" },
+      intro: "Every duel is a spell with two casters. Let us write ours.",
+      winLine: "Magnifique! The Rune Badge has chosen you.",
+      loseLine: "Your spell fizzled, I'm afraid. Practise, and return." },
+    { id: "astra", land: "hub", name: "Astra the Star Keeper", title: "Champion of Celestial Park", landmark: "hub_chronos", final: true,
+      colour: "#ffd24a", team: ["valkyrlet", "sekhmara", "jormy", "quetzi", "fenrikin", "olympa"], exclusive: "solarion",
+      badge: { name: "Constellation Badge", colour: "#9ad8ff" },
+      look: { skin: "#c68a5c", hairColour: "#f4e4b0", hair: "hair_curly", hat: "astra_halo", face: "face_starshades", top: "astra_toga", bottoms: "bottoms_trousers", shoes: "shoes_sandals", back: "astra_wings" },
+      intro: "You carried four badges across four worlds to reach me. Show me what the stars taught you.",
+      winLine: "The constellations will tell your story now. You are a Champion of Celestial Park!",
+      loseLine: "Even stars must burn longer to shine. I'll be waiting." },
+  ],
+};
+
+/* the leaders' exclusive Unis: only caught after beating their leader (never in the wild, eggs or breeding) */
+const LEADER_UNIS = [
+  { id: "nocturna", name: "Nocturna", land: "gloom", types: ["shadow", "divine"], rarity: "legendary", leader: "vesper",
+    dex: "The Countess's oldest companion. It wraps itself in the night sky, and the stars you see through its wings are not the ones above.",
+    base: { hp: 104, atk: 112, def: 92, spd: 112 },
+    learnset: [[1, "shadebite"], [1, "dreadpulse"], [1, "verdict"], [1, "eclipse"], [40, "requiem"]],
+    look: { mythic: true, brows: "fierce", body: "round", ears: "bat", wings: "bat", tail: "plume", top: "crescent", pattern: "stars", mouth: "fang", eyes: "glow",
+      extras: ["gem", "claws"], body_c: "#2a2240", belly: "#c8b8ff", accent: "#b48cff", eye: "#ffd0ff", extra: "#e8dcff" },
+    shiny: { body_c: "#f0e8ff", belly: "#ffffff", accent: "#ff6aa0", eye: "#ff2a6a", extra: "#ffd0e0" } },
+  { id: "megabyte", name: "Megabyte", land: "pixel", types: ["pixel", "fire"], rarity: "legendary", leader: "brickhart",
+    dex: "It lives inside the Captain's high-score table. When it gets excited, its edges turn into little glowing squares.",
+    base: { hp: 100, atk: 118, def: 98, spd: 106 },
+    learnset: [[1, "megaglitch"], [1, "inferno"], [1, "rockslam"], [1, "gameover"], [40, "warpnova"]],
+    look: { mythic: true, brows: "fierce", body: "square", ears: "cat", tail: "dragon", top: "crest", pattern: null, mouth: "fang", eyes: "star",
+      extras: ["crystals", "claws"], body_c: "#e8402a", belly: "#ffe0a0", accent: "#ffd84a", eye: "#1e1a24", extra: "#5ad0ff" },
+    shiny: { body_c: "#3a3a46", belly: "#9af2ff", accent: "#5aff9a", eye: "#ffffff", extra: "#ff5ad0" } },
+  { id: "skaldrake", name: "Skaldrake", land: "dragon", types: ["wind", "earth"], rarity: "legendary", leader: "sigrun",
+    dex: "Sigrun found it as an egg inside a thundercloud. It sings sagas as it flies, and Vikings set their oars to its rhythm.",
+    base: { hp: 112, atk: 116, def: 104, spd: 96 },
+    learnset: [[1, "skydive"], [1, "rockslam"], [1, "cyclone"], [1, "tectonic"], [40, "stormbreak"]],
+    look: { mythic: true, brows: "fierce", body: "egg", horns: "dragon", wings: "dragon", tail: "dragon", top: "cloud", pattern: "scales", mouth: "fang", eyes: "glow",
+      extras: ["storm", "dorsal", "claws"], body_c: "#5a7088", belly: "#e8dcc4", accent: "#c98a4a", eye: "#9af2ff", extra: "#ffe680" },
+    shiny: { body_c: "#c8a040", belly: "#fff0c8", accent: "#8a2a2a", eye: "#ffd0a0", extra: "#ff9a5a" } },
+  { id: "grimoireth", name: "Grimoireth", land: "arcane", types: ["arcane", "shadow"], rarity: "legendary", leader: "odile",
+    dex: "A spellbook that grew feathers. Odile says it once rewrote a whole library overnight because it disliked the endings.",
+    base: { hp: 100, atk: 120, def: 96, spd: 106 },
+    learnset: [[1, "hexray"], [1, "mirrorcharm"], [1, "runestorm"], [1, "dreadpulse"], [40, "astralrift"]],
+    look: { mythic: true, brows: "soft", body: "round", wings: "feather", tail: "plume", top: "crest", pattern: "stars", mouth: "beak", eyes: "star",
+      extras: ["runes", "gem"], body_c: "#3a2f6e", belly: "#f4ecd8", accent: "#e2c262", eye: "#7fe8ff", extra: "#b48cff" },
+    shiny: { body_c: "#e8e0c8", belly: "#ffffff", accent: "#5a2f6e", eye: "#ff6a3a", extra: "#3a9a6a" } },
+  { id: "solarion", name: "Solarion", land: "hub", types: ["divine", "fire"], rarity: "legendary", leader: "astra",
+    dex: "Astra's partner, born the night two stars collided over the park. Its mane is hot enough to light the carousel.",
+    base: { hp: 116, atk: 122, def: 104, spd: 110 },
+    learnset: [[1, "verdict"], [1, "inferno"], [1, "sunflare"], [1, "supernova"], [40, "starfall"]],
+    look: { mythic: true, brows: "fierce", body: "round", ears: "cat", wings: "feather", tail: "fox", top: "halo", pattern: "stars", mouth: "cat", eyes: "glow",
+      extras: ["starmane", "crystals", "claws"], body_c: "#ffb84a", belly: "#fff4d8", accent: "#ff6a3a", eye: "#3a1a6a", extra: "#9ad8ff", wing: "#fff2d8" },
+    shiny: { body_c: "#2f3f8a", belly: "#e2e8ff", accent: "#9ad8ff", eye: "#ffe680", extra: "#ffd24a", wing: "#e2e8ff" } },
+];
+/* registers the leaders' Unis (no need to edit) */
+(() => {
+  for (const sp of LEADER_UNIS) {
+    delete sp.evo; sp.noBreed = true; sp.exclusive = true; sp.catch = sp.catch ?? 0.2;
+    sp.learnset = sp.learnset.filter(([, m]) => MOVES[m]);
+    if (!ALL_UNIS.some((u) => u.id === sp.id)) ALL_UNIS.push(sp);   // known everywhere (SPECIES), never in UNIS (spawns, eggs)
   }
 })();
 

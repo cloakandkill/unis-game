@@ -15,6 +15,7 @@ import * as DIAG from './diag.js';
 import * as PERM from './perms.js';
 import { resolveLandmarks } from './landmarks.js';
 import * as OUT from './outfits.js';
+import * as LEAD from './leaders.js';   // land leaders (LEADERS in data.js)
 import { WM } from './worldmap.js';
 import { paintParkMap, themeOf } from './themes.js';
 import * as EV from './events.js';
@@ -309,6 +310,7 @@ mapHost.addEventListener('wheel', (e) => { if (GFX_OK) VIEWS.world.zoomBy(Math.e
 function onTap(x0, y0) {
   if (!GFX_OK) return; const hit = VIEWS.world.pick(x0, y0); if (!hit) return;
   if (hit.obj) {
+    if (hit.obj.leader) { LEAD.openCard(hit.obj); return; }   // a land leader (js/leaders.js)
     const o = hit.obj, kind = G.wild.includes(o) ? 'wild' : G.chests.includes(o) ? 'chest' : null; if (!kind) return;
     const d = dist(G.px, G.py, o.x, o.y);
     if (d <= TUNING.reach) { kind === 'wild' ? startBattle(o) : openChest(o); return; }
@@ -341,7 +343,7 @@ function frame(now) {
 }
 function worldState() {
   const b = byUid(S.buddy);
-  return { px: G.px, py: G.py, dir: G.dir, moving: G.moving, bx: G.bx, by: G.by, buddy: b ? { sid: b.sid, shiny: b.shiny } : null, wild: G.wild, chests: G.chests, dest: G.route && !G.goal ? G.dest : null, colour: LANDS[S.faction].colour, reach: TUNING.reach };
+  return { leaders: G.real ? [] : LEAD.mapSpots(), px: G.px, py: G.py, dir: G.dir, moving: G.moving, bx: G.bx, by: G.by, buddy: b ? { sid: b.sid, shiny: b.shiny } : null, wild: G.wild, chests: G.chests, dest: G.route && !G.goal ? G.dest : null, colour: LANDS[S.faction].colour, reach: TUNING.reach };
 }
 function update(dt) {
   G.t += dt;
@@ -392,6 +394,7 @@ function update(dt) {
   restTick(); if (G.t - (G.guideAt || 0) > .25) { G.guideAt = G.t; updateHealGuide(); }
   if (G.t - (G.locAt || 0) > 1.5) { G.locAt = G.t; updateLocHelp(); }
   // spawns
+  if (!G.real) LEAD.poll();   // effects where other players are fighting a leader
   if (shared()) { if (G.t - (G.gridAt || 0) > 1) { G.gridAt = G.t; worldGridTick(); } localExtrasTick(); }   // the shared world (SHARED_WORLD in data.js)
   else { if (located() && G.t - G.lastSpawn > tune('spawnEvery') / DEVSTATE.spawnBoost / EV.spawnRate(G.land)) { G.lastSpawn = G.t; if (G.wild.length < tune('maxWild') + EV.extraWild(G.land)) spawnWild(); }   // EV: limited-time events (js/events.js)
     chestsTick(); }
@@ -661,19 +664,48 @@ function startBattle(w) {
   $('#battle').classList.remove('hidden'); show('battle');
   renderBattle(); battleIntro();
 }
+/* how the battle names the other side: "the wild X", "Countess Vesper's X" */
+const foeName = (cap = false) => { if (!B) return ''; const n = SPECIES[B.foe.sid].name; return B.boss ? `${B.boss.L.name}'s ${n}` : B.bonus ? n : `${cap ? 'The' : 'the'} wild ${n}`; };
+/* ---------- land leaders: a team battle (js/leaders.js) ---------- */
+function startLeader(p, team) {
+  if (B || G.hatching || !team.length) return;
+  if (allFainted()) { toast(carouselReachable() ? 'Your team has fainted. Tap the Constellation Carousel to heal them first.' : 'Your team is resting.', 2600); return; }
+  const lead = partyUnis().find((u) => u.hp > 0); if (!lead) return;
+  if (!$('#sheet').classList.contains('hidden')) closeSheet();
+  G.busy = true; G.route = null; S.stats.battles++;
+  for (const u of team) S.seen[u.sid] = 1;
+  B = { foe: team[0], me: lead, land: p.L.land, st: { me: { atk: 0, def: 0, spd: 0 }, foe: { atk: 0, def: 0, spd: 0 } }, over: false, berry: false, boss: { L: p.L, team, idx: 0 } };
+  LEAD.ping(p.L);
+  const [b1, b2] = LANDS[B.land].battleBg; const top = $('#bTop'); top.style.setProperty('--b1', b1); top.style.setProperty('--b2', b2);
+  $('#battle').classList.remove('hidden'); show('battle');
+  renderBattle(); battleIntro();
+}
+/* the exclusive Uni after a win (or a boss): a catch with a few one-use Summit Coins */
+function startBonusCatch(u, land, tries, line) {
+  const lead = partyUnis().find((x) => x.hp > 0) || partyUnis()[0]; if (!lead) return;
+  u.hp = Math.max(1, Math.round(stats(u).hp * (typeof LEADERS !== 'undefined' ? LEADERS.exclusiveHp ?? .3 : .3)));
+  S.items.coin_summit = tries; S.coinSel = 'coin_summit'; save();
+  G.busy = true; G.route = null; S.seen[u.sid] = 1;
+  B = { foe: u, me: lead, land, st: { me: { atk: 0, def: 0, spd: 0 }, foe: { atk: 0, def: 0, spd: 0 } }, over: false, berry: false, bonus: { tries, line } };
+  const [b1, b2] = LANDS[land].battleBg; const top = $('#bTop'); top.style.setProperty('--b1', b1); top.style.setProperty('--b2', b2);
+  $('#battle').classList.remove('hidden'); show('battle');
+  renderBattle(); battleIntro();
+}
 async function battleIntro() {
   menu('none');
   const b = B;   // the battle can end under the intro (dev tools, a save swap): stop talking then
-  await say(`A wild ${SPECIES[b.foe.sid].name} appeared!`);
+  if (b.boss) { await say(`${b.boss.L.name}: “${b.boss.L.intro}”`); if (B !== b) return; await say(`${b.boss.L.name} sent out ${SPECIES[b.foe.sid].name}!`); }
+  else if (b.bonus) { await say(b.bonus.line || `${SPECIES[b.foe.sid].name} appeared!`); if (B !== b) return; await say(`You have ${b.bonus.tries} Summit Coins to catch it.`); }
+  else await say(`A wild ${SPECIES[b.foe.sid].name} appeared!`);
   if (B !== b) return; if (b.foe.shiny) await say(`Whoa, it's a shiny ${SPECIES[b.foe.sid].name}!`);
   if (B !== b) return; if (b.mythic) await say(MY.introLine(b));
   if (B !== b) return; await say(`Go, ${nameOf(b.me)}!`);
-  if (B !== b) return; await sayOrder();
-  if (B === b && !b.over) menu('main');
+  if (B !== b) return; if (!b.bonus) await sayOrder();
+  if (B === b && !b.over) menu(b.bonus ? 'bonus' : 'main');
 }
 /* Agility decides who moves first (UB.firstMover); said at the start and whenever a new Uni comes in */
 const agiOf = (side) => stats(B[side]).spd * STAGE(B.st[side].spd);
-async function sayOrder() { if (B && UB.announce()) await say(UB.orderText(nameOf(B.me), `the wild ${SPECIES[B.foe.sid].name}`, agiOf('me'), agiOf('foe')).replace(/^the wild/, 'The wild')); }
+async function sayOrder() { if (B && UB.announce()) await say(UB.orderText(nameOf(B.me), foeName(), agiOf('me'), agiOf('foe')).replace(/^the wild/, 'The wild')); }
 function infoBox(u, mine) {
   const st = stats(u), pct = clamp(u.hp / st.hp * 100, 0, 100), col = pct > 50 ? '#3fc85a' : pct > 20 ? '#f0b400' : '#e8402a';
   const first = B && UB.fasterSide(agiOf('me'), agiOf('foe')) === (mine ? 'me' : 'foe');   // Uni Power + who moves first (higher Agility)
@@ -696,6 +728,17 @@ $('#bTop').addEventListener('pointerdown', () => sayResolve && sayResolve());
 function menu(which) {
   const bot = $('#bBot'); if (which === 'none') { bot.innerHTML = ''; return; }
   const coin = S.items.coin_ancient || 0, coins = Object.keys(ITEMS).filter((k) => ITEMS[k].kind === 'catch').reduce((s, k) => s + (S.items[k] || 0), 0);
+  if (which === 'bonus') {   // the exclusive Uni after a win: only Summit Coins
+    bot.innerHTML = `<div class="bmenu"><button class="bb catch" id="mCatch" style="grid-column:1/-1">${ART.coin('#9ad8ff', 30)} Throw a Summit Coin <small style="font-weight:600">(${S.items.coin_summit || 0} left)</small></button><button class="bb run" id="mLeave" style="grid-column:1/-1">Let it go</button></div>`;
+    $('#mCatch').onclick = catchChooser; $('#mLeave').onclick = async () => { menu('none'); await say(`${SPECIES[B.foe.sid].name} went back to its leader.`); await endBattle(); };
+    return;
+  }
+  if (which === 'main' && B.boss) {   // a land leader: no catching, Give up instead of Run
+    bot.innerHTML = `<div class="bmenu"><button class="bb fight" id="mFight">Fight</button><button class="bb bag" id="mBag">Bag</button><button class="bb unis" id="mUnis">Unis</button><button class="bb run" id="mGive">Give up</button></div>`;
+    $('#mFight').onclick = () => menu('fight'); $('#mBag').onclick = battleBag; $('#mUnis').onclick = () => switchPicker(false);
+    $('#mGive').onclick = async () => { const ok = await modal('Give up?', `You can challenge ${B.boss.L.name} again any time.`, [{ label: 'Give up', value: 1, cls: 'danger' }, { label: 'Keep fighting', value: 0 }]); if (!ok) return; menu('none'); await LEAD.onLoss(B.boss.L, say); await endBattle(); };
+    return;
+  }
   if (which === 'main') {
     const low = B.foe.hp / stats(B.foe).hp < .35;
     bot.innerHTML = `<div class="bmenu"><button class="bb fight" id="mFight">Fight</button><button class="bb bag" id="mBag">Bag</button><button class="bb unis" id="mUnis">Unis</button>
@@ -711,7 +754,7 @@ function menu(which) {
 function effOf(type, def) { return typesOf(def).reduce((m, t) => m * ((TYPE_CHART[type] || {})[t] ?? 1), 1); }
 
 async function turn(action) {
-  if (B.over) return; menu('none');
+  if (B.over) return; menu('none'); if (B.boss) LEAD.ping(B.boss.L);
   const foeMove = foeChoice();
   // turn order (docs/UNIBOX.md): priority (switch/item 9, else the move's effect.priority), then Agility x stage, then a coin flip.
   // Worked out every turn, so a Uni sent in after a faint or a switch uses its own Agility.
@@ -730,6 +773,7 @@ async function turn(action) {
   menu('main');
 }
 function foeChoice() {
+  if (B.boss) return LEAD.aiMove(B.foe, B.me, B.st.foe, B.st.me) || B.foe.moves[0];
   const ms = B.foe.moves, hp = B.foe.hp / stats(B.foe).hp;
   const heal = ms.find((m) => MOVES[m].effect?.heal); if (heal && hp < .4 && Math.random() < .6) return heal;
   return ms[randi(0, ms.length - 1)];
@@ -738,7 +782,7 @@ async function doMove(side, mId) {
   const A = side === 'me' ? B.me : B.foe, D = side === 'me' ? B.foe : B.me;
   const aSt = B.st[side], dSt = B.st[side === 'me' ? 'foe' : 'me'], mv = MOVES[mId];
   const other = side === 'me' ? 'foe' : 'me', tc = TYPES[mv.type].colour;
-  await say(`${side === 'foe' ? 'The wild ' : ''}${nameOf(A)} used ${mv.name}!`);
+  await say(`${side === 'foe' ? (B.boss ? B.boss.L.name + "'s " : 'The wild ') : ''}${nameOf(A)} used ${mv.name}!`);
   if (Math.random() * 100 >= mv.acc) { await say('It missed!'); return; }
   if (mv.power > 0) {
     if (GFX_OK) await VIEWS.battle.lunge(side); else await sleep(180);
@@ -761,9 +805,20 @@ async function doMove(side, mId) {
 }
 async function checkFaint() {
   if (B.foe.hp <= 0) {
-    if (GFX_OK) VIEWS.battle.faint('foe'); S.stats.wins = (S.stats.wins || 0) + 1; await say(`The wild ${SPECIES[B.foe.sid].name} fainted!`);
-    const xp = Math.round((10 + B.foe.lvl * 6) * RARITY[SPECIES[B.foe.sid].rarity].xp * EV.xpFactor(B.land));
+    if (GFX_OK) VIEWS.battle.faint('foe'); S.stats.wins = (S.stats.wins || 0) + 1; await say(`${foeName(true)} fainted!`);
+    const xp = Math.round((10 + B.foe.lvl * 6) * RARITY[SPECIES[B.foe.sid].rarity].xp * EV.xpFactor(B.land) * (B.boss ? LEADERS.xpMult ?? 1.5 : 1));
     await giveXP(B.me, xp, say); await shareXP(xp); updateBoxes();
+    if (B.boss) {
+      const bs = B.boss;
+      if (bs.idx < bs.team.length - 1) {   // their next Uni
+        bs.idx++; B.foe = bs.team[bs.idx]; B.st.foe = { atk: 0, def: 0, spd: 0 };
+        await say(`${bs.L.name} sent out ${SPECIES[B.foe.sid].name}!`); renderBattle(); await sayOrder(); menu('main'); return true;
+      }
+      const ex = await LEAD.onWin(bs.L, say); const land = B.land;
+      await endBattle(); UB.afterBattle();
+      if (ex) setTimeout(() => startBonusCatch(ex, land, LEADERS.summitCoins ?? 3, `${bs.L.name}'s ${SPECIES[ex.sid].name} wants to join you!`), 500);
+      return true;
+    }
     const wc = TUNING.winCoins; if (wc && Math.random() < wc[0]) { const n = randi(wc[1], wc[2]); S.items.coin_ancient = (S.items.coin_ancient || 0) + n; await say(`You found ${n} Ancient Coin${n > 1 ? 's' : ''}!`); }
     await endBattle(); UB.afterBattle(); return true;   // ready-to-evolve prompts wait for the map (UNIBOX.evolvePrompt)
   }
@@ -772,6 +827,7 @@ async function checkFaint() {
     const left = partyUnis().filter((u) => u.hp > 0);
     if (!left.length) {
       await say('You have no Unis left who can battle...');
+      if (B.boss) await LEAD.onLoss(B.boss.L, say);
       S.wipedAt = Date.now(); save();
       await say(carouselReachable() ? 'Head to the Constellation Carousel and tap it to heal your team for free.' : `Your team needs to rest. They'll be back up in ${TUNING.carousel?.restMinutes ?? 5} minutes.`);
       await endBattle(); return true;
@@ -780,7 +836,7 @@ async function checkFaint() {
   }
   return false;
 }
-async function endBattle() { MY.battleEnd(B); B.over = true; save(); await sleep(300); $('#battle').classList.add('hidden'); $('#catch').classList.add('hidden'); B = null; G.busy = false; show('map'); }
+async function endBattle() { if (B?.bonus) S.items.coin_summit = 0; MY.battleEnd(B); B.over = true; save(); await sleep(300); $('#battle').classList.add('hidden'); $('#catch').classList.add('hidden'); B = null; G.busy = false; show('map'); }
 async function tryRun() {
   const base = RARITY[SPECIES[B.foe.sid].rarity].run ?? .7;
   const ok = Math.random() < clamp(base * (stats(B.me).spd / Math.max(1, stats(B.foe).spd)) + .1, .2, .98);
@@ -801,7 +857,7 @@ async function switchPicker(forced) {
   });
 }
 function battleBag() {
-  const usable = Object.keys(S.items).filter((k) => S.items[k] > 0 && ['heal', 'revive', 'escape', 'catch'].includes(ITEMS[k].kind));
+  const usable = Object.keys(S.items).filter((k) => S.items[k] > 0 && ['heal', 'revive', 'escape', 'catch'].includes(ITEMS[k].kind) && !(B?.boss && ['catch', 'escape'].includes(ITEMS[k].kind)));   // no coins or escapes against a leader
   const body = openSheet('Bag', usable.length ? usable.map((k) => itemRow(k, true)).join('') : '<p class="note">Nothing usable in battle.</p>');
   body.querySelectorAll('[data-use]').forEach((b) => b.onclick = async () => {
     const k = b.dataset.use, it = ITEMS[k]; closeSheet();
@@ -820,7 +876,7 @@ async function catchChooser() {
     [{ label: CC.xrOK ? 'AR+ camera' : 'AR camera', value: 'ar', cls: 'gold' }, { label: 'Throw without camera', value: 'plain', cls: 'primary' }, { label: 'Cancel', value: null }]);
   if (choice) openCatch(choice === 'ar');
 }
-function coinKinds() { return Object.keys(ITEMS).filter((k) => ITEMS[k].kind === 'catch' && (S.items[k] || 0) > 0); }
+function coinKinds() { return Object.keys(ITEMS).filter((k) => ITEMS[k].kind === 'catch' && (S.items[k] || 0) > 0 && !!ITEMS[k].bonusOnly === !!B?.bonus); }   // Summit Coins only for an exclusive Uni's catch
 async function openCatch(ar) {
   if (!coinKinds().length) { toast("You're out of coins! Open chests to find more."); return; }
   if (!S.coinSel || !(S.items[S.coinSel] > 0)) S.coinSel = coinKinds()[0];
@@ -1020,7 +1076,7 @@ function catchStep(dt) {
     }
   } else if (CC.phase === 'miss') {
     CC.pt += dt; if (CC.pt > .35) CC.msg = CC.missWord;
-    if (CC.pt > 1.1) { CC.phase = 'idle'; CC.msg = ''; $('#cHelp').classList.remove('hidden'); if (!(S.items[S.coinSel] > 0)) { const ks = coinKinds(); if (ks.length) S.coinSel = ks[0]; } updateCatchUi(); if (!coinKinds().length) { closeCatch(); toast("You're out of coins!"); menu('main'); } }
+    if (CC.pt > 1.1) { CC.phase = 'idle'; CC.msg = ''; $('#cHelp').classList.remove('hidden'); if (!(S.items[S.coinSel] > 0)) { const ks = coinKinds(); if (ks.length) S.coinSel = ks[0]; } updateCatchUi(); if (!coinKinds().length) { closeCatch(); if (B?.bonus) { (async () => { await say(`Out of Summit Coins! ${SPECIES[B.foe.sid].name} went back to its leader.`); await endBattle(); })(); } else { toast("You're out of coins!"); menu('main'); } } }
   }
   else if (CC.phase === 'suck') { CC.pt += dt; CC.uniScale = Math.max(0, 1 - CC.pt / .7); if (CC.pt > .8) { CC.phase = 'drop'; CC.pt = 0; CC.foeVisible = false; } }
   else if (CC.phase === 'drop') { CC.pt += dt; if (CC.pt > .45) { CC.phase = 'shake'; CC.pt = 0; CC.msg = ''; } }
@@ -1082,10 +1138,10 @@ function drawCatch() {
 }
 async function breakOut() {
   await sleep(900);
-  const sp = SPECIES[B.foe.sid], fl = MY.fleeAdjust(fleeChance(), B); B.berry = false;   // mythicals: no flee on the first MYTHIC.fleeGrace breakouts
+  const sp = SPECIES[B.foe.sid], fl = B.bonus ? ((S.items.coin_summit || 0) > 0 ? 0 : 1) : MY.fleeAdjust(fleeChance(), B); B.berry = false;   // mythicals: no flee on the first MYTHIC.fleeGrace breakouts
   if (Math.random() < fl) {
     CC.msg = `${sp.name} fled!`; CC.foeVisible = false; await sleep(1400);
-    B.over = true; B.fled = true; closeCatch(); $('#battle').classList.add('hidden'); await endBattle(); toast(`The wild ${sp.name} ran away...`, 2600); return;
+    B.over = true; B.fled = true; closeCatch(); $('#battle').classList.add('hidden'); const bonus = !!B.bonus; await endBattle(); toast(bonus ? `${sp.name} went back to its leader...` : `The wild ${sp.name} ran away...`, 2600); return;
   }
   CC.phase = 'idle'; CC.msg = ''; CC.hit = null; updateCatchUi();
   if (!coinKinds().length) { await sleep(600); closeCatch(); toast("You're out of coins!"); menu('main'); }
@@ -1207,6 +1263,7 @@ function showMenu() {
     <div class="sub">Caught ${S.stats.caught} · Shinies ${S.stats.shinies} · Battles ${S.stats.battles} · Chests ${S.stats.chests}</div></div>
     <div class="btns"><button class="btn" id="goSettings">⚙ Settings</button></div>
     <h4>Explorer</h4>${OUT.menuRow()}
+    <h4>Leader badges</h4>${LEAD.menuRow()}
     <h4>Eggs</h4>${eggsButton()}
     <h4>Events</h4>${EV.menuRow()}
     <h4>Location</h4><p class="note">${gpsActive() ? `Using GPS (accurate to about ${Math.round(GPS.acc || 0)} m). ${GPS.real ? 'You\'re away from the park, so you play on the real map around you: walk to move. Wild Unis come from the land that suits each place (water, parks, shops, schools...).' : 'Walk around the park to move.'}` : tapMode() ? `Tap to walk is on${DEVSTATE.unlocked ? ' (dev tools)' : ''}: tap the map to move. "My GPS" at the top goes back to live GPS.` : GPS.err ? `No GPS right now (${esc(GPS.err)}). EPIC needs your location: turn it on below.` : GPS.map ? `You're about ${Math.round((GPS.metres || 0) / 1000 * 10) / 10} km from the park. GPS play works at the park.` : 'Waiting for your location...'}</p>
@@ -1528,6 +1585,10 @@ async function startGame() {
     idle: () => UB.settled(!B && !G.busy && !G.hatching && VIEW === 'map' && uiIdle()),   // free for UNIBOX.evolvePrompt.settleMs
     setBusy: (b) => { if (b) { G.evoWasBusy = G.busy; G.busy = true; G.route = null; } else { G.busy = !!G.evoWasBusy; } },
     refresh: (u) => { if (u && !$('#sheet').classList.contains('hidden')) showUni(u); } });
+  LEAD.init({ S: () => S, save, toast, modal, openSheet, closeSheet, makeUni, SPECIES, MOVES, ITEMS, LANDS, GEO, G, partyUnis, stats, typesOf, dist, uniSvg, OUT, tapMode,
+    walkTo: (x, y) => setDest(x, y), startLeader, rollShiny: () => rollShiny(1),
+    resolveLandmarks: () => (typeof LANDMARK_MODELS === 'undefined' ? [] : resolveLandmarks(LANDMARK_MODELS, { toMap: geoToMap, portals: PORTALS, hub: [LANDS.hub.x, LANDS.hub.y] })),
+    db: () => (dbReady && DB && UID ? DB : null), uid: () => UID });
   MY.init({ S: () => S, G, SPECIES, save, toast, avgLevel, inPark: () => !G.real && !WORLD.on && located(), landHere: () => landHere(G.px, G.py), view: () => (GFX_OK && VIEW === 'map' ? VIEWS.world : null) });
   if (S.tapWalk && tapPerk()) DEVSTATE.fakeLoc = true;   // a tap-to-walk player left it on last time
   updateModeChip(); await buildMap(); show('map');
@@ -1862,6 +1923,7 @@ function showDev() {
     <div class="btns"><button class="btn ${WORLD.on && !WORLD.land ? 'primary' : ''}" data-world="park">Park around me</button>${LAND_ORDER.map((l) => `<button class="btn ${WORLD.on && WORLD.land === l ? 'primary' : ''}" data-world="${l}">All ${esc(LANDS[l].name)}</button>`).join('')}${WORLD.on ? '<button class="btn" id="dWorldOff">Turn off</button>' : ''}</div>
     <h4>Pretend (spawns outside the park)</h4><p class="note">Test WORLD_MAP.outsideSpawns: time ${esc(DEVSTATE.pretend.time || 'real clock')}, place ${esc(DEVSTATE.pretend.near || 'real map')}.</p>
     <div class="btns"><button class="btn" data-pt="day">Day</button><button class="btn" data-pt="night">Night</button><button class="btn" data-pt="">Real clock</button><button class="btn" data-pn="water">Near water</button><button class="btn" data-pn="city">In a city</button><button class="btn" data-pn="none">Plain area</button><button class="btn" data-pn="">Real map</button></div>
+    <h4>Land leaders</h4><p class="note">Fight a leader from anywhere (no need to walk there), or set your badges.</p><div class="btns">${LEADERS.list.map((L) => `<button class="btn" data-ld="${L.id}">Fight ${esc(L.name)}</button>`).join('')}<button class="btn" id="dBadges">Give all badges</button><button class="btn" id="dBadgesOff">Clear badges</button></div>
     <h4>Checks</h4><div class="btns"><button class="btn gold" id="dDiag">AR, camera and GPS check</button><button class="btn gold" id="dPerm">Ask for camera and location again</button></div>
     <h4>Spawn a Uni</h4><div class="field"><select id="dUni" style="flex:1;min-height:46px;border-radius:12px;font-size:15px">${opts}</select></div>
     <div class="field"><input id="dLvl" type="number" min="1" max="100" value="${avgLevel()}" style="max-width:90px"><label style="display:flex;align-items:center;gap:6px"><input id="dShiny" type="checkbox"> Shiny</label></div>
@@ -1883,6 +1945,9 @@ function showDev() {
   on('#dWorldOff', () => { worldStop(); toast('World GPS off'); showDev(); });
   on('#dDiag', () => showDiag());
   on('#dPerm', () => checkPerms());
+  body.querySelectorAll('[data-ld]').forEach((b) => b.onclick = () => { const p = LEAD.spots().find((q) => q.id === b.dataset.ld); if (p) { closeSheet(); startLeader(p, LEAD.makeTeam(p.L)); } });
+  on('#dBadges', () => { LEAD.devBadges(true); toast('All leader badges given (dev)'); });
+  on('#dBadgesOff', () => { LEAD.devBadges(false); toast('Leader badges cleared (dev)'); });
   on('[data-pt]', (b) => { DEVSTATE.pretend.time = b.dataset.pt || undefined; G.wild = G.wild.filter((w) => w.keep); toast('Spawns now follow: ' + (b.dataset.pt || 'the real clock')); showDev(); });
   on('[data-pn]', (b) => { DEVSTATE.pretend.near = b.dataset.pn || undefined; G.wild = G.wild.filter((w) => w.keep); toast('Spawns now follow: ' + (b.dataset.pn || 'the real map')); showDev(); });
   on('#dGps', () => { DEVSTATE.fakeLoc = !DEVSTATE.fakeLoc; if (GPS.fix) gpsFix(GPS.fix); updateModeChip(); showDev(); });
