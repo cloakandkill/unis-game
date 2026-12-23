@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import { sizeOf, aura as mythicAura } from './mythic.js';   // per-species / per-tier model size (RARITY[tier].scale) and the mythical glow
 import { uniModel, playerModel, chestModel, playAnim, hasAnims, buildCoin, blobShadow, glowSprite, sparkTexture, ringMesh, textSprite, buildScenery, mixHex, shadeHex, disposeTree } from './models.js';
 import { buildLandmarks } from './landmarks.js';
-import { applySceneTheme, themeFrame, attachOverlay, labelStyle, fogMul } from './themes.js';
+import { applySceneTheme, themeFrame, attachOverlay, labelStyle, fogMul, disableThemeShaders } from './themes.js';
 
 const K = 0.1;   // map units -> 3D units
 
@@ -28,6 +28,15 @@ export const Gfx = {
     this.r.outputColorSpace = THREE.SRGBColorSpace;
     this.r.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none';
     if (this.r.xr) { this.r.xr.enabled = true; this.r.xr.setReferenceSpaceType('local'); }   // AR catching (WebXR)
+    // a shader this phone can't compile: log it, and if it's one of the map's own shader additions
+    // (themes, the street map's x-ray) switch those off so the map still draws
+    if (this.r.debug) this.r.debug.onShaderError = (gl, program, vs, fs) => {
+      let src = '', log = '';
+      try { src = (gl.getShaderSource(vs) || '') + (gl.getShaderSource(fs) || ''); log = [gl.getShaderInfoLog(vs), gl.getShaderInfoLog(fs), gl.getProgramInfoLog(program)].filter(Boolean).join(' | '); } catch (e) { /* lost context */ }
+      console.error('[gfx] shader error', log.slice(0, 600));
+      this.shaderErrors = (this.shaderErrors || 0) + 1; this.lastShaderError = log.slice(0, 300);
+      if (/vThW|vXW/.test(src) && disableThemeShaders()) console.warn('[gfx] map theme shaders turned off on this phone');
+    };
     addEventListener('resize', () => this.fit());
     return true;
   },

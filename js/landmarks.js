@@ -42,7 +42,15 @@ export function resolveLandmarks(list, { toMap, portals = [], hub = [1000, 990] 
 /* ---------- loading: one fetch per file, geometry shared by every copy ---------- */
 const CACHE = new Map();      // url -> { p, solid, glow, outline, failed }
 let LOADER = null;
-function loader() { return LOADER || (LOADER = import('three/addons/loaders/GLTFLoader.js').then((m) => new m.GLTFLoader())); }
+// the files are compressed (meshopt + quantized positions/normals, tools/blender/squash_glb.mjs): the loader needs the decoder
+function loader() { return LOADER || (LOADER = Promise.all([import('three/addons/loaders/GLTFLoader.js'), import('three/addons/libs/meshopt_decoder.module.js').catch(() => null)]).then(([m, mo]) => { const l = new m.GLTFLoader(); if (mo?.MeshoptDecoder) l.setMeshoptDecoder(mo.MeshoptDecoder); return l; })); }
+/* quantized (int8/int16) or interleaved attributes -> plain floats, so world transforms and merging work */
+function plainFloat(geo, k) {
+  const a = geo.attributes[k]; if (!a || (a.array instanceof Float32Array && !a.normalized && !a.isInterleavedBufferAttribute)) return;
+  const n = a.count, size = a.itemSize, out = new Float32Array(n * size), get = ['getX', 'getY', 'getZ', 'getW'];
+  for (let i = 0; i < n; i++) for (let c = 0; c < size; c++) out[i * size + c] = a[get[c]](i);
+  geo.setAttribute(k, new THREE.BufferAttribute(out, size));
+}
 function load(url) {
   let e = CACHE.get(url);
   if (e) return e;
@@ -52,8 +60,9 @@ function load(url) {
     g.scene.updateMatrixWorld(true);
     g.scene.traverse((o) => {
       if (!o.isMesh) return;
-      const geo = o.geometry.clone(); geo.applyMatrix4(o.matrixWorld);
-      for (const k of Object.keys(geo.attributes)) if (!['position', 'normal', 'color'].includes(k)) geo.deleteAttribute(k);
+      const geo = o.geometry.clone();
+      for (const k of Object.keys(geo.attributes)) if (!['position', 'normal', 'color'].includes(k)) geo.deleteAttribute(k); else plainFloat(geo, k);
+      geo.applyMatrix4(o.matrixWorld);
       (o.userData.unis_glow || /_glow$/.test(o.name) ? glow : solid).push(geo);
     });
     const join = (list) => !list.length ? null : list.length === 1 ? list[0] : mergeAll(list);

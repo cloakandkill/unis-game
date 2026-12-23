@@ -69,7 +69,10 @@ $('#sheet').addEventListener('pointerdown', (e) => { if (e.target.id === 'sheet'
    caller waiting forever). */
 let modalChain = Promise.resolve();
 function queued(show) { const p = modalChain.then(() => new Promise(show)); modalChain = p.catch(() => {}); return p; }
-const uiIdle = () => ['#sheet', '#modal', '#reveal'].every((sel) => $(sel).classList.contains('hidden'));
+/* nothing is on screen over the map: no sheet, modal or card, and none of the full-screen layers
+   other modules add (evolution, sign-in, onboarding, a friend battle) */
+const uiIdle = () => ['#sheet', '#modal', '#reveal'].every((sel) => $(sel).classList.contains('hidden'))
+  && !document.getElementById('evoFx') && !document.getElementById('authScreen') && $('#onboard').classList.contains('hidden') && !SOC.busy();
 function modal(title, text, buttons, extraHtml = '') {
   return queued((res) => {
     const box = $('#modalBox');
@@ -387,7 +390,7 @@ function update(dt) {
   restTick(); if (G.t - (G.guideAt || 0) > .25) { G.guideAt = G.t; updateHealGuide(); }
   if (G.t - (G.locAt || 0) > 1.5) { G.locAt = G.t; updateLocHelp(); }
   // spawns
-  if (G.t - G.lastSpawn > tune('spawnEvery') / DEVSTATE.spawnBoost / EV.spawnRate(G.land)) { G.lastSpawn = G.t; if (G.wild.length < tune('maxWild') + EV.extraWild(G.land)) spawnWild(); }   // EV: limited-time events (js/events.js)
+  if (located() && G.t - G.lastSpawn > tune('spawnEvery') / DEVSTATE.spawnBoost / EV.spawnRate(G.land)) { G.lastSpawn = G.t; if (G.wild.length < tune('maxWild') + EV.extraWild(G.land)) spawnWild(); }   // EV: limited-time events (js/events.js)
   chestsTick();
   MY.tick();   // mythical: expiry, and back on the map after a reload
   regen(dt);
@@ -484,7 +487,7 @@ function chestsTick() {
   const before = G.chests.length; G.chests = G.chests.filter((c) => !c.die || c.die > now);
   if (!S.chestAt) S.chestAt = now + rangeOf(tune('chestEvery'), 90) * 1000 * .5;   // first one comes a bit sooner
   if (G.real && G.geoChests) { for (const c of G.geoChests) { const m = WM.geoToMapNow(c.lat, c.lon); G.chests.push({ ...c, x: m.x, y: m.y }); } G.geoChests = null; }
-  if (now >= S.chestAt) { S.chestAt = now + rangeOf(tune('chestEvery'), 90) * 1000 / EV.chestRate(G.land); spawnChest(); }
+  if (now >= S.chestAt && located()) { S.chestAt = now + rangeOf(tune('chestEvery'), 90) * 1000 / EV.chestRate(G.land); spawnChest(); }
   if (G.chests.length !== before || now - (G.chestSavedAt || 0) > 15000) saveChests();
 }
 function saveChests() {   // on the real-world map positions are saved as latitude/longitude (map units there move with you)
@@ -549,12 +552,13 @@ function startBattle(w) {
 }
 async function battleIntro() {
   menu('none');
-  await say(`A wild ${SPECIES[B.foe.sid].name} appeared!`);
-  if (B.foe.shiny) await say(`Whoa, it's a shiny ${SPECIES[B.foe.sid].name}!`);
-  if (B.mythic) await say(MY.introLine(B));
-  await say(`Go, ${nameOf(B.me)}!`);
-  await sayOrder();
-  menu('main');
+  const b = B;   // the battle can end under the intro (dev tools, a save swap): stop talking then
+  await say(`A wild ${SPECIES[b.foe.sid].name} appeared!`);
+  if (B !== b) return; if (b.foe.shiny) await say(`Whoa, it's a shiny ${SPECIES[b.foe.sid].name}!`);
+  if (B !== b) return; if (b.mythic) await say(MY.introLine(b));
+  if (B !== b) return; await say(`Go, ${nameOf(b.me)}!`);
+  if (B !== b) return; await sayOrder();
+  if (B === b && !b.over) menu('main');
 }
 /* Agility decides who moves first (UB.firstMover); said at the start and whenever a new Uni comes in */
 const agiOf = (side) => stats(B[side]).spd * STAGE(B.st[side].spd);
@@ -1078,7 +1082,7 @@ function showMenu() {
     <h4>Explorer</h4>${OUT.menuRow()}
     <h4>Eggs</h4>${eggsButton()}
     <h4>Events</h4>${EV.menuRow()}
-    <h4>Location</h4><p class="note">${gpsActive() ? `Using GPS (accurate to about ${Math.round(GPS.acc || 0)} m). ${GPS.real ? 'You\'re away from the park, so you play on the real map around you: walk to move. Wild Unis come from the land that suits each place (water, parks, shops, schools...).' : 'Walk around the park to move.'}` : GPS.err ? `No GPS right now (${esc(GPS.err)}), so tap the map to walk.` : GPS.map ? `You're about ${Math.round((GPS.metres || 0) / 1000 * 10) / 10} km from the park, so tap the map to walk.` : 'Waiting for your location. Tap the map to walk in the meantime.'}</p>
+    <h4>Location</h4><p class="note">${gpsActive() ? `Using GPS (accurate to about ${Math.round(GPS.acc || 0)} m). ${GPS.real ? 'You\'re away from the park, so you play on the real map around you: walk to move. Wild Unis come from the land that suits each place (water, parks, shops, schools...).' : 'Walk around the park to move.'}` : tapMode() ? 'Tap to walk is on (dev tools). "My GPS" at the top goes back to live GPS.' : GPS.err ? `No GPS right now (${esc(GPS.err)}). EPIC needs your location: turn it on below.` : GPS.map ? `You're about ${Math.round((GPS.metres || 0) / 1000 * 10) / 10} km from the park. GPS play works at the park.` : 'Waiting for your location...'}</p>
     <div class="btns">${gpsActive() ? '' : '<button class="btn gold" id="mGps">Turn on location</button>'}<button class="btn" id="mPerm">Check camera and location</button></div>
     ${AUTH.menuHtml()}
     <h4>Saving</h4><p class="note">${saveStatus()}</p>
@@ -1182,7 +1186,7 @@ function eggTick(d) {
   if (EGGS.countExploreWalking && d > 0 && !gpsActive()) addWalk(d / GEO.unitsPerMetre * EGGS.exploreWalkingScale);
   if (G.t - WALK.check < 1) return; WALK.check = G.t;
   const e = S.eggs.find(eggDone);
-  if (e && !G.busy && ['#sheet', '#modal', '#reveal'].every((s) => $(s).classList.contains('hidden'))) hatchEgg(e);
+  if (e && !G.busy && !B && uiIdle()) hatchEgg(e);
 }
 function updateEggBars() {
   for (const e of S.eggs) {
@@ -1388,16 +1392,17 @@ async function startGame() {
   document.documentElement.style.setProperty('--fc', LANDS[S.faction].colour);
   $('#mename').textContent = S.name; $('#medot').textContent = S.name[0]?.toUpperCase() || '?';
   OUT.init({ S: () => S, save, toast, modal, openSheet, closeSheet, faction: () => LANDS[S.faction].colour,
-    idle: () => !G.busy && VIEW === 'map' && $('#modal').classList.contains('hidden') && $('#reveal').classList.contains('hidden') && $('#sheet').classList.contains('hidden') });
+    idle: () => !G.busy && VIEW === 'map' && uiIdle() });
   EV.init({ S: () => S, save, toast, modal, openSheet, closeSheet, land: () => G.land, burst: (colour) => { if (GFX_OK && VIEW === 'map') VIEWS.world.burstAt(G.px, G.py, colour, 60); },
     idle: () => !G.busy && VIEW === 'map' && uiIdle() });
   EVO.init({ S: () => S, SPECIES, save, toast, modal, learnMove, stats, nameOf, byUid, pickUni,
     idle: () => UB.settled(!B && !G.busy && !G.hatching && VIEW === 'map' && uiIdle()),   // free for UNIBOX.evolvePrompt.settleMs
     setBusy: (b) => { if (b) { G.evoWasBusy = G.busy; G.busy = true; G.route = null; } else { G.busy = !!G.evoWasBusy; } },
     refresh: (u) => { if (u && !$('#sheet').classList.contains('hidden')) showUni(u); } });
-  MY.init({ S: () => S, G, SPECIES, save, toast, avgLevel, inPark: () => !G.real && !WORLD.on, landHere: () => landHere(G.px, G.py), view: () => (GFX_OK && VIEW === 'map' ? VIEWS.world : null) });
+  MY.init({ S: () => S, G, SPECIES, save, toast, avgLevel, inPark: () => !G.real && !WORLD.on && located(), landHere: () => landHere(G.px, G.py), view: () => (GFX_OK && VIEW === 'map' ? VIEWS.world : null) });
   updateModeChip(); await buildMap(); show('map');
-  for (let i = 0; i < 5; i++) spawnWild(); loadChests();
+  if (located()) for (let i = 0; i < 5; i++) spawnWild();
+  loadChests();
   startFriends();
 }
 
@@ -1425,24 +1430,29 @@ function fromSnap(t) {
 
 /* =============================== boot =============================== */
 let NET = null;
+/* first run: the sign-in screen (or the online save) comes before choosing a name and faction.
+   GATE opens once the sign-in screen is up, the online save has been checked, or there's no online service. */
+const GATE = {}; GATE.p = new Promise((r) => { GATE.open = r; });
+const onlineConfigured = () => !!FIREBASE?.apiKey && !String(FIREBASE.apiKey).startsWith('PASTE');
 async function connectDb() {
   try { NET = await connect(FIREBASE); } catch (e) { console.warn('Firebase', e?.code || e); toast("Couldn't reach the online service, so you're playing in local mode.", 3200); NET = null; }
   $('#netchip').textContent = 'Local';
   // accounts (js/auth.js): Google, email or guest. Nobody signed in: show the sign-in screen
   AUTH.init(NET, { toast, modal, hasSave: () => !!S, offline: () => NET === null && !!FIREBASE.apiKey && !FIREBASE.apiKey.startsWith('PASTE'), beforeSignOut: async () => { if (remoteDirty) await pushRemote(); }, refreshMenu: () => { if ($('#sheetTitle').textContent === 'Menu' && !$('#sheet').classList.contains('hidden')) showMenu(); } });
-  if (!NET) return;
+  if (!NET) { GATE.open(); return; }
+  if (!AUTH.user()) GATE.open();   // the sign-in screen shows now, above the onboarding
   const user = await AUTH.ensureUser();
-  if (!user) return;   // playing on this phone only (Menu > Account > Sign in to change that)
+  if (!user) { GATE.open(); return; }   // playing on this phone only (Menu > Account > Sign in to change that)
   $('#netchip').textContent = 'Online';
   DB = NET.db; UID = user.uid;
   let settled = false;
-  const timer = setTimeout(() => { if (!settled) toast("Can't reach your online save yet. Playing from this phone for now.", 3500); }, 10000);
+  const timer = setTimeout(() => { GATE.open(); if (!settled) toast("Can't reach your online save yet. Playing from this phone for now.", 3500); }, 10000);
   const unsub = DB.doc(`saves/${UID}`).onSnapshot((snap) => {
     if (settled || snap.metadata.fromCache) return;
     settled = true; clearTimeout(timer); unsub();   // dbReady is set once settleRemote has decided which save wins
     let remote = null; try { remote = snap.exists ? JSON.parse(snap.data().json) : null; } catch (e) { }
     settleRemote(valid(remote) ? remote : null);
-  }, () => { settled = true; clearTimeout(timer); });
+  }, () => { settled = true; clearTimeout(timer); GATE.open(); });
 }
 /* the online save arrived: use it, keep this phone's, or ask */
 const progressOf = (s) => (s?.unis?.length || 0) + (s?.stats?.caught || 0) + (s?.stats?.battles || 0) / 4 + (s?.stats?.hatched || 0);
@@ -1476,7 +1486,7 @@ async function settleRemote(remote) {
     S = repair(remote); S.savedAt = Date.now(); try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { }
     $('#onboard').classList.add('hidden'); if (!$('#sheet').classList.contains('hidden')) closeSheet(); toast('Loaded your online save'); startGame();
   } else if (S) { remoteDirty = true; pushRemote(); startFriends(); }
-  publishProfile();
+  publishProfile(); GATE.open();
 }
 
 /* =============================== GPS ===============================
@@ -1588,7 +1598,7 @@ function gpsFix(p) {
     GPS.map = [m.x, m.y]; GPS.acc = acc; GPS.inPark = WORLD.on || GPS.real || m.metres < GEO.parkRadiusMetres; GPS.err = null; GPS.metres = m.metres;
     gpsWalk(p);   // eggs: real walking distance
     SOC.onGps(p.coords.latitude, p.coords.longitude);   // nearby friends (opt-in; only a coarse square is shared)
-    if (!GPS.inPark && !GPS.warned && S) { GPS.warned = true; toast("You're not at the park, so you're exploring by tapping the map.", 3600); }
+    if (!GPS.inPark && !GPS.warned && S) { GPS.warned = true; toast(tapMode() ? "You're not at the park: tap the map to walk (dev)." : "You're away from the park. GPS play works at the park.", 3600); }
     if (GPS.real && !WORLD.on && !GPS.realToast && S) { GPS.realToast = true; toast("You're away from the park: the map around you is real, and each place has its own Unis. Walk to explore!", 4200); }
     updateModeChip();
   }
@@ -1598,21 +1608,26 @@ function updateModeChip() { const el = $('#modechip'); if (!el) return; el.textC
    dev tool only (dev tools > Location). Without a location the game shows a
    panel that explains how to turn it on and a Try again button.          */
 const tapMode = () => DEVSTATE.fakeLoc && DEVSTATE.unlocked;
+/* wild Unis, chests and mythicals only appear around a real position (live GPS, or dev tap-to-walk),
+   never around the park entrance the map shows while the phone is still finding you */
+const located = () => gpsActive() || tapMode();
 $('#syncGps')?.addEventListener('click', () => { DEVSTATE.fakeLoc = false; G.route = null; if (GPS.fix) gpsFix(GPS.fix); updateModeChip(); toast(GPS.map ? 'Back on live GPS' : 'Back on live GPS: waiting for your location'); });
 function updateLocHelp() {
   const el = $('#locHelp'), sync = $('#syncGps'); if (!el) return;
   if (sync) sync.classList.toggle('hidden', !(tapMode() && S));
   const show = !!S && !gpsActive() && !tapMode() && VIEW === 'map';
-  el.classList.toggle('hidden', !show); if (!show) return;
+  el.classList.toggle('hidden', !show); if (!show) { el.dataset.k = ''; return; }
   const denied = GPS.errName === 'PERMISSION_DENIED', none = !navigator.geolocation;
-  if (PERM.platform() === 'inapp') { el.innerHTML = `<b>Open EPIC in your phone's browser</b><p>This is a browser inside another app, which usually can't use GPS or the camera.</p>${PERM.stepsHtml('location')}`; PERM.wireCopy(el); return; }
-  if (GPS.needTap && !GPS.blocked) { el.innerHTML = `<b>Play with your real location</b><p>EPIC moves you on the map as you walk, and uses the camera for AR catching. Tap below, then tap Allow on each prompt.</p><div class="btns"><button class="btn gold" id="locAllow">Allow location and camera</button></div>`; el.querySelector('#locAllow').onclick = () => checkPerms(); return; }
-  if (denied || GPS.blocked) { el.innerHTML = `<b>Location is blocked for EPIC</b>${PERM.stepsHtml('location')}<div class="btns"><button class="btn gold" id="locRetry">Try again</button></div>`; PERM.wireCopy(el); el.querySelector('#locRetry').onclick = () => checkPerms(); return; }
-  el.innerHTML = none ? `<b>This browser can't share your location.</b><p>Open EPIC in Chrome to play with GPS.</p>`
-    : denied ? `<b>Location is off for EPIC</b><p>EPIC uses your location to move you on the map. In Chrome, tap the icon left of the web address, then Permissions, then turn Location on. Also check your phone's location is on.</p><div class="btns"><button class="btn gold" id="locRetry">Try again</button></div>`
+  // the panel is checked every 1.5 s: only rebuild it when what it says changes (a rebuild under a finger loses the tap)
+  const put = (html) => { if (el.dataset.k === html) return false; el.dataset.k = html; el.innerHTML = html; PERM.wireCopy(el); return true; };
+  if (PERM.platform() === 'inapp') { put(`<b>Open EPIC in your phone's browser</b><p>This is a browser inside another app, which usually can't use GPS or the camera.</p>${PERM.stepsHtml('location')}`); return; }
+  if (GPS.needTap && !GPS.blocked) { if (put(`<b>Play with your real location</b><p>EPIC moves you on the map as you walk, and uses the camera for AR catching. Tap below, then tap Allow on each prompt.</p><div class="btns"><button class="btn gold" id="locAllow">Allow location and camera</button></div>`)) el.querySelector('#locAllow').onclick = () => checkPerms(); return; }
+  const html = none ? `<b>This browser can't share your location.</b><p>Open EPIC in Chrome (Android) or Safari (iPhone) to play with GPS.</p>`
+    : (denied || GPS.blocked) ? `<b>Location is blocked for EPIC</b>${PERM.stepsHtml('location')}<div class="btns"><button class="btn gold" id="locRetry">Try again</button></div>`
+    : GPS.map && !GPS.inPark ? `<b>You're away from the park</b><p>GPS play works at the park. Wild Unis and chests appear once you're there.</p>`
     : GPS.err ? `<b>Can't find your location yet</b><p>${esc(GPS.err)}. Step outside or near a window, and check your phone's location is on.</p><div class="btns"><button class="btn gold" id="locRetry">Try again</button></div>`
-    : `<b>Finding your location...</b><p>Allow location when Chrome asks.</p><div class="btns"><button class="btn" id="locRetry">Ask again</button></div>`;
-  const b = el.querySelector('#locRetry'); if (b) b.onclick = () => { DIAG.logEvent('GPS', 'retry'); checkPerms(); };
+    : `<b>Finding your location...</b><p>Wild Unis and chests appear around you once your phone finds where you are. Allow location if your browser asks.</p><div class="btns"><button class="btn" id="locRetry">Ask again</button></div>`;
+  if (put(html)) { const b = el.querySelector('#locRetry'); if (b) b.onclick = () => { DIAG.logEvent('GPS', 'retry'); checkPerms(); }; }
 }
 
 /* =============================== developer tools ===============================
@@ -1667,7 +1682,7 @@ const devApi = {
 };
 async function showDiag() {
   const gps = { 'GPS mode': gpsActive() ? (WORLD.on ? 'World GPS' + (WORLD.land ? ' (' + LANDS[WORLD.land].name + ')' : ' (park around me)') : 'park GPS') : 'explore', 'GPS last fix': GPS.fixAt ? Math.round((Date.now() - GPS.fixAt) / 1000) + ' s ago, about ' + Math.round(GPS.acc || 0) + ' m accurate' : 'none yet',
-    'GPS error': GPS.err ? `${GPS.errName || ''} ${GPS.err}` : 'none', 'Distance to park': GPS.metres != null && !WORLD.on ? Math.round(GPS.metres) + ' m' : '-', 'Real map': (() => { const m = WM.stats(VIEWS.world?.cam); return WM.active ? `${m.frame} frame, ${m.tiles} tiles (${m.loading} loading, ${m.failed} failed), ${m.visibleDrawCalls} draws / ${Math.round(m.visibleTriangles / 1000)}k tris in view${WM.lastError ? ', last error: ' + WM.lastError : ''}` : 'off'; })(), 'AR+ checked at start': String(!!CC.xrOK), 'AR+ on-screen layer': VIEWS.catch?.overlayOk == null ? 'not tried yet' : String(VIEWS.catch.overlayOk), 'Last camera error': CC.camErr || 'none', ...EV.diagRows() };
+    'GPS error': GPS.err ? `${GPS.errName || ''} ${GPS.err}` : 'none', 'Distance to park': GPS.metres != null && !WORLD.on ? Math.round(GPS.metres) + ' m' : '-', 'Real map': (() => { const m = WM.stats(VIEWS.world?.cam); return WM.active ? `${m.frame} frame, ${m.tiles} tiles (${m.loading} loading, ${m.failed} failed), ${m.visibleDrawCalls} draws / ${Math.round(m.visibleTriangles / 1000)}k tris in view${WM.lastError ? ', last error: ' + WM.lastError : ''}` : 'off'; })(), 'AR+ checked at start': String(!!CC.xrOK), 'AR+ on-screen layer': VIEWS.catch?.overlayOk == null ? 'not tried yet' : String(VIEWS.catch.overlayOk), 'Last camera error': CC.camErr || 'none', 'Shader errors': Gfx.shaderErrors ? `${Gfx.shaderErrors} (${Gfx.lastShaderError || ''})` : 'none', ...EV.diagRows() };
   const body = openSheet('AR, camera and GPS check', '<p class="note">Checking...</p>');
   const rows = await DIAG.report(gps);
   body.innerHTML = `<p class="note">Take a screenshot of this to share what your phone can do.</p>
@@ -1752,11 +1767,15 @@ function showDev() {
 function devFrame(dt) { if (!DEVSTATE.fps) return; DEVSTATE.frames++; DEVSTATE.acc += dt; if (DEVSTATE.acc > .5) { $('#fps').textContent = Math.round(DEVSTATE.frames / DEVSTATE.acc) + ' fps'; DEVSTATE.frames = 0; DEVSTATE.acc = 0; } }
 
 function boot() {
-  window.__epicBooted = true; $('#boot')?.remove();
+  window.__epicBooted = true;
   initGfx();
   S = loadLocal();
-  if (S) startGame(); else showOnboard();
-  connectDb(); permsAtBoot();
+  if (S) { $('#boot')?.remove(); startGame(); }
+  else if (onlineConfigured()) {   // a new phone: sign in first (a returning player gets their online game back), then name + faction
+    const m = $('#bootMsg'); if (m) m.textContent = 'Connecting...';
+    Promise.race([GATE.p, sleep(8000)]).then(() => { $('#boot')?.remove(); if (!S) showOnboard(); });
+  } else { $('#boot')?.remove(); showOnboard(); }
+  connectDb().catch((e) => { console.warn('[online]', e?.code || e); GATE.open(); }); permsAtBoot();
   if (GFX_OK) { Gfx.loop(frame); CatchView.arSupported().then((ok) => { CC.xrOK = ok; }); } else requestAnimationFrame(frame);
 }
 boot();

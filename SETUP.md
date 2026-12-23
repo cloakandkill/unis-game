@@ -26,7 +26,7 @@ Then:
 8. **Allow the website's address for sign-in.** In Firebase, open **Authentication > Settings > Authorized domains** > **Add domain**, and add `cloakandkill.github.io`. (Without it, Google sign-in shows "This website's address isn't allowed to sign in yet".) `localhost` is there by default for testing on a computer.
 9. **Indexes: nothing to do.** Every query the game makes works with Firestore's automatic indexes. (If Firebase ever shows an error with a link to "create an index", open the link and tap Create.)
 
-When it works, the first screen asks how to sign in, and after that the chip at the top right of the game says **Online** instead of **Local**.
+When it works, a new phone first asks how to sign in (a returning player gets their online game back straight away), then asks for a name and faction; the chip at the top right of the game says **Online** instead of **Local**.
 
 **Players and accounts**
 - **Play as guest** works straight away. A guest can later open **Menu > Account > Add Google or email** and keep the same explorer and Unis.
@@ -49,11 +49,11 @@ When it works, the first screen asks how to sign in, and after that the chip at 
 
 ## 3. Playing at the park (GPS)
 - Allow location when the game asks. Inside the park the chip at the top says **GPS** and you move by walking; each land only spawns its own Unis.
-- Away from the park the chip says **GPS · Real map**: the map is the real world around you (from OpenStreetMap, see docs/WORLDMAP.md), you move by walking, and each place spawns the land that suits it (water, parks, shops, schools, graveyards...). Set `WORLD_MAP.playAnywhere` to `false` in `js/data.js` to go back to tap-to-walk **Explore** on the park map away from the park.
+- Away from the park the chip says **GPS · Real map**: the map is the real world around you (from OpenStreetMap, see docs/WORLDMAP.md), you move by walking, and each place spawns the land that suits it (water, parks, shops, schools, graveyards...). Set `WORLD_MAP.playAnywhere` to `false` in `js/data.js` to make GPS play work only at the park (away from it the game then just says so).
 - The real map needs the phone to reach `tiles.openfreemap.org` (free map tiles, no key). Tiles are kept on the phone for a week, so places you've been load offline. Keep the small map credit (bottom right of the map) visible: the map data's licence requires it.
 - If the GPS position looks shifted from the real park, adjust `GEO` in `js/data.js` (anchor point, rotation).
 - **Testing GPS away from the park:** open dev tools > **World GPS (play anywhere)**. "Park around me" lays the park out around the spot where you turn it on (you start at the entrance). "All Dark Universe" (or any land) shows the real map around you in that land's colours and makes that land cover everywhere: its Unis and chests spawn around you as you walk. Egg walking counts too. It stays on (on that phone) until you tap Turn off.
-- If you turn location off for the site, the game switches to Explore (tap to walk). Turn it back on in Chrome (icon left of the address > Permissions > Location) and reload.
+- Everyone plays with live GPS. Without a location the map shows a panel that explains how to turn it on (with a **Try again** button), and no wild Unis or chests appear until the phone knows where you are. Tap-to-walk is a developer tool only (dev tools > Location > **Tap to walk (dev)**; the **My GPS** button at the top goes back to live GPS).
 
 ## 4. AR catching
 - Open the game in **Chrome on Android** from its https address (GitHub Pages is https).
@@ -62,7 +62,7 @@ When it works, the first screen asks how to sign in, and after that the chip at 
 - In AR+, point the phone at the floor and move it slowly; the Uni appears once the floor is found (or about 2 m ahead after a few seconds if it can't find one). If you decline the AR+ prompt, the game uses the plain camera instead.
 
 ## Camera or location not working for a player
-- The first time, EPIC shows a card: **Allow location and camera**. Tapping it asks for both (some phones only show the prompts after a tap).
+- The first time, EPIC shows a panel at the bottom of the map: **Allow location and camera**. Tapping it asks for both (some phones only show the prompts after a tap).
 - Anyone can tap **Menu > Check camera and location** to ask again and see what's blocked, with steps for their phone. Dev tools have the same button (**Ask for camera and location again**).
 - A browser only shows a prompt while it hasn't been blocked. Once someone taps Block, no website can ask again: they have to allow it in the browser's site settings (the check shows the steps for Android Chrome, Samsung Internet, iPhone Safari and Chrome).
 - Links opened inside chat or social apps use that app's own browser, which often can't use GPS or the camera: open the link in Chrome or Safari instead.

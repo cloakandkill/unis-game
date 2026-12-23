@@ -73,6 +73,8 @@ overview render below, or just open the game (dev tools can teleport).
    up (windows, fire, lava, stars).
 2. `python3 tools/blender/make_landmarks.py --only my_id --previews /tmp/prev`
    and look at `/tmp/prev/my_id.png`.
+   Then shrink the file (optional, about 4x smaller; the game reads both):
+   `node tools/blender/squash_glb.mjs models/landmarks/my_id.glb`.
 3. Add a line to `LANDMARK_MODELS` with the same `id` (the file defaults to
    `models/landmarks/<id>.glb`; set `file:` to use another, e.g. a hand-made one).
 

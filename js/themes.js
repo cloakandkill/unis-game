@@ -681,7 +681,7 @@ ${REVEAL}
 #endif`;
 /* add the theme to a material (kind: 'flat' | 'bld' | 'line' | 'ground'); keeps any onBeforeCompile it already has */
 export function themeMaterial(m, kind) {
-  if (m.userData.thKind) return m;
+  if (m.userData.thKind || STATE.off) return m;
   const prev = m.onBeforeCompile, prevKey = m.customProgramCacheKey && m.customProgramCacheKey !== THREE.Material.prototype.customProgramCacheKey ? m.customProgramCacheKey.bind(m) : null;
   m.userData.thKind = kind; m.defines = m.defines || {};
   m.onBeforeCompile = (sh, r) => {
@@ -699,6 +699,7 @@ export function themeMaterial(m, kind) {
   return m;
 }
 function applyDefines(m) {
+  if (STATE.off) return;
   const T = STATE.T, on = !!(T && T.themed), rv = !!(on && T.reveal);
   const k = m.userData.thKind, want = { TH_ON: on && (k !== 'line' && k !== 'ground' || rv), TH_REVEAL: rv };
   let changed = false;
@@ -727,6 +728,18 @@ export function setWorldStyle(id) {
   return T;
 }
 export const currentTheme = () => STATE.T || themeOf(null);
+/* safety net: if a phone's GPU driver can't compile the map's shader additions (theme layers,
+   the street map's x-ray), drop them and draw the plain colours instead of nothing.
+   scenes.js calls this from the renderer's onShaderError. */
+export function disableThemeShaders() {
+  if (STATE.off) return false; STATE.off = true;
+  for (const m of STATE.mats) {
+    m.onBeforeCompile = () => {}; m.customProgramCacheKey = () => 'epic-plain';
+    if (m.defines) { delete m.defines.TH_ON; delete m.defines.TH_REVEAL; }
+    m.needsUpdate = true;
+  }
+  return true;
+}
 /* road widths and trail marks for the street map (worldmap.js) */
 export function roadLook() {
   const T = STATE.T; if (!T || !T.themed) return null;

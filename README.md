@@ -6,7 +6,10 @@ A GPS creature-collecting game for phones, played in the browser. Walk the five 
 
 ## What's in it
 - 151 Unis across five lands, each land with its own exclusive Unis, rarity tiers and very rare shinies (1 in 4096).
-- Real GPS at the park (each land spawns its own Unis). Away from the park you play on a real-world 3D map built from OpenStreetMap data (roads, water, parks, simple 3D buildings), and each place spawns the land that suits it (water: Isle of Berk, parks: Celestial Park, shops: Super Nintendo World, schools and churches: Wizarding World, graveyards and woods: Dark Universe). Tap-to-walk explore mode on the park map when GPS is off.
+- Five **Mythical** Unis (one per land): bigger, glowing and very strong; about 1 in 1,000 park spawns, park only. A shiny mythical is the rarest thing in the game.
+- The **Unibox**: every Uni you own, sorted by name, type, rarity, species, land caught in, Uni Power or level, with a stats page for each (stats, moves, **Uni Power**, evolution needs and an Evolve button). In battle the Uni with the higher Agility moves first.
+- Each faction draws the map its own way (Viking chart, gothic ink, Marauder-style parchment, game world map, starry Celestial), on the park map and on the real streets.
+- Real GPS at the park (each land spawns its own Unis). Away from the park you play on a real-world 3D map built from OpenStreetMap data (roads, water, parks, simple 3D buildings), and each place spawns the land that suits it (water: Isle of Berk, parks: Celestial Park, shops: Super Nintendo World, schools and churches: Wizarding World, graveyards and woods: Dark Universe). Everyone plays with live GPS; tap-to-walk is a developer tool.
 - 3D map with landmarks placed where the real ones stand; pinch to zoom, twist to turn, two-finger slide to tilt.
 - Turn-based battles, a flick-to-throw coin catch, and **AR+** catching where the Uni stands on your real floor (Android Chrome with Google Play Services for AR), with a plain camera mode and a no-camera mode as fallbacks.
 - Eggs and breeding: two Unis make an egg, the baby takes one type from each parent, and you hatch it by walking.
@@ -33,6 +36,9 @@ Nearly everything a designer would tune lives in **`js/data.js`**, with notes be
 | [docs/LANDMARKS.md](docs/LANDMARKS.md) | Moving or adding park landmarks |
 | [docs/WORLDMAP.md](docs/WORLDMAP.md) | The real-world map: map data and its licence, biomes (which Unis live where), colours, performance |
 | [docs/EVENTS.md](docs/EVENTS.md) | Limited-time land events: the schedule, adding an event, tuning |
+| [docs/MYTHICALS.md](docs/MYTHICALS.md) | The five mythical Unis: odds, where they appear, adding one |
+| [docs/UNIBOX.md](docs/UNIBOX.md) | The Unibox, stats pages, Uni Power, turn order, evolve prompts |
+| [docs/MAP-THEMES.md](docs/MAP-THEMES.md) | Each faction's map look on the park map and the real streets |
 | [docs/SOCIAL.md](docs/SOCIAL.md) | Accounts, friends, chat, gifts, nearby, friendship levels, trades, friend battles, the security rules |
 
 ## Files

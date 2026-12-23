@@ -83,6 +83,7 @@ export function stop() { F.subs.forEach((u) => { try { u(); } catch (e) { } }); 
 /* my public card (only what other players should see) */
 export function publish(force = false) {
   const s = S(); if (!DB || !UID || !s || !X.canPublish()) return;
+  if (Date.now() - (F.cardFailAt || 0) < 60000) return;   // a refused write: try again in a minute, not on every save
   const b = s.unis.find((u) => u.uid === s.buddy);
   const name = String(s.name || 'Explorer').slice(0, 14);
   const card = { name, nl: name.toLowerCase(), faction: String(s.faction).slice(0, 12), code: String(s.code || '').slice(0, 6), level: clamp(Math.max(1, ...s.unis.map((u) => u.lvl | 0)), 1, 100),
@@ -92,7 +93,8 @@ export function publish(force = false) {
   const key = JSON.stringify(card), due = Date.now() - F.lastCardAt > (D.heartbeatMinutes || 4) * 60000 - 5000;
   if (key === F.lastCard && !(force && due)) return;
   F.lastCard = key; F.lastCardAt = Date.now();
-  DB.doc('players/' + UID).set({ ...card, seen: Math.floor(Date.now() / 600000) })   // 10-minute blocks: cards are public.catch((e) => { F.lastCard = ''; warn('card', e); if (/invalid.argument/.test(e?.code || '')) X.blockWrites?.(); });
+  // seen: 10-minute blocks (cards are public)
+  DB.doc('players/' + UID).set({ ...card, seen: Math.floor(Date.now() / 600000) }).catch((e) => { F.lastCard = ''; F.cardFailAt = Date.now(); warn('card', e); if (/invalid.argument/.test(e?.code || '')) X.blockWrites?.(); });
 }
 /* fetch cards for these players (30 per query; cached 2 minutes) */
 async function loadCards(ids, force = false) {
