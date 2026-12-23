@@ -2097,6 +2097,42 @@ const ALL_UNIS = [];
    Friend codes are made on each phone and saved with the game, so a player
    who starts a new game gets a new code: update the list if that happens.
    ============================================================ */
+/* ============================================================
+   SHARED WORLD: everyone sees the same wild Unis and chests
+   ============================================================
+   The world is split into squares. Every few minutes each square rolls
+   whether it holds a wild Uni (or a chest), which one, where in the square
+   and for how long. The roll comes from the square, the time and the seed
+   below, so every phone works out the same answer without asking a server,
+   and a reload brings back exactly the same Unis with the same time left.
+   Like Pokemon GO, each player catches their own copy: a Uni you caught or
+   ran from (and a chest you opened) stays gone for you only.
+   Per player: shininess (each player rolls their own), the Uni's level
+   (it matches your team) and whether a high-level one shows as an evolved form.
+   Mythicals, lanterns and dev-tool spawns stay on your phone only.
+   Change any number and push: everyone gets the same new world.
+   Guide: docs/DESIGNER-GUIDE.md (Shared world).                              */
+const SHARED_WORLD = {
+  on: true,               // false: the old way (each phone spawns its own Unis and chests)
+  seed: "epic-1",         // change it to reshuffle the whole world for everyone
+  unis: {
+    cellMetres: 45,       // squares this big; each holds at most one wild Uni at a time
+    slotMinutes: 6,       // each square rolls again this often
+    chance: 0.3,          // chance that a square has a Uni in a roll (in the park)
+    realChance: 0.22,     // the same away from the park (spots in buildings or water are skipped)
+    life: [0.6, 1.0],     // how long it stays, as a share of slotMinutes (so 3.6-6 minutes)
+    radiusMetres: 190,    // you see the ones this far around you
+  },
+  chests: {
+    cellMetres: 140,
+    slotMinutes: 30,
+    chance: 0.5,          // with these numbers you usually see 2-4 chests around you
+    realChance: 0.5,
+    life: [0.35, 0.65],   // share of slotMinutes (so 10-20 minutes)
+    radiusMetres: 300,
+  },
+};
+
 const PLAYER_PERKS = {
   tapToWalk: ["A2N5UN"],
 };

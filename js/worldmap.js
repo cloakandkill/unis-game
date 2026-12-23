@@ -675,7 +675,9 @@ export const WM = {
     const c = cfg(), O = c.outsideSpawns || {}, r = this.scoresAt(x, y), sc = (l) => (r ? r.s[r.lands.indexOf(l)] || 0 : 0);
     const city = (O.cityLands || ['pixel', 'arcane']).reduce((a, l) => a + sc(l), 0);
     const dev = this.hooks.pretend?.() || {};
-    const h = (this.hooks.now?.() || new Date()).getHours(), [ns, ne] = O.nightHours || [20, 6];
+    // shared world: the hour of the sun at this spot (UTC + longitude), so every phone agrees whatever its time zone
+    const nd = this.hooks.now?.() || new Date(), lon = this.hooks.shared?.() ? this.mapToGeo(x, y).lon : null;
+    const h = lon == null ? nd.getHours() : (((nd.getUTCHours() + nd.getUTCMinutes() / 60 + lon / 15) % 24) + 24) % 24, [ns, ne] = O.nightHours || [20, 6];
     const night = dev.time ? dev.time === 'night' : (ns > ne ? (h >= ns || h < ne) : (h >= ns && h < ne));
     return { night, day: !night, water: dev.near ? dev.near === 'water' : sc('dragon') >= (O.waterMinScore ?? 2), city: dev.near ? dev.near === 'city' : city >= (O.cityMinScore ?? 3), scores: r };
   },
@@ -683,7 +685,7 @@ export const WM = {
     const c = cfg(), O = c.outsideSpawns, cond = this.conditionsAt(x, y), fb = this.fallback(), out = {};
     for (const l of c.biomeLands) {
       const sc = cond.scores ? cond.scores.s[cond.scores.lands.indexOf(l)] || 0 : 0;
-      let wgt = (O.landWeight?.[l] ?? 1) + (O.biomeBoost ?? 0) * sc + (l === fb ? (O.factionWeight ?? 0) : 0);
+      let wgt = (O.landWeight?.[l] ?? 1) + (O.biomeBoost ?? 0) * sc + (l === fb && !this.hooks.shared?.() ? (O.factionWeight ?? 0) : 0);   // shared world: no bonus for your own faction (it would differ per player)
       for (const r of O.rules || []) {
         if (r.land !== l) continue;
         if (r.when && !cond[r.when]) continue;

@@ -180,7 +180,7 @@ function repair(s) {
 const mapHost = $('#mapHost');
 const VIEWS = {}; let VIEW = 'map'; let GFX_OK = false;
 function initGfx() {
-  WM.hooks = { fallbackLand: () => S?.faction, pretend: () => DEVSTATE.pretend };   // real-world map: plain places count as your faction's land
+  WM.hooks = { fallbackLand: () => S?.faction, pretend: () => DEVSTATE.pretend, now: () => new Date(EV.now()), shared };   // shared: no faction bonus, sun time for night (same for every player at a spot)   // real-world map: plain places count as your faction's land
   GFX_OK = Gfx.init();
   if (!GFX_OK) { $('#nogl').classList.remove('hidden'); return; }
   const o = { species: SPECIES, rarity: RARITY, shinyColour: SHINY.marker, lands: LANDS, landmarks: LANDMARKS };
@@ -392,11 +392,12 @@ function update(dt) {
   restTick(); if (G.t - (G.guideAt || 0) > .25) { G.guideAt = G.t; updateHealGuide(); }
   if (G.t - (G.locAt || 0) > 1.5) { G.locAt = G.t; updateLocHelp(); }
   // spawns
-  if (located() && G.t - G.lastSpawn > tune('spawnEvery') / DEVSTATE.spawnBoost / EV.spawnRate(G.land)) { G.lastSpawn = G.t; if (G.wild.length < tune('maxWild') + EV.extraWild(G.land)) spawnWild(); }   // EV: limited-time events (js/events.js)
-  chestsTick();
+  if (shared()) { if (G.t - (G.gridAt || 0) > 1) { G.gridAt = G.t; worldGridTick(); } localExtrasTick(); }   // the shared world (SHARED_WORLD in data.js)
+  else { if (located() && G.t - G.lastSpawn > tune('spawnEvery') / DEVSTATE.spawnBoost / EV.spawnRate(G.land)) { G.lastSpawn = G.t; if (G.wild.length < tune('maxWild') + EV.extraWild(G.land)) spawnWild(); }   // EV: limited-time events (js/events.js)
+    chestsTick(); }
   MY.tick();   // mythical: expiry, and back on the map after a reload
   regen(dt);
-  G.wild = G.wild.filter((w) => w.keep || (G.t - w.born < (w.life || TUNING.wildLife) && dist(w.x, w.y, G.px, G.py) < TUNING.despawnDist));
+  G.wild = G.wild.filter((w) => w.keep || w.gid || (G.t - w.born < (w.life || TUNING.wildLife) && dist(w.x, w.y, G.px, G.py) < TUNING.despawnDist));
   // save position every few seconds of walking
   if (G.moving && G.t - (G.lastPosSave || 0) > 6) { G.lastPosSave = G.t; try { S.pos = [Math.round(G.px), Math.round(G.py)]; localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { } }
 }
@@ -458,8 +459,115 @@ function fleeChance() {
   return clamp(base * weak * (B.berry ? B.berry.flee : 1), 0, 1);
 }
 /* every shiny roll for a new wild Uni goes through here (the dev tool can force the next one) */
+/* =================== SHARED WORLD (SHARED_WORLD in data.js) ===================
+   Each square of the world (cell) rolls a spawn every slotMinutes. The rolls use
+   a random generator seeded from the seed, the cell and the slot, so every phone
+   gets the same Uni at the same spot for the same time. Shininess is seeded per
+   player (their friend code) and the level follows each player's team.
+   Gone list: S.gone[id] = when that spawn would have ended. */
+const shared = () => typeof SHARED_WORLD !== 'undefined' && SHARED_WORLD.on !== false;
+const worldNow = () => EV.now();   // phone clock, corrected by the sign-in server's clock when it's off (syncClock)
+function withSeed(seed, fn) {   // runs fn with Math.random replaced by a seeded generator (all spawn helpers use Math.random)
+  const orig = Math.random; Math.random = EV.prng(seed);
+  try { return fn(); } finally { Math.random = orig; }
+}
+function markGone(id, until) { S.gone = S.gone || {}; S.gone[id] = Math.round(until || worldNow() + 3600e3); save(); }
+function pruneGone(now) { if (!S.gone) return; for (const k of Object.keys(S.gone)) if (S.gone[k] < now) delete S.gone[k]; }
+/* where am I, in the frame the cells use: the park map (map units) or the real map (latitude/longitude) */
+function gridFrame() {
+  if (!G.real) return { mode: 'p', upm: GEO.unitsPerMetre };
+  const g = WM.mapToGeo(G.px, G.py); return { mode: 'r', lat: g.lat, lon: g.lon };
+}
+/* the spawn of one cell in one slot, or null. Same answer on every phone. */
+function cellRoll(kind, C, fr, cx, cy, slot) {
+  const id = `${kind}:${fr.mode}:${cx}:${cy}:${slot}`, seed = EV.hash32(SHARED_WORLD.seed + '|' + id);
+  return withSeed(seed, () => {
+    const slotMs = C.slotMinutes * 60e3, phase = (EV.hash32(`${kind}:${fr.mode}:${cx}:${cy}`) % 1000) / 1000 * slotMs;
+    const t0 = slot * slotMs + phase, life = rand(C.life[0], C.life[1]) * slotMs, start = t0 + Math.random() * (slotMs - life);
+    const rx = Math.random(), ry = Math.random(), r1 = Math.random();
+    let x, y, lat, lon;
+    if (fr.mode === 'p') { const cs = C.cellMetres * fr.upm; x = (cx + .1 + rx * .8) * cs; y = (cy + .1 + ry * .8) * cs; if (x < 40 || y < 60 || x > W - 40 || y > W - 40) return null; }
+    else {
+      const dLat = C.cellMetres / 111320; lat = (cy + .1 + ry * .8) * dLat;
+      const dLon = C.cellMetres / (111320 * Math.cos((cy + .5) * dLat * Math.PI / 180)); lon = (cx + .1 + rx * .8) * dLon;
+      const m = WM.geoToMapNow(lat, lon); x = m.x; y = m.y;
+      if (!WM.scoresAt(x, y)) return 'wait';   // its map tile hasn't loaded yet: decide once it has (so every phone sees the same place)
+    }
+    const land = spawnLandAt(x, y); if (!land) return null;
+    const rate = kind === 'u' ? EV.spawnRate(land) * (1 + EV.extraWild(land) / Math.max(1, tune('maxWild'))) : EV.chestRate(land);
+    if (r1 >= (fr.mode === 'r' ? C.realChance ?? C.chance : C.chance) * rate) return null;
+    if (fr.mode === 'r' && !WM.spotOk(x, y, land)) return null;
+    const o = { id, land, start, die: start + life, x, y, lat, lon };
+    if (kind === 'c') return EV.markChest(o);
+    const noT = (G.real && WORLD_MAP.outsideSpawns?.noTiers) || [];
+    const pool = UNIS.filter((u) => u.land === land && !noT.includes(u.rarity) && u.rarity !== 'mythical' && !MY.isMythic(u.id)); if (!pool.length) return null;
+    const ev = EV.spawnMods(land, pool);
+    o.tier = pickWeighted(Object.keys(RARITY).filter((r) => pool.some((u) => u.rarity === r)), (r) => MY.tierWeight(r, ev.tier));
+    o.sp = pickWeighted(pool.filter((u) => u.rarity === o.tier), (u) => (u.spawnWeight ?? 1) * ev.species(u)).id;
+    o.lvlRoll = randi(-TUNING.wildLevelSpread, TUNING.wildLevelSpread); o.evoRoll = Math.random(); o.shinyBoost = ev.shiny;
+    return o;
+  });
+}
+/* the cells around me, both kinds: add what's due, drop what's over or out of range */
+function worldGridTick() {
+  if (!S || !located()) return;
+  const now = worldNow(), fr = gridFrame(); pruneGone(now);
+  for (const [kind, C, list] of [['u', SHARED_WORLD.unis, G.wild], ['c', SHARED_WORLD.chests, G.chests]]) {
+    const want = new Map(), slotMs = C.slotMinutes * 60e3, n = Math.ceil(C.radiusMetres / C.cellMetres);
+    let cx0, cy0, cells = [];
+    if (fr.mode === 'p') { const cs = C.cellMetres * fr.upm; cx0 = Math.floor(G.px / cs); cy0 = Math.floor(G.py / cs); for (let dy = -n; dy <= n; dy++) for (let dx = -n; dx <= n; dx++) cells.push([cx0 + dx, cy0 + dy]); }
+    else {
+      const dLat = C.cellMetres / 111320; cy0 = Math.floor(fr.lat / dLat);
+      for (let dy = -n; dy <= n; dy++) { const cy = cy0 + dy, dLon = C.cellMetres / (111320 * Math.cos((cy + .5) * dLat * Math.PI / 180)), cx = Math.floor(fr.lon / dLon); for (let dx = -n; dx <= n; dx++) cells.push([cx + dx, cy]); }
+    }
+    for (const [cx, cy] of cells) {
+      const phase = (EV.hash32(`${kind}:${fr.mode}:${cx}:${cy}`) % 1000) / 1000 * slotMs, slot = Math.floor((now - phase) / slotMs);
+      for (const s of [slot, slot - 1]) {
+        const id = `${kind}:${fr.mode}:${cx}:${cy}:${s}`; if (S.gone?.[id]) continue;
+        let o = G.gridCache?.get(id); if (o === undefined || o === 'wait') { o = cellRoll(kind, C, fr, cx, cy, s); (G.gridCache ||= new Map()).set(id, o); }
+        if (!o || o === 'wait' || o.start > now || o.die <= now) continue;
+        if (fr.mode === 'r') { const m = WM.geoToMapNow(o.lat, o.lon); o.x = m.x; o.y = m.y; }
+        if (dist(o.x, o.y, G.px, G.py) > C.radiusMetres * GEO.unitsPerMetre) continue;
+        want.set(id, o);
+      }
+    }
+    // reconcile: keep the objects already on the map (animations), add the new, drop the rest
+    const have = new Map(list.filter((w) => w.gid).map((w) => [w.gid, w]));
+    for (const [id, o] of want) {
+      const h = have.get(id); if (h) { h.x = o.x; h.y = o.y; continue; }
+      list.push(kind === 'u' ? sharedWild(o, now) : { x: o.x, y: o.y, land: o.land, die: o.die, ev: o.ev, gid: id });
+    }
+    for (let i = list.length - 1; i >= 0; i--) if (list[i].gid && !want.has(list[i].gid)) list.splice(i, 1);
+  }
+  if (G.gridCache?.size > 4000) G.gridCache.clear();   // the cache refills itself
+}
+/* a shared spawn as this player sees it: their level, their shiny roll */
+function sharedWild(o, now) {
+  const lvl = clamp(avgLevel() + (TUNING.wildLevelOffset || 0) + o.lvlRoll + (RARITY[o.tier].lvlBump || 0), 2, 100);
+  const sid = EVO.wildForm(o.sp, lvl, () => o.evoRoll);
+  const shiny = withSeed(EV.hash32(o.id + '|' + (S.code || '')), () => rollShiny(o.shinyBoost));   // each player rolls their own shiny
+  return { x: o.x, y: o.y, sid, lvl, shiny, land: o.land, gid: o.id, dieMs: o.die, born: G.t - (now - o.start) / 1000, life: (o.die - o.start) / 1000 };
+}
+/* on your phone only: dev-tool spawn boost, and a chance for your own mythical (MY: js/mythic.js) */
+function localExtrasTick() {
+  if (!located()) return;
+  const every = tune('spawnEvery');
+  if (DEVSTATE.spawnBoost > 1 && G.t - (G.lastSpawn || 0) > every / (DEVSTATE.spawnBoost - 1)) { G.lastSpawn = G.t; if (G.wild.filter((w) => !w.gid).length < tune('maxWild')) spawnWild(); }
+  if (G.t - (G.mythAt || 0) > every) { G.mythAt = G.t; if (MY.canSpawn() && Math.random() < (RARITY.mythical?.weight || 0) / 100) spawnWild(true, null, true); }
+}
+/* a phone with a wrong clock would see a different world: when signed in, compare with the
+   sign-in server's clock once (a fresh token's issue time) and correct by the difference */
+async function syncClock() {
+  try {
+    const u = AUTH.user(); if (!u?.getIdTokenResult) return;
+    const t0 = Date.now(), r = await u.getIdTokenResult(true), t1 = Date.now(), srv = Date.parse(r.issuedAtTime);
+    if (!Number.isFinite(srv)) return;
+    const off = srv - (t0 + t1) / 2;
+    if (Math.abs(off) > 20000) { EV.setClockOffset(off); G.gridCache?.clear(); DIAG.logEvent?.('clock', `phone clock off by ${Math.round(off / 1000)} s: corrected`); }
+  } catch (e) { }
+}
 function rollShiny(boost = 1) { if (DEVSTATE.forceShiny) { DEVSTATE.forceShiny = false; return true; } return Math.random() < boost / SHINY.odds; }   // boost: event shiny factor
-function spawnWild(near = true, landOnly = null) {
+function spawnWild(near = true, landOnly = null, mythicOnly = false) {
   const [r0, r1] = near ? tune('spawnRing') : TUNING.lureRing;
   for (let tries = 0; tries < 30; tries++) {
     const a = rand(0, Math.PI * 2), d = Math.sqrt(rand(r0 * r0, r1 * r1));   // even spread over the ring's area
@@ -469,7 +577,7 @@ function spawnWild(near = true, landOnly = null) {
     if (G.real && !WM.spotOk(x, y, land)) continue;   // not inside a building or (unless it's a water land) in a lake
     if (G.wild.some((w) => dist(w.x, w.y, x, y) < TUNING.spawnSpacing)) continue;
     const noT = (G.real && WORLD_MAP.outsideSpawns?.noTiers) || [];   // outside the park some tiers (mythicals) never spawn
-    const pool = MY.pool(land, UNIS.filter((u) => u.land === land && !noT.includes(u.rarity)), noT); if (!pool.length) continue;   // land-exclusive spawns (+ the land's mythical when one may appear: js/mythic.js)
+    let pool = MY.pool(land, UNIS.filter((u) => u.land === land && !noT.includes(u.rarity)), noT); if (mythicOnly) pool = pool.filter((u) => u.rarity === 'mythical'); if (!pool.length) continue;   // land-exclusive spawns (+ the land's mythical when one may appear: js/mythic.js)
     // pick the rarity tier first (RARITY weights are true percentages), then a Uni of that tier
     const ev = EV.spawnMods(land, pool);   // limited-time event boosts (all 1 when no event is on)
     const tier = pickWeighted(Object.keys(RARITY).filter((r) => pool.some((u) => u.rarity === r)), (r) => MY.tierWeight(r, ev.tier));   // events don't boost tiers marked events:false (mythical)
@@ -521,7 +629,7 @@ async function openChest(c) {
   if (B || G.busy) return;
   if (!$('#sheet').classList.contains('hidden')) closeSheet();
   const L = LANDS[c.land], P = EV.chestPlan(c, L), got = {};   // P: name, loot, rolls and extras (events can change them; else the land's own)
-  G.chests = G.chests.filter((x) => x !== c); saveChests(); G.busy = true; if (GFX_OK) VIEWS.world.burstAt(c.x, c.y, P.glow, 50);
+  G.chests = G.chests.filter((x) => x !== c); if (c.gid) markGone(c.gid, c.die); else saveChests(); G.busy = true; if (GFX_OK) VIEWS.world.burstAt(c.x, c.y, P.glow, 50);
   for (const [id, mn, mx] of P.always) got[id] = (got[id] || 0) + randi(mn, mx);
   const rolls = randi(P.rolls[0], P.rolls[1]);
   for (let i = 0; i < rolls; i++) { const [id, , mn, mx] = pickWeighted(P.loot, (r) => r[1]); got[id] = (got[id] || 0) + randi(mn, mx); }
@@ -542,7 +650,7 @@ function startBattle(w) {
   if (B || G.hatching) return;
   if (allFainted()) { toast(carouselReachable() ? 'Your team has fainted. Tap the Constellation Carousel to heal them for free.' : 'Your team is resting. They\'ll be ready soon.', 2600); return; }
   if (!$('#sheet').classList.contains('hidden')) closeSheet();
-  G.wild = G.wild.filter((x) => x !== w); G.busy = true; G.route = null;
+  G.wild = G.wild.filter((x) => x !== w); G.busy = true; G.route = null; if (w.gid) markGone(w.gid, w.dieMs);   // shared world: gone for you after a catch or a run
   const foe = makeUni(w.sid, w.lvl, w.shiny);
   const lead = partyUnis().find((u) => u.hp > 0);
   if (!lead) { toast('Your team needs rest. Visit the Constellation Carousel in the middle of the park.'); G.busy = false; return; }
@@ -1423,8 +1531,9 @@ async function startGame() {
   MY.init({ S: () => S, G, SPECIES, save, toast, avgLevel, inPark: () => !G.real && !WORLD.on && located(), landHere: () => landHere(G.px, G.py), view: () => (GFX_OK && VIEW === 'map' ? VIEWS.world : null) });
   if (S.tapWalk && tapPerk()) DEVSTATE.fakeLoc = true;   // a tap-to-walk player left it on last time
   updateModeChip(); await buildMap(); show('map');
-  if (located()) for (let i = 0; i < 5; i++) spawnWild();
-  loadChests();
+  if (located() && !shared()) for (let i = 0; i < 5; i++) spawnWild();
+  syncClock(); setTimeout(syncClock, 20000);   // again once sign-in has finished
+  if (shared()) S.chests = []; else loadChests();   // shared world: chests come from the squares around you
   startFriends();
 }
 

@@ -48,6 +48,17 @@ Menu > ⚙ Settings opens a sheet built from the `SETTINGS` list near `showSetti
 - Codes are made on each phone and saved with the game. If the player starts a new game they get a new code, so update the list.
 - Everything is on the player's phone, so no database rules change is needed. It's a convenience switch, not security.
 
+## Shared world (same Unis and chests for everyone)
+Settings: `SHARED_WORLD` in js/data.js. Code: the SHARED WORLD block in js/game.js (`cellRoll`, `worldGridTick`).
+- The world is split into squares (`cellMetres`). Every `slotMinutes` each square rolls whether it holds a wild Uni or a chest, which one, where and for how long. The roll comes from `seed`, the square and the time, so every phone works out the same answer with no server, and a reload brings back the same Unis with the same time left.
+- Each player catches their own copy. A Uni you battled (caught or ran from) and a chest you opened go on your gone list (`S.gone`, saved with your game) until they would have ended anyway.
+- The same for everyone: which Uni, where, when it leaves, chests, land events (already a shared schedule). Day and night use the sun's time at that spot, and your own faction no longer adds a bonus, so everyone at a spot gets the same odds.
+- Per player: shininess (each player rolls their own), the level (it follows your team), and whether a high-level one shows as its evolved form. Mythicals, lanterns and dev-tool spawns also stay on your phone only.
+- More or fewer Unis: change `chance` (park) or `realChance` (real map). Roughly, Unis you see = squares in `radiusMetres` x chance x average `life`.
+- Change `seed` to reshuffle the world for everyone. Changing any number also reshuffles it.
+- A phone whose clock is wrong by more than 20 seconds is corrected from the sign-in server's clock (signed-in players only). Players on an older cached copy of the game can see a different world until they reload.
+- `on: false` brings back the old way (each phone spawns its own).
+
 ## Unibox and stats
 Team → Unibox lists every Uni you own; sort by Recent, Power, Level, Name, Species, Type, Rarity or Land caught in (tap a sort again to flip it), search and filter, tap a Uni for its stats page (stats, moves, Uni Power, evolution needs with Evolve / Use item buttons, team, buddy, favourite, rename, release). In battle, higher Agility moves first. Details: docs/UNIBOX.md.
 
