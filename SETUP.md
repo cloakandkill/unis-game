@@ -2,25 +2,43 @@
 
 Everything here can be done from a phone browser. The game works without any of it in **local mode** (your progress saves on that phone only, and friends and trading are off).
 
-## 1. Firebase (friends, trading, cloud saves)
+## 1. Firebase (accounts, friends, chat, trading, battles, cloud saves)
 
 You've done these already:
 1. Created a Firebase project.
-2. Turned on **Authentication > Sign-in method > Anonymous**.
-3. Created a **Firestore Database** in production mode.
+2. Created a **Firestore Database** in production mode.
 
 Then:
 
-4. **Add a web app.** In the Firebase console, open Project settings (the gear) > General > Your apps > the `</>` web button. Give it any name. Skip Firebase Hosting (the game is hosted on GitHub Pages).
-5. Firebase then shows a block of code with `const firebaseConfig = { apiKey: "...", authDomain: "...", ... }`. Keep that page open.
+3. **Turn on the three ways to sign in.** In the Firebase console open **Authentication > Sign-in method** and enable:
+   - **Google**: tap it, turn on Enable, pick a support email, Save.
+   - **Email/Password**: tap it, turn on the first switch (Email/Password). Leave "Email link" off. Save.
+   - **Anonymous**: tap it, turn it on, Save. (This is "Play as guest".)
+   If one of these is off, the game tells the player "...sign-in is turned off for this game" when they pick it.
+   - Recommended: Authentication > Settings > **User account management > Email enumeration protection** on (it's on by default for new projects). The game already gives the same answer to "Forgot password" whether or not an email has an account.
+4. **Add a web app** (skip if you already did). Project settings (the gear) > General > Your apps > the `</>` web button. Any name. Skip Firebase Hosting (the game is hosted on GitHub Pages).
+5. Firebase shows a block of code with `const firebaseConfig = { apiKey: "...", authDomain: "...", ... }`. Keep that page open.
 6. **Paste the values into `js/config.js` in this repo.** On GitHub, open `js/config.js`, tap the pencil (Edit), and replace each empty value in the `FIREBASE` block with the matching value from Firebase. Keep the quotes and commas. Then tap **Commit changes**.
    - These values are safe to have in a public repo: Firebase web config is meant to be public. The rules in step 7 are what protect players' data.
-7. **Set the security rules.** In Firebase, open Firestore Database > **Rules**, delete what's there, paste the whole contents of `firestore.rules` from this repo, and tap **Publish**. If you published rules from an older copy of this repo, paste them again: the game now asks only for the trades you're part of, and the old rules also refused every trainer-card write.
-   - What the rules protect: only you can read or change your save; only the two players in a trade can see it; offers only go between friends (both added each other); an offer can be answered once; nobody can change someone else's card or friend list.
-   - What they can't stop: the game runs on each phone, so a player who edits the page could still give themselves items or offer a made-up Uni. Fine for friends; not for prizes.
-8. **Allow the website's address.** In Firebase, open Authentication > Settings > **Authorized domains** > Add domain, and add `cloakandkill.github.io`.
+7. **Publish the security rules.** In Firebase, open Firestore Database > **Rules**, delete everything there, paste the whole contents of `firestore.rules` from this repo, and tap **Publish**.
+   - **Do this again now** even if you published rules before: this version adds friend requests, chat, gifts, nearby, friendship points and friend battles, and the old rules don't allow any of them (the game would show "Couldn't ..." messages).
+   - What the rules protect, in short: only you can read your save and your block list; nobody can download the whole player list (search returns at most 30 cards); only the two people in a friendship can see it, chat in it, trade or battle; chat messages are limited to 300 characters and one a second; friendship points have a daily cap; the nearby feature only ever stores a rough square (about 150 m) that only that friend can read, and it expires within 20 minutes; battle moves follow a fixed turn order. `docs/SOCIAL.md` has the details and what a player who edits the page could still do.
+8. **Allow the website's address for sign-in.** In Firebase, open **Authentication > Settings > Authorized domains** > **Add domain**, and add `cloakandkill.github.io`. (Without it, Google sign-in shows "This website's address isn't allowed to sign in yet".) `localhost` is there by default for testing on a computer.
+9. **Indexes: nothing to do.** Every query the game makes works with Firestore's automatic indexes. (If Firebase ever shows an error with a link to "create an index", open the link and tap Create.)
 
-When it works, the chip at the top right of the game says **Online** instead of **Local**.
+When it works, the first screen asks how to sign in, and after that the chip at the top right of the game says **Online** instead of **Local**.
+
+**Players and accounts**
+- **Play as guest** works straight away. A guest can later open **Menu > Account > Add Google or email** and keep the same explorer and Unis.
+- If that Google account or email already has its own game, the game offers to switch to it and then asks which save to keep (this phone's or the account's).
+- **Sign out** is in Menu > Account. A guest who signs out can't get back into that guest account, so the game warns them first and offers to add Google or email instead.
+- "Not now: play on this phone only" skips signing in; Menu > Account > Sign in brings the screen back.
+- Players who were on an older version of the game were guests already: they carry on as guests, and the friends they had added each other with move over to the new friends list the first time they open the new version.
+
+**Google sign-in notes**
+- The game opens Google sign-in in a pop-up. If the browser blocks pop-ups, it switches to a full-page redirect instead. On GitHub Pages the redirect can fail in browsers that block third-party storage; Chrome on Android normally uses the pop-up, so this rarely matters. If someone can't sign in with Google, email or guest still works.
+
+**Staying on the free plan (Spark)**: about 50,000 reads and 20,000 writes a day. A player with 10 friends uses roughly 30 reads to open the game, 1 read for each chat message, trade or battle move from a friend, 12-17 reads per search, and 30 reads to open a chat. Your group of friends will be far below the limit. The Usage tab in Firestore shows how much you use.
 
 ## 2. Developer tools
 

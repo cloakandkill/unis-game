@@ -14,6 +14,8 @@ import { DEV_TOOLS } from './dev-tools.js';
 import * as DIAG from './diag.js';
 import { resolveLandmarks } from './landmarks.js';
 import * as OUT from './outfits.js';
+import * as SOC from './social.js';
+import * as AUTH from './auth.js';
 {
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -453,7 +455,7 @@ async function openChest(c) {
   const egg = chestEgg(c.land);   // rare wild egg
   const fit = OUT.chestFind(c.land);   // rare outfit piece (OUTFITS in data.js)
   S.stats.chests++; save();
-  const list = Object.entries(got).map(([id, n]) => `<div class="row">${ART.item(ITEMS[id], 40)}<div class="info"><div class="name">${esc(ITEMS[id].name)} × ${n}</div></div></div>`).join('') + eggLootRow(egg) + OUT.chestFindRow(fit);
+  const list = Object.entries(got).map(([id, n]) => `<div class="row">${ART.item(ITEMS[id], 40)}<div class="info"><div class="name">${esc(ITEMS[id].name)} × ${n}</div></div></div>`).join('') + eggLootRow(egg) + OUT.chestFindRow(fit) + SOC.chestGift(c.land);
   await modal(`You opened a ${L.chest.name}!`, '', [{ label: 'Nice', value: 1, cls: 'primary' }], `<div style="margin:6px auto">${ART.chest(c.land, 120, true)}</div><div style="text-align:left">${list}</div>`);
   G.busy = false;
 }
@@ -991,11 +993,13 @@ function showMenu() {
     <h4>Eggs</h4>${eggsButton()}
     <h4>Location</h4><p class="note">${gpsActive() ? `Using GPS (accurate to about ${Math.round(GPS.acc || 0)} m). Walk around the park to move.` : GPS.err ? `No GPS right now (${esc(GPS.err)}), so tap the map to walk.` : GPS.map ? `You're about ${Math.round((GPS.metres || 0) / 1000 * 10) / 10} km from the park, so tap the map to walk.` : 'Waiting for your location. Tap the map to walk in the meantime.'}</p>
     <div class="btns"><button class="btn" id="mGps">${GPS.on ? 'Turn GPS off' : 'Turn GPS on'}</button></div>
+    ${AUTH.menuHtml()}
     <h4>Saving</h4><p class="note">${saveStatus()}</p>
     <h4>About</h4><p class="note">All Unis, moves, items, lands, chests, rarities and shiny odds live in js/data.js, with notes at the top on how to add more.</p>
     <p class="note" id="ver" style="user-select:none">EPIC web build 2</p>
     <div class="btns" style="margin-top:12px"><button class="btn danger" id="reset">Start a new game</button></div>`);
   body.querySelector('#goEggs').onclick = showEggs; body.querySelector('#goLook').onclick = () => OUT.openCustomize();
+  AUTH.wireMenu(body);
   body.querySelector('#mGps').onclick = () => { GPS.on = !GPS.on; updateModeChip(); showMenu(); };
   let taps = 0; body.querySelector('#ver').onclick = () => { if (++taps >= 7) { taps = 0; askDev(); } };
   body.querySelector('#reset').onclick = async () => {
@@ -1009,6 +1013,7 @@ function saveStatus() {
   if (DB && UID && dbReady && SAVE_ERR) return `Saving on this phone. ${SAVE_ERR}`;
   if (DB && UID && dbReady) return 'Your game saves online and on this phone.';
   if (NET === null && !FIREBASE.apiKey.startsWith('PASTE')) return 'Saving on this phone. The online service could not be reached.';
+  if (NET && !UID) return 'Saving on this phone. Sign in (above) to also save online.';
   return 'Saving on this phone (local mode). Set up Firebase to save online and trade with friends.';
 }
 $('#nTeam').onclick = showTeam; $('#nBag').onclick = showBag; $('#nDex').onclick = showDex; $('#nMenu').onclick = showMenu; $('#nFriends').onclick = () => showFriends();
@@ -1297,76 +1302,19 @@ async function startGame() {
   startFriends();
 }
 
-/* =============================== friends & trading ===============================
-   Shared data (only for people this page is shared with):
-     players/<id>  your public card: explorer name, faction, buddy, friend code
-     links/<id>    the ids you've added as friends (mutual adds = friends)
-     trades/<id>   a trade: from, to, the offered Uni, the reply Uni, status */
-const F = { players: {}, links: {}, trades: {}, tradeSides: { from: {}, to: {} }, tradeLive: { from: false, to: false }, subs: [], started: false, lastProfile: '' };
-function startFriends() {
-  if (!DB || !UID || F.started) return; F.started = true;
-  F.subs.push(DB.collection('players').onSnapshot((q) => { F.players = {}; q.docs.forEach((d) => F.players[d.id] = d.data()); refreshFriends(); }, () => {}));
-  F.subs.push(DB.collection('links').onSnapshot((q) => { F.links = {}; q.docs.forEach((d) => F.links[d.id] = d.data().ids || []); refreshFriends(); }, () => {}));
-  // only trades you're part of (firestore.rules lets nobody else read them): one query for each side
-  const tradeSide = (field) => DB.query('trades', field, '==', UID).onSnapshot((q) => {
-    F.tradeSides[field] = Object.fromEntries(q.docs.map((d) => [d.id, d.data()])); F.tradeLive[field] = !q.metadata.fromCache;
-    F.trades = { ...F.tradeSides.to, ...F.tradeSides.from }; processTrades(); refreshFriends();
-  }, (e) => console.warn('[trades] listener', e?.code || e));
-  F.subs.push(tradeSide('from'), tradeSide('to'));
-  publishProfile();
-}
-function publishProfile() {
-  if (!DB || !UID || !S || !dbReady || DB_WRITE_BLOCKED) return;
-  const b = byUid(S.buddy);
-  const card = { name: S.name, faction: S.faction, code: S.code, level: Math.max(...S.unis.map((u) => u.lvl)), caught: S.stats.caught, buddy: b ? { sid: b.sid, shiny: !!b.shiny, lvl: b.lvl } : null, look: OUT.publicLook() };
-  const key = JSON.stringify(card); if (key === F.lastProfile) return; F.lastProfile = key;
-  DB.doc(`players/${UID}`).set({ ...card, at: Date.now() }).catch((e) => { if (/invalid.argument/.test(e?.code || '')) DB_WRITE_BLOCKED = true; F.lastProfile = ''; });
-}
-const myLinks = () => F.links[UID] || [];
-function friendState(id) { const mine = myLinks().includes(id), theirs = (F.links[id] || []).includes(UID); return mine && theirs ? 'friend' : mine ? 'sent' : theirs ? 'request' : 'none'; }
-function refreshFriends() { if (G.sheetRefresh === showFriends) showFriends(true); }
-async function setLinks(ids) { try { await DB.doc(`links/${UID}`).set({ ids: [...new Set(ids)].slice(0, 200) }); } catch (e) { toast("Couldn't save that right now"); } }
-function playerCard(id, p, actions) {
-  const sp = p.buddy && SPECIES[p.buddy.sid];
-  return `<div class="row"><div class="sprite">${OUT.avatarSvg(p.look, LANDS[p.faction]?.colour)}</div><div class="sprite">${sp ? ART.uni(sp, { shiny: !!p.buddy.shiny }) : ''}</div><div class="info"><div class="name">${esc(p.name)}</div>
-    <div class="sub">${esc(LANDS[p.faction]?.faction || '')} · best Lv ${esc(p.level)} · ${esc(p.caught)} caught</div></div>${actions}</div>`;
-}
-function tradeUniCard(t) {
-  if (!t || !SPECIES[t.sid]) return '';
-  return `<div class="row" style="background:transparent;border-style:dashed"><div class="sprite">${ART.uni(SPECIES[t.sid], { shiny: !!t.shiny })}</div><div class="info"><div class="name">${esc(t.nick || SPECIES[t.sid].name)}${t.shiny ? ART.shinyBadge(16) : ''} <span class="sub">Lv ${esc(t.lvl)}</span></div><div class="sub">${rarityTag(SPECIES[t.sid])}</div></div></div>`;
-}
-function showFriends(keepScroll) {
-  if (!DB || !UID) {
-    openSheet('Friends', `<p>Friends and trading need the online service. The game is in local mode right now.</p><p class="note">Whoever runs this site can switch it on by filling in js/config.js (see SETUP.md). Your game still saves on this phone.</p>`); G.sheetRefresh = null; return;
-  }
-  const sc = keepScroll ? $('#sheetBody').scrollTop : 0;
-  const typed = keepScroll ? $('#fcode') : null, typedVal = typed?.value || '', typedFocus = typed && document.activeElement === typed;   // keep a half-typed code when the list refreshes
-  const others = Object.entries(F.players).filter(([id]) => id !== UID);
-  const friends = others.filter(([id]) => friendState(id) === 'friend'), reqs = others.filter(([id]) => friendState(id) === 'request'), sent = others.filter(([id]) => friendState(id) === 'sent');
-  const tr = Object.entries(F.trades);
-  const incoming = tr.filter(([, t]) => t.to === UID && t.status === 'offered'), outgoing = tr.filter(([, t]) => t.from === UID && t.status === 'offered');
-  const body = openSheet('Friends', `<div style="text-align:center"><div class="sub">Your friend code</div><div class="code">${esc(S.code)}</div><div class="note">Share it with someone who has this page. They add you, you add them, and you're friends.</div></div>
-    <div class="field"><input id="fcode" maxlength="6" placeholder="Friend's code" autocapitalize="characters"><button class="btn primary" id="addF">Add</button></div>
-    ${incoming.length ? `<h4>Trade offers for you</h4>${incoming.map(([id, t]) => `<div class="row" style="display:block"><div class="sub">${esc(F.players[t.from]?.name || 'A friend')} offers:</div>${tradeUniCard(t.offer)}<div class="btns"><button class="btn gold" data-acc="${esc(id)}">Pick a Uni to send back</button><button class="btn" data-dec="${esc(id)}">Decline</button></div></div>`).join('')}` : ''}
-    ${reqs.length ? `<h4>Want to be friends</h4>${reqs.map(([id, p]) => playerCard(id, p, `<button class="btn primary" data-add="${esc(id)}">Accept</button>`)).join('')}` : ''}
-    <h4>Friends (${friends.length})</h4>${friends.length ? friends.map(([id, p]) => playerCard(id, p, `<button class="btn gold" data-trade="${esc(id)}">Trade</button>`)).join('') : '<p class="note">No friends yet. Add someone by their code.</p>'}
-    ${outgoing.length ? `<h4>Your offers waiting</h4>${outgoing.map(([id, t]) => `<div class="row" style="display:block"><div class="sub">To ${esc(F.players[t.to]?.name || 'a friend')}:</div>${tradeUniCard(t.offer)}<div class="btns"><button class="btn" data-can="${esc(id)}">Cancel offer</button></div></div>`).join('')}` : ''}
-    ${sent.length ? `<h4>Requests you sent</h4>${sent.map(([id, p]) => playerCard(id, p, '<span class="sub">Waiting</span>')).join('')}` : ''}
-    <h4>Invite</h4><p class="note">Send friends this website's address. Once they've played, add each other's codes.</p>
-    <p class="note">Other players see your explorer name, faction, friend code and buddy.</p>`);
-  body.scrollTop = sc; G.sheetRefresh = showFriends;
-  if (typedVal) body.querySelector('#fcode').value = typedVal; if (typedFocus) body.querySelector('#fcode').focus();
-  body.querySelector('#addF').onclick = () => {
-    const code = body.querySelector('#fcode').value.trim().toUpperCase(); const hit = Object.entries(F.players).find(([id, p]) => p.code === code && id !== UID);
-    if (!hit) return toast('No player with that code has opened this page yet'); setLinks([...myLinks(), hit[0]]); toast(`Friend request sent to ${hit[1].name}`);
-  };
-  body.querySelectorAll('[data-add]').forEach((b) => b.onclick = () => setLinks([...myLinks(), b.dataset.add]));
-  body.querySelectorAll('[data-trade]').forEach((b) => b.onclick = () => offerTrade(b.dataset.trade));
-  body.querySelectorAll('[data-acc]').forEach((b) => b.onclick = () => acceptTrade(b.dataset.acc));
-  body.querySelectorAll('[data-dec]').forEach((b) => b.onclick = () => DB.doc(`trades/${b.dataset.dec}`).update({ status: 'declined' }).catch(() => toast("Couldn't decline right now")));
-  body.querySelectorAll('[data-can]').forEach((b) => b.onclick = () => DB.doc(`trades/${b.dataset.can}`).update({ status: 'cancelled' }).catch(() => toast("Couldn't cancel right now")));
-}
+/* =============================== social (js/social.js, js/pvp.js) ===============================
+   Friends, requests, search, chat, gifts, nearby, friendship levels, trades at any
+   distance and friend battles live in js/social.js and js/pvp.js (docs/SOCIAL.md).
+   This is the only place they get things from the game. */
 const tradeSnap = (u) => ({ sid: u.sid, types: u.types || null, lvl: u.lvl, xp: u.xp, moves: u.moves, shiny: !!u.shiny, nick: u.nick || '', ot: u.ot || S.name, uid: u.uid });
+SOC.init({ S: () => S, save, toast, modal, openSheet, closeSheet, setSheetCancel: (cb) => { G.sheetCancel = cb; }, pickUni,
+  fromSnap, tradeSnap, adopt, repair, showReveal, nameOf, stats, typesOf, cleanTypes,
+  giveXP: (u, amt) => giveXP(u, amt, async (t) => toast(t)).then(() => save()),
+  inBattle: () => !!B || !!G.hatching, canShowBattle: () => !B && !G.hatching && !G.busy && VIEW === 'map' && uiIdle(),
+  canPublish: () => dbReady && !DB_WRITE_BLOCKED, blockWrites: () => { DB_WRITE_BLOCKED = true; }, offline: () => NET === null && !!FIREBASE.apiKey && !FIREBASE.apiKey.startsWith('PASTE') });
+const startFriends = () => SOC.start(DB, UID);
+const publishProfile = () => SOC.publish();
+const showFriends = (tab) => SOC.open(tab);
 /* a Uni that arrives from another player is checked against data.js before it's kept */
 function fromSnap(t) {
   if (!t || !SPECIES[t.sid]) return null;
@@ -1375,60 +1323,19 @@ function fromSnap(t) {
   const mv = (Array.isArray(t.moves) ? t.moves : []).filter((m) => MOVES[m]).slice(0, 4); if (mv.length) u.moves = mv;
   u.nick = String(t.nick || '').slice(0, 14); u.ot = String(t.ot || '').slice(0, 14); u.traded = true; const ty = cleanTypes(t.types, t.sid); if (ty) u.types = ty; return u;
 }
-async function offerTrade(friendId) {
-  if (S.unis.length < 2) return toast('Catch at least two Unis before trading');
-  const u = await pickUni(`Offer a Uni to ${F.players[friendId]?.name || 'your friend'}`, (x) => !x.lock && S.unis.length > 1);
-  if (!u) return;
-  try {
-    const ref = DB.collection('trades').doc(); u.lock = ref.id; save();
-    await ref.set({ from: UID, to: friendId, offer: tradeSnap(u), status: 'offered', at: Date.now() });
-    toast(`Offer sent. ${nameOf(u)} is held until they answer.`);
-  } catch (e) { delete u.lock; save(); toast("Couldn't send the offer right now"); }
-  showFriends();
-}
-async function acceptTrade(id) {
-  const t = F.trades[id]; if (!t || t.status !== 'offered' || t.to !== UID) return;
-  const incoming = fromSnap(t.offer); if (!incoming) return toast("That Uni isn't in this version of the game");
-  const mine = await pickUni('Pick a Uni to send back', (x) => !x.lock); if (!mine) return;
-  if (S.unis.length < 1) return;
-  try { await DB.doc(`trades/${id}`).update({ status: 'accepted', reply: tradeSnap(mine), toDone: true }); }
-  catch (e) { return toast("Couldn't finish the trade right now"); }
-  S.unis = S.unis.filter((x) => x !== mine); S.party = S.party.filter((x) => x !== mine.uid);
-  adopt(incoming); S.caught[incoming.sid] = (S.caught[incoming.sid] || 0) + 1; S.seen[incoming.sid] = 1; if (incoming.shiny) S.shinies[incoming.sid] = 1;
-  S.trades.push(id); S.trades = S.trades.slice(-60); repair(S); save();
-  closeSheet(); await showReveal(incoming, 'Trade complete!');
-}
-async function processTrades() {
-  if (!S || !DB) return;
-  // a trade that finishes mid-battle could take the Uni that's fighting: wait for the battle to end
-  if (B || G.hatching) { clearTimeout(F.retry); F.retry = setTimeout(processTrades, 3000); return; }
-  for (const [id, t] of Object.entries(F.trades)) {
-    if (t.from !== UID) continue;   // the sender cleans up finished trades, so it always sees how they ended
-    const mine = S.unis.find((u) => u.lock === id);
-    if (t.status === 'accepted' && !S.trades.includes(id)) {
-      const got = fromSnap(t.reply); S.trades.push(id); S.trades = S.trades.slice(-60);
-      if (mine) { S.unis = S.unis.filter((x) => x !== mine); S.party = S.party.filter((x) => x !== mine.uid); }
-      if (got) { adopt(got); S.caught[got.sid] = (S.caught[got.sid] || 0) + 1; S.seen[got.sid] = 1; if (got.shiny) S.shinies[got.sid] = 1; }
-      repair(S); save(); DB.doc(`trades/${id}`).delete().catch(() => {});
-      if (got) { toast(`Trade complete! You got ${SPECIES[got.sid].name}`); }
-    } else if (['declined', 'cancelled'].includes(t.status)) {
-      if (mine) { delete mine.lock; save(); toast(t.status === 'declined' ? 'Your trade offer was declined' : 'Trade offer cancelled'); }
-      DB.doc(`trades/${id}`).delete().catch(() => {});
-    }
-  }
-  // free a held Uni whose trade no longer exists. Only trust a list that came from the server:
-  // a cached list can miss a trade that was accepted while you were away, and freeing the Uni
-  // then would let you keep it and get the reply too.
-  if (F.tradeLive.from) { let freed = false; S.unis.forEach((u) => { if (u.lock && !F.trades[u.lock] && !S.trades.includes(u.lock)) { delete u.lock; freed = true; } }); if (freed) save(); }
-}
 
 /* =============================== boot =============================== */
 let NET = null;
 async function connectDb() {
-  try { NET = await connect(FIREBASE); } catch (e) { console.warn('Firebase', e); toast("Couldn't reach the online service, so you're playing in local mode.", 3200); NET = null; }
-  $('#netchip').textContent = NET ? 'Online' : 'Local';
+  try { NET = await connect(FIREBASE); } catch (e) { console.warn('Firebase', e?.code || e); toast("Couldn't reach the online service, so you're playing in local mode.", 3200); NET = null; }
+  $('#netchip').textContent = 'Local';
+  // accounts (js/auth.js): Google, email or guest. Nobody signed in: show the sign-in screen
+  AUTH.init(NET, { toast, modal, hasSave: () => !!S, offline: () => NET === null && !!FIREBASE.apiKey && !FIREBASE.apiKey.startsWith('PASTE'), beforeSignOut: async () => { if (remoteDirty) await pushRemote(); }, refreshMenu: () => { if ($('#sheetTitle').textContent === 'Menu' && !$('#sheet').classList.contains('hidden')) showMenu(); } });
   if (!NET) return;
-  DB = NET.db; UID = NET.uid;
+  const user = await AUTH.ensureUser();
+  if (!user) return;   // playing on this phone only (Menu > Account > Sign in to change that)
+  $('#netchip').textContent = 'Online';
+  DB = NET.db; UID = user.uid;
   let settled = false;
   const timer = setTimeout(() => { if (!settled) toast("Can't reach your online save yet. Playing from this phone for now.", 3500); }, 10000);
   const unsub = DB.doc(`saves/${UID}`).onSnapshot((snap) => {
@@ -1444,8 +1351,14 @@ async function settleRemote(remote) {
   // never swap saves under a battle, catch, hatch or open menu: wait until the map is quiet
   if (S && (B || G.busy || G.hatching || !uiIdle())) { setTimeout(() => settleRemote(remote), 1500); return; }
   let useRemote = false;
+  let askSave = false; try { askSave = sessionStorage.getItem(AUTH.ASK_SAVE) === '1'; sessionStorage.removeItem(AUTH.ASK_SAVE); } catch (e) { }
   if (remote && !S) useRemote = true;
-  else if (remote && S) {
+  else if (remote && S && askSave && JSON.stringify(remote.unis) !== JSON.stringify(S.unis)) {
+    // just switched accounts (a guest added a Google account or email that already had a game): always ask
+    const n = (s) => `${s.name}: ${s.unis.length} Uni${s.unis.length === 1 ? '' : 's'}, ${s.stats?.caught || 0} caught`;
+    useRemote = await modal('Which save do you want to keep?', `This account's online save (${n(remote)}) or the game on this phone (${n(S)}). The other one is replaced.`,
+      [{ label: "Keep the account's save", value: true, cls: 'gold' }, { label: "Keep this phone's game", value: false }]);
+  } else if (remote && S) {
     const remoteNewer = (remote.savedAt || 0) > (S.savedAt || 0), more = progressOf(remote) > progressOf(S);
     if (remoteNewer && progressOf(remote) >= progressOf(S) * .5) useRemote = true;
     else if (!remoteNewer && more) {
@@ -1521,6 +1434,7 @@ function gpsFix(p) {
     if (!vague) GPS.goodAt = now;
     GPS.map = [m.x, m.y]; GPS.acc = acc; GPS.inPark = WORLD.on || m.metres < GEO.parkRadiusMetres; GPS.err = null; GPS.metres = m.metres;
     gpsWalk(p);   // eggs: real walking distance
+    SOC.onGps(p.coords.latitude, p.coords.longitude);   // nearby friends (opt-in; only a coarse square is shared)
     if (!GPS.inPark && !GPS.warned && S) { GPS.warned = true; toast("You're not at the park, so you're exploring by tapping the map.", 3600); }
     updateModeChip();
   }

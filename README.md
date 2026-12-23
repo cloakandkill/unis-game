@@ -11,7 +11,7 @@ A GPS creature-collecting game for phones, played in the browser. Walk the five 
 - Turn-based battles, a flick-to-throw coin catch, and **AR+** catching where the Uni stands on your real floor (Android Chrome with Google Play Services for AR), with a plain camera mode and a no-camera mode as fallbacks.
 - Eggs and breeding: two Unis make an egg, the baby takes one type from each parent, and you hatch it by walking.
 - Trainer customization with outfits unlocked by challenges and rare chest finds.
-- Friends, trading and cloud saves through your own free Firebase project (optional; the game plays in local mode without it).
+- Accounts (Google, email, or guest) and a full social side: find friends by name or friend code, friend requests, chat with stickers, daily gifts, friendship levels with perks, nearby-friend bonuses, and trades and turn-based battles with friends at any distance. Cloud saves too. All of it runs on your own free Firebase project (optional; the game plays in local mode without it).
 - Hidden developer tools (password protected).
 
 ## Setting it up
@@ -28,6 +28,7 @@ Nearly everything a designer would tune lives in **`js/data.js`**, with notes be
 | [docs/OUTFITS.md](docs/OUTFITS.md) | Adding clothes, accessories and challenges |
 | [docs/MODELS.md](docs/MODELS.md) | Regenerating the 3D models or swapping in your own .glb |
 | [docs/LANDMARKS.md](docs/LANDMARKS.md) | Moving or adding park landmarks |
+| [docs/SOCIAL.md](docs/SOCIAL.md) | Accounts, friends, chat, gifts, nearby, friendship levels, trades, friend battles, the security rules |
 
 ## Files
-- `index.html` page and styles · `js/game.js` engine · `js/scenes.js` 3D views (map, battle, catch, AR) · `js/models.js` model loading and toon look · `js/outfits.js` and `js/landmarks.js` features · `js/config.js` settings you fill in · `models/` generated 3D models · `tools/` model generators and the balance simulator.
+- `index.html` page and styles · `js/game.js` engine · `js/scenes.js` 3D views (map, battle, catch, AR) · `js/models.js` model loading and toon look · `js/outfits.js` and `js/landmarks.js` features · `js/auth.js` sign-in · `js/social.js` friends, chat, gifts, trades · `js/pvp.js` friend battles · `js/net.js` Firebase · `firestore.rules` the server's security rules · `js/config.js` settings you fill in · `models/` generated 3D models · `tools/` model generators and the balance simulator.

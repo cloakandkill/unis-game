@@ -1251,3 +1251,91 @@ const CHALLENGES = [
   { id: "dex_pixel",       name: "Completionist",     desc: "Catch every Uni in Super Nintendo World.", stat: "dexLand:pixel", goal: "all" },
   { id: "dex_hub",         name: "Myth keeper",       desc: "Catch every Uni in Celestial Park.",  stat: "dexLand:hub",      goal: "all" },
 ];
+
+/* =====================================================================
+   SOCIAL — friends, friendship levels, chat, gifts, nearby, trades and
+   friend battles (js/social.js, js/pvp.js; guide: docs/SOCIAL.md)
+
+   Friendship points (pts) are shared by the two friends: both earn them
+   together. Levels unlock perks. Numbers marked RULES are also checked by
+   firestore.rules: if you raise them here, raise them there too (the file
+   says where), or the server refuses the bigger numbers.
+   ===================================================================== */
+const SOCIAL = {
+  /* friendship levels: pts needed, hearts shown, and perks.
+     tradeCost  : coins each side pays to trade at any distance
+     battleXp   : extra XP share after a friend battle (0.2 = +20%)
+     stickers   : sticker sets unlocked for chat (see stickers below)
+     giftBonus  : extra loot rolls when you open this friend's gifts */
+  levels: [
+    { name: "New friend",   pts: 0,    hearts: 0, colour: "#9aa4ad", perks: { tradeCost: 4, battleXp: 0,    stickers: ["basic"], giftBonus: 0 } },
+    { name: "Good friend",  pts: 60,   hearts: 1, colour: "#4fbf6a", perks: { tradeCost: 3, battleXp: 0.1,  stickers: ["basic", "lands"], giftBonus: 0 } },
+    { name: "Great friend", pts: 250,  hearts: 2, colour: "#3d8ef0", perks: { tradeCost: 2, battleXp: 0.2,  stickers: ["basic", "lands"], giftBonus: 1 } },
+    { name: "Ultra friend", pts: 800,  hearts: 3, colour: "#a956f0", perks: { tradeCost: 1, battleXp: 0.35, stickers: ["basic", "lands", "legend"], giftBonus: 1 } },
+    { name: "Best friend",  pts: 2000, hearts: 4, colour: "#f0a020", perks: { tradeCost: 0, battleXp: 0.5,  stickers: ["basic", "lands", "legend"], giftBonus: 2 } },
+  ],
+  /* points for doing things together, and how many of each one friend pair can earn a day (UTC day) */
+  points:   { chat: 2, gift: 12, giftOpen: 4, trade: 30, battle: 20, battleWin: 5, together: 15 },
+  dailyCap: { chat: 20, gift: 12, giftOpen: 8, trade: 60, battle: 75, battleWin: 15, together: 60 },
+  maxPointsPerWrite: 60,     // RULES: one write never adds more than this
+  maxPointsPerDay: 300,      // RULES: a pair never earns more than this a day (both players together)
+  pointsEverySeconds: 12,    // points are sent in batches at most this often (RULES: 10 s minimum)
+
+  chat: {
+    maxLength: 300,          // RULES: characters per message
+    minGapSeconds: 1.5,      // RULES (1 s): one message per this many seconds per person
+    pageSize: 30,            // messages loaded at a time (scroll up for more)
+    keep: 200,               // older messages beyond this many are deleted (keeps the free plan small)
+    emotes: ["😀", "😂", "😍", "😮", "😢", "😡", "👍", "👋", "🎉", "🔥", "✨", "💪", "🙏", "❤️", "🌙", "🐉"],
+  },
+  /* stickers: drawn by js/social.js (original art). set = which friendship perk unlocks it */
+  stickers: [
+    { id: "hi",      set: "basic",  label: "Hi!",         face: "happy", colour: "#ffb347", prop: "wave" },
+    { id: "gg",      set: "basic",  label: "GG!",         face: "grin",  colour: "#4fbf6a", prop: "star" },
+    { id: "thanks",  set: "basic",  label: "Thanks!",     face: "happy", colour: "#ff8ab0", prop: "heart" },
+    { id: "wow",     set: "basic",  label: "Wow!",        face: "wow",   colour: "#4fa8f0", prop: "spark" },
+    { id: "sleepy",  set: "basic",  label: "Zzz",         face: "sleep", colour: "#9b7bd0", prop: "zzz" },
+    { id: "trade",   set: "basic",  label: "Trade?",      face: "wink",  colour: "#ffd84a", prop: "swap" },
+    { id: "battle",  set: "basic",  label: "Battle me!",  face: "fierce",colour: "#e8402a", prop: "bolt" },
+    { id: "shiny",   set: "lands",  label: "SHINY!!",     face: "wow",   colour: "#ffe066", prop: "spark" },
+    { id: "gloom",   set: "lands",  label: "Spooky",      face: "fang",  colour: "#5b3a8c", prop: "moon" },
+    { id: "dragon",  set: "lands",  label: "Fly with me", face: "grin",  colour: "#d5672b", prop: "wing" },
+    { id: "arcane",  set: "lands",  label: "Magic!",      face: "wink",  colour: "#c24fc8", prop: "wand" },
+    { id: "pixel",   set: "lands",  label: "Level up!",   face: "grin",  colour: "#f0b400", prop: "block" },
+    { id: "hub",     set: "lands",  label: "Stellar",     face: "happy", colour: "#2a3766", prop: "star" },
+    { id: "crown",   set: "legend", label: "Champion",    face: "proud", colour: "#f0a020", prop: "crown" },
+    { id: "bff",     set: "legend", label: "Best friends",face: "happy", colour: "#ff6f9a", prop: "hearts" },
+  ],
+
+  /* nearby: opt-in. Only a coarse map square (a geohash cell) is shared, and only with mutual
+     friends, for ttlMinutes. Precision 7 = squares about 150 m wide; 6 = about 1 km. */
+  nearby: { precision: 7, ttlMinutes: 10, refreshMinutes: 4, adjacentCounts: true, everyMinutes: 10 },   // RULES: precision 5-7, ttl at most 20
+
+  /* gifts: one free gift a day, plus gift boxes found in chests. Each friend can get one gift
+     from you a day; opening one rolls the loot table (w = weight, n = [min, max]) */
+  gifts: {
+    freePerDay: 1, perFriendPerDay: 1, openPerDay: 20, chestChance: 0.25, maxBoxes: 30,
+    loot: [
+      { item: "coin_ancient", n: [3, 6], w: 40 }, { item: "coin_gilded", n: [1, 2], w: 14 }, { item: "tonic", n: [2, 3], w: 18 },
+      { item: "berry", n: [1, 3], w: 12 }, { item: "stardust", n: [1, 2], w: 10 }, { item: "feather", n: [1, 1], w: 5 },
+      { item: "elixir", n: [1, 1], w: 2 }, { item: "coin_relic", n: [1, 1], w: 1 },
+    ],
+  },
+
+  trade: { costItem: "coin_ancient", historyKeep: 40 },   // tradeCost per level is in levels[].perks
+
+  /* friend battles (turn-based, any distance). Everyone fights at full HP; items are off. */
+  battle: {
+    teamSize: 3,
+    turnSeconds: 120,        // RULES (120): after this long without a move, the waiting player can claim the win
+    inviteMinutes: 30,       // RULES (30): an invite can be accepted for this long
+    xp: { win: 120, lose: 50 },   // XP each Uni in your battle team gets (x level perk)
+    historyKeep: 40,
+  },
+
+  /* online / last seen on friend cards. Cards only store 10-minute blocks, so "online" means
+     played in about the last onlineMinutes */
+  onlineMinutes: 15, heartbeatMinutes: 4,
+  /* finding people */
+  search: { minChars: 2, results: 12 },
+};
