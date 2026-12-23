@@ -443,7 +443,7 @@ function say(text) {
   return new Promise((res) => {
     const el = $('#bText'); el.textContent = text; el.style.setProperty('--more', 1);
     const done = () => { clearTimeout(tm); el.style.setProperty('--more', 0); sayResolve = null; res(); };
-    const tm = setTimeout(done, 1300 + text.length * 18); sayResolve = done;
+    const tm = setTimeout(done, 950 + text.length * 15); sayResolve = done;
   });
 }
 $('#bTop').addEventListener('pointerdown', () => sayResolve && sayResolve());
@@ -968,7 +968,7 @@ function updateEggBars() {
 
 /* ---------- making eggs ---------- */
 const tierFor = (rarity) => EGGS.tierByRarity[rarity] || Object.keys(EGGS.tiers)[0];
-const rollShiny = (shinyParents = 0) => Math.random() < Math.min(1, EGGS.shinyOddsMultiplier * Math.pow(EGGS.shinyParentBonus, shinyParents) / SHINY.odds);
+const rollEggShiny = (shinyParents = 0) => Math.random() < Math.min(1, EGGS.shinyOddsMultiplier * Math.pow(EGGS.shinyParentBonus, shinyParents) / SHINY.odds);
 function makeEgg(o) {
   if (!EGGS.tiers[o.tier] || !SPECIES[o.sid]) return null;
   const e = { id: 'e' + Date.now().toString(36) + randi(100, 999), sid: o.sid, types: cleanTypes(o.types, o.sid), tier: o.tier, km: EGGS.tiers[o.tier].km, walked: 0,
@@ -983,12 +983,12 @@ function chestEgg(land) {
   const pool = UNIS.filter((u) => u.land === land); if (!pool.length) return null;
   const r = pickWeighted([...new Set(pool.map((u) => u.rarity))], (x) => EGGS.chestRarityWeights[x] ?? 1), list = pool.filter((u) => u.rarity === r);
   const sp = list[randi(0, list.length - 1)];
-  return makeEgg({ sid: sp.id, tier: tierFor(sp.rarity), shiny: rollShiny(0), from: 'chest' });
+  return makeEgg({ sid: sp.id, tier: tierFor(sp.rarity), shiny: rollEggShiny(0), from: 'chest' });
 }
 function giveEgg(tier, land) {   // dev tool
   const lid = LANDS[land] ? land : landAt(G.px, G.py) || S.faction, pool = UNIS.filter((u) => u.land === lid && (!tier || tierFor(u.rarity) === tier));
   if (!pool.length || S.eggs.length >= EGGS.maxEggs) { toast('No room for an egg'); return null; }
-  const sp = pool[randi(0, pool.length - 1)], e = makeEgg({ sid: sp.id, tier: tier || tierFor(sp.rarity), shiny: rollShiny(0), from: 'chest' });
+  const sp = pool[randi(0, pool.length - 1)], e = makeEgg({ sid: sp.id, tier: tier || tierFor(sp.rarity), shiny: rollEggShiny(0), from: 'chest' });
   save(); toast(`Added a ${eggTier(e).label}`); return e;
 }
 function eggLootRow(e) {
@@ -1055,7 +1055,7 @@ async function startBreed(first = null) {
   if (breedBlock(a) || breedBlock(b) || !canPay() || S.eggs.length >= EGGS.maxEggs) return toast("They can't breed right now");
   for (const [k, n] of Object.entries(EGGS.breedCost || {})) if (ITEMS[k]) S.items[k] -= n;
   a.bredAt = b.bredAt = Date.now();
-  const c = rollChild(a, b), e = makeEgg({ ...c, tier: breedTier(a, b), shiny: rollShiny((a.shiny ? 1 : 0) + (b.shiny ? 1 : 0)), from: 'bred', parents: [nameOf(a), nameOf(b)] });
+  const c = rollChild(a, b), e = makeEgg({ ...c, tier: breedTier(a, b), shiny: rollEggShiny((a.shiny ? 1 : 0) + (b.shiny ? 1 : 0)), from: 'bred', parents: [nameOf(a), nameOf(b)] });
   S.stats.bred++; save();
   toast(`${nameOf(a)} and ${nameOf(b)} made a ${t.label}!`, 3000); showEggs();
   return e;

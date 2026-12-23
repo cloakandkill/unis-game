@@ -32,6 +32,10 @@ export const Gfx = {
   get canvas() { return this.r?.domElement; },
 };
 
+/* the catch view fills the screen; fall back to the window size if the
+   canvas hasn't been laid out yet */
+function screenRect() { const r = Gfx.canvas?.getBoundingClientRect(); return r && r.width > 0 ? r : { left: 0, top: 0, width: innerWidth, height: innerHeight }; }
+
 /* ---------- little particle system (sparkles, bursts, confetti) ---------- */
 class Sparks {
   constructor(scene, max = 240) {
@@ -277,8 +281,8 @@ export class CatchView {
   /* where the Uni stands in 3D for a given sway time */
   uniWorld(t, sway) { return new THREE.Vector3(Math.sin(t * .7) * sway, 0, -7); }
   /* project a 3D point to screen pixels */
-  toScreen(v) { const p = v.clone().project(this.cam), r = Gfx.canvas.getBoundingClientRect(); return { x: (p.x + 1) / 2 * r.width + r.left, y: (1 - p.y) / 2 * r.height + r.top }; }
+  toScreen(v) { const p = v.clone().project(this.cam), r = screenRect(); return { x: (p.x + 1) / 2 * r.width + r.left, y: (1 - p.y) / 2 * r.height + r.top }; }
   /* screen pixels at a given depth (distance along -z from the camera) -> 3D */
-  fromScreen(x, y, depth) { const r = Gfx.canvas.getBoundingClientRect(); const v = new THREE.Vector3(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1, .5).unproject(this.cam); const dir = v.sub(this.cam.position).normalize(); return this.cam.position.clone().add(dir.multiplyScalar(depth / Math.max(.2, -dir.z))); }
+  fromScreen(x, y, depth) { const r = screenRect(); const v = new THREE.Vector3(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1, .5).unproject(this.cam); const dir = v.sub(this.cam.position).normalize(); return this.cam.position.clone().add(dir.multiplyScalar(depth / Math.max(.2, -dir.z))); }
   frame(dt) { this.t += dt; this.sparks.step(dt); if (this.uni?.halo) this.uni.halo.userData.spin(this.t, 1.9, 2.2); }
 }

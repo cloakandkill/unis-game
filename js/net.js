@@ -1,7 +1,7 @@
 /* =====================================================================
    UNIS — ONLINE (Firebase)
    Friends, trading and cloud saves use a free Firebase project.
-   Fill in js/firebase-config.js (see SETUP.md). Until then the game runs
+   Fill in js/config.js (see SETUP.md). Until then the game runs
    in local mode: everything saves in this browser and friends are off.
 
    This file wraps Firestore in a tiny interface the game uses:
