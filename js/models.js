@@ -39,9 +39,18 @@ export const toonMat = (opts = {}) => new THREE.MeshToonMaterial({ gradientMap: 
    the width: three.js otherwise keys on onBeforeCompile's source text, which
    is the same for every width, and all outlines would share one thickness. */
 const OUTLINES = new Map();
+/* every shared ink-outline material, so the map style can recolour the ink
+   (js/themes.js sets it just before the map draws and puts it back after) */
+const INKS = new Set();
+export function registerInk(m) { INKS.add(m); return m; }
+export function setInkColour(hex) { for (const m of INKS) if (m.color.getHex() !== hex) m.color.setHex(hex); }
+/* map props and landmarks (not Unis or the explorer) can be tinted by the map style the same way */
+const TINTS = new Set();
+export function registerTint(m) { TINTS.add(m); m.addEventListener?.('dispose', () => TINTS.delete(m)); return m; }
+export function setModelTint(hex) { for (const m of TINTS) if (m.color.getHex() !== hex) m.color.setHex(hex); }
 export function outlineMat(width = 0.035) {
   const w = width.toFixed(3); if (OUTLINES.has(w)) return OUTLINES.get(w);
-  const m = new THREE.MeshBasicMaterial({ color: 0x1e1a24, side: THREE.BackSide });
+  const m = registerInk(new THREE.MeshBasicMaterial({ color: 0x1e1a24, side: THREE.BackSide }));
   m.userData.w = width; m.userData.keep = true;   // shared: never disposed (see disposeTree)
   m.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n transformed += normalize(normal) * ${w};`); };
   m.customProgramCacheKey = () => 'ink-outline-' + w;
@@ -569,7 +578,7 @@ export function buildScenery(items, st) {
     fn(P, it.s || 1, it.f, st, Gl);
   }
   const grp = new THREE.Group();
-  for (let i = 0; i < solid.length; i += 400) { const g = merge(solid.slice(i, i + 400)); const mesh = new THREE.Mesh(g, toonMat({ vertexColors: true })); grp.add(mesh); if (!st.pixel) grp.add(new THREE.Mesh(g, outlineMat(.05))); }
+  for (let i = 0; i < solid.length; i += 400) { const g = merge(solid.slice(i, i + 400)); const mesh = new THREE.Mesh(g, registerTint(toonMat({ vertexColors: true }))); grp.add(mesh); if (!st.pixel) grp.add(new THREE.Mesh(g, outlineMat(.05))); }
   if (glow.length) grp.add(new THREE.Mesh(merge(glow), new THREE.MeshBasicMaterial({ vertexColors: true })));
   return grp;
 }

@@ -14,6 +14,8 @@ import { DEV_TOOLS } from './dev-tools.js';
 import * as DIAG from './diag.js';
 import { resolveLandmarks } from './landmarks.js';
 import * as OUT from './outfits.js';
+import { WM } from './worldmap.js';
+import { paintParkMap, themeOf } from './themes.js';
 {
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -166,10 +168,12 @@ function repair(s) {
 const mapHost = $('#mapHost');
 const VIEWS = {}; let VIEW = 'map'; let GFX_OK = false;
 function initGfx() {
+  WM.hooks = { fallbackLand: () => S?.faction };   // real-world map: plain places count as your faction's land
   GFX_OK = Gfx.init();
   if (!GFX_OK) { $('#nogl').classList.remove('hidden'); return; }
   const o = { species: SPECIES, rarity: RARITY, shinyColour: SHINY.marker, lands: LANDS, landmarks: LANDMARKS };
   VIEWS.world = new WorldView(o); VIEWS.battle = new BattleView(o); VIEWS.catch = new CatchView(o);
+  WM.attach(VIEWS.world, WM.hooks);   // the real-world map (js/worldmap.js)
 }
 function show(view) { VIEW = view; if (!GFX_OK) return; ({ map: () => VIEWS.world.attach(mapHost), battle: () => VIEWS.battle.attach($('#bTop')), catch: () => VIEWS.catch.attach($('#catch')) })[view](); }
 
@@ -187,7 +191,14 @@ function landAt(x, y) {
 const walkable = (x, y) => landAt(x, y) !== null;
 /* the land that counts for spawns, chests and battles. In dev World GPS
    mode with a fixed land, that land is everywhere. */
-const landHere = (x, y) => (WORLD.on && WORLD.land) ? WORLD.land : landAt(x, y);
+/* on the real-world map (GPS away from the park) the land at a spot comes
+   from the map data around it (see WORLD_MAP.biomes in data.js); inside the
+   park's own square only the park map counts */
+const biome = (x, y) => G.real && !WM.inParkSquare(x, y);
+const landHere = (x, y, sticky) => (WORLD.on && WORLD.land) ? WORLD.land : landAt(x, y) || (biome(x, y) ? WM.landAt(x, y, sticky) : null);
+const spawnLandAt = (x, y) => (WORLD.on && WORLD.land) ? WORLD.land : landAt(x, y) || (biome(x, y) ? WM.spawnLand(x, y) : null);
+/* spawn numbers: WORLD_MAP.spawns on the real map, TUNING in the park */
+const tune = (k) => (G.real && WORLD_MAP.spawns?.[k] != null) ? WORLD_MAP.spawns[k] : TUNING[k];
 /* hub-and-spoke routing: leave your world by its portal, cross the hub,
    enter the other world by its portal */
 function route(x, y) {
@@ -209,44 +220,26 @@ function setDest(x, y, goal = null) {
 function seeded(seed) { let s = seed >>> 0; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; }
 
 async function buildMap() {
-  const styleId = DEVSTATE.style || S.faction, st = MAP_STYLES[styleId] || MAP_STYLES.hub;
-  try { await document.fonts.load(`32px ${st.font}`); } catch (e) { /* fallback font */ }
+  const styleId = DEVSTATE.style || (WORLD.on && WORLD.land) || S.faction, st = MAP_STYLES[styleId] || MAP_STYLES.hub, TH = themeOf(styleId);
+  try { await Promise.all([document.fonts.load(`32px ${st.font}`), TH.themed && document.fonts.load(`32px ${TH.labelFont.replace(/^italic /, '')}`)]); } catch (e) { /* fallback font */ }
   const px = st.pixel || 1, size = Math.round(W / px);
   const off = document.createElement('canvas'); off.width = size; off.height = size;
   const c = off.getContext('2d'); c.scale(1 / px, 1 / px);
   const R = seeded(1234), pixel = st.pixel > 1;
-  const outside = pixel ? '#3a7ad8' : st.night ? '#0a1230' : ART.mix(st.paper, '#4a6a3a', .32);
-  // 1. ground: land ovals, portals and plaza on a coarse grid
-  c.fillStyle = st.paper; c.fillRect(0, 0, W, W);
-  const N = 125, cell = W / N, grid = document.createElement('canvas'); grid.width = N; grid.height = N;
-  const gc = grid.getContext('2d'), zone = [];
-  const fillOf = (id) => pixel ? LANDS[id].ground : ART.mix(st.paper, LANDS[id].ground, st.tint);
-  for (let j = 0; j < N; j++) { zone[j] = []; for (let i = 0; i < N; i++) { const z = landAt((i + .5) * cell, (j + .5) * cell); zone[j][i] = z; gc.fillStyle = z ? fillOf(z) : outside; gc.fillRect(i, j, 1, 1); } }
-  c.imageSmoothingEnabled = !pixel; c.drawImage(grid, 0, 0, W, W); c.imageSmoothingEnabled = true;
-  // 2. texture
-  for (let i = 0; i < 2600; i++) { const x = R() * W, y = R() * W; c.fillStyle = st.night ? `rgba(255,240,200,${R() * .7})` : `rgba(60,40,20,${R() * .09})`; c.fillRect(x, y, st.night ? 2 : 3, st.night ? 2 : 3); }
-  // 3. outlines around every walkable area
-  c.strokeStyle = st.line; c.lineWidth = pixel ? 8 : 3; c.globalAlpha = .8;
-  for (let j = 0; j < N - 1; j++) for (let i = 0; i < N - 1; i++) {
-    const a = zone[j][i], r = zone[j][i + 1], d = zone[j + 1][i];
-    if ((a === null) !== (r === null)) { c.beginPath(); c.moveTo((i + 1) * cell + (R() - .5) * st.wobble, j * cell); c.lineTo((i + 1) * cell + (R() - .5) * st.wobble, (j + 1) * cell); c.stroke(); }
-    if ((a === null) !== (d === null)) { c.beginPath(); c.moveTo(i * cell, (j + 1) * cell + (R() - .5) * st.wobble); c.lineTo((i + 1) * cell, (j + 1) * cell + (R() - .5) * st.wobble); c.stroke(); }
-  }
-  c.globalAlpha = 1;
-  // 4. walkways: main promenade, ring, portals, a loop in each world
-  const strokePath = (pts, w, col, close = false) => { c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); if (close) c.closePath(); c.lineWidth = w; c.strokeStyle = col; c.lineCap = 'round'; c.lineJoin = 'round'; c.stroke(); };
-  const loops = [], H = LANDS.hub;
+  // 1-4. ground, outlines, walkways and (themed styles) all the drawn decoration: js/themes.js
+  const loops = [];
   const circle = (x, y, r, n = 28) => Array.from({ length: n }, (_, i) => [x + Math.cos(i / n * Math.PI * 2) * r, y + Math.sin(i / n * Math.PI * 2) * r]);
   loops.push({ pts: PARK.promenade }, { pts: circle(PARK.heal[0], PARK.heal[1], PARK.ring), close: true });
   for (const p of PORTALS) { const L = LANDS[p.land]; loops.push({ pts: [p.from, p.to, [L.x, L.y]] }, { pts: circle(L.x, L.y, Math.min(L.area.rx, L.area.ry) * .55), close: true }); }
-  loops.forEach((l) => strokePath(l.pts, 50, st.line, l.close)); loops.forEach((l) => strokePath(l.pts, 44, st.path, l.close));
+  const painted = paintParkMap(c, { W, st, styleId, R, landAt, walkable, segInfo, LANDS, PARK, PORTALS, loops, pixel });
+  const outside = painted.outside;
   const nearPath = (x, y) => loops.some((l) => l.pts.some((pt, i) => { const nx = l.pts[(i + 1) % l.pts.length]; return (i < l.pts.length - 1 || l.close) && segInfo(x, y, pt, nx).d < 50; }));
   // 5. trees outside the paths (3D), kept clear of the big landmarks (LANDMARK_MODELS in data.js)
   const scenery = [];
   const lms = typeof LANDMARK_MODELS === 'undefined' ? [] : resolveLandmarks(LANDMARK_MODELS, { toMap: geoToMap, portals: PORTALS, hub: [LANDS.hub.x, LANDS.hub.y] });
   const nearLm = (x, y, pad = 0) => lms.some((m) => dist(m.x, m.y, x, y) < m.clear * m.s + pad);
-  const tf = pixel ? '#2a8a3a' : st.night ? '#1a2a50' : ART.mix(st.paper, '#3a6a3a', .55);
-  for (let i = 0; i < 1400 && scenery.length < 240; i++) { const x = R() * W, y = R() * W; if ([[0, 0], [30, 0], [-30, 0], [0, 30], [0, -30]].some(([a, b]) => walkable(x + a, y + b))) continue; if (dist(x, y, LANDS.hub.x, LANDS.hub.y) > 900 || nearLm(x, y, 15)) continue; scenery.push({ k: R() < .5 ? 'pine' : 'tree', x, y, s: .9 + R() * .7, f: tf, rot: R() * 6 }); }
+  const tf = painted.treeColour;
+  for (let i = 0; i < 1400 && scenery.length < 240; i++) { const x = R() * W, y = R() * W; if ([[0, 0], [30, 0], [-30, 0], [0, 30], [0, -30]].some(([a, b]) => walkable(x + a, y + b))) continue; if (dist(x, y, LANDS.hub.x, LANDS.hub.y) > 900 || nearLm(x, y, 15) || !painted.sceneryOk(x, y)) continue; scenery.push({ k: R() < .5 ? 'pine' : 'tree', x, y, s: .9 + R() * .7, f: tf, rot: R() * 6 }); }
   // 6. land decorations, kept off the walkways and landmarks
   const items = [];
   for (const [id, L] of Object.entries(LANDS)) {
@@ -268,9 +261,9 @@ async function buildMap() {
     if (!fb.length && m.fallback) fb.push({ k: m.fallback[0], x: m.x, y: m.y, s: m.fallback[1] || 1, rot: m.rot, f: tint(m.land) });
     scenery.push({ ...m, model: m.file, fallbackProps: fb });
   }
-  c.strokeStyle = st.line; c.lineWidth = 10; c.strokeRect(5, 5, W - 10, W - 10);
-  G.mapImg = off; G.mapPx = px; G.mapStyle = st;
-  if (GFX_OK) { VIEWS.world.reset(); VIEWS.world.setStyle({ ...st, outside }, off, scenery); if (VIEW === 'map') show('map'); }
+  painted.border(c);
+  G.mapImg = off; G.mapPx = px; G.mapStyle = st; G.mapStyleId = styleId;
+  if (GFX_OK) { VIEWS.world.reset(); VIEWS.world.setStyle({ ...st, outside, styleId }, off, scenery); WM.setStyle(styleId); if (VIEW === 'map') show('map'); }
 }
 
 /* ---------- input ----------
@@ -324,7 +317,7 @@ function frame(now) {
   if (VIEW === 'catch') { CC.t += dt; CC.w = innerWidth; CC.h = innerHeight; if (B) { catchStep(dt); drawCatch(); } }
   if (GFX_OK) tickAnims(dt);   // model animation clips (driven from here so they also run inside AR+)
   if (GFX_OK && S && G.mapImg) {
-    if (VIEW === 'map') { VIEWS.world.sync(worldState()); VIEWS.world.frame(dt); }
+    if (VIEW === 'map') { VIEWS.world.sync(worldState()); VIEWS.world.frame(dt); WM.frame(dt, { px: G.px, py: G.py, real: !!G.real, overlay: WORLD.on && !WORLD.land }); }
     else if (VIEW === 'battle') VIEWS.battle.frame(dt);
     else if (VIEW === 'catch') VIEWS.catch.frame(dt);
     if (!Gfx.xrOn || VIEW === 'catch') Gfx.draw();   // while an AR+ session is closing, don't paint the battle into the camera view
@@ -338,6 +331,8 @@ function worldState() {
 }
 function update(dt) {
   G.t += dt;
+  const real = gpsActive() && !!GPS.real; if (real !== G.real) realSwitch(real);   // GPS on the real-world map, or the park map
+  G.lastFramePark = WM.isParkFrame;
   const ox = G.px, oy = G.py;   // for egg walking distance
   // walk along the route
   G.moving = false;
@@ -358,12 +353,12 @@ function update(dt) {
   if (gpsActive()) {
     const [gx, gy] = GPS.map, d = dist(G.px, G.py, gx, gy); G.route = null;
     if (d > 3) { G.dir = Math.atan2(gy - G.py, gx - G.px); const s = Math.min(d, Math.max(TUNING.walkSpeed, d * 2) * dt); G.px += Math.cos(G.dir) * s; G.py += Math.sin(G.dir) * s; G.moving = d > 8; }
-    if (d > 400) { G.px = gx; G.py = gy; }
+    if (d > 400) { G.px = gx; G.py = gy; G.bx = gx - 30; G.by = gy + 20; if (GFX_OK) VIEWS.world.target.set(gx * .1, 1.5, gy * .1); }   // a big jump: no gliding across the map
   }
   // wild Unis wander around where they appeared, inside their own land
   for (const w of G.wild) {
     if (w.hx == null) { w.hx = w.x; w.hy = w.y; }
-    if (!w.walking && Math.random() < dt * .3) { const a = rand(0, 7), r = rand(10, 60), tx = w.hx + Math.cos(a) * r, ty = w.hy + Math.sin(a) * r; if (landAt(tx, ty) === landAt(w.hx, w.hy)) { w.tx = tx; w.ty = ty; w.walking = true; } }
+    if (!w.walking && Math.random() < dt * .3) { const a = rand(0, 7), r = rand(10, 60), tx = w.hx + Math.cos(a) * r, ty = w.hy + Math.sin(a) * r; if (landHere(tx, ty) === landHere(w.hx, w.hy) && (!G.real || WM.spotOk(tx, ty, w.land))) { w.tx = tx; w.ty = ty; w.walking = true; } }
     if (w.walking) { const d = dist(w.x, w.y, w.tx, w.ty); if (d < 2) w.walking = false; else { const s = Math.min(d, 26 * dt); w.x += (w.tx - w.x) / d * s; w.y += (w.ty - w.y) / d * s; } }
   }
   // buddy follows
@@ -376,13 +371,13 @@ function update(dt) {
     else if (g.kind === 'chest' && G.chests.includes(g.o)) openChest(g.o);
   }
   // which land am I in?
-  const land = landHere(G.px, G.py);
-  if (land !== G.land) { G.land = land; $('#landname').textContent = land ? LANDS[land].name : 'Off the paths'; $('#landchip').style.setProperty('--lc', land ? LANDS[land].colour : '#888'); if (G.t > 1 && land) toast(`Entering ${LANDS[land].name}`, 1800); OUT.visit(land); }
+  const land = landHere(G.px, G.py, true);
+  if (land !== G.land) { G.land = land; $('#landname').textContent = land ? LANDS[land].name : 'Off the paths'; $('#landchip').style.setProperty('--lc', land ? LANDS[land].colour : '#888'); if (G.t > 1 && land) toast(`Entering ${LANDS[land].name}`, 1800); if (landAt(G.px, G.py) || !G.real || WORLD_MAP.biomeCountsAsVisit) OUT.visit(land); }
   // carousel: free healing (tap it), resting, and the arrow pointing to it
-  if (!TUNING.carousel?.onlyWhenAllFainted && dist(G.px, G.py, PARK.heal[0], PARK.heal[1]) < 60 && partyUnis().some((u) => u.hp < stats(u).hp) && G.t - (G.healedAt || 0) > 20) { G.healedAt = G.t; healAtCarousel(); }
+  if (!TUNING.carousel?.onlyWhenAllFainted && carouselReachable() && dist(G.px, G.py, PARK.heal[0], PARK.heal[1]) < 60 && partyUnis().some((u) => u.hp < stats(u).hp) && G.t - (G.healedAt || 0) > 20) { G.healedAt = G.t; healAtCarousel(); }
   restTick(); if (G.t - (G.guideAt || 0) > .25) { G.guideAt = G.t; updateHealGuide(); }
   // spawns
-  if (G.t - G.lastSpawn > TUNING.spawnEvery / DEVSTATE.spawnBoost) { G.lastSpawn = G.t; if (G.wild.length < TUNING.maxWild) spawnWild(); }
+  if (G.t - G.lastSpawn > tune('spawnEvery') / DEVSTATE.spawnBoost) { G.lastSpawn = G.t; if (G.wild.length < tune('maxWild')) spawnWild(); }
   chestsTick();
   regen(dt);
   G.wild = G.wild.filter((w) => w.keep || (G.t - w.born < (w.life || TUNING.wildLife) && dist(w.x, w.y, G.px, G.py) < TUNING.despawnDist));
@@ -448,11 +443,13 @@ function fleeChance() {
 /* every shiny roll for a new wild Uni goes through here (the dev tool can force the next one) */
 function rollShiny() { if (DEVSTATE.forceShiny) { DEVSTATE.forceShiny = false; return true; } return Math.random() < 1 / SHINY.odds; }
 function spawnWild(near = true, landOnly = null) {
-  const [r0, r1] = near ? TUNING.spawnRing : TUNING.lureRing;
+  const [r0, r1] = near ? tune('spawnRing') : TUNING.lureRing;
   for (let tries = 0; tries < 30; tries++) {
     const a = rand(0, Math.PI * 2), d = Math.sqrt(rand(r0 * r0, r1 * r1));   // even spread over the ring's area
-    const x = clamp(G.px + Math.cos(a) * d, 40, W - 40), y = clamp(G.py + Math.sin(a) * d, 60, W - 40);
-    const land = landHere(x, y); if (!land || (landOnly && land !== landOnly)) continue;
+    let x = G.px + Math.cos(a) * d, y = G.py + Math.sin(a) * d;
+    if (!G.real) { x = clamp(x, 40, W - 40); y = clamp(y, 60, W - 40); }   // the park map has edges; the real map doesn't
+    const land = landOnly && G.real && !landAt(x, y) ? landOnly : spawnLandAt(x, y); if (!land || (landOnly && land !== landOnly)) continue;
+    if (G.real && !WM.spotOk(x, y, land)) continue;   // not inside a building or (unless it's a water land) in a lake
     if (G.wild.some((w) => dist(w.x, w.y, x, y) < TUNING.spawnSpacing)) continue;
     const pool = UNIS.filter((u) => u.land === land); if (!pool.length) continue;   // land-exclusive spawns
     // pick the rarity tier first (RARITY weights are true percentages), then a Uni of that tier
@@ -460,7 +457,7 @@ function spawnWild(near = true, landOnly = null) {
     const sp = pickWeighted(pool.filter((u) => u.rarity === tier), (u) => u.spawnWeight ?? 1);
     const lvl = clamp(avgLevel() + (TUNING.wildLevelOffset || 0) + randi(-TUNING.wildLevelSpread, TUNING.wildLevelSpread) + (RARITY[tier].lvlBump || 0), 2, 100);
     const life = TUNING.wildLife * rand(1 - TUNING.wildLifeJitter, 1 + TUNING.wildLifeJitter);
-    G.wild.push({ x, y, sid: sp.id, lvl, shiny: rollShiny(), born: G.t, life });
+    G.wild.push({ x, y, sid: sp.id, lvl, shiny: rollShiny(), born: G.t, life, land });
     return true;
   }
   return false;
@@ -471,24 +468,34 @@ const rangeOf = (v, d) => Array.isArray(v) ? rand(v[0], v[1]) : (v ?? d);
 function chestsTick() {
   const now = Date.now();
   const before = G.chests.length; G.chests = G.chests.filter((c) => !c.die || c.die > now);
-  if (!S.chestAt) S.chestAt = now + rangeOf(TUNING.chestEvery, 90) * 1000 * .5;   // first one comes a bit sooner
-  if (now >= S.chestAt) { S.chestAt = now + rangeOf(TUNING.chestEvery, 90) * 1000 / (EVC.chestRate ? EVC.chestRate() : 1); spawnChest(); }
+  if (!S.chestAt) S.chestAt = now + rangeOf(tune('chestEvery'), 90) * 1000 * .5;   // first one comes a bit sooner
+  if (G.real && G.geoChests) { for (const c of G.geoChests) { const m = WM.geoToMapNow(c.lat, c.lon); G.chests.push({ ...c, x: m.x, y: m.y }); } G.geoChests = null; }
+  if (now >= S.chestAt) { S.chestAt = now + rangeOf(tune('chestEvery'), 90) * 1000 / (EVC.chestRate ? EVC.chestRate() : 1); spawnChest(); }
   if (G.chests.length !== before || now - (G.chestSavedAt || 0) > 15000) saveChests();
 }
 const EVC = {};   // hook for timed events to speed chests up
-function saveChests() { G.chestSavedAt = Date.now(); S.chests = G.chests.map((c) => ({ x: Math.round(c.x), y: Math.round(c.y), land: c.land, die: c.die, ev: c.ev })); }
-function loadChests() { const now = Date.now(); G.chests = (Array.isArray(S.chests) ? S.chests : []).filter((c) => c && c.die > now && LANDS[c.land] && Number.isFinite(c.x) && Number.isFinite(c.y)).map((c) => ({ ...c })); }
+function saveChests() {   // on the real-world map positions are saved as latitude/longitude (map units there move with you)
+  G.chestSavedAt = Date.now();
+  S.chests = G.chests.map((c) => { const o = { land: c.land, die: c.die, ev: c.ev }; if (G.real) { const g = WM.mapToGeo(c.x, c.y); o.lat = +g.lat.toFixed(6); o.lon = +g.lon.toFixed(6); } else { o.x = Math.round(c.x); o.y = Math.round(c.y); } return o; }).concat(G.geoChests || []);
+}
+function loadChests() {
+  const now = Date.now(), all = (Array.isArray(S.chests) ? S.chests : []).filter((c) => c && c.die > now && LANDS[c.land]);
+  G.chests = all.filter((c) => Number.isFinite(c.x) && Number.isFinite(c.y)).map((c) => ({ ...c }));
+  G.geoChests = all.filter((c) => Number.isFinite(c.lat) && Number.isFinite(c.lon)).map((c) => ({ ...c }));   // placed once the real map is up
+}
 function spawnChest() {
-  if (G.chests.length >= TUNING.maxChests) {   // map full: recycle the farthest chest if it's out of the way, so new ones keep appearing near you
+  if (G.chests.length >= tune('maxChests')) {   // map full: recycle the farthest chest if it's out of the way, so new ones keep appearing near you
     const far = G.chests.reduce((a, c) => dist(c.x, c.y, G.px, G.py) > dist(a.x, a.y, G.px, G.py) ? c : a);
     if (dist(far.x, far.y, G.px, G.py) < TUNING.chestRecycleDist) return;
     G.chests = G.chests.filter((c) => c !== far);
   }
   for (let tries = 0; tries < 30; tries++) {
-    const nearby = Math.random() < .6, a = rand(0, 7), d = rand(TUNING.chestNear[0], TUNING.chestNear[1]);
-    const x = nearby ? clamp(G.px + Math.cos(a) * d, 50, W - 50) : rand(60, W - 60), y = nearby ? clamp(G.py + Math.sin(a) * d, 70, W - 50) : rand(80, W - 60);
-    const land = landHere(x, y); if (!land || G.chests.some((c) => dist(c.x, c.y, x, y) < (TUNING.chestSpacing || 120))) continue;
-    G.chests.push({ x, y, land, die: Date.now() + rangeOf(TUNING.chestLife, 450) * 1000 }); saveChests(); return;
+    const nearby = Math.random() < .6, a = rand(0, 7), d = rand(...(G.real && !nearby ? WORLD_MAP.spawns.chestFar : tune('chestNear')));
+    let x = nearby ? clamp(G.px + Math.cos(a) * d, 50, W - 50) : rand(60, W - 60), y = nearby ? clamp(G.py + Math.sin(a) * d, 70, W - 50) : rand(80, W - 60);
+    if (G.real) { x = G.px + Math.cos(a) * d; y = G.py + Math.sin(a) * d; }   // real map: a ring around you (near, or farther out)
+    const land = spawnLandAt(x, y); if (!land || G.chests.some((c) => dist(c.x, c.y, x, y) < (TUNING.chestSpacing || 120))) continue;
+    if (G.real && !WM.spotOk(x, y, land)) continue;
+    G.chests.push({ x, y, land, die: Date.now() + rangeOf(tune('chestLife') ?? TUNING.chestLife, 450) * 1000 }); saveChests(); return;
   }
 }
 async function openChest(c) {
@@ -520,7 +527,7 @@ function startBattle(w) {
   const lead = partyUnis().find((u) => u.hp > 0);
   if (!lead) { toast('Your team needs rest. Visit the Constellation Carousel in the middle of the park.'); G.busy = false; return; }
   S.seen[w.sid] = 1; S.stats.battles++;
-  B = { foe, me: lead, land: landHere(w.x, w.y), st: { me: { atk: 0, def: 0, spd: 0 }, foe: { atk: 0, def: 0, spd: 0 } }, over: false, berry: false };
+  B = { foe, me: lead, land: w.land || landHere(w.x, w.y), st: { me: { atk: 0, def: 0, spd: 0 }, foe: { atk: 0, def: 0, spd: 0 } }, over: false, berry: false };
   const [b1, b2] = LANDS[B.land].battleBg; const top = $('#bTop'); top.style.setProperty('--b1', b1); top.style.setProperty('--b2', b2);
   $('#battle').classList.remove('hidden'); show('battle');
   renderBattle(); battleIntro();
@@ -1071,14 +1078,14 @@ function showMenu() {
     <div class="sub">Caught ${S.stats.caught} · Shinies ${S.stats.shinies} · Battles ${S.stats.battles} · Chests ${S.stats.chests}</div></div>
     <h4>Explorer</h4>${OUT.menuRow()}
     <h4>Eggs</h4>${eggsButton()}
-    <h4>Location</h4><p class="note">${gpsActive() ? `Using GPS (accurate to about ${Math.round(GPS.acc || 0)} m). Walk around the park to move.` : GPS.err ? `No GPS right now (${esc(GPS.err)}), so tap the map to walk.` : GPS.map ? `You're about ${Math.round((GPS.metres || 0) / 1000 * 10) / 10} km from the park, so tap the map to walk.` : 'Waiting for your location. Tap the map to walk in the meantime.'}</p>
+    <h4>Location</h4><p class="note">${gpsActive() ? `Using GPS (accurate to about ${Math.round(GPS.acc || 0)} m). ${GPS.real ? 'You\'re away from the park, so you play on the real map around you: walk to move. Wild Unis come from the land that suits each place (water, parks, shops, schools...).' : 'Walk around the park to move.'}` : GPS.err ? `No GPS right now (${esc(GPS.err)}), so tap the map to walk.` : GPS.map ? `You're about ${Math.round((GPS.metres || 0) / 1000 * 10) / 10} km from the park, so tap the map to walk.` : 'Waiting for your location. Tap the map to walk in the meantime.'}</p>
     <div class="btns"><button class="btn" id="mGps">${GPS.on ? 'Turn GPS off' : 'Turn GPS on'}</button></div>
     <h4>Saving</h4><p class="note">${saveStatus()}</p>
     <h4>About</h4><p class="note">All Unis, moves, items, lands, chests, rarities and shiny odds live in js/data.js, with notes at the top on how to add more.</p>
     <p class="note" id="ver" style="user-select:none">EPIC web build 2</p>
     <div class="btns" style="margin-top:12px"><button class="btn danger" id="reset">Start a new game</button></div>`);
   body.querySelector('#goEggs').onclick = showEggs; body.querySelector('#goLook').onclick = () => OUT.openCustomize();
-  body.querySelector('#mGps').onclick = () => { GPS.on = !GPS.on; updateModeChip(); showMenu(); };
+  body.querySelector('#mGps').onclick = () => { GPS.on = !GPS.on; if (GPS.fix) gpsFix(GPS.fix); updateModeChip(); showMenu(); };
   let taps = 0; body.querySelector('#ver').onclick = () => { if (++taps >= 7) { taps = 0; askDev(); } };
   body.querySelector('#reset').onclick = async () => {
     const ok = await modal('Start over?', 'This erases your Unis and items.', [{ label: 'Erase and restart', value: 1, cls: 'danger' }, { label: 'Cancel', value: 0 }]);
@@ -1554,30 +1561,53 @@ async function settleRemote(remote) {
    Away from the park the game switches to explore mode (tap to walk).  */
 const GPS = { on: true, map: null, inPark: false, acc: null, err: null, warned: false };
 /* ---------- dev: World GPS mode ----------
-   Makes real GPS work anywhere (for testing away from the park). The spot
-   where you turn it on becomes the park entrance ("Park around me"), or the
-   middle of one land that then covers the whole world. Walking far away
-   re-centres the land on you. Saved on this phone until you turn it off. */
+   Makes real GPS work anywhere (for testing away from the park).
+   "Park around me": the spot where you turn it on becomes the park
+   entrance and the park map is laid out around you.
+   "All <land>": the real-world map at your real location (js/worldmap.js),
+   drawn in that land's map style, and every spot counts as that land.
+   Saved on this phone until you turn it off. */
 const WORLD = (() => { try { return JSON.parse(localStorage.getItem('epic-world')) || { on: false }; } catch (e) { return { on: false }; } })();
 const saveWorld = () => { try { localStorage.setItem('epic-world', JSON.stringify(WORLD)); } catch (e) { } };
 function worldStart(land) {
+  const restyle = (WORLD.on && WORLD.land) !== (land || null) && (land || WORLD.land);
   WORLD.on = true; WORLD.land = land || null; WORLD.anchor = null; saveWorld();
   DEVSTATE.fakeLoc = false; GPS.warned = true; if (GPS.fix) gpsFix(GPS.fix); updateModeChip();
+  if (restyle && S) buildMap();   // "All <land>" draws the map in that land's style
 }
-function worldStop() { WORLD.on = false; WORLD.anchor = null; saveWorld(); GPS.map = null; GPS.inPark = false; if (GPS.fix) gpsFix(GPS.fix); updateModeChip(); }
+function worldStop() { const restyle = WORLD.land; WORLD.on = false; WORLD.anchor = null; saveWorld(); GPS.map = null; GPS.inPark = false; GPS.real = false; if (GPS.fix) gpsFix(GPS.fix); updateModeChip(); if (restyle && S) buildMap(); }
+/* "Park around me": the park laid out with its entrance where you turned it on */
 function worldGeoToMap(lat, lon) {
-  const target = WORLD.land ? [LANDS[WORLD.land].area?.x ?? LANDS[WORLD.land].x, LANDS[WORLD.land].area?.y ?? LANDS[WORLD.land].y] : PARK.start;
+  const target = PARK.start;
   if (!WORLD.anchor) { WORLD.anchor = { lat, lon, map: target }; saveWorld(); }
   const A = WORLD.anchor, E = (lon - A.lon) * Math.cos(A.lat * Math.PI / 180) * 111320, N = (lat - A.lat) * 110850, a = GEO.rotation * Math.PI / 180, s = GEO.unitsPerMetre;
-  let x = A.map[0] + s * (E * Math.cos(a) + N * Math.sin(a)), y = A.map[1] + s * (E * Math.sin(a) - N * Math.cos(a));
-  // one-land mode: walked far from the middle? move the land (and everything on it) back under you
-  const lim = WORLD.recentreAfter || 380;
-  if (WORLD.land && Math.hypot(x - target[0], y - target[1]) > lim) {
-    const dx = target[0] - x, dy = target[1] - y; WORLD.anchor = { lat, lon, map: target }; saveWorld();
-    for (const o of [...G.wild, ...G.chests]) { o.x += dx; o.y += dy; if (o.hx != null) { o.hx += dx; o.hy += dy; } if (o.tx != null) { o.tx += dx; o.ty += dy; } }
-    G.px += dx; G.py += dy; G.bx += dx; G.by += dy; x = target[0]; y = target[1];
-  }
-  return { x, y, metres: 0 };
+  return { x: A.map[0] + s * (E * Math.cos(a) + N * Math.sin(a)), y: A.map[1] + s * (E * Math.sin(a) - N * Math.cos(a)), metres: 0 };
+}
+/* GPS -> map position. At the park: the park map. Away from it (with
+   WORLD_MAP.playAnywhere, or dev "All <land>"): the real-world map, whose
+   floating origin may move; then everything on the map moves with it. */
+function mapFromGeo(lat, lon) {
+  if (WORLD.on && !WORLD.land) { GPS.real = false; return worldGeoToMap(lat, lon); }
+  const park = geoToMap(lat, lon), real = GPS.on && !DEVSTATE.fakeLoc && ((WORLD.on && WORLD.land) || (park.metres >= GEO.parkRadiusMetres && WM.playAnywhere()));   // GPS off / fake location: exploring the park map
+  GPS.real = !!real;
+  if (!real) { WM.useParkFrame(); return park; }
+  const r = WM.geoToMap(lat, lon); if (r.shift) shiftWorld(r.shift[0], r.shift[1]);
+  return { x: r.x, y: r.y, metres: park.metres };
+}
+/* move everything on the map by (dx, dy) map units (the real map's origin moved) */
+function shiftWorld(dx, dy) {
+  for (const o of [...G.wild, ...G.chests]) { o.x += dx; o.y += dy; if (o.hx != null) { o.hx += dx; o.hy += dy; } if (o.tx != null) { o.tx += dx; o.ty += dy; } }
+  G.px += dx; G.py += dy; G.bx += dx; G.by += dy;
+  if (G.route) G.route = G.route.map(([x, y]) => [x + dx, y + dy]); if (G.dest) G.dest = [G.dest[0] + dx, G.dest[1] + dy];
+  if (GPS.map) GPS.map = [GPS.map[0] + dx, GPS.map[1] + dy];
+}
+/* switching between the real-world map and the park map: what was on the
+   old map doesn't belong on the new one */
+function realSwitch(real) {
+  const first = G.real === undefined, samePlace = WM.isParkFrame && G.lastFramePark;   // walking out of the park gate keeps what's around you
+  G.real = real; G.land = undefined; WM.stickyLand = null;
+  if (!first && !samePlace) { G.wild = []; G.chests = []; G.lastSpawn = G.t - 99; G.lastChest = G.t - 99; G.route = null; G.goal = null; }
+  if (!real && !walkable(G.px, G.py)) { G.px = PARK.start[0]; G.py = PARK.start[1]; G.bx = G.px - 30; G.by = G.py + 20; }   // back on the park map from far away
 }
 function geoToMap(lat, lon) {
   const E = (lon - GEO.anchorLon) * Math.cos(GEO.anchorLat * Math.PI / 180) * 111320, N = (lat - GEO.anchorLat) * 110850, a = GEO.rotation * Math.PI / 180, s = GEO.unitsPerMetre;
@@ -1596,18 +1626,19 @@ function startGps() {
 }
 function gpsFix(p) {
   {
-    const m = WORLD.on ? worldGeoToMap(p.coords.latitude, p.coords.longitude) : geoToMap(p.coords.latitude, p.coords.longitude), now = Date.now(), acc = p.coords.accuracy;
+    const m = mapFromGeo(p.coords.latitude, p.coords.longitude), now = Date.now(), acc = p.coords.accuracy;
     // a vague fix (indoors, wifi only) right after a good one would make you jump: skip it
     const vague = acc > (GEO.maxAccuracyMetres || 60);
     if (vague && GPS.map && now - (GPS.goodAt || 0) < 20000) { GPS.acc = acc; return; }
     if (!vague) GPS.goodAt = now;
-    GPS.map = [m.x, m.y]; GPS.acc = acc; GPS.inPark = WORLD.on || m.metres < GEO.parkRadiusMetres; GPS.err = null; GPS.metres = m.metres;
+    GPS.map = [m.x, m.y]; GPS.acc = acc; GPS.inPark = WORLD.on || GPS.real || m.metres < GEO.parkRadiusMetres; GPS.err = null; GPS.metres = m.metres;
     gpsWalk(p);   // eggs: real walking distance
     if (!GPS.inPark && !GPS.warned && S) { GPS.warned = true; toast("You're not at the park, so you're exploring by tapping the map.", 3600); }
+    if (GPS.real && !WORLD.on && !GPS.realToast && S) { GPS.realToast = true; toast("You're away from the park: the map around you is real, and each place has its own Unis. Walk to explore!", 4200); }
     updateModeChip();
   }
 }
-function updateModeChip() { const el = $('#modechip'); if (!el) return; el.textContent = gpsActive() ? (WORLD.on ? 'World GPS' : 'GPS') : 'Explore'; el.title = GPS.err || ''; }
+function updateModeChip() { const el = $('#modechip'); if (!el) return; el.textContent = gpsActive() ? (WORLD.on ? 'World GPS' : GPS.real ? 'GPS · Real map' : 'GPS') : 'Explore'; el.title = GPS.err || ''; }
 
 /* =============================== developer tools ===============================
    Hidden: press and hold your name (top left) for a few seconds, or tap
@@ -1660,7 +1691,7 @@ const devApi = {
 };
 async function showDiag() {
   const gps = { 'GPS mode': gpsActive() ? (WORLD.on ? 'World GPS' + (WORLD.land ? ' (' + LANDS[WORLD.land].name + ')' : ' (park around me)') : 'park GPS') : 'explore', 'GPS last fix': GPS.fixAt ? Math.round((Date.now() - GPS.fixAt) / 1000) + ' s ago, about ' + Math.round(GPS.acc || 0) + ' m accurate' : 'none yet',
-    'GPS error': GPS.err ? `${GPS.errName || ''} ${GPS.err}` : 'none', 'Distance to park': GPS.metres != null && !WORLD.on ? Math.round(GPS.metres) + ' m' : '-', 'AR+ checked at start': String(!!CC.xrOK), 'AR+ on-screen layer': VIEWS.catch?.overlayOk == null ? 'not tried yet' : String(VIEWS.catch.overlayOk), 'Last camera error': CC.camErr || 'none' };
+    'GPS error': GPS.err ? `${GPS.errName || ''} ${GPS.err}` : 'none', 'Distance to park': GPS.metres != null && !WORLD.on ? Math.round(GPS.metres) + ' m' : '-', 'Real map': (() => { const m = WM.stats(VIEWS.world?.cam); return WM.active ? `${m.frame} frame, ${m.tiles} tiles (${m.loading} loading, ${m.failed} failed), ${m.visibleDrawCalls} draws / ${Math.round(m.visibleTriangles / 1000)}k tris in view${WM.lastError ? ', last error: ' + WM.lastError : ''}` : 'off'; })(), 'AR+ checked at start': String(!!CC.xrOK), 'AR+ on-screen layer': VIEWS.catch?.overlayOk == null ? 'not tried yet' : String(VIEWS.catch.overlayOk), 'Last camera error': CC.camErr || 'none' };
   const body = openSheet('AR, camera and GPS check', '<p class="note">Checking...</p>');
   const rows = await DIAG.report(gps);
   body.innerHTML = `<p class="note">Take a screenshot of this to share what your phone can do.</p>
@@ -1697,7 +1728,7 @@ function showDev() {
     <h4>Switch my faction</h4><div class="btns">${LAND_ORDER.map((l) => `<button class="btn" data-fac="${l}">${esc(LANDS[l].faction)}</button>`).join('')}</div>
     <h4>Location</h4><p class="note">${gpsActive() ? 'Following GPS.' : DEVSTATE.fakeLoc ? 'Fake location on: tap the map to walk.' : `GPS ${GPS.inPark ? 'in park' : 'away from the park'}${GPS.err ? ': ' + esc(GPS.err) : ''}.`}</p>
     <div class="btns">${LAND_ORDER.map((l) => `<button class="btn" data-tp="${l}">Go to ${esc(LANDS[l].name)}</button>`).join('')}<button class="btn" id="dGps">${DEVSTATE.fakeLoc ? 'Use real GPS' : 'Fake location'}</button></div>
-    <h4>World GPS (play anywhere)</h4><p class="note">${WORLD.on ? `On: real GPS works here, ${WORLD.land ? `everywhere is ${esc(LANDS[WORLD.land].name)}` : 'with the park laid out around the spot where you turned it on'}.` : 'Off: GPS only works at the park.'} Spawns, chests and egg walking follow your real steps.</p>
+    <h4>World GPS (play anywhere)</h4><p class="note">${WORLD.on ? `On: real GPS works here, ${WORLD.land ? `on the real map around you in ${esc(LANDS[WORLD.land].name)}'s style, and everywhere counts as ${esc(LANDS[WORLD.land].name)}` : 'with the park laid out around the spot where you turned it on'}.` : WORLD_MAP.playAnywhere ? 'Off: away from the park, GPS plays on the real map with lands from the map data.' : 'Off: GPS only works at the park.'} Spawns, chests and egg walking follow your real steps.</p>
     <div class="btns"><button class="btn ${WORLD.on && !WORLD.land ? 'primary' : ''}" data-world="park">Park around me</button>${LAND_ORDER.map((l) => `<button class="btn ${WORLD.on && WORLD.land === l ? 'primary' : ''}" data-world="${l}">All ${esc(LANDS[l].name)}</button>`).join('')}${WORLD.on ? '<button class="btn" id="dWorldOff">Turn off</button>' : ''}</div>
     <h4>Checks</h4><div class="btns"><button class="btn gold" id="dDiag">AR, camera and GPS check</button></div>
     <h4>Spawn a Uni</h4><div class="field"><select id="dUni" style="flex:1;min-height:46px;border-radius:12px;font-size:15px">${opts}</select></div>
@@ -1718,7 +1749,7 @@ function showDev() {
   on('[data-world]', (b) => { worldStart(b.dataset.world === 'park' ? null : b.dataset.world); toast(GPS.fix ? 'World GPS on' : 'World GPS on: waiting for your location'); showDev(); });
   on('#dWorldOff', () => { worldStop(); toast('World GPS off'); showDev(); });
   on('#dDiag', () => showDiag());
-  on('#dGps', () => { DEVSTATE.fakeLoc = !DEVSTATE.fakeLoc; updateModeChip(); showDev(); });
+  on('#dGps', () => { DEVSTATE.fakeLoc = !DEVSTATE.fakeLoc; if (GPS.fix) gpsFix(GPS.fix); updateModeChip(); showDev(); });
   const pickU = () => ({ sid: body.querySelector('#dUni').value, lvl: clamp(+body.querySelector('#dLvl').value || 5, 1, 100), shiny: body.querySelector('#dShiny').checked });
   on('#dSpawn', () => { const p = pickU(); devApi.spawn(p.sid, { level: p.lvl, shiny: p.shiny }); });
   on('#dBattle', () => { const p = pickU(); const w = devApi.spawn(p.sid, { level: p.lvl, shiny: p.shiny }); closeSheet(); if (w) startBattle(w); });

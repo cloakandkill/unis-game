@@ -6,7 +6,7 @@ A GPS creature-collecting game for phones, played in the browser. Walk the five 
 
 ## What's in it
 - 151 Unis across five lands, each land with its own exclusive Unis, rarity tiers and very rare shinies (1 in 4096).
-- Real GPS at the park (each land spawns its own Unis), tap-to-walk explore mode anywhere else.
+- Real GPS at the park (each land spawns its own Unis). Away from the park you play on a real-world 3D map built from OpenStreetMap data (roads, water, parks, simple 3D buildings), and each place spawns the land that suits it (water: Isle of Berk, parks: Celestial Park, shops: Super Nintendo World, schools and churches: Wizarding World, graveyards and woods: Dark Universe). Tap-to-walk explore mode on the park map when GPS is off.
 - 3D map with landmarks placed where the real ones stand; pinch to zoom, twist to turn, two-finger slide to tilt.
 - Turn-based battles, a flick-to-throw coin catch, and **AR+** catching where the Uni stands on your real floor (Android Chrome with Google Play Services for AR), with a plain camera mode and a no-camera mode as fallbacks.
 - Eggs and breeding: two Unis make an egg, the baby takes one type from each parent, and you hatch it by walking.
@@ -28,6 +28,7 @@ Nearly everything a designer would tune lives in **`js/data.js`**, with notes be
 | [docs/OUTFITS.md](docs/OUTFITS.md) | Adding clothes, accessories and challenges |
 | [docs/MODELS.md](docs/MODELS.md) | Regenerating the 3D models or swapping in your own .glb |
 | [docs/LANDMARKS.md](docs/LANDMARKS.md) | Moving or adding park landmarks |
+| [docs/WORLDMAP.md](docs/WORLDMAP.md) | The real-world map: map data and its licence, biomes (which Unis live where), colours, performance |
 
 ## Files
 - `index.html` page and styles · `js/game.js` engine · `js/scenes.js` 3D views (map, battle, catch, AR) · `js/models.js` model loading and toon look · `js/outfits.js` and `js/landmarks.js` features · `js/config.js` settings you fill in · `models/` generated 3D models · `tools/` model generators and the balance simulator.

@@ -31,9 +31,10 @@ When it works, the chip at the top right of the game says **Online** instead of 
 
 ## 3. Playing at the park (GPS)
 - Allow location when the game asks. Inside the park the chip at the top says **GPS** and you move by walking; each land only spawns its own Unis.
-- Anywhere else the chip says **Explore** and you move by tapping the map.
+- Away from the park the chip says **GPS · Real map**: the map is the real world around you (from OpenStreetMap, see docs/WORLDMAP.md), you move by walking, and each place spawns the land that suits it (water, parks, shops, schools, graveyards...). Set `WORLD_MAP.playAnywhere` to `false` in `js/data.js` to go back to tap-to-walk **Explore** on the park map away from the park.
+- The real map needs the phone to reach `tiles.openfreemap.org` (free map tiles, no key). Tiles are kept on the phone for a week, so places you've been load offline. Keep the small map credit (bottom right of the map) visible: the map data's licence requires it.
 - If the GPS position looks shifted from the real park, adjust `GEO` in `js/data.js` (anchor point, rotation).
-- **Testing GPS away from the park:** open dev tools > **World GPS (play anywhere)**. "Park around me" lays the park out around the spot where you turn it on (you start at the entrance). "All Dark Universe" (or any land) makes that land cover everywhere: its Unis and chests spawn around you as you walk, and the land re-centres on you if you walk far. Egg walking counts too. It stays on (on that phone) until you tap Turn off.
+- **Testing GPS away from the park:** open dev tools > **World GPS (play anywhere)**. "Park around me" lays the park out around the spot where you turn it on (you start at the entrance). "All Dark Universe" (or any land) shows the real map around you in that land's colours and makes that land cover everywhere: its Unis and chests spawn around you as you walk. Egg walking counts too. It stays on (on that phone) until you tap Turn off.
 - If you turn location off for the site, the game switches to Explore (tap to walk). Turn it back on in Chrome (icon left of the address > Permissions > Location) and reload.
 
 ## 4. AR catching
