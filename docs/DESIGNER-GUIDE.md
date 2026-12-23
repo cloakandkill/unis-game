@@ -69,6 +69,30 @@ Dev tools > Show FPS shows frames per second, the slowest frame in the last 2 se
 
 ## GPS smoothing
 `TUNING.gpsSmooth` in js/data.js: while you stand still, GPS wobbles smaller than a dead zone (60% of the fix's accuracy, 2-10 m) are ignored; when you walk, the explorer glides toward each new fix (`follow`), turns gently, and only switches between Walk and Idle when the speed clearly changes.
+## Land leaders (badges, exclusive Unis, leader outfits)
+Settings and leaders: `LEADERS` in js/data.js. Their Unis: `LEADER_UNIS`. Their outfit pieces: `OUTFITS.items` with `unlock: { leader: "<id>" }`. Code: js/leaders.js, plus the battle parts in js/game.js (`startLeader`, `B.boss`, `startBonusCatch`) and the floating figures in js/scenes.js (`makeLeader`).
+
+The five leaders (original characters):
+
+| Leader | Land | Floats above | Team | Badge | Exclusive Uni |
+|---|---|---|---|---|---|
+| Countess Vesper | Dark Universe | Frankenstein Manor | 4 | Crescent Badge | Nocturna |
+| Captain Brickhart | Super Nintendo World | Castle mountain | 4 | Power Block Badge | Megabyte |
+| Jarl Sigrun Stormborn | Isle of Berk | Great Mead Hall | 4 | Longship Badge | Skaldrake |
+| Archmage Odile | Wizarding World | The Ministry | 4 | Rune Badge | Grimoireth |
+| Astra the Star Keeper (final) | Celestial Park | Chronos | 6 | Constellation Badge | Solarion |
+
+How it plays:
+- Leaders float above their landmark on the park map (at the park, or anywhere with dev tools > World GPS > Park around me). Tap one when you're within `reach` to see their team and rewards, then Challenge.
+- Team battles: they send out their Unis one by one. Their Unis pick their strongest move `smartMoves` of the time. You can't throw coins or run, only Give up.
+- Team level: your best Uni's level + `teamLevel.over`, between `teamLevel.min` and `teamLevel.max` (12-65). Each base Uni battles in the highest form its level allows; the last one is 2 levels higher. The final leader is always `finalLevel` (100) and opens only once you hold the other four badges.
+- First win: the badge (once only). Every win: items (`winCoins`) and a chance at their exclusive Uni (`exclusiveFirstWin` 100%, `exclusiveRematch` 25%). It appears with 30% HP and you get `summitCoins` (3) Summit Coins, only for that catch. Every fight, win or lose: a chance at one of their 3 outfit pieces (`pieceOnWin` 50%, `pieceOnLoss` 20%).
+- Rematches are unlimited. Wins are saved in your own game (`S.leaders`), so only you see that you beat them (🏅 over their head, badges in Menu).
+- While anyone fights a leader, other players see a pulsing beam, rings and sparks at that leader for `fightSignalSeconds`. This uses the database collection `fights` (see firestore.rules); without the rules published, fights still work and only these effects for others are missing.
+
+Add a leader: add an entry to `LEADERS.list` (an id, land, landmark id from `LANDMARK_MODELS`, colours, team of base Uni ids, exclusive Uni id, look made of outfit item ids, and their lines), add their Uni to `LEADER_UNIS` (then build its model: `python3 tools/blender/make_models.py --only <id>` and `node tools/blender/squash_glb.mjs models/<id>.glb`), and add outfit pieces with `unlock: { leader: "<id>" }`.
+
+Dev tools > Land leaders: fight any leader from anywhere, give all badges, clear badges.
 
 ## Unibox and stats
 Team → Unibox lists every Uni you own; sort by Recent, Power, Level, Name, Species, Type, Rarity or Land caught in (tap a sort again to flip it), search and filter, tap a Uni for its stats page (stats, moves, Uni Power, evolution needs with Evolve / Use item buttons, team, buddy, favourite, rename, release). In battle, higher Agility moves first. Details: docs/UNIBOX.md.

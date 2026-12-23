@@ -8,10 +8,10 @@
    Map units (2000 x 2000) become 3D units at 1/10 scale.
    ===================================================================== */
 import * as THREE from 'three';
-import { sizeOf, aura as mythicAura } from './mythic.js?v=20261223.2123';   // per-species / per-tier model size (RARITY[tier].scale) and the mythical glow
-import { uniModel, playerModel, chestModel, playAnim, hasAnims, buildCoin, blobShadow, glowSprite, sparkTexture, ringMesh, textSprite, buildScenery, mixHex, shadeHex, disposeTree } from './models.js?v=20261223.2123';
-import { buildLandmarks } from './landmarks.js?v=20261223.2123';
-import { applySceneTheme, themeFrame, attachOverlay, labelStyle, fogMul, disableThemeShaders } from './themes.js?v=20261223.2123';
+import { sizeOf, aura as mythicAura } from './mythic.js?v=20261223.2127';   // per-species / per-tier model size (RARITY[tier].scale) and the mythical glow
+import { uniModel, playerModel, chestModel, playAnim, hasAnims, buildCoin, blobShadow, glowSprite, sparkTexture, ringMesh, textSprite, buildScenery, mixHex, shadeHex, disposeTree } from './models.js?v=20261223.2127';
+import { buildLandmarks } from './landmarks.js?v=20261223.2127';
+import { applySceneTheme, themeFrame, attachOverlay, labelStyle, fogMul, disableThemeShaders } from './themes.js?v=20261223.2127';
 
 const K = 0.1;   // map units -> 3D units
 
@@ -200,10 +200,34 @@ export class WorldView {
       const C = want(c, () => { const root = new THREE.Group(), model = chestModel(c.land, this.o.lands[c.land]); const glow = glowSprite(this.o.lands[c.land].chest.glow, 4); glow.position.y = .8; root.add(glow, model, blobShadow(1.1)); return { root, model, glow }; });
       C.root.position.set(c.x * K, 0, c.y * K); C.model.position.y = .1 + Math.sin(this.t * 2.5 + c.x) * .12; C.model.rotation.y = this.t * .5 + c.y; C.glow.material.opacity = .55 + Math.sin(this.t * 4 + c.y) * .25;
     }
+    // land leaders: floating above their landmark (js/leaders.js)
+    for (const L of state.leaders || []) {
+      const M = want(L, () => this.makeLeader(L));
+      M.root.position.set(L.x * K, 0, L.y * K);
+      const bob = Math.sin(this.t * 1.3 + L.x) * .35;
+      M.fig.position.y = L.hover + bob; M.fig.rotation.y = this.t * .35;
+      M.glow.position.y = L.hover + 1.6 + bob; M.glow.material.opacity = (L.locked ? .25 : .6) + Math.sin(this.t * 2.2) * .15;
+      M.beam.material.opacity = L.locked ? .06 : L.busy ? .35 + Math.sin(this.t * 10) * .15 : .16;
+      M.ring.scale.setScalar(L.busy ? 1 + (this.t * 1.5 % 1) * 1.6 : 1); M.ring.material.opacity = L.busy ? .9 * (1 - this.t * 1.5 % 1) : .5;
+      if (L.busy && this.t - (M.sparkAt || 0) > .35) { M.sparkAt = this.t; this.sparks?.burst?.(new THREE.Vector3(L.x * K, L.hover + 1.5, L.y * K), L.colour, 14, 4, .8); }   // someone is fighting here
+      const tag = L.locked ? 'locked' : L.beaten ? 'beaten' : 'open';
+      if (M.tag !== tag) { M.tag = tag; if (M.label) { M.root.remove(M.label); disposeTree(M.label); } M.label = textSprite(`${L.beaten ? '🏅 ' : L.locked ? '🔒 ' : ''}${L.L.name}`, { scale: .9 }); M.root.add(M.label); }
+      M.label.position.y = L.hover + 5.2 + bob;
+    }
     // walk marker
     if (state.dest) { const M = want('dest', () => { const r = ringMesh(state.colour, .9, .2); return { root: r }; }); M.root.position.set(state.dest[0] * K, .05, state.dest[1] * K); M.root.scale.setScalar(1 + Math.sin(this.t * 6) * .15); }
     for (const [k, o] of this.objs) if (!live.has(k)) { this.scene.remove(o.root); disposeTree(o.root); this.objs.delete(k); }
     this.state = state;
+  }
+  /* a land leader: their explorer model, big, with a glow, a light beam down to the landmark and a ground ring */
+  makeLeader(L) {
+    const root = new THREE.Group(), fig = new THREE.Group(), model = playerModel(L.colour, L.look);
+    model.scale.setScalar(2.4); fig.add(model); root.add(fig);
+    const glow = glowSprite(L.badge, 7); glow.material.fog = false; root.add(glow);
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(.35, 1.4, L.hover, 12, 1, true), new THREE.MeshBasicMaterial({ color: L.colour, transparent: true, opacity: .16, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    beam.position.y = L.hover / 2; root.add(beam);
+    const ring = ringMesh(L.badge, 3.2, .25); root.add(ring);
+    return { root, fig, model, glow, beam, ring, size: 2, pickY: L.hover + 2, pickR: 4 };
   }
   makeUni(sid, shiny, scale) {
     const sp = this.o.species[sid], root = new THREE.Group(), model = uniModel(sp, { shiny });
@@ -256,9 +280,9 @@ export class WorldView {
     let best = null;
     for (const [key, o] of this.objs) {
       if (key === 'player' || key === 'dest' || typeof key === 'string') continue;
-      const k = o.size || 1, c = o.root.position.clone(); c.y += 1.1 * k;
+      const k = o.size || 1, c = o.root.position.clone(); c.y += o.pickY ?? 1.1 * k;   // leaders float: their tap spot is up high
       const d = ray.ray.distanceToPoint(c);
-      if (d < 1.9 * k) { const along = ray.ray.origin.distanceTo(c); if (!best || along < best.along) best = { along, obj: key }; }
+      if (d < (o.pickR ?? 1.9 * k)) { const along = ray.ray.origin.distanceTo(c); if (!best || along < best.along) best = { along, obj: key }; }
     }
     if (best) return { obj: best.obj };
     const hit = new THREE.Vector3(); if (ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit)) return { ground: [hit.x / K, hit.z / K] };
