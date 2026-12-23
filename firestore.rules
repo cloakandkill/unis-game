@@ -1,0 +1,39 @@
+rules_version = '2';
+// EPIC (Unis) — Firestore security rules.
+// Paste this whole file into Firebase console > Firestore Database > Rules, then Publish.
+//
+// What the game stores:
+//   players/{uid}  your public trainer card (name, faction, buddy, friend code)
+//   links/{uid}    the list of friends you added
+//   trades/{id}    trade offers between two friends
+//   saves/{uid}    your cloud save (only you can read it)
+// Every player signs in anonymously, so request.auth.uid is their id.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isMe(uid) { return signedIn() && request.auth.uid == uid; }
+    function small() { return request.resource.size() < 200; }   // field count guard
+
+    match /players/{uid} {
+      allow read: if signedIn();
+      allow write: if isMe(uid) && small();
+    }
+    match /links/{uid} {
+      allow read: if signedIn();
+      allow write: if isMe(uid) && request.resource.data.ids is list && request.resource.data.ids.size() <= 200;
+    }
+    match /saves/{uid} {
+      allow read, write: if isMe(uid);
+    }
+    match /trades/{id} {
+      // Any signed-in player can see trade offers (the game listens to the whole list
+      // and shows only yours). Only the two people in a trade can change or remove it.
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.from == request.auth.uid
+                    && request.resource.data.to is string && request.resource.data.status == 'offered';
+      allow update: if signedIn() && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid)
+                    && request.resource.data.from == resource.data.from && request.resource.data.to == resource.data.to;
+      allow delete: if signedIn() && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+    }
+  }
+}
