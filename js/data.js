@@ -1259,6 +1259,12 @@ const OUTFITS = {
   },
 
   items: [
+    /* ---------- ritual bosses' pieces (RAIDS in data.js): a chance after beating any ritual boss ---------- */
+    { id: "ritual_crown",   name: "Ritual crown",   slot: "hat",   part: "hat_crown",    rarity: "epic", unlock: { raid: true }, desc: "Still warm from the altar.", colours: { main: "#3a3a46", trim: "#7af0a0", detail: "#c8ffd8" } },
+    { id: "ritual_robe",    name: "Ritual robe",    slot: "top",   part: "top_robe",     rarity: "epic", unlock: { raid: true }, desc: "Worn by the ones who answered the summoning.", colours: { main: "#1e1a2a", trim: "#7af0a0", detail: "#ffd24a" } },
+    { id: "ritual_mantle",  name: "Ritual mantle",  slot: "back",  part: "back_cape",    rarity: "epic", unlock: { raid: true }, desc: "Glowing runes along the hem.", colours: { main: "#2a1e3a", trim: "#9ad8ff", detail: "#7af0a0" } },
+    { id: "ritual_amulet",  name: "Ritual amulet",  slot: "neck",  part: "neck_amulet",  rarity: "epic", unlock: { raid: true }, desc: "A sliver of a boss's power, kept safe.", colours: { main: "#c8a040", trim: "#7af0a0", detail: "#ffffff" } },
+    { id: "ritual_slippers", name: "Ritual slippers", slot: "shoes", part: "shoes_pointy", rarity: "epic", unlock: { raid: true }, desc: "Quiet steps around the stones.", colours: { main: "#1e1a2a", trim: "#7af0a0", detail: "#ffd24a" } },
     /* ---------- land leaders' pieces (LEADERS in data.js): a chance after every fight with that leader ---------- */
     { id: "vesper_tiara",   name: "Moonlit tiara",     slot: "hat",   part: "hat_crown",        rarity: "epic", unlock: { leader: "vesper" },    desc: "Countess Vesper's silver crescent crown.", colours: { main: "#c8c8d8", trim: "#2b2233", detail: "#b48cff" } },
     { id: "vesper_coat",    name: "Countess's coat",   slot: "top",   part: "top_tailcoat",     rarity: "epic", unlock: { leader: "vesper" },    desc: "Velvet tails with a blood-red lining.", colours: { main: "#2b2233", trim: "#9b2a3a", detail: "#c8c8d8" } },
@@ -2470,6 +2476,93 @@ const LEADER_UNIS = [
     delete sp.evo; sp.noBreed = true; sp.exclusive = true; sp.catch = sp.catch ?? 0.2;
     sp.learnset = sp.learnset.filter(([, m]) => MOVES[m]);
     if (!ALL_UNIS.some((u) => u.id === sp.id)) ALL_UNIS.push(sp);   // known everywhere (SPECIES), never in UNIS (spawns, eggs)
+  }
+})();
+
+/* =====================================================================
+   RITUAL BOSSES — multiplayer boss fights at ritual platforms
+   (js/raids.js; guide: docs/DESIGNER-GUIDE.md, "Ritual bosses")
+   =====================================================================
+   One stone platform in each land. Now and then a boss rises over a
+   platform for a while. Players nearby join its group, and everyone
+   fights the same boss: each player battles it with their own team, and
+   every hit takes HP off one shared health bar. Beat it before it leaves
+   and everyone who did damage gets rewards and 5 Summit Coins to catch
+   the boss's exclusive Uni.
+   When a boss appears is worked out from the clock (like the shared
+   world), so every phone agrees without a server. The shared health is
+   kept in the database: each player writes only their own damage
+   (raids/{raid}/p/{uid}), and the boss's HP left is the total minus
+   everyone's damage, so many phones can hit at once and someone dropping
+   out changes nothing. Without the database (offline, or rules not
+   published yet) you fight the boss on your own.                     */
+const RAIDS = {
+  everyMinutes: 30,       // each platform rolls a boss every this many minutes...
+  chance: 0.6,            // ...with this chance...
+  activeMinutes: 15,      // ...and the boss stays this long (if nobody beats it, it leaves)
+  reach: 140,             // how close you must be to join (map units; 2 = 1 metre)
+  hover: 9,               // how high the boss floats over its platform (3D units)
+  level: { over: 5, min: 10, max: 80 },   // boss level: the best level in the group + over, between min and max
+  hpShare: { base: 4, perPlayer: 3 },     // boss HP = its normal max HP x (base + perPlayer x (players - 1))
+  bossDamage: 0.6,        // the boss's hits on your Unis are this share of a normal hit (it fights everyone at once)
+  maxGroup: 20,           // at most this many players in one group
+  catchTries: 5,          // Summit Coins to catch the boss's exclusive Uni after a win
+  xp: 400,                // XP for your lead Uni after a win (team shares as usual), + 8 per boss level
+  items: [["coin_gilded", 2, 4], ["coin_relic", 0, 1], ["tonic", 1, 3], ["stardust", 1, 2]],   // [item, min, max] after a win
+  pieceChance: 0.35,      // chance of a ritual outfit piece after a win (each piece once)
+  platforms: [            // at: a spot on the park map; boss: the platform's boss Uni (RAID_UNIS)
+    { id: "rit_gloom",  land: "gloom",  name: "Moonlit altar",     at: [640, 640],   boss: "wraithmaw" },
+    { id: "rit_pixel",  land: "pixel",  name: "Glitch pedestal",   at: [560, 1180],  boss: "voidbyte" },
+    { id: "rit_dragon", land: "dragon", name: "Storm stones",      at: [1400, 1240], boss: "tempestor" },
+    { id: "rit_arcane", land: "arcane", name: "Rune circle",       at: [1480, 520],  boss: "hexarch" },
+    { id: "rit_hub",    land: "hub",    name: "Star altar",        at: [880, 1120],  boss: "cosmagon" },
+  ],
+};
+
+/* the ritual bosses' Unis: only caught after beating that boss (never in the wild, eggs or breeding) */
+const RAID_UNIS = [
+  { id: "wraithmaw", name: "Wraithmaw", land: "gloom", types: ["shadow", "beast"], rarity: "legendary", raid: true,
+    dex: "Summoned when the altar's candles burn green. It eats moonlight, and the moon is a little thinner every time it appears.",
+    base: { hp: 120, atk: 118, def: 96, spd: 92 },
+    learnset: [[1, "shadebite"], [1, "fangfrenzy"], [1, "dreadpulse"], [1, "rampage"], [40, "requiem"]],
+    look: { mythic: true, brows: "fierce", body: "egg", ears: "bat", horns: "dragon", tail: "dragon", top: "crescent", pattern: null, mouth: "fang", eyes: "glow",
+      extras: ["claws", "crystals"], body_c: "#1e2a1e", belly: "#7af0a0", accent: "#3aff8a", eye: "#c8ffd8", extra: "#9affc0" },
+    shiny: { body_c: "#3a1e2a", belly: "#ff9ad0", accent: "#ff3a8a", eye: "#ffd0e8", extra: "#ffa0d0" } },
+  { id: "voidbyte", name: "Voidbyte", land: "pixel", types: ["pixel", "shadow"], rarity: "legendary", raid: true,
+    dex: "A glitch that escaped the end of a level. Where it walks, the ground turns into checkerboard for a second.",
+    base: { hp: 112, atk: 120, def: 100, spd: 104 },
+    learnset: [[1, "megaglitch"], [1, "dreadpulse"], [1, "rockslam"], [1, "gameover"], [40, "warpnova"]],
+    look: { mythic: true, brows: "fierce", body: "square", ears: "cat", tail: "dragon", top: "crest", pattern: null, mouth: "fang", eyes: "star",
+      extras: ["crystals", "gem"], body_c: "#1a1430", belly: "#5ad0ff", accent: "#ff5ad0", eye: "#ffffff", extra: "#5aff9a" },
+    shiny: { body_c: "#f4f0e8", belly: "#ff9a3a", accent: "#3a6aff", eye: "#1e1a24", extra: "#ffd84a" } },
+  { id: "tempestor", name: "Tempestor", land: "dragon", types: ["wind", "water"], rarity: "legendary", raid: true,
+    dex: "The storm the Vikings fear most has a face. When the standing stones hum, it is already overhead.",
+    base: { hp: 124, atk: 116, def: 100, spd: 98 },
+    learnset: [[1, "skydive"], [1, "tidecrash"], [1, "cyclone"], [1, "tsunami"], [40, "stormbreak"]],
+    look: { mythic: true, brows: "fierce", body: "egg", horns: "dragon", wings: "dragon", tail: "dragon", top: "cloud", pattern: "scales", mouth: "fang", eyes: "glow",
+      extras: ["storm", "dorsal", "claws"], body_c: "#2a3a5a", belly: "#c8e8ff", accent: "#7fd8ff", eye: "#ffffff", extra: "#ffe680" },
+    shiny: { body_c: "#5a2a2a", belly: "#ffd0a0", accent: "#ff6a3a", eye: "#ffe0c0", extra: "#ffb04a" } },
+  { id: "hexarch", name: "Hexarch", land: "arcane", types: ["arcane", "fire"], rarity: "legendary", raid: true,
+    dex: "A spell that learned to cast itself. Every rune it draws in the air lingers for a full minute.",
+    base: { hp: 112, atk: 124, def: 96, spd: 108 },
+    learnset: [[1, "hexray"], [1, "inferno"], [1, "runestorm"], [1, "supernova"], [40, "astralrift"]],
+    look: { mythic: true, brows: "soft", body: "round", wings: "feather", tail: "plume", top: "crest", pattern: "stars", mouth: "beak", eyes: "star",
+      extras: ["runes", "gem", "claws"], body_c: "#5a1e3a", belly: "#ffe0b0", accent: "#ff7a3a", eye: "#7fe8ff", extra: "#e2c262" },
+    shiny: { body_c: "#1e3a5a", belly: "#e8f4ff", accent: "#7fffd0", eye: "#ff7a3a", extra: "#c8a0ff" } },
+  { id: "cosmagon", name: "Cosmagon", land: "hub", types: ["divine", "earth"], rarity: "legendary", raid: true,
+    dex: "When the star altar opens, a piece of the night sky climbs out. The park's clocks all stop until it leaves.",
+    base: { hp: 128, atk: 118, def: 108, spd: 90 },
+    learnset: [[1, "verdict"], [1, "rockslam"], [1, "sunflare"], [1, "tectonic"], [40, "starfall"]],
+    look: { mythic: true, brows: "fierce", body: "round", ears: "cat", wings: "feather", tail: "fox", top: "halo", pattern: "stars", mouth: "cat", eyes: "glow",
+      extras: ["starmane", "crystals"], body_c: "#1e1a4a", belly: "#e2e8ff", accent: "#ffd24a", eye: "#ffe680", extra: "#9ad8ff", wing: "#d8e0ff" },
+    shiny: { body_c: "#4a3a1e", belly: "#fff4d8", accent: "#ff7ad0", eye: "#ffd0f0", extra: "#ffb0e0", wing: "#fff0d8" } },
+];
+/* registers the ritual bosses' Unis (no need to edit) */
+(() => {
+  for (const sp of RAID_UNIS) {
+    delete sp.evo; sp.noBreed = true; sp.exclusive = true; sp.catch = sp.catch ?? 0.2;
+    sp.learnset = sp.learnset.filter(([, m]) => MOVES[m]);
+    if (!ALL_UNIS.some((u) => u.id === sp.id)) ALL_UNIS.push(sp);
   }
 })();
 
