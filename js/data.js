@@ -762,3 +762,72 @@ const TUNING = {
   throwWindow: [0.5, 3.4],// flick speed range that reaches the Uni (x the 'just right' speed)
   uniSway: 0.12,          // how far the Uni drifts side to side in the catch view
 };
+
+/* ---------- Eggs & breeding ---------------------------------------------
+   How it works (full guide: docs/EGGS.md)
+   - Breed two Unis you own (Eggs button in the Team sheet or the Menu).
+     You get an egg. When it hatches, the baby is one of the two parents'
+     species (firstParentChance) and takes ONE type from EACH parent, so
+     a Fire parent + a Water parent can make a Fire/Water baby. If both
+     picks are the same type, the baby has just that one type.
+   - Eggs hatch by walking. Put an egg in an incubator and walk: real
+     walking at the park (GPS) counts, and so does tap-walking in explore
+     mode (countExploreWalking) so you can test it anywhere.
+   - Chests sometimes hold a wild egg of a Uni from that chest's land.
+
+   tiers           : one entry per egg size. km = distance to hatch,
+                     colour/spots = egg colours, hatchLevel = baby's level,
+                     reward = items you also get when it hatches.
+   tierByRarity    : which egg size a rarity makes. A bred egg uses the
+                     rarer parent; a chest egg uses the baby's own rarity.
+   chestRarityWeights : how often each rarity is inside a chest egg.   */
+const EGGS = {
+  tiers: {
+    "2km":  { label: "2 km egg",  km: 2,  colour: "#bfe8b0", spots: "#4fae5a", hatchLevel: 5,  reward: { stardust: 1 } },
+    "5km":  { label: "5 km egg",  km: 5,  colour: "#ffe2a0", spots: "#e8902a", hatchLevel: 8,  reward: { stardust: 2, tonic: 1 } },
+    "10km": { label: "10 km egg", km: 10, colour: "#e2ccff", spots: "#9a5ae0", hatchLevel: 12, reward: { stardust: 3, coin_gilded: 2 } },
+  },
+  tierByRarity: { common: "2km", uncommon: "2km", rare: "5km", epic: "10km", legendary: "10km" },
+
+  /* ----- breeding rules ----- */
+  firstParentChance: 0.5,   // chance the baby is the FIRST parent's species (the rest: the second's)
+  minBreedLevel: 8,         // both parents must be at least this level
+  breedCooldownHours: 24,   // each parent rests this long after breeding
+  breedCost: { coin_ancient: 5 },   // items spent per breeding ({} = free)
+  inheritMove: true,        // baby also learns one move of the type it took from the other parent (if that parent knows one)
+
+  /* ----- shinies -----
+     Egg shiny chance = shinyOddsMultiplier / SHINY.odds
+     (e.g. 2 with odds 4096 = 1 in 2048). Each shiny parent multiplies it
+     again by shinyParentBonus (1 = no bonus).                          */
+  shinyOddsMultiplier: 2,
+  shinyParentBonus: 1,
+
+  /* ----- storage & incubators ----- */
+  maxEggs: 9,               // eggs you can hold (incubating or not)
+  maxIncubators: 4,         // the free one + spares in use at once
+  incubatorItem: {          // the "spare incubator" item (added to ITEMS below)
+    id: "incubator", name: "Spare Incubator", kind: "incubator", icon: "incubator", colour: "#4fc0e8",
+    uses: 3,                // eggs it hatches before it breaks
+    speed: 1,               // walking counts x this much for its egg (1.5 = hatches 50% faster)
+    desc: "Holds one more egg while you walk. Breaks after 3 eggs.",
+  },
+  incubatorChestWeight: 2,  // loot weight of a spare incubator in every land's chest (0 = never)
+
+  /* ----- wild eggs from chests ----- */
+  chestEggChance: 0.06,     // chance a chest also holds an egg (0-1)
+  chestRarityWeights: { common: 40, uncommon: 30, rare: 18, epic: 9, legendary: 3 },
+
+  /* ----- what counts as walking ----- */
+  countGpsWalking: true,        // real walking from the phone's GPS
+  countGpsOutsidePark: true,    // also count GPS walking away from the park
+  gpsMinStepMetres: 8,          // ignore GPS wobble smaller than this
+  gpsMaxJumpMetres: 50,         // a jump bigger than this in one update isn't walking
+  gpsMaxAccuracyMetres: 40,     // ignore fixes less accurate than this
+  maxSpeedKmh: 10.5,            // faster than this (driving, trains) doesn't count
+  countExploreWalking: true,    // tap-to-walk in explore mode also counts (for testing away from the park)
+  exploreWalkingScale: 0.04,    // explore walking counts at this fraction (tap-walk is far faster than feet)
+};
+/* registers the spare incubator as an item and puts it in chest loot (no need to edit) */
+ITEMS[EGGS.incubatorItem.id] = EGGS.incubatorItem;
+if (EGGS.incubatorChestWeight > 0) for (const L of Object.values(LANDS)) if (L.chest && !L.chest.loot.some((r) => r[0] === EGGS.incubatorItem.id)) L.chest.loot.push([EGGS.incubatorItem.id, EGGS.incubatorChestWeight, 1, 1]);

@@ -168,6 +168,38 @@ h4{margin:14px 0 8px;font-size:15px;color:var(--mute);font-weight:600}
 #reveal .spr svg{width:200px;height:200px;animation:pop .6s cubic-bezier(.3,1.6,.5,1)}
 #reveal h3{font-size:28px;margin:8px 0}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* ---------- eggs, breeding & hatching ---------- */
+.row.eggbtn{border-color:#ffb347;background:color-mix(in srgb,#ffd84a 16%,var(--panel2))}
+.row.eggbtn svg,.row.inc svg,.row.eggloot svg{flex:none}
+.bar.egg i{background:linear-gradient(90deg,#ffb347,#ffd84a)}
+.eggs{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.eggcard{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 6px;border-radius:14px;border:2px solid color-mix(in srgb,var(--txt) 15%,transparent);background:var(--panel2);font-weight:600;font-size:13px;text-align:center}
+.eggcard .sub{font-size:11px;color:var(--mute);font-weight:500}
+.eggwhy{position:relative}.eggwhy>span{position:absolute;right:12px;top:10px;font-size:12px;font-weight:700;color:var(--mute)}
+.breedprev{max-height:56vh;overflow-y:auto;text-align:left}
+.breedpair{display:flex;align-items:center;justify-content:center;gap:8px;text-align:center}
+.breedpair>b{font-size:30px}.breedpair svg{width:78px;height:78px}
+.eggprev{display:flex;align-items:center;gap:10px;margin:8px 0;padding:6px 10px;border-radius:14px;background:var(--panel2)}
+.outcome{display:flex;gap:8px;align-items:center;padding:6px;border-radius:12px;border:2px solid color-mix(in srgb,var(--txt) 12%,transparent);margin-bottom:6px}
+.outcome .sprite{width:48px;height:48px;flex:none}.outcome .sprite svg{width:100%;height:100%}
+.outcome .types{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:3px}.outcome small{color:var(--mute);font-weight:600}
+.hatch{display:flex;flex-direction:column;align-items:center;gap:10px;position:relative}
+.hatch .hegg{transform-origin:50% 92%;will-change:transform}
+.hatch .hegg svg{display:block}
+.hatch .cracks{opacity:0;transition:opacity .3s}
+.hatch.crack .cracks{opacity:.55}.hatch.crack2 .cracks{opacity:1}
+.hatch.wob .hegg{animation:eggwob .55s ease-in-out infinite}
+.hatch.crack2 .hegg{animation:eggwob .2s ease-in-out infinite}
+.hatch.burst .hegg{animation:eggpop .45s ease-in forwards}
+@keyframes eggwob{0%,100%{transform:rotate(0)}25%{transform:rotate(-10deg)}75%{transform:rotate(10deg)}}
+@keyframes eggpop{to{transform:scale(1.6);opacity:0}}
+.hburst{position:absolute;left:50%;top:52%;width:0;height:0;pointer-events:none}
+.hburst i{position:absolute;width:16px;height:16px;margin:-8px;border-radius:50%;background:radial-gradient(circle,#fff,#ffd84a 55%,transparent 70%);opacity:0}
+.hatch.burst .hburst i{animation:eggspark .75s ease-out forwards}
+@keyframes eggspark{0%{opacity:1;transform:rotate(var(--a)) translateY(0) scale(.5)}100%{opacity:0;transform:rotate(var(--a)) translateY(calc(-1 * var(--d))) scale(1.3)}}
+.hatch::after{content:'';position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none}
+.hatch.burst::after{animation:eggflash .7s ease-out forwards}
+@keyframes eggflash{0%{opacity:0}30%{opacity:.85}100%{opacity:0}}
 </style>
 </head>
 <body>
