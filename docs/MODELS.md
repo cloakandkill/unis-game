@@ -22,7 +22,10 @@ You need Blender's Python module (`pip install bpy`, Python 3.13 for bpy 5.x)
 or a Blender install, plus Node (to read `data.js`).
 
 ```sh
-python3 tools/blender/make_models.py                      # everything (151 Unis + player + 5 chests, ~30 s)
+python3 tools/blender/make_models.py                      # everything (151 Unis + 453 evolved forms + player + 5 chests, ~4 min)
+python3 tools/blender/make_models.py --base               # without the evolved forms (151 Unis + player + chests)
+python3 tools/blender/make_models.py --evolved            # only the 453 evolved forms
+python3 tools/blender/make_models.py --lines vamplet,emberwing   # those Unis and their evolved forms
 python3 tools/blender/make_models.py --only vamplet,player  # just some
 python3 tools/blender/make_models.py --starters           # 15 starters + player + chests
 python3 tools/blender/make_models.py --only vamplet --previews /tmp/previews   # also render PNGs
@@ -67,6 +70,34 @@ same proportions as the procedural models, from the Uni's `look`:
 To change how a part looks, edit its block in `build_uni()` (search for the part
 name, e.g. `topk == 'wizard'`). New part names in `data.js` simply produce nothing
 until a block is added for them.
+
+### Evolved forms and compressed files
+
+Every evolved form (`<baseId>_1/_2/_3`, made from EVOLUTIONS in `data.js`) gets
+its own file, built by the same generator from the form's `look`. A form's look
+is the base look plus `stage` (1-3), `size`, `brows` and a few extra parts
+(`claws`, `dorsal`, `armor`, `aura`, plus bigger/new horns, wings, tails,
+patterns): see docs/EVOLUTIONS.md for the rules. In the generator, `stage`
+makes the body taller, the eyes a little smaller, the feet and arms bigger, and
+scales ears/horns/wings/tails up about where they attach (`grow_since`); `size`
+scales the whole model, capped at `MAX_EVOLVED_H` (3.6) so the battle camera
+still frames the tallest forms.
+
+Evolved forms are **compressed** after export by `tools/blender/squash_glb.mjs`
+(meshopt + quantized positions/normals): ~65 KB each instead of ~250 KB, all
+453 together ~29 MB. `js/models.js` gives GLTFLoader a `MeshoptDecoder`, so
+compressed and plain files both load. It needs the glTF-Transform tools once:
+
+```sh
+npm install --prefix tools/blender          # @gltf-transform/* + meshoptimizer
+python3 tools/blender/make_models.py --squash   # also compress the base Unis and chests (optional)
+```
+
+Without them the generator still writes plain files (and says so). For a
+faster full rebuild, run several processes on parts of the list with
+`--only ... --no-manifest --entries-out part1.json`, then
+`--merge-entries part1.json,part2.json` writes the manifest. Previews with
+`--preview-height 2.9` use one camera for every model, so a line's growth shows.
 
 ## How the game uses the files
 

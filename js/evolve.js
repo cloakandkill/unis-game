@@ -1,0 +1,300 @@
+/* =====================================================================
+   EPIC / UNIS — EVOLUTIONS
+   Every Uni evolves three times (base -> stage 1 -> 2 -> final form).
+   All the data lives in EVOLUTIONS at the end of data.js (guide:
+   docs/EVOLUTIONS.md); the forms themselves are in EVO_FORMS and the
+   game's SPECIES table holds both base Unis and forms.
+
+   This module:
+     - checks what a Uni needs to evolve (level, item, time of day, km
+       walked as buddy) and evolves it with a DS-style animation that
+       the player can stop (tap Stop)
+     - queues an "X is ready to evolve" prompt after level-ups, item
+       finds and time-of-day changes, shown only when nothing else is
+       on screen
+     - draws the Evolution block on a Uni's page, the line in the dex,
+       and handles the evolution items in the bag
+     - picks evolved forms for wild spawns (EVOLUTIONS.wild) and gives
+       breeding the base form of a line (baseOf)
+   game.js calls: init(ctx), afterLevel(u), wildForm(sid, lvl), baseOf(sid),
+   uniBlock(u) + bindUni(body, u), lineHtml(sp), badge(u), useItem(id),
+   onWalk(km), repair(save). Saves gain only optional fields:
+   u.buddyKm, u.evoSnooze, S.stats.evolved, S.stats.finalForms.
+   ===================================================================== */
+import { DEV_TOOLS } from './dev-tools.js';
+
+const E = typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : { lines: [], times: {}, items: {}, wild: [1, 0, 0, 0] };
+const FORMS = typeof EVO_FORMS !== 'undefined' ? EVO_FORMS : [];
+let X = null;                       // hooks from game.js (see init)
+const SP = (id) => X?.SPECIES?.[id];
+const S = () => X?.S?.();
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+/* ------------------------------ clock ------------------------------
+   Time-of-day evolutions use the phone's local time. Tests and the dev
+   panel can replace the clock (setClock(() => new Date(...)) or an
+   hour number). */
+let CLOCK = null;
+export function setClock(c) { CLOCK = c == null ? null : (typeof c === 'number' ? (() => { const d = new Date(); d.setHours(c, 0, 0, 0); return d; }) : c); }
+export const now = () => (CLOCK ? CLOCK() : new Date());
+export function inWindow(key, d = now()) {
+  const w = E.times[key]; if (!w) return true;
+  const h = d.getHours() + d.getMinutes() / 60;
+  return w.from <= w.to ? h >= w.from && h < w.to : h >= w.from || h < w.to;
+}
+export function timeOfDay(d = now()) { return Object.keys(E.times).find((k) => inWindow(k, d)) || 'day'; }
+const fmtHour = (h) => { const d = new Date(2000, 0, 1, h); try { return d.toLocaleTimeString([], { hour: 'numeric' }); } catch (e) { return h + ':00'; } };
+const timeText = (k) => { const w = E.times[k]; return w ? `${w.label} (${fmtHour(w.from)}–${fmtHour(w.to)})` : k; };
+
+/* ------------------------------ lines ------------------------------ */
+export function baseOf(sid) { return SP(sid)?.evo?.line || sid; }
+export function lineOf(sid) { const b = SP(baseOf(sid)); if (!b) return []; const out = [b]; let n = b; while (n?.evo?.next && SP(n.evo.next)) { n = SP(n.evo.next); out.push(n); } return out; }
+export const stageOf = (sid) => SP(sid)?.evo?.stage || 0;
+export const nextOf = (sid) => { const n = SP(sid)?.evo?.next; return n ? SP(n) : null; };
+export const isFinal = (sid) => !!SP(sid)?.evo && !SP(sid).evo.next;
+
+/* What evolving u needs right now: { to, ok, needs: [{ kind, text, met }] } or null (final form) */
+export function status(u, d = now()) {
+  const to = nextOf(u.sid); if (!to) return null;
+  const c = to.evolve || { level: 1 }, s = S(), needs = [];
+  needs.push({ kind: 'level', text: `Reach level ${c.level}`, short: `Lv ${c.level}`, met: u.lvl >= c.level });
+  if (c.item) { const it = ITEMS[c.item], have = s?.items?.[c.item] || 0; needs.push({ kind: 'item', item: c.item, text: `Use a ${it?.name || c.item} (you have ${have})`, short: it?.name || c.item, met: have > 0 }); }
+  if (c.time) needs.push({ kind: 'time', text: `Evolve at ${timeText(c.time)}${inWindow(c.time, d) ? ' — it is now' : ''}`, short: E.times[c.time]?.label || c.time, met: inWindow(c.time, d) });
+  if (c.walk) { const km = +u.buddyKm || 0; needs.push({ kind: 'walk', text: `Walk ${c.walk} km together as buddy (${Math.min(km, c.walk).toFixed(1)} km so far)`, short: `${c.walk} km as buddy`, met: km >= c.walk - 1e-9 }); }
+  return { to, ok: needs.every((n) => n.met) && !u.lock, needs, locked: !!u.lock };
+}
+export const canEvolve = (u, d) => !!status(u, d)?.ok;
+/* the short rule for a form, e.g. "Lv 30 · night" (for the dex line) */
+export function ruleText(f) {
+  const c = f.evolve; if (!c) return '';
+  return [`Lv ${c.level}`, c.item && (ITEMS[c.item]?.name || c.item), c.time && E.times[c.time]?.label, c.walk && `${c.walk} km as buddy`].filter(Boolean).join(' · ');
+}
+
+/* ------------------------------ wild spawns ------------------------------
+   A wild Uni whose level reaches a stage's evolution level shows up as
+   that stage with chance EVOLUTIONS.wild[stage] (highest stage first). */
+export function wildForm(sid, lvl, rnd = Math.random) {
+  const line = lineOf(sid); if (line.length < 2 || line[0].id !== sid) return sid;
+  for (let s = line.length - 1; s >= 1; s--) {
+    const f = line[s], p = E.wild?.[s] || 0;
+    if (p > 0 && lvl >= (f.evolve?.level || 999) && rnd() < p) return f.id;
+  }
+  return sid;
+}
+
+/* ------------------------------ evolving ------------------------------ */
+let RUNNING = false;
+/* Evolve u. opts: { force } skips the checks (dev), { instant } skips the
+   animation (tests). Resolves true if it evolved, false if stopped/blocked. */
+export async function evolve(u, opts = {}) {
+  const s = S(); if (!s || !u || RUNNING) return false;
+  const st = status(u); if (!st) return false;
+  if (!st.ok && !opts.force) { X?.toast?.(`${X.nameOf(u)} isn't ready to evolve yet`); return false; }
+  const from = SP(u.sid), to = st.to;
+  RUNNING = true; X?.setBusy?.(true);
+  let done = false;
+  try {
+    const go = opts.instant ? true : await animate(u, from, to);
+    if (!go) {
+      u.evoSnooze = u.lvl; X.save();
+      if (!opts.instant) await X.modal(`${X.nameOf(u)} stopped evolving`, `You can evolve it any time from its page in your Team.`, [{ label: 'OK', value: 1 }]);
+      return false;
+    }
+    const oldName = X.nameOf(u), before = X.stats(u).hp, c = to.evolve || {};
+    if (c.item && !opts.force) s.items[c.item] = Math.max(0, (s.items[c.item] || 0) - 1);
+    u.sid = to.id; delete u.evoSnooze; u.buddyKm = 0; u.evolvedAt = Date.now();
+    u.hp = Math.max(u.hp > 0 ? 1 : 0, u.hp + X.stats(u).hp - before);
+    s.caught[to.id] = (s.caught[to.id] || 0) + 1; s.seen[to.id] = 1; if (u.shiny) s.shinies[to.id] = 1;
+    s.stats = s.stats || {}; s.stats.evolved = (s.stats.evolved || 0) + 1; if (!to.evo?.next) s.stats.finalForms = (s.stats.finalForms || 0) + 1;
+    X.save(); done = true;
+    if (!opts.instant) await finale(u, oldName, to);
+    const m = c.move;
+    if (m && MOVES[m] && !u.moves.includes(m)) await X.learnMove(u, m, async (t) => X.toast(t));
+    X.save();
+    return true;
+  } finally {
+    RUNNING = false; X?.setBusy?.(false);
+    if (done) X?.refresh?.(u);
+  }
+}
+
+/* ---- DS-style animation: the Uni glows, its silhouette flickers
+   between the old and new shape faster and faster, then bursts into the
+   new form. A Stop button cancels (like holding B). ---- */
+const CSS = `
+#evoFx{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 45%,#3a2a6a 0%,#120c22 70%);color:#fff;text-align:center;font-family:inherit;overflow:hidden}
+#evoFx .evStage{position:relative;width:230px;height:230px;margin:6px auto 14px}
+#evoFx .evStage>div{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;transition:opacity .12s}
+#evoFx .evStage svg{width:100%;height:100%}
+#evoFx .sil svg{filter:brightness(0) invert(1) drop-shadow(0 0 10px #fff) drop-shadow(0 0 26px #b8c0ff)}
+#evoFx .evNew{opacity:0}
+#evoFx .evRays{position:absolute;left:50%;top:50%;width:520px;height:520px;margin:-260px 0 0 -260px;border-radius:50%;background:repeating-conic-gradient(from 0deg,rgba(255,255,255,.16) 0 8deg,transparent 8deg 22deg);opacity:0;transition:opacity .6s;animation:evSpin 9s linear infinite}
+#evoFx.glow .evRays{opacity:1}
+#evoFx .evFlash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .35s}
+#evoFx.flash .evFlash{opacity:1}
+#evoFx .evSparks i{position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px;border-radius:50%;background:#fff6c0;box-shadow:0 0 10px #ffe14a;opacity:0}
+#evoFx.burst .evSparks i{animation:evSpark 1s ease-out forwards}
+#evoFx .evMsg{min-height:52px;font-size:18px;font-weight:700;max-width:330px;padding:0 12px}
+#evoFx .btn{margin-top:14px}
+@keyframes evSpin{to{transform:rotate(360deg)}}
+@keyframes evSpark{0%{opacity:1;transform:rotate(var(--a)) translateY(0)}100%{opacity:0;transform:rotate(var(--a)) translateY(calc(-1 * var(--d)))}}
+@keyframes evPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+#evoFx .evOld.sil{animation:evPulse 1.2s ease-in-out infinite}`;
+function ensureCss() { if (typeof document === 'undefined' || document.getElementById('evoCss')) return; const st = document.createElement('style'); st.id = 'evoCss'; st.textContent = CSS; document.head.appendChild(st); }
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+function overlay() { ensureCss(); let el = document.getElementById('evoFx'); if (!el) { el = document.createElement('div'); el.id = 'evoFx'; document.body.appendChild(el); } return el; }
+function animate(u, from, to) {
+  return new Promise((res) => {
+    const el = overlay(), svgOld = ART.uni(from, { shiny: u.shiny, noMarker: true }), svgNew = ART.uni(to, { shiny: u.shiny, noMarker: true });
+    el.className = '';
+    el.innerHTML = `<div class="evRays"></div><div class="evMsg" id="evMsg">What? ${esc(X.nameOf(u))} is evolving!</div>
+      <div class="evStage"><div class="evOld">${svgOld}</div><div class="evNew sil">${svgNew}</div><div class="evSparks">${Array.from({ length: 16 }, (_, i) => `<i style="--a:${Math.round(i * 22.5)}deg;--d:${110 + (i % 3) * 40}px"></i>`).join('')}</div></div>
+      <button class="btn" id="evStop">Stop</button><div class="evFlash"></div>`;
+    el.classList.remove('hidden');
+    const oldEl = el.querySelector('.evOld'), newEl = el.querySelector('.evNew');
+    let stopped = false, finished = false; const timers = [];
+    const at = (ms, f) => timers.push(setTimeout(f, ms));
+    const end = (ok) => { if (finished) return; finished = true; timers.forEach(clearTimeout); res(ok); };
+    el.querySelector('#evStop').onclick = () => {
+      if (stopped || finished) return; stopped = true; timers.forEach(clearTimeout);
+      el.className = ''; oldEl.classList.remove('sil'); oldEl.style.opacity = 1; newEl.style.opacity = 0;
+      el.querySelector('#evMsg').textContent = `Huh? ${X.nameOf(u)} stopped evolving!`;
+      el.querySelector('#evStop').remove();
+      setTimeout(() => { el.remove(); end(false); }, 1300);
+    };
+    // 1: glow into a silhouette
+    at(700, () => { el.classList.add('glow'); oldEl.classList.add('sil'); });
+    // 2: flicker between the two shapes, faster and faster (about 4.5 s)
+    let t = 1600; const steps = [420, 380, 340, 300, 260, 220, 190, 160, 140, 120, 100, 90, 80, 70, 60, 55, 50, 45, 40];
+    steps.forEach((ms, i) => { t += ms; at(t, () => { const showNew = i % 2 === 0; newEl.style.opacity = showNew ? 1 : 0; oldEl.style.opacity = showNew ? 0 : 1; }); });
+    // 3: flash and burst into the new form
+    t += 200; at(t, () => { el.classList.add('flash'); const b = el.querySelector('#evStop'); if (b) b.remove(); });
+    at(t + 420, () => { oldEl.style.opacity = 0; newEl.style.opacity = 1; newEl.classList.remove('sil'); el.classList.remove('flash'); el.classList.add('burst'); });
+    at(t + 900, () => end(true));
+  });
+}
+function finale(u, oldName, to) {
+  return new Promise((res) => {
+    const el = overlay();
+    const msg = el.querySelector('#evMsg'); if (msg) msg.textContent = `Congratulations! ${oldName} evolved into ${to.name}!`;
+    const b = document.createElement('button'); b.className = 'btn gold'; b.textContent = 'Continue';
+    b.onclick = () => { el.remove(); res(); };
+    el.appendChild(b);
+  });
+}
+
+/* ------------------------------ prompts ------------------------------
+   After a level-up (or a newly found item / a new time of day) a Uni that
+   can evolve is queued; the prompt shows when nothing else is on screen. */
+const QUEUE = []; let pumpTimer = null; const ASKED = new Set();
+export function afterLevel(u, why = '') {
+  if (!u || !canEvolve(u) || (u.evoSnooze != null && u.evoSnooze >= u.lvl)) return false;
+  if (!QUEUE.includes(u.uid)) QUEUE.push(u.uid);
+  pump(); return true;
+}
+function pump() {
+  if (pumpTimer || !QUEUE.length || typeof setInterval === 'undefined') return;
+  pumpTimer = setInterval(async () => {
+    if (!QUEUE.length) { clearInterval(pumpTimer); pumpTimer = null; return; }
+    if (!X?.idle?.() || RUNNING) return;
+    clearInterval(pumpTimer); pumpTimer = null;
+    const u = X.byUid(QUEUE.shift());
+    if (u && canEvolve(u)) {
+      const st = status(u), seen = S().seen?.[st.to.id] || S().caught?.[st.to.id];
+      const v = await X.modal(`${X.nameOf(u)} is ready to evolve!`, seen ? `It can become ${st.to.name}.` : 'Something is happening to it...', [{ label: 'Evolve', value: 'go', cls: 'primary' }, { label: 'Not now', value: 0 }],
+        `<div style="display:flex;align-items:center;justify-content:center;gap:6px"><div style="width:96px">${ART.uni(SP(u.sid), { shiny: u.shiny, noMarker: true })}</div><div style="font-size:26px">➜</div><div style="width:96px;${seen ? '' : 'filter:brightness(0) opacity(.75)'}">${ART.uni(st.to, { shiny: u.shiny, noMarker: true })}</div></div>${st.needs.some((n) => n.kind === 'item') ? `<p class="note">Uses 1 ${esc(ITEMS[st.to.evolve.item]?.name)}.</p>` : ''}`);
+      if (v === 'go') await evolve(u); else { u.evoSnooze = u.lvl; X.save(); X.toast('You can evolve it later from its page in your Team'); }
+    }
+    pump();
+  }, 400);
+}
+/* every minute: Unis in the team whose time of day has come (once a session each) */
+function watchClock() {
+  if (typeof setInterval === 'undefined') return;
+  setInterval(() => {
+    const s = S(); if (!s) return;
+    for (const uid of s.party || []) {
+      const u = X.byUid(uid), st = u && status(u); if (!st?.ok || !st.needs.some((n) => n.kind === 'time')) continue;
+      const k = uid + '@' + st.to.id + '@' + timeOfDay(); if (ASKED.has(k)) continue; ASKED.add(k);
+      if (u.evoSnooze != null && u.evoSnooze >= u.lvl) { X.toast(`It's ${E.times[st.to.evolve.time]?.label}: ${X.nameOf(u)} can evolve now`, 3200); continue; }
+      afterLevel(u);
+    }
+  }, 60000);
+}
+
+/* ------------------------------ walking with your buddy ------------------------------ */
+export function onWalk(km) {
+  const s = S(); if (!s || !(km > 0)) return;
+  const u = X.byUid(s.buddy); if (!u) return;
+  const before = canEvolve(u); u.buddyKm = Math.round(((+u.buddyKm || 0) + km) * 1000) / 1000;
+  if (!before && nextOf(u.sid)?.evolve?.walk && canEvolve(u)) { delete u.evoSnooze; afterLevel(u); }
+}
+
+/* ------------------------------ items ------------------------------ */
+export async function useItem(id) {
+  const s = S(), it = ITEMS[id]; if (!s || !it || !(s.items[id] > 0)) return;
+  const fits = (u) => nextOf(u.sid)?.evolve?.item === id;
+  const u = await X.pickUni(`Use ${it.name} on...`, fits, `None of your Unis evolve with a ${it.name} yet. ${esc(it.desc)}`);
+  if (!u) return;
+  const st = status(u);
+  if (!st.ok) { const miss = st.needs.filter((n) => !n.met).map((n) => n.text).join('<br>'); await X.modal(`${X.nameOf(u)} can't evolve yet`, '', [{ label: 'OK', value: 1 }], `<p>${miss}</p>`); return; }
+  await evolve(u);
+}
+/* call when items arrive (chests, events): a Uni waiting only for that item gets a prompt */
+export function onItems() { const s = S(); if (!s) return; for (const uid of s.party || []) { const u = X.byUid(uid), st = u && status(u); if (st?.ok && st.needs.some((n) => n.kind === 'item')) afterLevel(u); } }
+
+/* ------------------------------ UI pieces ------------------------------ */
+const mini = (sp, shiny, size, known) => `<div class="evoMini" style="width:${size}px;height:${size}px;${known ? '' : 'filter:brightness(0) opacity(.55)'}">${ART.uni(sp, { shiny, noMarker: true })}</div>`;
+/* the line as a strip: forms you haven't seen are silhouettes */
+export function lineHtml(sp, opts = {}) {
+  const s = S(), line = lineOf(sp.id); if (line.length < 2) return '';
+  const cur = opts.current;
+  const cells = line.map((f, i) => {
+    const known = !!(s?.seen?.[f.id] || s?.caught?.[f.id]);
+    return `${i ? `<div class="evoArrow"><span>➜</span><small>${esc(ruleText(f))}</small></div>` : ''}<div class="evoCell${f.id === cur ? ' cur' : ''}">${mini(f, opts.shiny, opts.size || 54, known || f.id === cur)}<small>${known || f.id === cur ? esc(f.name) : '???'}</small></div>`;
+  }).join('');
+  return `<div class="evoLine">${cells}</div>`;
+}
+const UI_CSS = `.evoLine{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:2px;margin:8px 0}.evoCell{display:flex;flex-direction:column;align-items:center;font-size:11px;line-height:1.2;max-width:74px;padding:3px;border-radius:10px}.evoCell.cur{background:rgba(127,224,208,.25);box-shadow:0 0 0 2px #7fe0d0 inset}.evoMini svg{width:100%;height:100%}.evoArrow{display:flex;flex-direction:column;align-items:center;font-size:14px;opacity:.8;max-width:58px;text-align:center}.evoArrow small{font-size:9.5px;line-height:1.15}.evoNeeds{list-style:none;padding:0;margin:6px 0;text-align:left;font-size:14px}.evoNeeds li{margin:3px 0}.evoNeeds .ok{color:#2e9e4a}.evoNeeds .no{color:#c0503a}`;
+function ensureUiCss() { if (typeof document === 'undefined' || document.getElementById('evoUiCss')) return; const st = document.createElement('style'); st.id = 'evoUiCss'; st.textContent = UI_CSS; document.head.appendChild(st); }
+/* the Evolution block on a Uni's page */
+export function uniBlock(u) {
+  ensureUiCss();
+  const line = lineOf(u.sid); if (line.length < 2) return '';
+  const st = status(u);
+  let h = `<h4>Evolution</h4>${lineHtml(SP(u.sid), { current: u.sid, shiny: u.shiny, size: 50 })}`;
+  if (!st) return h + `<p class="note">${esc(SP(u.sid).name)} is a final form.</p>`;
+  const seen = S()?.seen?.[st.to.id] || S()?.caught?.[st.to.id];
+  h += `<p class="note" style="margin-bottom:2px">Next: <b>${seen ? esc(st.to.name) : '???'}</b></p><ul class="evoNeeds">${st.needs.map((n) => `<li class="${n.met ? 'ok' : 'no'}">${n.met ? '✔' : '✘'} ${esc(n.text)}</li>`).join('')}</ul>`;
+  if (st.locked) h += `<p class="note">It can't evolve while it's in a trade.</p>`;
+  return h + `<div class="btns"><button class="btn ${st.ok ? 'primary' : ''}" id="evoBtn" ${st.ok ? '' : 'disabled'}>Evolve</button></div>`;
+}
+export function bindUni(body, u) { const b = body.querySelector('#evoBtn'); if (b) b.onclick = () => evolve(u); }
+/* a word for the team list */
+export const badge = (u) => (canEvolve(u) ? 'Can evolve!' : '');
+
+/* ------------------------------ saves ------------------------------ */
+export function repair(s) {
+  s.stats = s.stats || {}; s.stats.evolved = +s.stats.evolved || 0; s.stats.finalForms = +s.stats.finalForms || 0;
+  for (const u of s.unis || []) { if (u.buddyKm != null && !(u.buddyKm >= 0)) delete u.buddyKm; }
+}
+
+/* ------------------------------ dev tools ------------------------------ */
+DEV_TOOLS.push(
+  { label: 'Evolution: make my lead ready to evolve', run: (api) => {
+    const u = X.byUid(api.S.party[0]), to = u && nextOf(u.sid); if (!to) return api.toast(u ? 'It is already a final form' : 'No lead Uni');
+    const c = to.evolve; if (u.lvl < c.level) { const before = X.stats(u).hp; u.lvl = c.level; u.xp = 0; u.hp += X.stats(u).hp - before; }
+    if (c.item) api.S.items[c.item] = (api.S.items[c.item] || 0) + 1; if (c.walk) u.buddyKm = c.walk; if (c.time) setClock(E.times[c.time].from);
+    delete u.evoSnooze; api.save(); afterLevel(u); api.toast(`${X.nameOf(u)} can evolve now${c.time ? ` (clock set to ${E.times[c.time].label})` : ''}`);
+  } },
+  { label: 'Evolution: give 3 of each evolution item', run: (api) => { for (const id of Object.keys(E.items)) api.addItem(id, 3); api.toast('Added evolution items'); } },
+  { label: 'Evolution: cycle time of day (dawn/day/dusk/night/real)', run: (api) => {
+    const keys = Object.keys(E.times), cur = CLOCK ? timeOfDay() : null, nx = cur == null ? keys[0] : keys[keys.indexOf(cur) + 1];
+    if (nx) { setClock(E.times[nx].from); api.toast(`Pretending it is ${E.times[nx].label}`); } else { setClock(null); api.toast('Using the real clock'); }
+  } },
+);
+
+/* ------------------------------ setup ------------------------------ */
+let WATCHING = false;
+export function init(ctx) { X = ctx; ensureCss(); ensureUiCss(); if (!WATCHING) { WATCHING = true; watchClock(); } }
+export const _test = { QUEUE, status, wildForm, lineOf, FORMS };

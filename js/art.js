@@ -171,6 +171,24 @@ const ART = (() => {
     return s;
   }
 
+  /* ---------- evolved-form extras (look.stage / look.brows, extras claws · armor · aura) ---------- */
+  function aura(c) {
+    const a = c.accent || '#ffd84a';
+    return `<ellipse cx="50" cy="58" rx="47" ry="44" fill="${a}" opacity=".13"/><ellipse cx="50" cy="58" rx="40" ry="37" fill="none" stroke="${shade(a, 0.45)}" stroke-width="1.6" stroke-dasharray="3 5" opacity=".75"/>` +
+      [[8, 30], [92, 34], [14, 80], [88, 78]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${1.6 + (i % 2)}" fill="${shade(a, 0.6)}" opacity=".9"/>`).join('');
+  }
+  function claws() { return mirror(`<path d="M30,92 l1.5,4 1.5,-4 M35,93 l1.5,4 1.5,-4 M40,92 l1.5,4 1.5,-4" stroke="#1e1a24" stroke-width="1.1" fill="#f6f2ea" stroke-linejoin="round"/>`); }
+  function armour(S, c, clip) {
+    const m = '#d6dbe4', d = shade(m, -0.35), by = S.fy + 25;   // steel belt with a buckle, and shoulder guards
+    return `<g clip-path="url(#${clip})"><path d="M10,${by} Q50,${by + 7} 90,${by} L90,${by + 6} Q50,${by + 13} 10,${by + 6}Z" fill="${m}" stroke="${d}" stroke-width="1.2"/></g><rect x="45" y="${by + 1.5}" width="10" height="8" rx="2" fill="${shade(c.accent || m, 0.1)}" ${OL}/>` +
+      mirror(`<path d="M${50 - S.w - 5},${S.fy + 12} Q${50 - S.w + 1},${S.fy + 4} ${50 - S.w + 8},${S.fy + 10} L${50 - S.w + 6},${S.fy + 17} Q${50 - S.w},${S.fy + 15} ${50 - S.w - 4},${S.fy + 18}Z" fill="${shade(c.accent || m, -0.05)}" stroke="${m}" stroke-width="1.6" stroke-linejoin="round"/>`);
+  }
+  function brows(kind, eyesK, fy, c) {
+    const col = shade(c.body_c, -0.55), y = fy - 9;
+    if (eyesK === 'one') return `<path d="M42,${y - 3} Q50,${y - (kind === 'fierce' ? 1 : 6)} 58,${y - 3}" stroke="${col}" stroke-width="2.4" stroke-linecap="round" fill="none"/>`;
+    return mirror(kind === 'fierce' ? `<path d="M34,${y - 2} L45,${y + 1.5}" stroke="${col}" stroke-width="2.4" stroke-linecap="round"/>` : `<path d="M35,${y} Q40,${y - 3.5} 45,${y - .5}" stroke="${col}" stroke-width="2" stroke-linecap="round" fill="none"/>`);
+  }
+
   function sparkle(x, y, s, col) {
     return `<g transform="translate(${x} ${y}) scale(${s})"><path d="M0,-10 C1,-3 3,-1 10,0 C3,1 1,3 0,10 C-1,3 -3,1 -10,0 C-3,-1 -1,-3 0,-10Z" fill="${col}" stroke="#7a5a00" stroke-width="1"/><circle r="2.2" fill="#ffffff"/></g>`;
   }
@@ -188,13 +206,20 @@ const ART = (() => {
     const b = c.body_c;
     let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 -14 108 112" ${opts.size ? `width="${opts.size}" height="${opts.size}"` : ''}><defs><clipPath id="${id}"><path d="${S.path}"/></clipPath></defs>`;
     s += `<ellipse cx="50" cy="94" rx="24" ry="4" fill="#000" opacity=".18"/>`;
+    if (ex.includes('aura')) s += aura(c);
+    // evolved forms: everything grows a little (taller body, bigger ears/horns/wings/tail)
+    const st = look.stage || 0, grow = (svg, x, y, k) => (st && svg ? `<g transform="translate(${x} ${y}) scale(${k}) translate(${-x} ${-y})">${svg}</g>` : svg);
+    const pk = 1 + 0.12 * st;
+    if (st) s += `<g transform="translate(50 92) scale(${1 + 0.025 * st} ${1 + 0.05 * st}) translate(-50 -92)">`;
     s += topBack(look.top, S.hy, c);
     s += extrasBack(ex, c);
-    s += wings(look.wings, c);
-    s += tail(look.tail, c);
+    s += grow(wings(look.wings, c), 50, 62, pk);
+    s += grow(tail(look.tail, c), 66, 86, pk);
+    if (ex.includes('dorsal') && look.horns !== 'spikes') s += [24, 76, 18, 82].map((x, i) => `<path d="M${x - 4},${S.hy + 26 + i * 10} L${x + (x < 50 ? -9 : 9)},${S.hy + 16 + i * 10} L${x + 4},${S.hy + 24 + i * 10}Z" fill="${shade(c.accent, 0.25)}" ${OL}/>`).join('');
     s += `<ellipse cx="37" cy="90" rx="9" ry="5" fill="${shade(b, -0.25)}" ${OL}/><ellipse cx="63" cy="90" rx="9" ry="5" fill="${shade(b, -0.25)}" ${OL}/>`;
-    s += ears(look.ears, S.hy, c);
-    s += horns(look.horns, S.hy, c);
+    if (ex.includes('claws')) s += claws();
+    s += grow(ears(look.ears, S.hy, c), 50, S.hy + 8, 1 + 0.08 * st);
+    s += grow(horns(look.horns, S.hy, c), 50, S.hy + 6, pk);
     s += `<path d="${S.path}" fill="${b}" ${OL}/>`;
     if (!back) {
       s += `<g clip-path="url(#${id})"><ellipse cx="50" cy="${S.fy + 26}" rx="18" ry="15" fill="${c.belly}"/></g>`;
@@ -205,14 +230,18 @@ const ART = (() => {
     s += `<g clip-path="url(#${id})"><ellipse cx="36" cy="${S.hy + 12}" rx="9" ry="5" fill="#ffffff" opacity=".22"/></g>`;
     s += mirror(`<ellipse cx="${50 - S.w + 1}" cy="${S.fy + 16}" rx="5.5" ry="7.5" fill="${shade(b, -0.12)}" ${OL}/>`);
     if (!back) {
+      if (ex.includes('armor')) s += armour(S, c, id);
       s += extrasFront(ex, S.fy, c);
       s += `<ellipse cx="33" cy="${S.fy + 7}" rx="4.4" ry="2.6" fill="#ff7a9a" opacity=".45"/><ellipse cx="67" cy="${S.fy + 7}" rx="4.4" ry="2.6" fill="#ff7a9a" opacity=".45"/>`;
-      s += eyes(look.eyes, S.fy, c);
+      const ek = 1 - 0.05 * (look.stage || 0);   // evolved forms: slightly smaller, more grown-up eyes
+      s += ek < 1 ? `<g transform="translate(50 ${S.fy}) scale(${ek}) translate(-50 ${-S.fy})">${eyes(look.eyes, S.fy, c)}</g>` : eyes(look.eyes, S.fy, c);
+      if (look.brows) s += brows(look.brows, look.eyes, S.fy, c);
       s += mouth(look.mouth, S.fy, c);
     } else if (ex.includes('collar')) {
       s += mirror(`<path d="M34,${S.fy + 16} L18,${S.fy - 6} L22,${S.fy + 20}Z" fill="${c.accent}" ${OL}/>`);
     }
     s += top(look.top, S.hy, c);
+    if (st) s += '</g>';
     if (opts.shiny && !opts.noMarker) s += sparkle(92, -4, 0.9, SHINY.marker);
     return s + '</svg>';
   }
@@ -239,6 +268,8 @@ const ART = (() => {
       case 'smoke': return wrap(`<g fill="${c}" ${OL}><circle cx="14" cy="24" r="8"/><circle cx="24" cy="18" r="9"/><circle cx="28" cy="28" r="7"/></g><circle cx="24" cy="18" r="7" fill="${shade(c, 0.3)}"/>`);
       case 'berry': return wrap(`<path d="M20,10 C14,4 8,6 8,10 C12,10 16,10 20,12Z" fill="#3a9a3a" ${OL}/><circle cx="20" cy="24" r="12" fill="${c}" ${OL}/><circle cx="15" cy="20" r="3" fill="#fff" opacity=".6"/>`);
       case 'food': return wrap(`<path d="M6,20 C12,10 26,10 32,20 C26,30 12,30 6,20Z" fill="${c}" ${OL}/><path d="M32,20 L38,13 L38,27Z" fill="${c}" ${OL}/><circle cx="12" cy="18" r="1.6" fill="#1e1a24"/><path d="M18,15 Q21,20 18,25 M23,15 Q26,20 23,25" stroke="${shade(c, -0.3)}" stroke-width="1.2" fill="none"/>`);
+      case 'stone': return wrap(`<path d="M20,4 L31,13 L27,33 L13,33 L9,13Z" fill="${c}" ${OL}/><path d="M20,4 L22,16 L31,13 M22,16 L27,33 M22,16 L9,13" stroke="${shade(c, -0.3)}" stroke-width="1" fill="none"/><path d="M14,14 L19,8" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".75"/>${sparkle(32, 6, .35, '#fff')}`);
+      case 'relic': return wrap(`<circle cx="20" cy="21" r="15" fill="${shade(c, -0.35)}" ${OL}/><path d="M20,8 L30,21 L20,34 L10,21Z" fill="${c}" ${OL}/><path d="M20,8 L20,34 M10,21 L30,21" stroke="${shade(c, -0.35)}" stroke-width="1"/><circle cx="20" cy="21" r="3.4" fill="#ffe14a" ${OL}/>${sparkle(33, 7, .4, '#ffe14a')}`);
       case 'cake': return wrap(`<path d="M6,24 L34,24 L31,34 L9,34Z" fill="#d8a060" ${OL}/><path d="M6,24 C6,16 34,16 34,24Z" fill="${c}" ${OL}/><circle cx="20" cy="14" r="4" fill="#e8402a" ${OL}/>`);
       default: return wrap(`<circle cx="20" cy="20" r="14" fill="${c}" ${OL}/>`);
     }

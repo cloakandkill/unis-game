@@ -16,9 +16,9 @@ const dataPath = process.argv[2] || path.join(here, '../js/data.js');
 const HOURS = +process.argv[3] || 20;
 let seed = +process.argv[4] || 12345;
 const D = vm.runInNewContext(fs.readFileSync(dataPath, 'utf8') +
-  ';({RARITY,SHINY,TYPES,TYPE_CHART,MOVES,ITEMS,START_ITEMS,LANDS,PARK,PORTALS,UNIS,TUNING})', {});
-const { RARITY, SHINY, TYPE_CHART, MOVES, ITEMS, START_ITEMS, LANDS, PARK, PORTALS, UNIS, TUNING } = D;
-const SPECIES = Object.fromEntries(UNIS.map((u) => [u.id, u]));
+  ";({RARITY,SHINY,TYPES,TYPE_CHART,MOVES,ITEMS,START_ITEMS,LANDS,PARK,PORTALS,UNIS,TUNING,EVO_FORMS:typeof EVO_FORMS!=='undefined'?EVO_FORMS:[],EVOLUTIONS:typeof EVOLUTIONS!=='undefined'?EVOLUTIONS:null})", {});
+const { RARITY, SHINY, TYPE_CHART, MOVES, ITEMS, START_ITEMS, LANDS, PARK, PORTALS, UNIS, TUNING, EVO_FORMS, EVOLUTIONS } = D;
+const SPECIES = Object.fromEntries([...UNIS, ...EVO_FORMS].map((u) => [u.id, u]));   // base Unis + evolved forms
 
 /* ---------- helpers (MIRROR game.js) ---------- */
 const random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
@@ -355,4 +355,42 @@ for (const [who, hitRate, catchAt, catchShare] of [['careful player', .85, .45, 
   console.log(`  per hour: ${(gained / P / H).toFixed(1)} coins found, ${(thrown / P / H).toFixed(1)} thrown · ${(healsGot / P / H).toFixed(1)} heal items found, ${(healsUsed / P / H).toFixed(1)} used · ${(revives / P / H).toFixed(1)} feathers used · forced carousel trips ${(trips / P / H).toFixed(2)}/h`);
   console.log(`  catch attempts ${(triedN / P / H).toFixed(1)}/h: caught ${pct(caughtN / triedN, 0)}, fled ${pct(fled / triedN, 0)}`);
   console.log(`  after ${H} h: ${(endCoins / P).toFixed(0)} coins and ${(endHeals / P).toFixed(0)} heal items left on average · dropped under 5 coins: ${pct(lowCoins / P, 0)} of players · ran out completely: ${pct(ranOut / P, 0)}`);
+}
+
+/* ======================= 7. evolutions ======================= */
+line('7. Evolutions (EVOLUTIONS in data.js: evolved lead vs normal wild spawns)');
+if (EVO_FORMS.length) {
+  /* the form of a line a player has at level L if it evolved as soon as it could (levels only) */
+  const formAt = (sid, L) => { let f = SPECIES[sid]; while (f.evo?.next && SPECIES[f.evo.next].evolve.level <= L) f = SPECIES[f.evo.next]; return f.id; };
+  const starters = UNIS.filter((u) => u.starter);
+  for (const L of [16, 24, 32, 40, 48, 60]) {
+    const res = { base: [0, 0], evo: [0, 0] }; const N = 3000;
+    for (let i = 0; i < N; i++) {
+      const st = starters[randi(0, starters.length - 1)].id;
+      const land = Object.keys(LANDS)[randi(0, 4)], pool = UNIS.filter((u) => u.land === land);
+      const tier = pickWeighted(Object.keys(RARITY), (r) => RARITY[r].weight), sp = pickWeighted(pool.filter((u) => u.rarity === tier), () => 1);
+      const lvl = wildLevel(L, tier);
+      for (const k of ['base', 'evo']) {
+        const me = makeUni(k === 'base' ? st : formAt(st, L), L), foe = makeUni(sp.id, lvl);
+        const r = battle(me, foe, 'ko'); if (r.result === 'win') res[k][0]++; res[k][1] += hpLoss(me);
+      }
+    }
+    const f = SPECIES[formAt(starters[0].id, L)];
+    console.log(`  level ${String(L).padEnd(3)} unevolved lead: win ${pct(res.base[0] / N)}, loses ${pct(res.base[1] / N, 0)} HP · evolved (stage ${f.evo?.stage || 0}): win ${pct(res.evo[0] / N)}, loses ${pct(res.evo[1] / N, 0)} HP`);
+  }
+  // a wild evolved form against an unevolved lead of the same level
+  for (const L of [36, 52]) {
+    let wins = 0; const N = 3000;
+    for (let i = 0; i < N; i++) {
+      const me = makeUni(starters[randi(0, starters.length - 1)].id, L), pool = EVO_FORMS.filter((f) => f.evo.stage < 3 && f.evolve.level <= L);
+      const foe = makeUni(pool[randi(0, pool.length - 1)].id, L - 2); if (battle(me, foe, 'ko').result === 'win') wins++;
+    }
+    console.log(`  a wild stage 1-2 form at level ${L - 2} vs an unevolved level-${L} lead: lead wins ${pct(wins / N)}`);
+  }
+  const share = [1, 2, 3].map((s) => EVO_FORMS.filter((f) => f.evo.stage === s));
+  console.log(`  wild chance when the level allows: stage 1 ${pct(EVOLUTIONS.wild[1])}, stage 2 ${pct(EVOLUTIONS.wild[2])}, final ${pct(EVOLUTIONS.wild[3] || 0)}`);
+  console.log(`  evolution levels: stage 1 ${Math.min(...share[0].map((f) => f.evolve.level))}-${Math.max(...share[0].map((f) => f.evolve.level))}, stage 2 ${Math.min(...share[1].map((f) => f.evolve.level))}-${Math.max(...share[1].map((f) => f.evolve.level))}, final ${Math.min(...share[2].map((f) => f.evolve.level))}-${Math.max(...share[2].map((f) => f.evolve.level))}`);
+  /* MIRROR the win XP in game.js: (10 + foe level x 6) x rarity xp; the foe is ~2 levels below, rarity bonus ~x1.15 on average */
+  let lv = 5, xp = 0, battles = 0; const need = (to) => { let n = 0; while (lv < to) { const gain = Math.round((10 + Math.max(2, lv - 2) * 6) * 1.15); xp += gain; n++; while (xp >= TUNING.xpCurve(lv)) { xp -= TUNING.xpCurve(lv); lv++; } } return n; };
+  for (const L of [16, 32, 48, 66]) { battles += need(L); console.log(`  about ${battles} won battles for one Uni to reach level ${L} (no XP sharing or Stardust)`); }
 }

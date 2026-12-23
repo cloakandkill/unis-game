@@ -1,0 +1,12 @@
+{
+  "name": "epic-model-tools",
+  "private": true,
+  "description": "Optional helpers for tools/blender (glTF compression for squash_glb.mjs). Install with: npm install --prefix tools/blender",
+  "type": "module",
+  "devDependencies": {
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
+    "meshoptimizer": "^1.3.0"
+  }
+}

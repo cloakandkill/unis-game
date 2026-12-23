@@ -53,6 +53,8 @@ def mix_hex(a, b, t):
 def shade_hex(a, t): return mix_hex(a, '#000000', -t) if t < 0 else mix_hex(a, '#ffffff', t)
 
 INK = '#1e1a24'
+STEEL = '#d6dbe4'   # armour on evolved forms
+MAX_EVOLVED_H = 3.6   # tallest an evolved form may be (base Unis are 1.9-2.9 incl. ears and hats)
 
 class Palette:
     """Slots: [source, shade, fallback]. source is a key of the colour dict
@@ -475,6 +477,12 @@ def build_uni(sp):
     pal = Palette(colours)
     m = Model(pal)
     B = BODY.get(look.get('body'), BODY['round']); sx, sy, sz = B['s']; cy = B['cy']; box = B.get('box', False)
+    # evolved forms (look.stage 1-3, see EVOLUTIONS in data.js): a taller, more grown-up body,
+    # smaller eyes, bigger feet/arms, and bigger ears/horns/wings/tail (grow_since below)
+    stage = int(look.get('stage') or 0)
+    if stage:
+        sy0 = sy; sy *= 1 + .07 * stage; sx *= 1 + .025 * stage; sz *= 1 + .025 * stage
+        cy += (sy - sy0) * .78                     # keep the feet on the ground
     top = cy + sy; ex = look.get('extras') or []
     skin = pal('body_c'); dark = pal('body_c', -.25); mid = pal('body_c', -.1)
     acc = lambda sh=0.0: pal('accent', sh)
@@ -508,13 +516,27 @@ def build_uni(sp):
         nm = 'foot.L' if s > 0 else 'foot.R'
         m.bone(nm, (s * .38 * sx, .02, .2 * sz), 'move')
         fv, ff = cube_sphere(RES['foot'])
-        m.add(fv, ff, dark, nm, M=TRS((s * .4 * sx, .165, .26 * sz), (0, s * -.15, 0), (.29, .17, .36)))
+        fk = 1 + .1 * stage
+        m.add(fv, ff, dark, nm, M=TRS((s * .4 * sx, .165 * fk, .26 * sz), (0, s * -.15, 0), (.29 * fk, .17 * fk, .36 * fk)))
+        if 'claws' in (look.get('extras') or []):
+            for k_ in (-1, 0, 1):   # three little claws on the front of each foot
+                cv_, cf_ = loft(lambda t: (0, t * .13, 0, .045 * (1 - t) + .004, .035 * (1 - t) + .004), 6, 3)
+                base_ = V((s * .4 * sx + k_ * .1 * fk, .07 * fk, .26 * sz + .3 * fk))
+                m.add(cv_, cf_, pal('#f6f2ea'), nm, M=at(frame_from(V((k_ * .2, -.25, 1)), UP), base_))
         nm = 'arm.L' if s > 0 else 'arm.R'
         p, n = surf.hit(V((s * 1, -.2, .35)))
         m.bone(nm, p - n * .05, 'body')
         av, af = cube_sphere(RES['arm'])
-        Mx = at(frame_from(V((s * .55, -1, .25)), V((0, 0, 1))), p + n * .02 + V((0, -.12, 0))) @ TRS((0, 0, 0), (0, 0, 0), (.17, .26, .17))
+        ak = 1 + .12 * stage
+        Mx = at(frame_from(V((s * .55, -1, .25)), V((0, 0, 1))), p + n * .02 + V((0, -.12 * ak, 0))) @ TRS((0, 0, 0), (0, 0, 0), (.17 * (1 + .05 * stage), .26 * ak, .17 * (1 + .05 * stage)))
         m.add(av, af, mid, nm, M=Mx)
+        if 'armor' in (look.get('extras') or []):   # a round steel shoulder guard with a coloured rim on each arm
+            gv_, gf_ = cube_sphere(5)
+            sh = (n + UP * .6).normalized()
+            m.add(gv_, gf_, pal('accent', -.05), nm, M=at(frame_from(sh, V((0, 0, 1))), p + sh * .03) @ TRS((0, 0, 0), (0, 0, 0), (.23, .13, .23)))
+            Mr = at(frame_from(sh, V((0, 0, 1))), p + sh * .02)
+            rv_, rf_ = sweep([Mr @ V((math.cos(a_) * .22, 0, math.sin(a_) * .22)) for a_ in [2 * math.pi * i / 14 for i in range(14)]], .03, n=5, samples=28, closed=True)
+            m.add(rv_, rf_, pal(STEEL), nm)
 
     # --- belly
     if pattern != 'bandages':
@@ -575,6 +597,7 @@ def build_uni(sp):
     eye_c = pal('eye')
     m.bone('eye.L', (0, 0, 0), 'body'); m.bone('eye.R', (0, 0, 0), 'body')
     ew, eh = .165 * max(.85, sx), .215 * max(.85, sx)
+    if stage: ew *= 1 - .06 * stage; eh *= 1 - .07 * stage
     if eyes == 'one':
         p, n = front(0, fy)
         m.bones['eye.L'] = (p, 'body'); m.bones.pop('eye.R')
@@ -612,6 +635,19 @@ def build_uni(sp):
             if eyes != 'one':
                 decal(m, surf, V((s * .6 * sx, fy - .17 - cy, 1)), .1, .06, pal('#ff8aa8'), 'body', offset=.007, rings=2, segs=14)
 
+    # --- brows (evolved forms): 'fierce' slants down to the middle, 'soft' is a gentle arch
+    brow = look.get('brows')
+    if brow and eyes != 'sleepy':
+        bc = pal('body_c', -.55)
+        for s_ in ((1, -1) if eyes != 'one' else (0,)):
+            p, n = front(s_ * .34 * sx, fy + eh + .09) if s_ else front(0, fy + .3)
+            w_ = ew * (1.15 if s_ else 1.8)
+            if brow == 'fierce': pts2 = [(-w_ * s_, -.05), (0, 0), (w_ * s_, .045)] if s_ else [(-w_, .02), (0, -.03), (w_, .02)]
+            else: pts2 = [(-w_, -.02), (0, .035), (w_, -.02)]
+            line = surface_curve(surf, pts2, p, n, .016)
+            bv_, bf_ = sweep(line, lambda t: .03 * (1 - .35 * abs(2 * t - 1)), n=6, samples=10, flat=.75)
+            m.add(bv_, bf_, bc, 'body')
+
     # --- mouth
     my = fy - .24
     p, n = front(0, my)
@@ -640,6 +676,17 @@ def build_uni(sp):
         q, qn = surf.hit(V((0, my - cy + .05, 1)))
         m.add(bvv, bff, lambda i, v: pal('#ffa52a') if v.y < .02 + 0 else pal('#ffa52a'), 'body', M=at(frame_from(V((0, -.25, 1)), V((0, 1, 0))), q - qn * .03))
 
+    # --- appendages grow with each evolution stage (scaled about where they attach)
+    def mark(): return (len(m.acc['solid'][0]), len(m.acc['glow'][0]))
+    def grow_since(mk, k, anchor):
+        if abs(k - 1) < 1e-6: return
+        for kind, i0 in zip(('solid', 'glow'), mk):
+            vs, _, _, bn, _ = m.acc[kind]
+            for i in range(i0, len(vs)):
+                a = anchor(bn[i]); vs[i] = a + (vs[i] - a) * k
+    bone_head = lambda b, fb: (m.bones[b][0] if b in m.bones and b not in ('body', 'root', 'move') else fb)
+    p_head, _ = surf.hit(UP)
+    mk_ears = mark()
     # --- ears
     ears = look.get('ears')
     def ear_pair(build):
@@ -714,6 +761,8 @@ def build_uni(sp):
             bv_, bf_ = cube_sphere(4); m.add(bv_, bf_, acc(), nm, M=TRS(pts[-1] + V((s * .02, .04, 0)), s=.1))
         ear_pair(build)
 
+    grow_since(mk_ears, 1 + .1 * stage, lambda b: bone_head(b, p_head))
+    mk_horns = mark()
     # --- horns
     horns = look.get('horns')
     hc = acc(.35)
@@ -753,6 +802,8 @@ def build_uni(sp):
             hv, hf = loft(lambda t: (0, t * .3, 0, .11 * (1 - t) + .008, .05 * (1 - t) + .006), 8, 4)
             m.add(hv, hf, hc, 'body', M=at(frame_from(n, V((1, 0, 0))), p - n * .04))
 
+    grow_since(mk_horns, 1 + .12 * stage, lambda b: p_head - V((0, .25, 0)))
+    mk_wings = mark()
     # --- wings
     wings = look.get('wings')
     if wings in ('bat', 'dragon', 'fairy', 'feather'):
@@ -806,6 +857,8 @@ def build_uni(sp):
         for d in [(0, 0, -1), (0, .62, -.8), (0, -.6, -.8), (.62, .3, -.75), (-.62, .3, -.75), (.62, -.3, -.75), (-.62, -.3, -.75)]:
             decal(m, ssurf, V(d), .2, .2, acc(-.12), rings=2, segs=12, shape=hexs, offset=.006)
 
+    if wings != 'shell': grow_since(mk_wings, 1 + .16 * stage, lambda b: bone_head(b, V((0, cy, 0))))
+    mk_tail = mark()
     # --- tail
     tail = look.get('tail')
     if tail:
@@ -845,6 +898,7 @@ def build_uni(sp):
                 fv, ff = loft(lambda t, L=L, r=r: (0, t * L, .1 * t * t, r * math.sin(math.pi * min(1, .12 + t * .88)) ** .5 * (1 - t * .5) + .004, r * math.sin(math.pi * min(1, .12 + t * .88)) ** .5 * (1 - t * .5) + .004), 10, 8)
                 m.add(fv, ff, pal(c), 'tail', glow=True, M=at(frame_from(V((0, .6, -1))), p + n * .05 + V(o)))
 
+    grow_since(mk_tail, 1 + .16 * stage, lambda b: bone_head(b, V((0, cy - .45 * sy, -sz))))
     # --- top / hats
     topk = look.get('top')
     A = lambda sh=0.0: pal('accent', sh)
@@ -1085,7 +1139,45 @@ def build_uni(sp):
               shape=poly_shape([(-.75, 1), (1, .9), (1, -.6), (.2, -1), (-.75, -.7)]))
         decal(m, surf, None, ew * .9, eh * .8, pal(INK), 'body', offset=.045, rings=2, segs=14, centre_pt=front(.34 * sx, fy))
 
+    if 'dorsal' in ex and horns != 'spikes' and pattern != 'spikes':
+        # a row of back spikes (evolved fierce forms)
+        for i in range(5):
+            d = V((0, math.cos(.35 + i * .36), -math.sin(.35 + i * .36)))
+            p, n = surf.hit(d)
+            hv, hf = loft(lambda t, i=i: (0, t * (.22 + .06 * stage) * (1 - .12 * abs(i - 1.5)), 0, .1 * (1 - t) + .008, .045 * (1 - t) + .006), 8, 4)
+            m.add(hv, hf, pal('accent', .25), 'body', M=at(frame_from(n, V((1, 0, 0))), p - n * .04))
+    if 'armor' in ex:
+        # a steel belt around the waist with a buckle in the accent colour
+        yy = cy - .6 * sy; ring = []
+        for k_ in range(20):
+            a_ = 2 * math.pi * k_ / 20
+            p, n = surf.hit(V((math.sin(a_), yy - cy, math.cos(a_))))
+            ring.append(p + n * .015)
+        rv, rf = sweep(ring, .055, n=6, samples=40, closed=True, flat=2.0, up_hint=UP)
+        m.add(rv, rf, pal(STEEL), 'body')
+        p, n = surf.hit(V((0, yy - cy, 1)))
+        bv_, bf_ = cube_sphere(4, 3.0); m.add(bv_, bf_, pal('accent', .1), 'body', M=at(frame_from(UP, n), p + n * .06) @ TRS(s=(.13, .1, .04)))
+    if 'aura' in ex:
+        # a glowing ring that floats around the Uni, and a few sparks
+        R = max(sx, sz) * 1.35
+        ring = [V((math.cos(a) * R, .25 + .08 * math.sin(a * 2), math.sin(a) * R)) for a in [2 * math.pi * i / 24 for i in range(24)]]
+        rv, rf = sweep(ring, .03, n=5, samples=48, closed=True); m.add(rv, rf, pal('accent', .55), 'root', glow=True)
+        sv_, sf_ = cube_sphere(2)
+        for i in range(5):
+            a = i / 5 * 2 * math.pi + .4
+            m.add(sv_, sf_, pal('accent', .7), 'root', glow=True, M=TRS((math.cos(a) * R * 1.05, .5 + .35 * (i % 3), math.sin(a) * R * 1.05), s=.05))
+
     m.extras = {'kind': 'uni', 'id': sp['id'], 'height': top + .4, 'radius': max(sx, sz) * 1.1}
+    size = float(look.get('size') or 1)
+    if stage:   # evolved forms are a bit bigger overall, but never taller than MAX_EVOLVED_H (so the battle camera still frames them)
+        maxy = max((v.y for kind in ('solid', 'glow') for v in m.acc[kind][0]), default=1)
+        size = min(size, MAX_EVOLVED_H / max(maxy, 1e-3))
+    if abs(size - 1) > 1e-6:
+        for kind in ('solid', 'glow'):
+            vs = m.acc[kind][0]
+            for i in range(len(vs)): vs[i] = vs[i] * size
+        m.bones = {k: (V(h) * size, par) for k, (h, par) in m.bones.items()}
+        m.extras['height'] *= size; m.extras['radius'] *= size
     return m
 
 # ======================================================================
@@ -1526,6 +1618,7 @@ def load_data():
     js = subprocess.check_output(['node', os.path.join(HERE, 'dump_data.mjs')], cwd=ROOT)
     return json.loads(js)
 
+PREVIEW_H = 0
 PREVIEW_VIEWS = [(-.6, None, 0), (2.5, None, 0), (0, None, 0), (-1.5708, None, 0)]
 
 def build_one(kind, key, m, clips_fn, out_path, preview_dir=None, views=None):
@@ -1538,9 +1631,21 @@ def build_one(kind, key, m, clips_fn, out_path, preview_dir=None, views=None):
     if preview_dir:
         os.makedirs(preview_dir, exist_ok=True)
         co = setup_preview(meshes, kind, None)
-        h = m.extras.get('height', 1.6)
+        h = PREVIEW_H or m.extras.get('height', 1.6)
         render_views(co, ao, os.path.join(preview_dir, key + '.png'), views or PREVIEW_VIEWS, h)
     return info
+
+def read_manifest():
+    entries = {}
+    if os.path.exists(MANIFEST):
+        try:
+            import re
+            for line in open(MANIFEST):
+                mm = re.match(r'\s*("[^"]+"): (\{.*\}),\s*$', line)
+                if mm:
+                    k = json.loads(mm.group(1)); body = re.sub(r'(\w+):', r'"\1":', mm.group(2)); entries[k] = json.loads(body)
+        except Exception as e: print('manifest parse failed', e)
+    return entries
 
 def write_manifest(entries):
     lines = ['/* GENERATED by tools/blender/make_models.py — do not edit by hand.',
@@ -1559,29 +1664,39 @@ def main(argv):
     ap.add_argument('--starters', action='store_true', help='15 starters + player + chests only')
     ap.add_argument('--previews', default='', help='folder for preview PNGs (slow: EEVEE renders)')
     ap.add_argument('--views', type=int, default=4, help='preview views per model (1-4)')
+    ap.add_argument('--entries-out', default='', help='also write this run\'s manifest entries as JSON (for parallel runs; merge with --merge-entries)')
+    ap.add_argument('--merge-entries', default='', help='comma separated JSON files from --entries-out: add them to the manifest and stop')
+    ap.add_argument('--preview-height', type=float, default=0, help='frame every preview for this model height (to compare sizes)')
     ap.add_argument('--no-manifest', action='store_true')
+    ap.add_argument('--lines', default='', help='comma separated base ids: those Unis and all their evolved forms')
+    ap.add_argument('--evolved', action='store_true', help='only evolved forms (EVOLUTIONS in data.js)')
+    ap.add_argument('--base', action='store_true', help='only base Unis (+ player + chests), no evolved forms')
+    ap.add_argument('--squash', action='store_true', help='also compress base Unis/chests (evolved forms are always compressed when squash_glb.mjs can run)')
     a = ap.parse_args(argv)
+    if a.merge_entries:
+        entries = read_manifest()
+        for f in a.merge_entries.split(','):
+            with open(f) as fh: entries.update(json.load(fh))
+        write_manifest(entries); print('[models] manifest: %d entries' % len(entries)); return
+    global PREVIEW_H; PREVIEW_H = a.preview_height
     data = load_data()
     jobs = []
     only = set(x for x in a.only.split(',') if x)
+    lines = set(x for x in a.lines.split(',') if x)
+    if lines: only |= {sp['id'] for sp in data['unis'] if sp.get('line', sp['id']) in lines}
     for sp in data['unis']:
         if only and sp['id'] not in only: continue
         if a.starters and not sp['starter']: continue
+        if a.evolved and not sp.get('stage'): continue
+        if a.base and sp.get('stage'): continue
         jobs.append(('uni', sp['id'], lambda sp=sp: build_uni(sp), anim_uni))
-    if not only or 'player' in only: jobs.append(('player', 'player', None, None))   # built by make_outfits.py (body + default outfit)
+    if not only and not a.evolved or 'player' in only: jobs.append(('player', 'player', None, None))   # built by make_outfits.py (body + default outfit)
     for land, L in data['lands'].items():
         k = 'chest_' + land
-        if not only or k in only: jobs.append(('chest', k, lambda land=land, L=L: build_chest(land, L), anim_chest))
+        if (not only and not a.evolved) or k in only: jobs.append(('chest', k, lambda land=land, L=L: build_chest(land, L), anim_chest))
+    stage_of = {sp['id']: sp.get('stage', 0) for sp in data['unis']}
     # keep previous manifest entries for models not rebuilt this run
-    entries = {}
-    if os.path.exists(MANIFEST):
-        try:
-            import re
-            for line in open(MANIFEST):
-                mm = re.match(r'\s*("[^"]+"): (\{.*\}),\s*$', line)
-                if mm:
-                    k = json.loads(mm.group(1)); body = re.sub(r'(\w+):', r'"\1":', mm.group(2)); entries[k] = json.loads(body)
-        except Exception as e: print('manifest parse failed', e)
+    entries = read_manifest()
     valid = {sp['id'] for sp in data['unis']} | {'player'} | {'chest_' + l for l in data['lands']}
     entries = {k: v for k, v in entries.items() if k in valid}
     t0 = time.time()
@@ -1596,6 +1711,21 @@ def main(argv):
         info = build_one(kind, key, m, anims, os.path.join(OUT_DIR, key + '.glb'), a.previews or None, PREVIEW_VIEWS[:max(1, min(4, a.views))])
         entries[key] = info
         print('[models] %-14s %5d tris %4d KB  %s  (%.1fs)' % (key, info['tris'], info['kb'], ','.join(info['anims']), time.time() - t), flush=True)
+    # compress: evolved forms always, the rest with --squash (needs: npm install --prefix tools/blender)
+    sq = [os.path.join(ROOT, entries[k]['file']) for kind, k, _, _ in jobs if kind != 'player' and (a.squash or stage_of.get(k, 0) > 0)]
+    if sq:
+        try:
+            out = subprocess.run(['node', os.path.join(HERE, 'squash_glb.mjs')] + sq, cwd=ROOT, capture_output=True, text=True)
+            done = 0
+            for line in out.stdout.splitlines():
+                if not line.startswith('{'): continue
+                r = json.loads(line); k = os.path.splitext(os.path.basename(r['file']))[0]
+                if 'after' in r and k in entries: entries[k]['kb'] = round(r['after'] / 1024); done += 1
+                elif 'error' in r: print('[models] squash failed', k, r['error'])
+            print('[models] compressed %d files%s' % (done, '' if out.returncode == 0 else ' (some failed: %s)' % out.stderr.strip()[-300:]))
+        except Exception as e: print('[models] squash skipped (%s): run npm install --prefix tools/blender' % e)
+    if a.entries_out:
+        with open(a.entries_out, 'w') as fh: json.dump({k: entries[k] for _, k, _, _ in jobs if k in entries}, fh)
     if not a.no_manifest: write_manifest(entries)
     print('[models] done: %d models in %.0fs' % (len(jobs), time.time() - t0))
 

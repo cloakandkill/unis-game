@@ -16,7 +16,7 @@ globalThis.requestAnimationFrame = () => 0; globalThis.performance ??= { now: ()
 const THREE = await import('three');
 const M = await import(path.join(root, 'js', 'models.js'));
 const { MODEL_MANIFEST } = await import(path.join(root, 'js', 'model-manifest.js'));
-const ctx = {}; vm.createContext(ctx); vm.runInContext(fs.readFileSync(path.join(root, 'js', 'data.js'), 'utf8') + ';globalThis.__o={UNIS,LANDS}', ctx);
+const ctx = {}; vm.createContext(ctx); vm.runInContext(fs.readFileSync(path.join(root, 'js', 'data.js'), 'utf8') + ";globalThis.__o={UNIS:typeof ALL_UNIS!=='undefined'?ALL_UNIS:UNIS,LANDS}", ctx);   // base Unis + evolved forms
 const { UNIS, LANDS } = ctx.__o;
 const want = process.argv.slice(2);
 const keys = Object.keys(MODEL_MANIFEST).filter((k) => !want.length || want.includes(k));
