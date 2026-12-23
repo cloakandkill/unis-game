@@ -12,6 +12,7 @@ import { tickAnims } from './models.js';
 import { FIREBASE, DEV } from './config.js';
 import { DEV_TOOLS } from './dev-tools.js';
 import * as DIAG from './diag.js';
+import * as PERM from './perms.js';
 import { resolveLandmarks } from './landmarks.js';
 import * as OUT from './outfits.js';
 import { WM } from './worldmap.js';
@@ -783,7 +784,8 @@ async function cameraHelp(denied, why = []) {
   const text = (note && !denied) ? note : denied
     ? 'Your browser is blocking the camera for this game. In Chrome, tap the icon left of the web address, then Permissions, then turn Camera on. Then tap Try again.'
     : location.protocol !== 'https:' ? 'AR only works when the game is opened from its https web address.' : "This phone's browser couldn't open the camera.";
-  const v = await modal('Camera not available', text + (why.length ? ` (${why.join(', ')})` : ''), [{ label: 'Try again', value: 1, cls: 'gold' }, { label: 'Throw without camera', value: 0, cls: 'primary' }]);
+  setTimeout(() => PERM.wireCopy($('#modalBox')), 60);
+  const v = await modal('Camera not available', (denied || PERM.platform() === 'inapp' ? '' : text) + (why.length ? ` (${why.join(', ')})` : ''), [{ label: 'Try again', value: 1, cls: 'gold' }, { label: 'Throw without camera', value: 0, cls: 'primary' }], denied || PERM.platform() === 'inapp' ? PERM.stepsHtml('camera') : '');
   if (v && !$('#catch').classList.contains('hidden')) setAR(true);   // the tap on Try again counts as a fresh tap for the permission prompt
 }
 function stopCam() { if (CC.stream) { CC.stream.getTracks().forEach((t) => t.stop()); CC.stream = null; } $('#cVid').classList.add('hidden'); }
@@ -1096,7 +1098,7 @@ function showMenu() {
     <h4>Eggs</h4>${eggsButton()}
     <h4>Events</h4>${EV.menuRow()}
     <h4>Location</h4><p class="note">${gpsActive() ? `Using GPS (accurate to about ${Math.round(GPS.acc || 0)} m). ${GPS.real ? 'You\'re away from the park, so you play on the real map around you: walk to move. Wild Unis come from the land that suits each place (water, parks, shops, schools...).' : 'Walk around the park to move.'}` : GPS.err ? `No GPS right now (${esc(GPS.err)}), so tap the map to walk.` : GPS.map ? `You're about ${Math.round((GPS.metres || 0) / 1000 * 10) / 10} km from the park, so tap the map to walk.` : 'Waiting for your location. Tap the map to walk in the meantime.'}</p>
-    ${gpsActive() ? '' : '<div class="btns"><button class="btn gold" id="mGps">Turn on location</button></div>'}
+    <div class="btns">${gpsActive() ? '' : '<button class="btn gold" id="mGps">Turn on location</button>'}<button class="btn" id="mPerm">Check camera and location</button></div>
     ${AUTH.menuHtml()}
     <h4>Saving</h4><p class="note">${saveStatus()}</p>
     <h4>About</h4><p class="note">All Unis, moves, items, lands, chests, rarities and shiny odds live in js/data.js, with notes at the top on how to add more.</p>
@@ -1105,6 +1107,7 @@ function showMenu() {
   body.querySelector('#goEggs').onclick = showEggs; body.querySelector('#goLook').onclick = () => OUT.openCustomize(); body.querySelector('#goEvents').onclick = () => EV.openEvents();
   AUTH.wireMenu(body);
   body.querySelector('#mGps')?.addEventListener('click', () => { startGps(); closeSheet(); });
+  body.querySelector('#mPerm').onclick = () => checkPerms();
   let taps = 0; body.querySelector('#ver').onclick = () => { if (++taps >= 7) { taps = 0; askDev(); } };
   body.querySelector('#reset').onclick = async () => {
     const ok = await modal('Start over?', 'This erases your Unis and items.', [{ label: 'Erase and restart', value: 1, cls: 'danger' }, { label: 'Cancel', value: 0 }]);
@@ -1550,11 +1553,39 @@ function geoToMap(lat, lon) {
   const E = (lon - GEO.anchorLon) * Math.cos(GEO.anchorLat * Math.PI / 180) * 111320, N = (lat - GEO.anchorLat) * 110850, a = GEO.rotation * Math.PI / 180, s = GEO.unitsPerMetre;
   return { x: GEO.anchorMap[0] + s * (E * Math.cos(a) + N * Math.sin(a)), y: GEO.anchorMap[1] + s * (E * Math.sin(a) - N * Math.cos(a)), metres: Math.hypot(E, N) };
 }
+/* ---------- camera and location permissions ----------
+   Location is asked for from a tap (some phones hide or skip a prompt that
+   appears on page load). If it was already allowed, GPS starts by itself.
+   "Check camera and location" (Menu, and dev tools) asks for both again
+   and shows how to unblock each one on this phone. */
+async function permsAtBoot() {
+  const st = await PERM.state('geolocation');
+  DIAG.logEvent('permissions', `at start: location ${st}, camera ${await PERM.state('camera')}, browser ${PERM.platform()}`);
+  if (st === 'granted' || st === 'unknown') { startGps(); return; }   // allowed already, or this browser can't tell us: ask the old way
+  GPS.needTap = true; GPS.blocked = st === 'denied'; updateModeChip();   // the location panel shows an Allow button (a tap makes the prompt reliable)
+}
+function showPermCard(st) {
+  const el = $('#permCard'); if (!el) return;
+  const inapp = PERM.platform() === 'inapp';
+  el.innerHTML = inapp ? `<b>Open EPIC in your phone's browser</b><p>This looks like a browser inside another app, which usually can't use GPS or the camera.</p>${PERM.stepsHtml('location')}<div class="btns"><button class="btn" id="pcLater">Not now</button></div>`
+    : st === 'denied' ? `<b>Location is blocked for EPIC</b>${PERM.stepsHtml('location')}<div class="btns"><button class="btn gold" id="pcAsk">Try again</button><button class="btn" id="pcLater">Not now</button></div>`
+    : `<b>Play with your real location</b><p>EPIC moves you on the map as you walk, and uses the camera for AR catching. Tap below, then tap Allow on each prompt.</p><div class="btns"><button class="btn gold" id="pcAsk">Allow location and camera</button><button class="btn" id="pcLater">Not now</button></div>`;
+  el.classList.remove('hidden'); PERM.wireCopy(el);
+  el.querySelector('#pcLater')?.addEventListener('click', () => el.classList.add('hidden'));
+  el.querySelector('#pcAsk')?.addEventListener('click', () => { el.classList.add('hidden'); checkPerms(); });
+}
+async function checkPerms() {   // call straight from a tap
+  toast('Asking for the camera, then location...', 2200);
+  const r = await PERM.ask();
+  if (r.location?.ok) { GPS.blocked = false; startGps(); GPS.warned = false; } else if (r.location?.name === 'PERMISSION_DENIED') { GPS.blocked = true; updateModeChip(); }
+  const body = openSheet('Camera and location', `${PERM.resultHtml(r)}<div class="btns" style="margin-top:10px"><button class="btn gold" id="pmAgain">Try again</button></div><p class="note">If a prompt never appears, it was blocked earlier: only the steps above can unblock it.</p>`);
+  PERM.wireCopy(body); body.querySelector('#pmAgain').onclick = () => { closeSheet(); checkPerms(); };
+}
 function gpsActive() { return GPS.on && GPS.inPark && GPS.map && !DEVSTATE.fakeLoc; }
 function startGps() {
   if (!navigator.geolocation) { GPS.err = 'this browser has no GPS'; updateModeChip(); return; }
   if (GPS.watch != null) { try { navigator.geolocation.clearWatch(GPS.watch); } catch (e) { } }
-  GPS.on = true; GPS.err = null; GPS.errName = null; GPS.asking = true; updateModeChip();
+  GPS.on = true; GPS.started = true; GPS.needTap = false; GPS.err = null; GPS.errName = null; GPS.asking = true; updateModeChip();
   GPS.watch = navigator.geolocation.watchPosition((p) => { GPS.asking = false; GPS.fix = p; GPS.fixAt = Date.now(); gpsFix(p); }, (e) => {
     GPS.asking = false;
     // denied: back to explore mode for good. A timeout or lost signal keeps the last position.
@@ -1591,11 +1622,14 @@ function updateLocHelp() {
   const show = !!S && !gpsActive() && !tapMode() && VIEW === 'map';
   el.classList.toggle('hidden', !show); if (!show) return;
   const denied = GPS.errName === 'PERMISSION_DENIED', none = !navigator.geolocation;
+  if (PERM.platform() === 'inapp') { el.innerHTML = `<b>Open EPIC in your phone's browser</b><p>This is a browser inside another app, which usually can't use GPS or the camera.</p>${PERM.stepsHtml('location')}`; PERM.wireCopy(el); return; }
+  if (GPS.needTap && !GPS.blocked) { el.innerHTML = `<b>Play with your real location</b><p>EPIC moves you on the map as you walk, and uses the camera for AR catching. Tap below, then tap Allow on each prompt.</p><div class="btns"><button class="btn gold" id="locAllow">Allow location and camera</button></div>`; el.querySelector('#locAllow').onclick = () => checkPerms(); return; }
+  if (denied || GPS.blocked) { el.innerHTML = `<b>Location is blocked for EPIC</b>${PERM.stepsHtml('location')}<div class="btns"><button class="btn gold" id="locRetry">Try again</button></div>`; PERM.wireCopy(el); el.querySelector('#locRetry').onclick = () => checkPerms(); return; }
   el.innerHTML = none ? `<b>This browser can't share your location.</b><p>Open EPIC in Chrome to play with GPS.</p>`
     : denied ? `<b>Location is off for EPIC</b><p>EPIC uses your location to move you on the map. In Chrome, tap the icon left of the web address, then Permissions, then turn Location on. Also check your phone's location is on.</p><div class="btns"><button class="btn gold" id="locRetry">Try again</button></div>`
     : GPS.err ? `<b>Can't find your location yet</b><p>${esc(GPS.err)}. Step outside or near a window, and check your phone's location is on.</p><div class="btns"><button class="btn gold" id="locRetry">Try again</button></div>`
     : `<b>Finding your location...</b><p>Allow location when Chrome asks.</p><div class="btns"><button class="btn" id="locRetry">Ask again</button></div>`;
-  const b = el.querySelector('#locRetry'); if (b) b.onclick = () => { DIAG.logEvent('GPS', 'retry'); startGps(); };
+  const b = el.querySelector('#locRetry'); if (b) b.onclick = () => { DIAG.logEvent('GPS', 'retry'); checkPerms(); };
 }
 
 /* =============================== developer tools ===============================
@@ -1691,7 +1725,7 @@ function showDev() {
     <div class="btns"><button class="btn ${WORLD.on && !WORLD.land ? 'primary' : ''}" data-world="park">Park around me</button>${LAND_ORDER.map((l) => `<button class="btn ${WORLD.on && WORLD.land === l ? 'primary' : ''}" data-world="${l}">All ${esc(LANDS[l].name)}</button>`).join('')}${WORLD.on ? '<button class="btn" id="dWorldOff">Turn off</button>' : ''}</div>
     <h4>Pretend (spawns outside the park)</h4><p class="note">Test WORLD_MAP.outsideSpawns: time ${esc(DEVSTATE.pretend.time || 'real clock')}, place ${esc(DEVSTATE.pretend.near || 'real map')}.</p>
     <div class="btns"><button class="btn" data-pt="day">Day</button><button class="btn" data-pt="night">Night</button><button class="btn" data-pt="">Real clock</button><button class="btn" data-pn="water">Near water</button><button class="btn" data-pn="city">In a city</button><button class="btn" data-pn="none">Plain area</button><button class="btn" data-pn="">Real map</button></div>
-    <h4>Checks</h4><div class="btns"><button class="btn gold" id="dDiag">AR, camera and GPS check</button></div>
+    <h4>Checks</h4><div class="btns"><button class="btn gold" id="dDiag">AR, camera and GPS check</button><button class="btn gold" id="dPerm">Ask for camera and location again</button></div>
     <h4>Spawn a Uni</h4><div class="field"><select id="dUni" style="flex:1;min-height:46px;border-radius:12px;font-size:15px">${opts}</select></div>
     <div class="field"><input id="dLvl" type="number" min="1" max="100" value="${avgLevel()}" style="max-width:90px"><label style="display:flex;align-items:center;gap:6px"><input id="dShiny" type="checkbox"> Shiny</label></div>
     <div class="btns"><button class="btn primary" id="dSpawn">Spawn next to me</button><button class="btn" id="dBattle">Battle it now</button><button class="btn" id="dGive">Add to my collection</button></div>
@@ -1711,6 +1745,7 @@ function showDev() {
   on('[data-world]', (b) => { worldStart(b.dataset.world === 'park' ? null : b.dataset.world); toast(GPS.fix ? 'World GPS on' : 'World GPS on: waiting for your location'); showDev(); });
   on('#dWorldOff', () => { worldStop(); toast('World GPS off'); showDev(); });
   on('#dDiag', () => showDiag());
+  on('#dPerm', () => checkPerms());
   on('[data-pt]', (b) => { DEVSTATE.pretend.time = b.dataset.pt || undefined; G.wild = G.wild.filter((w) => w.keep); toast('Spawns now follow: ' + (b.dataset.pt || 'the real clock')); showDev(); });
   on('[data-pn]', (b) => { DEVSTATE.pretend.near = b.dataset.pn || undefined; G.wild = G.wild.filter((w) => w.keep); toast('Spawns now follow: ' + (b.dataset.pn || 'the real map')); showDev(); });
   on('#dGps', () => { DEVSTATE.fakeLoc = !DEVSTATE.fakeLoc; if (GPS.fix) gpsFix(GPS.fix); updateModeChip(); showDev(); });
@@ -1738,7 +1773,7 @@ function boot() {
   initGfx();
   S = loadLocal();
   if (S) startGame(); else showOnboard();
-  connectDb(); startGps();
+  connectDb(); permsAtBoot();
   if (GFX_OK) { Gfx.loop(frame); CatchView.arSupported().then((ok) => { CC.xrOK = ok; }); } else requestAnimationFrame(frame);
 }
 boot();

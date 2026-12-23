@@ -263,6 +263,10 @@ input,textarea,select,[contenteditable],.selectable,.diag{-webkit-user-select:te
 #locHelp{position:absolute;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 92px);z-index:22;background:var(--panel);border:2.5px solid var(--line);border-radius:18px;padding:12px 14px;box-shadow:0 4px 0 var(--line);text-align:center}
 #locHelp b{font-size:17px}#locHelp p{margin:6px 0 8px;font-size:14px}#locHelp .btns{justify-content:center}
 #syncGps{position:absolute;right:12px;top:calc(env(safe-area-inset-top) + 92px);z-index:21;min-height:40px}
+#permCard{position:absolute;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 92px);z-index:23;background:var(--panel);border:2.5px solid var(--line);border-radius:18px;padding:12px 14px;box-shadow:0 4px 0 var(--line)}
+#permCard b{font-size:17px}#permCard p{margin:6px 0 8px;font-size:14px}
+.permSteps{margin:6px 0 8px 18px;padding:0;font-size:14px;text-align:left}.permSteps li{margin:4px 0}
+.permRes div{display:flex;justify-content:space-between;padding:8px 10px;border-radius:10px;margin:4px 0;background:rgba(0,0,0,.06)}.permRes .ok span{color:#2a8a3a;font-weight:700}.permRes .bad span{color:#c0392b;font-weight:700}
 </style>
 </head>
 <body>
@@ -279,6 +283,7 @@ input,textarea,select,[contenteditable],.selectable,.diag{-webkit-user-select:te
   <div id="healGuide" class="hidden"></div>
   <div id="locHelp" class="hidden"></div>
   <button id="syncGps" class="btn hidden">📍 My GPS</button>
+  <div id="permCard" class="hidden"></div>
   <div id="toasts"></div>
   <div id="fps" class="hidden"></div>
   <div id="hint">Walk to move. Tap a Uni or chest when you're close. Drag to turn the view, pinch to zoom.</div>
