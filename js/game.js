@@ -14,6 +14,7 @@ import { DEV_TOOLS } from './dev-tools.js';
 import * as DIAG from './diag.js';
 import { resolveLandmarks } from './landmarks.js';
 import * as OUT from './outfits.js';
+import * as EV from './events.js';
 {
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -158,7 +159,7 @@ function repair(s) {
   if (!s.unis.some((u) => u.uid === s.buddy)) s.buddy = s.party[0];
   for (const k of Object.keys(s.items || {})) if (!ITEMS[k]) delete s.items[k];
   s.trades = s.trades || []; s.shinies = s.shinies || {};
-  repairEggs(s); OUT.repairOutfit(s);
+  repairEggs(s); OUT.repairOutfit(s); EV.repair(s);
   return s;
 }
 
@@ -323,7 +324,7 @@ function frame(now) {
   if (VIEW === 'catch') { CC.t += dt; CC.w = innerWidth; CC.h = innerHeight; if (B) { catchStep(dt); drawCatch(); } }
   if (GFX_OK) tickAnims(dt);   // model animation clips (driven from here so they also run inside AR+)
   if (GFX_OK && S && G.mapImg) {
-    if (VIEW === 'map') { VIEWS.world.sync(worldState()); VIEWS.world.frame(dt); }
+    if (VIEW === 'map') { VIEWS.world.sync(worldState()); VIEWS.world.frame(dt); EV.worldFrame(VIEWS.world, dt, G.land); }
     else if (VIEW === 'battle') VIEWS.battle.frame(dt);
     else if (VIEW === 'catch') VIEWS.catch.frame(dt);
     if (!Gfx.xrOn || VIEW === 'catch') Gfx.draw();   // while an AR+ session is closing, don't paint the battle into the camera view
@@ -382,8 +383,8 @@ function update(dt) {
     G.healedAt = G.t; if (partyUnis().some((u) => u.hp < stats(u).hp)) { partyUnis().forEach((u) => u.hp = stats(u).hp); toast(`The ${LANDMARKS.find((m) => m.x === PARK.heal[0] && m.y === PARK.heal[1])?.label || 'fountain'} healed your team`); save(); }
   }
   // spawns
-  if (G.t - G.lastSpawn > TUNING.spawnEvery / DEVSTATE.spawnBoost) { G.lastSpawn = G.t; if (G.wild.length < TUNING.maxWild) spawnWild(); }
-  if (G.t - G.lastChest > TUNING.chestEvery) { G.lastChest = G.t; spawnChest(); }
+  if (G.t - G.lastSpawn > TUNING.spawnEvery / DEVSTATE.spawnBoost / EV.spawnRate(G.land)) { G.lastSpawn = G.t; if (G.wild.length < TUNING.maxWild + EV.extraWild(G.land)) spawnWild(); }   // EV: limited-time events (js/events.js)
+  if (G.t - G.lastChest > TUNING.chestEvery / EV.chestRate(G.land)) { G.lastChest = G.t; spawnChest(); }
   regen(dt);
   G.wild = G.wild.filter((w) => w.keep || (G.t - w.born < (w.life || TUNING.wildLife) && dist(w.x, w.y, G.px, G.py) < TUNING.despawnDist));
   // save position every few seconds of walking
@@ -409,7 +410,7 @@ function fleeChance() {
   return clamp(base * weak * (B.berry ? B.berry.flee : 1), 0, 1);
 }
 /* every shiny roll for a new wild Uni goes through here (the dev tool can force the next one) */
-function rollShiny() { if (DEVSTATE.forceShiny) { DEVSTATE.forceShiny = false; return true; } return Math.random() < 1 / SHINY.odds; }
+function rollShiny(boost = 1) { if (DEVSTATE.forceShiny) { DEVSTATE.forceShiny = false; return true; } return Math.random() < boost / SHINY.odds; }   // boost: event shiny factor
 function spawnWild(near = true, landOnly = null) {
   const [r0, r1] = near ? TUNING.spawnRing : TUNING.lureRing;
   for (let tries = 0; tries < 30; tries++) {
@@ -419,11 +420,12 @@ function spawnWild(near = true, landOnly = null) {
     if (G.wild.some((w) => dist(w.x, w.y, x, y) < TUNING.spawnSpacing)) continue;
     const pool = UNIS.filter((u) => u.land === land); if (!pool.length) continue;   // land-exclusive spawns
     // pick the rarity tier first (RARITY weights are true percentages), then a Uni of that tier
-    const tier = pickWeighted(Object.keys(RARITY).filter((r) => pool.some((u) => u.rarity === r)), (r) => RARITY[r].weight);
-    const sp = pickWeighted(pool.filter((u) => u.rarity === tier), (u) => u.spawnWeight ?? 1);
+    const ev = EV.spawnMods(land, pool);   // limited-time event boosts (all 1 when no event is on)
+    const tier = pickWeighted(Object.keys(RARITY).filter((r) => pool.some((u) => u.rarity === r)), (r) => RARITY[r].weight * ev.tier(r));
+    const sp = pickWeighted(pool.filter((u) => u.rarity === tier), (u) => (u.spawnWeight ?? 1) * ev.species(u));
     const lvl = clamp(avgLevel() + (TUNING.wildLevelOffset || 0) + randi(-TUNING.wildLevelSpread, TUNING.wildLevelSpread) + (RARITY[tier].lvlBump || 0), 2, 100);
     const life = TUNING.wildLife * rand(1 - TUNING.wildLifeJitter, 1 + TUNING.wildLifeJitter);
-    G.wild.push({ x, y, sid: sp.id, lvl, shiny: rollShiny(), born: G.t, life });
+    G.wild.push({ x, y, sid: sp.id, lvl, shiny: rollShiny(ev.shiny), born: G.t, life });
     return true;
   }
   return false;
@@ -438,23 +440,24 @@ function spawnChest() {
     const nearby = Math.random() < .6, a = rand(0, 7), d = rand(TUNING.chestNear[0], TUNING.chestNear[1]);
     const x = nearby ? clamp(G.px + Math.cos(a) * d, 50, W - 50) : rand(60, W - 60), y = nearby ? clamp(G.py + Math.sin(a) * d, 70, W - 50) : rand(80, W - 60);
     const land = landHere(x, y); if (!land || G.chests.some((c) => dist(c.x, c.y, x, y) < 120)) continue;
-    G.chests.push({ x, y, land }); return;
+    G.chests.push(EV.markChest({ x, y, land })); return;   // during an event some chests are its special chest
   }
 }
 async function openChest(c) {
   if (B || G.busy) return;
   if (!$('#sheet').classList.contains('hidden')) closeSheet();
-  G.chests = G.chests.filter((x) => x !== c); G.busy = true; if (GFX_OK) VIEWS.world.burstAt(c.x, c.y, LANDS[c.land].chest.glow, 50);
-  const L = LANDS[c.land], got = {};
-  for (const [id, mn, mx] of TUNING.chestAlways || []) got[id] = (got[id] || 0) + randi(mn, mx);
-  const rolls = randi(TUNING.chestRolls[0], TUNING.chestRolls[1]);
-  for (let i = 0; i < rolls; i++) { const [id, , mn, mx] = pickWeighted(L.chest.loot, (r) => r[1]); got[id] = (got[id] || 0) + randi(mn, mx); }
+  const L = LANDS[c.land], P = EV.chestPlan(c, L), got = {};   // P: name, loot, rolls and extras (events can change them; else the land's own)
+  G.chests = G.chests.filter((x) => x !== c); G.busy = true; if (GFX_OK) VIEWS.world.burstAt(c.x, c.y, P.glow, 50);
+  for (const [id, mn, mx] of P.always) got[id] = (got[id] || 0) + randi(mn, mx);
+  const rolls = randi(P.rolls[0], P.rolls[1]);
+  for (let i = 0; i < rolls; i++) { const [id, , mn, mx] = pickWeighted(P.loot, (r) => r[1]); got[id] = (got[id] || 0) + randi(mn, mx); }
+  EV.afterChest(c, got);
   for (const [id, n] of Object.entries(got)) S.items[id] = (S.items[id] || 0) + n;
   const egg = chestEgg(c.land);   // rare wild egg
   const fit = OUT.chestFind(c.land);   // rare outfit piece (OUTFITS in data.js)
   S.stats.chests++; save();
   const list = Object.entries(got).map(([id, n]) => `<div class="row">${ART.item(ITEMS[id], 40)}<div class="info"><div class="name">${esc(ITEMS[id].name)} × ${n}</div></div></div>`).join('') + eggLootRow(egg) + OUT.chestFindRow(fit);
-  await modal(`You opened a ${L.chest.name}!`, '', [{ label: 'Nice', value: 1, cls: 'primary' }], `<div style="margin:6px auto">${ART.chest(c.land, 120, true)}</div><div style="text-align:left">${list}</div>`);
+  await modal(`You opened a ${P.name}!`, '', [{ label: 'Nice', value: 1, cls: 'primary' }], `<div style="margin:6px auto">${P.art}</div>${P.note}<div style="text-align:left">${list}</div>`);
   G.busy = false;
 }
 
@@ -567,7 +570,7 @@ async function doMove(side, mId) {
 async function checkFaint() {
   if (B.foe.hp <= 0) {
     if (GFX_OK) VIEWS.battle.faint('foe'); S.stats.wins = (S.stats.wins || 0) + 1; await say(`The wild ${SPECIES[B.foe.sid].name} fainted!`);
-    const xp = Math.round((10 + B.foe.lvl * 6) * RARITY[SPECIES[B.foe.sid].rarity].xp);
+    const xp = Math.round((10 + B.foe.lvl * 6) * RARITY[SPECIES[B.foe.sid].rarity].xp * EV.xpFactor(B.land));
     await giveXP(B.me, xp, say); await shareXP(xp); updateBoxes(); await endBattle(); return true;
   }
   if (B.me.hp <= 0) {
@@ -727,7 +730,7 @@ function catchChance(ringMult = 1) {
   const sp = SPECIES[B.foe.sid], R = RARITY[sp.rarity], it = ITEMS[S.coinSel] || ITEMS.coin_ancient;
   const hpF = 1 + (TUNING.lowHpCatchBonus - 1) * Math.pow(hpLoss(B.foe), TUNING.lowHpCatchCurve);   // weaker = easier
   const landF = it.land && it.land === sp.land ? (it.landBonus || 1) : 1;
-  return clamp((sp.catch ?? R.catch) * hpF * it.mult * landF * ringMult * (B.berry ? B.berry.mult : 1) * DEVSTATE.catchBoost, .01, .97);
+  return clamp((sp.catch ?? R.catch) * hpF * it.mult * landF * ringMult * (B.berry ? B.berry.mult : 1) * DEVSTATE.catchBoost * EV.catchFactor(B.land), .01, .97);
 }
 function updateCatchUi() {
   const it = ITEMS[S.coinSel]; const p = catchChance();
@@ -873,7 +876,7 @@ async function caught() {
   save();
   await sleep(1500); closeCatch();
   menu('none'); await say(`Gotcha! ${sp.name} was caught!`);
-  const xp = Math.round((14 + foe.lvl * 6) * RARITY[sp.rarity].xp);
+  const xp = Math.round((14 + foe.lvl * 6) * RARITY[sp.rarity].xp * EV.xpFactor(B.land));
   await giveXP(B.me, xp, say);
   const where = S.party.includes(foe.uid) ? 'joined your team' : 'was sent to your collection';
   await say(`${sp.name} ${where}.`);
@@ -989,13 +992,14 @@ function showMenu() {
     <div class="sub">Caught ${S.stats.caught} · Shinies ${S.stats.shinies} · Battles ${S.stats.battles} · Chests ${S.stats.chests}</div></div>
     <h4>Explorer</h4>${OUT.menuRow()}
     <h4>Eggs</h4>${eggsButton()}
+    <h4>Events</h4>${EV.menuRow()}
     <h4>Location</h4><p class="note">${gpsActive() ? `Using GPS (accurate to about ${Math.round(GPS.acc || 0)} m). Walk around the park to move.` : GPS.err ? `No GPS right now (${esc(GPS.err)}), so tap the map to walk.` : GPS.map ? `You're about ${Math.round((GPS.metres || 0) / 1000 * 10) / 10} km from the park, so tap the map to walk.` : 'Waiting for your location. Tap the map to walk in the meantime.'}</p>
     <div class="btns"><button class="btn" id="mGps">${GPS.on ? 'Turn GPS off' : 'Turn GPS on'}</button></div>
     <h4>Saving</h4><p class="note">${saveStatus()}</p>
     <h4>About</h4><p class="note">All Unis, moves, items, lands, chests, rarities and shiny odds live in js/data.js, with notes at the top on how to add more.</p>
     <p class="note" id="ver" style="user-select:none">EPIC web build 2</p>
     <div class="btns" style="margin-top:12px"><button class="btn danger" id="reset">Start a new game</button></div>`);
-  body.querySelector('#goEggs').onclick = showEggs; body.querySelector('#goLook').onclick = () => OUT.openCustomize();
+  body.querySelector('#goEggs').onclick = showEggs; body.querySelector('#goLook').onclick = () => OUT.openCustomize(); body.querySelector('#goEvents').onclick = () => EV.openEvents();
   body.querySelector('#mGps').onclick = () => { GPS.on = !GPS.on; updateModeChip(); showMenu(); };
   let taps = 0; body.querySelector('#ver').onclick = () => { if (++taps >= 7) { taps = 0; askDev(); } };
   body.querySelector('#reset').onclick = async () => {
@@ -1292,6 +1296,8 @@ async function startGame() {
   $('#mename').textContent = S.name; $('#medot').textContent = S.name[0]?.toUpperCase() || '?';
   OUT.init({ S: () => S, save, toast, modal, openSheet, closeSheet, faction: () => LANDS[S.faction].colour,
     idle: () => !G.busy && VIEW === 'map' && $('#modal').classList.contains('hidden') && $('#reveal').classList.contains('hidden') && $('#sheet').classList.contains('hidden') });
+  EV.init({ S: () => S, save, toast, modal, openSheet, closeSheet, land: () => G.land, burst: (colour) => { if (GFX_OK && VIEW === 'map') VIEWS.world.burstAt(G.px, G.py, colour, 60); },
+    idle: () => !G.busy && VIEW === 'map' && uiIdle() });
   updateModeChip(); await buildMap(); show('map');
   for (let i = 0; i < 5; i++) spawnWild(); for (let i = 0; i < 6; i++) spawnChest();
   startFriends();
@@ -1561,7 +1567,7 @@ const devApi = {
 };
 async function showDiag() {
   const gps = { 'GPS mode': gpsActive() ? (WORLD.on ? 'World GPS' + (WORLD.land ? ' (' + LANDS[WORLD.land].name + ')' : ' (park around me)') : 'park GPS') : 'explore', 'GPS last fix': GPS.fixAt ? Math.round((Date.now() - GPS.fixAt) / 1000) + ' s ago, about ' + Math.round(GPS.acc || 0) + ' m accurate' : 'none yet',
-    'GPS error': GPS.err ? `${GPS.errName || ''} ${GPS.err}` : 'none', 'Distance to park': GPS.metres != null && !WORLD.on ? Math.round(GPS.metres) + ' m' : '-', 'AR+ checked at start': String(!!CC.xrOK), 'AR+ on-screen layer': VIEWS.catch?.overlayOk == null ? 'not tried yet' : String(VIEWS.catch.overlayOk), 'Last camera error': CC.camErr || 'none' };
+    'GPS error': GPS.err ? `${GPS.errName || ''} ${GPS.err}` : 'none', 'Distance to park': GPS.metres != null && !WORLD.on ? Math.round(GPS.metres) + ' m' : '-', 'AR+ checked at start': String(!!CC.xrOK), 'AR+ on-screen layer': VIEWS.catch?.overlayOk == null ? 'not tried yet' : String(VIEWS.catch.overlayOk), 'Last camera error': CC.camErr || 'none', ...EV.diagRows() };
   const body = openSheet('AR, camera and GPS check', '<p class="note">Checking...</p>');
   const rows = await DIAG.report(gps);
   body.innerHTML = `<p class="note">Take a screenshot of this to share what your phone can do.</p>
@@ -1604,6 +1610,7 @@ function showDev() {
     <h4>Spawn a Uni</h4><div class="field"><select id="dUni" style="flex:1;min-height:46px;border-radius:12px;font-size:15px">${opts}</select></div>
     <div class="field"><input id="dLvl" type="number" min="1" max="100" value="${avgLevel()}" style="max-width:90px"><label style="display:flex;align-items:center;gap:6px"><input id="dShiny" type="checkbox"> Shiny</label></div>
     <div class="btns"><button class="btn primary" id="dSpawn">Spawn next to me</button><button class="btn" id="dBattle">Battle it now</button><button class="btn" id="dGive">Add to my collection</button></div>
+    ${EV.devHtml()}
     <h4>Chests</h4><div class="btns">${LAND_ORDER.map((l) => `<button class="btn" data-chest="${l}">${esc(LANDS[l].chest.name)}</button>`).join('')}</div>
     <h4>Team and items</h4><div class="btns"><button class="btn" id="dItems">10 of every item</button><button class="btn" id="dLevel">Team +5 levels</button><button class="btn" id="dHeal">Heal team</button></div>
     <h4>Odds</h4><div class="field"><label>Shiny 1 in <input id="dOdds" type="number" min="1" value="${SHINY.odds}" style="width:90px"></label></div>
@@ -1630,6 +1637,7 @@ function showDev() {
   on('#dHeal', () => { S.unis.forEach((u) => u.hp = stats(u).hp); save(); toast('Team healed'); });
   on('#dOddsSet', () => { SHINY.odds = Math.max(1, +body.querySelector('#dOdds').value || SHINY.odds); DEVSTATE.spawnBoost = clamp(+body.querySelector('#dSpawnB').value || 1, 1, 20); DEVSTATE.catchBoost = clamp(+body.querySelector('#dCatchB').value || 1, 1, 20); toast('Odds updated until you reload'); });
   on('#dFps', () => { DEVSTATE.fps = !DEVSTATE.fps; $('#fps').classList.toggle('hidden', !DEVSTATE.fps); showDev(); });
+  EV.devWire(body, showDev);
   on('[data-tool]', (b) => { try { DEV_TOOLS[+b.dataset.tool].run(devApi); } catch (e) { toast('That tool failed: ' + e.message); } });
   on('#dPw', async () => { const pw = await promptModal('New developer password', 'Type the new password. You will get a code to paste into js/config.js.', 'text'); if (!pw) return; const h = await sha256(pw); await modal('Paste this into js/config.js', 'Replace passwordHash with this value, then upload the file to GitHub.', [{ label: 'Copy', value: 1, cls: 'primary' }], `<p style="word-break:break-all;font-family:monospace;font-size:13px">${h}</p>`); try { await navigator.clipboard.writeText(h); toast('Copied'); } catch (e) { } });
   on('#dLock', () => { DEVSTATE.unlocked = false; try { sessionStorage.removeItem('unis-dev'); } catch (e) { } closeSheet(); toast('Dev tools locked'); });

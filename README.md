@@ -11,6 +11,7 @@ A GPS creature-collecting game for phones, played in the browser. Walk the five 
 - Turn-based battles, a flick-to-throw coin catch, and **AR+** catching where the Uni stands on your real floor (Android Chrome with Google Play Services for AR), with a plain camera mode and a no-camera mode as fallbacks.
 - Eggs and breeding: two Unis make an egg, the baby takes one type from each parent, and you hatch it by walking.
 - Trainer customization with outfits unlocked by challenges and rare chest finds.
+- Limited-time events a few times a day, each themed to one land (Full Moon Howl, Dragon Races, Coin Rush, Spell Surge, Star Shower...), the same for every player at the same moment.
 - Friends, trading and cloud saves through your own free Firebase project (optional; the game plays in local mode without it).
 - Hidden developer tools (password protected).
 
@@ -28,6 +29,7 @@ Nearly everything a designer would tune lives in **`js/data.js`**, with notes be
 | [docs/OUTFITS.md](docs/OUTFITS.md) | Adding clothes, accessories and challenges |
 | [docs/MODELS.md](docs/MODELS.md) | Regenerating the 3D models or swapping in your own .glb |
 | [docs/LANDMARKS.md](docs/LANDMARKS.md) | Moving or adding park landmarks |
+| [docs/EVENTS.md](docs/EVENTS.md) | Limited-time land events: the schedule, adding an event, tuning |
 
 ## Files
 - `index.html` page and styles · `js/game.js` engine · `js/scenes.js` 3D views (map, battle, catch, AR) · `js/models.js` model loading and toon look · `js/outfits.js` and `js/landmarks.js` features · `js/config.js` settings you fill in · `models/` generated 3D models · `tools/` model generators and the balance simulator.
