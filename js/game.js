@@ -11,6 +11,7 @@ import { connect } from './net.js';
 import { FIREBASE, DEV } from './config.js';
 import { DEV_TOOLS } from './dev-tools.js';
 import { resolveLandmarks } from './landmarks.js';
+import * as OUT from './outfits.js';
 {
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -119,7 +120,7 @@ function save() {
   if (!S) return; S.savedAt = Date.now(); S.pos = [Math.round(G.px), Math.round(G.py)];
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { /* storage off */ }
   remoteDirty = true; clearTimeout(saveTimer); saveTimer = setTimeout(pushRemote, 2500);
-  publishProfile();
+  publishProfile(); OUT.check();
 }
 async function pushRemote() {
   if (!DB || !UID || !dbReady || !remoteDirty || remoteBusy) return;
@@ -140,7 +141,7 @@ function repair(s) {
   if (!s.unis.some((u) => u.uid === s.buddy)) s.buddy = s.party[0];
   for (const k of Object.keys(s.items || {})) if (!ITEMS[k]) delete s.items[k];
   s.trades = s.trades || []; s.shinies = s.shinies || {};
-  repairEggs(s);
+  repairEggs(s); OUT.repairOutfit(s);
   return s;
 }
 
@@ -342,7 +343,7 @@ function update(dt) {
   }
   // which land am I in?
   const land = landAt(G.px, G.py);
-  if (land !== G.land) { G.land = land; $('#landname').textContent = land ? LANDS[land].name : 'Off the paths'; $('#landchip').style.setProperty('--lc', land ? LANDS[land].colour : '#888'); if (G.t > 1 && land) toast(`Entering ${LANDS[land].name}`, 1800); }
+  if (land !== G.land) { G.land = land; $('#landname').textContent = land ? LANDS[land].name : 'Off the paths'; $('#landchip').style.setProperty('--lc', land ? LANDS[land].colour : '#888'); if (G.t > 1 && land) toast(`Entering ${LANDS[land].name}`, 1800); OUT.visit(land); }
   // fountain heal
   if (dist(G.px, G.py, PARK.heal[0], PARK.heal[1]) < TUNING.healRadius && G.t - G.healedAt > 20) {
     G.healedAt = G.t; if (partyUnis().some((u) => u.hp < stats(u).hp)) { partyUnis().forEach((u) => u.hp = stats(u).hp); toast(`The ${LANDMARKS.find((m) => m.x === PARK.heal[0] && m.y === PARK.heal[1])?.label || 'fountain'} healed your team`); save(); }
@@ -415,8 +416,9 @@ async function openChest(c) {
   for (let i = 0; i < rolls; i++) { const [id, , mn, mx] = pickWeighted(L.chest.loot, (r) => r[1]); got[id] = (got[id] || 0) + randi(mn, mx); }
   for (const [id, n] of Object.entries(got)) S.items[id] = (S.items[id] || 0) + n;
   const egg = chestEgg(c.land);   // rare wild egg
+  const fit = OUT.chestFind(c.land);   // rare outfit piece (OUTFITS in data.js)
   S.stats.chests++; save();
-  const list = Object.entries(got).map(([id, n]) => `<div class="row">${ART.item(ITEMS[id], 40)}<div class="info"><div class="name">${esc(ITEMS[id].name)} × ${n}</div></div></div>`).join('') + eggLootRow(egg);
+  const list = Object.entries(got).map(([id, n]) => `<div class="row">${ART.item(ITEMS[id], 40)}<div class="info"><div class="name">${esc(ITEMS[id].name)} × ${n}</div></div></div>`).join('') + eggLootRow(egg) + OUT.chestFindRow(fit);
   await modal(`You opened a ${L.chest.name}!`, '', [{ label: 'Nice', value: 1, cls: 'primary' }], `<div style="margin:6px auto">${ART.chest(c.land, 120, true)}</div><div style="text-align:left">${list}</div>`);
   G.busy = false;
 }
@@ -527,7 +529,7 @@ async function doMove(side, mId) {
 }
 async function checkFaint() {
   if (B.foe.hp <= 0) {
-    if (GFX_OK) VIEWS.battle.faint('foe'); await say(`The wild ${SPECIES[B.foe.sid].name} fainted!`);
+    if (GFX_OK) VIEWS.battle.faint('foe'); S.stats.wins = (S.stats.wins || 0) + 1; await say(`The wild ${SPECIES[B.foe.sid].name} fainted!`);
     const xp = Math.round((10 + B.foe.lvl * 6) * RARITY[SPECIES[B.foe.sid].rarity].xp);
     await giveXP(B.me, xp, say); await shareXP(xp); updateBoxes(); await endBattle(); return true;
   }
@@ -869,6 +871,7 @@ function showMenu() {
   const L = LANDS[S.faction];
   const body = openSheet('Menu', `<div class="row" style="display:block"><div class="name" style="font-size:18px">${esc(S.name)}</div><div class="sub">${esc(L.faction)} · ${esc(L.name)} · Map style: ${esc(MAP_STYLES[S.faction].name)}</div>
     <div class="sub">Caught ${S.stats.caught} · Shinies ${S.stats.shinies} · Battles ${S.stats.battles} · Chests ${S.stats.chests}</div></div>
+    <h4>Explorer</h4>${OUT.menuRow()}
     <h4>Eggs</h4>${eggsButton()}
     <h4>Location</h4><p class="note">${gpsActive() ? `Using GPS (accurate to about ${Math.round(GPS.acc || 0)} m). Walk around the park to move.` : GPS.err ? `Location is off (${esc(GPS.err)}), so tap the map to walk.` : GPS.map ? `You're about ${Math.round((GPS.metres || 0) / 1000 * 10) / 10} km from the park, so tap the map to walk.` : 'Waiting for your location. Tap the map to walk in the meantime.'}</p>
     <div class="btns"><button class="btn" id="mGps">${GPS.on ? 'Turn GPS off' : 'Turn GPS on'}</button></div>
@@ -876,7 +879,7 @@ function showMenu() {
     <h4>About</h4><p class="note">All Unis, moves, items, lands, chests, rarities and shiny odds live in js/data.js, with notes at the top on how to add more.</p>
     <p class="note" id="ver" style="user-select:none">Unis web build 1</p>
     <div class="btns" style="margin-top:12px"><button class="btn danger" id="reset">Start a new game</button></div>`);
-  body.querySelector('#goEggs').onclick = showEggs;
+  body.querySelector('#goEggs').onclick = showEggs; body.querySelector('#goLook').onclick = () => OUT.openCustomize();
   body.querySelector('#mGps').onclick = () => { GPS.on = !GPS.on; updateModeChip(); showMenu(); };
   let taps = 0; body.querySelector('#ver').onclick = () => { if (++taps >= 7) { taps = 0; askDev(); } };
   body.querySelector('#reset').onclick = async () => {
@@ -1170,6 +1173,8 @@ async function startGame() {
   G.wild = []; G.chests = []; G.land = null; G.busy = false;
   document.documentElement.style.setProperty('--fc', LANDS[S.faction].colour);
   $('#mename').textContent = S.name; $('#medot').textContent = S.name[0]?.toUpperCase() || '?';
+  OUT.init({ S: () => S, save, toast, modal, openSheet, closeSheet, faction: () => LANDS[S.faction].colour,
+    idle: () => !G.busy && VIEW === 'map' && $('#modal').classList.contains('hidden') && $('#reveal').classList.contains('hidden') && $('#sheet').classList.contains('hidden') });
   updateModeChip(); await buildMap(); show('map');
   for (let i = 0; i < 5; i++) spawnWild(); for (let i = 0; i < 6; i++) spawnChest();
   startFriends();
@@ -1191,7 +1196,7 @@ function startFriends() {
 function publishProfile() {
   if (!DB || !UID || !S || !dbReady || DB_WRITE_BLOCKED) return;
   const b = byUid(S.buddy);
-  const card = { name: S.name, faction: S.faction, code: S.code, level: Math.max(...S.unis.map((u) => u.lvl)), caught: S.stats.caught, buddy: b ? { sid: b.sid, shiny: !!b.shiny, lvl: b.lvl } : null };
+  const card = { name: S.name, faction: S.faction, code: S.code, level: Math.max(...S.unis.map((u) => u.lvl)), caught: S.stats.caught, buddy: b ? { sid: b.sid, shiny: !!b.shiny, lvl: b.lvl } : null, look: OUT.publicLook() };
   const key = JSON.stringify(card); if (key === F.lastProfile) return; F.lastProfile = key;
   DB.doc(`players/${UID}`).set({ ...card, at: Date.now() }).catch((e) => { if (e?.code === 'invalid_argument') DB_WRITE_BLOCKED = true; F.lastProfile = ''; });
 }
@@ -1201,7 +1206,7 @@ function refreshFriends() { if (G.sheetRefresh === showFriends) showFriends(true
 async function setLinks(ids) { try { await DB.doc(`links/${UID}`).set({ ids: [...new Set(ids)].slice(0, 200) }); } catch (e) { toast("Couldn't save that right now"); } }
 function playerCard(id, p, actions) {
   const sp = p.buddy && SPECIES[p.buddy.sid];
-  return `<div class="row"><div class="sprite">${sp ? ART.uni(sp, { shiny: !!p.buddy.shiny }) : ''}</div><div class="info"><div class="name">${esc(p.name)}</div>
+  return `<div class="row"><div class="sprite">${OUT.avatarSvg(p.look, LANDS[p.faction]?.colour)}</div><div class="sprite">${sp ? ART.uni(sp, { shiny: !!p.buddy.shiny }) : ''}</div><div class="info"><div class="name">${esc(p.name)}</div>
     <div class="sub">${esc(LANDS[p.faction]?.faction || '')} · best Lv ${esc(p.level)} · ${esc(p.caught)} caught</div></div>${actions}</div>`;
 }
 function tradeUniCard(t) {
@@ -1351,7 +1356,8 @@ async function askDev() {
   if (await sha256(pw) === DEV.passwordHash) { DEVSTATE.unlocked = true; try { sessionStorage.setItem('unis-dev', '1'); } catch (e) { } showDev(); } else toast('That password is not right');
 }
 try { DEVSTATE.unlocked = sessionStorage.getItem('unis-dev') === '1'; } catch (e) { }
-(() => { let tm = null; const el = $('#mechip'); const start = () => { tm = setTimeout(askDev, DEV.holdToOpenMs || 2500); }; const stop = () => clearTimeout(tm);
+(() => { let tm = null, held = false; const el = $('#mechip'); const start = () => { held = false; tm = setTimeout(() => { held = true; askDev(); }, DEV.holdToOpenMs || 2500); }; const stop = () => clearTimeout(tm);
+  el.addEventListener('click', () => { if (!held && S) OUT.openCustomize(); held = false; });   // short tap: customize · long press: dev tools
   el.addEventListener('pointerdown', start); el.addEventListener('pointerup', stop); el.addEventListener('pointerleave', stop); el.addEventListener('pointercancel', stop); })();
 const devApi = {
   get S() { return S; }, G, toast, save: () => save(),
@@ -1359,6 +1365,7 @@ const devApi = {
   spawn: (sid, o = {}) => { if (!SPECIES[sid]) return; const w = { x: G.px + 50, y: G.py - 20, sid, lvl: o.level || avgLevel(), shiny: !!o.shiny, born: G.t, keep: true }; G.wild.push(w); toast(`${SPECIES[sid].name} appeared next to you`); return w; },
   forceShiny: (now = true) => { DEVSTATE.forceShiny = true; return now ? spawnWild(false) : false; },   // next wild spawn is shiny; spawns it close by now if it can
   walkKm: (km) => addWalk(km * 1000), giveEgg: (tier, land) => giveEgg(tier, land),
+  unlockAllOutfits: () => OUT.devUnlockAll(), outfits: OUT,
   teleport: (lid) => { const L = LANDS[lid]; DEVSTATE.fakeLoc = true; G.px = L.x; G.py = L.y + (lid === 'hub' ? 160 : 0); G.bx = G.px - 30; G.by = G.py + 20; G.route = null; updateModeChip(); toast(`Teleported to ${L.name}`); },
 };
 function showDev() {

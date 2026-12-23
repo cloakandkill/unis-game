@@ -1568,7 +1568,7 @@ def main(argv):
         if only and sp['id'] not in only: continue
         if a.starters and not sp['starter']: continue
         jobs.append(('uni', sp['id'], lambda sp=sp: build_uni(sp), anim_uni))
-    if not only or 'player' in only: jobs.append(('player', 'player', build_player, anim_player))
+    if not only or 'player' in only: jobs.append(('player', 'player', None, None))   # built by make_outfits.py (body + default outfit)
     for land, L in data['lands'].items():
         k = 'chest_' + land
         if not only or k in only: jobs.append(('chest', k, lambda land=land, L=L: build_chest(land, L), anim_chest))
@@ -1587,6 +1587,11 @@ def main(argv):
     t0 = time.time()
     for kind, key, mk, anims in jobs:
         t = time.time()
+        if kind == 'player':
+            import make_outfits
+            entries[key] = info = make_outfits.write_base(make_outfits.load_data())
+            print('[models] %-14s %5d tris %4d KB  %s  (%.1fs)  (via make_outfits.py)' % (key, info['tris'], info['kb'], ','.join(info['anims']), time.time() - t), flush=True)
+            continue
         m = mk()
         info = build_one(kind, key, m, anims, os.path.join(OUT_DIR, key + '.glb'), a.previews or None, PREVIEW_VIEWS[:max(1, min(4, a.views))])
         entries[key] = info

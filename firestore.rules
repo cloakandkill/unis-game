@@ -3,7 +3,7 @@ rules_version = '2';
 // Paste this whole file into Firebase console > Firestore Database > Rules, then Publish.
 //
 // What the game stores:
-//   players/{uid}  your public trainer card (name, faction, buddy, friend code)
+//   players/{uid}  your public trainer card (name, faction, buddy, friend code, outfit look)
 //   links/{uid}    the list of friends you added
 //   trades/{id}    trade offers between two friends
 //   saves/{uid}    your cloud save (only you can read it)

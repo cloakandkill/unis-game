@@ -200,6 +200,46 @@ h4{margin:14px 0 8px;font-size:15px;color:var(--mute);font-weight:600}
 .hatch::after{content:'';position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none}
 .hatch.burst::after{animation:eggflash .7s ease-out forwards}
 @keyframes eggflash{0%{opacity:0}30%{opacity:.85}100%{opacity:0}}
+
+/* ---------- explorer customize (js/outfits.js) ---------- */
+.chip .dot.czDot{background:var(--fc);overflow:hidden;padding:0}
+.chip .dot.czDot svg{width:100%;height:100%;display:block}
+#mechip{cursor:pointer}
+.czMenu .czAvatar{flex:none;border-radius:50%;background:var(--panel)}
+.czBadge{background:#e8402a;color:#fff;border-radius:999px;font-size:11px;padding:1px 7px}
+.cz .czTop{display:flex;gap:10px;align-items:stretch}
+.czStage{position:relative;flex:1;height:min(300px,38vh);border-radius:18px;border:2.5px solid var(--line);background:radial-gradient(circle at 50% 35%,color-mix(in srgb,var(--fc) 35%,#fff),color-mix(in srgb,var(--fc) 55%,#1e1a24));overflow:hidden;touch-action:none}
+.czStage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.czFlat{display:grid;place-items:center;height:100%}
+.czSide{width:96px;display:flex;flex-direction:column;gap:6px;justify-content:flex-end;text-align:center}
+.czSide .name{font-weight:700;word-break:break-word}
+.czSide .sub{font-size:12px;color:var(--mute)}
+.czTabs{display:flex;gap:6px;overflow-x:auto;padding:10px 0 6px;scrollbar-width:none}
+.czTab{flex:none;padding:7px 12px;border-radius:999px;border:2px solid var(--line);background:var(--panel2);font-weight:600;font-size:14px;position:relative}
+.czTab.on{background:var(--fc);color:#fff}
+.czTab i{position:absolute;top:-3px;right:-3px;width:10px;height:10px;border-radius:50%;background:#e8402a;border:2px solid var(--panel)}
+.czGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:8px}
+.czItem{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px 8px;border-radius:14px;border:2px solid color-mix(in srgb,var(--txt) 15%,transparent);background:var(--panel2);box-shadow:inset 0 -4px 0 var(--rc,transparent);font-size:12px;line-height:1.15;min-height:96px}
+.czItem b{font-weight:600}
+.czItem.on{border-color:var(--fc);outline:3px solid var(--fc);outline-offset:-1px}
+.czItem.locked .czIcon{filter:grayscale(.85) opacity(.55)}
+.czItem.fresh::after{content:'NEW';position:absolute;top:4px;left:4px;background:#e8402a;color:#fff;font-size:9px;font-weight:700;border-radius:6px;padding:1px 4px}
+.czLock{position:absolute;top:4px;right:6px;font-size:13px}
+.czNone{display:grid;place-items:center;width:56px;height:56px;font-size:30px;color:var(--mute)}
+.czIcon{display:block;object-fit:contain;border-radius:10px}
+.czIconWrap{position:relative;display:block}.czIconWrap i{position:absolute;right:0;bottom:2px;width:14px;height:14px;border-radius:50%;border:2px solid var(--line)}
+.czSw{display:flex;flex-wrap:wrap;gap:8px}
+.czSw button,.czVars button{width:36px;height:36px;border-radius:50%;border:3px solid var(--line)}
+.czSw button.on,.czVars button.on{outline:3px solid #ffd84a;outline-offset:2px}
+.czVars{display:flex;gap:10px;margin-top:8px}
+.czVars button{border-width:5px}
+.czDet{margin-top:10px}
+.czCh.done{opacity:.7}
+.czCh .czIcon,.czFind .czIcon{flex:none}
+.czFind{border-color:#ffd84a;background:color-mix(in srgb,#ffd84a 18%,var(--panel2))}
+.czReveal{display:grid;place-items:center;margin:6px auto;animation:czPop .5s ease-out}
+.czReveal .czIcon{width:120px;height:120px;filter:drop-shadow(0 0 14px #ffd84a)}
+@keyframes czPop{0%{transform:scale(.3) rotate(-12deg);opacity:0}70%{transform:scale(1.12)}}
 </style>
 </head>
 <body>
@@ -207,7 +247,7 @@ h4{margin:14px 0 8px;font-size:15px;color:var(--mute);font-weight:600}
   <div id="mapHost" aria-label="Park map. Tap to walk or to pick a Uni or chest. Drag to turn the view, pinch to zoom."></div>
   <div id="nogl" class="hidden"><div><h2>3D isn't available</h2><p>This browser couldn't start 3D graphics. Try Chrome, and make sure hardware acceleration is on.</p></div></div>
   <div id="hud">
-    <div class="chip" id="mechip" title="Hold for developer tools"><div class="dot" id="medot"></div><span id="mename">Explorer</span></div>
+    <div class="chip" id="mechip" title="Tap to customize your explorer · hold for developer tools"><div class="dot" id="medot"></div><span id="mename">Explorer</span></div>
     <div class="right">
       <div class="chip" id="landchip">In <b id="landname">&nbsp;</b></div>
       <div class="row2"><div class="chip" id="modechip">Explore</div><div class="chip" id="netchip">Local</div></div>

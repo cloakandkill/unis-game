@@ -343,7 +343,7 @@ function gltfLoader() {
   return LOADER || (LOADER = Promise.all([import('three/addons/loaders/GLTFLoader.js'), import('three/addons/utils/SkeletonUtils.js')])
     .then(([g, su]) => ({ loader: new g.GLTFLoader(), clone: su.clone })));
 }
-function fetchGLTF(url) {
+export function fetchGLTF(url) {
   let e = GLTF.get(url);
   if (!e) {
     e = { p: null, gltf: null, failed: false };
@@ -368,7 +368,7 @@ const RECOLOURED = new Map();      // url|mesh|palette -> BufferGeometry with ou
 function paletteColours(slots, colours) {
   return slots.map(([src, shade, fb]) => { const base = src[0] === '#' ? src : (colours[src] || fb || '#ff00ff'); return new THREE.Color(shade ? shadeHex(base, shade) : base); });
 }
-function recolour(url, mesh, colours, tag) {
+export function recolour(url, mesh, colours, tag) {
   const g = mesh.geometry, slotAttr = g.attributes._slot; let slots = mesh.userData.unis_slots;
   if (!slotAttr || !slots) return g;
   if (typeof slots === 'string') { try { slots = JSON.parse(slots); } catch (e) { return g; } }
@@ -440,7 +440,7 @@ function startTicker() {
   requestAnimationFrame(tick);
 }
 /* swap a procedural placeholder for the loaded file (now if cached, else when it arrives) */
-function withFile(placeholder, key, sp, colours, tag, hueShift) {
+function withFile(placeholder, key, sp, colours, tag, hueShift, onAttach) {
   const url = modelFile(key, sp); if (!url) return placeholder;
   const e = fetchGLTF(url);
   const attach = () => {
@@ -449,6 +449,7 @@ function withFile(placeholder, key, sp, colours, tag, hueShift) {
     placeholder.userData.fromFile = true; placeholder.userData.gl = gl;
     const want = placeholder.userData.wantAnim; placeholder.userData.wantAnim = null;
     if (!(want && playOn(gl, want[0], want[1] || {}))) playOn(gl, 'Idle');
+    if (onAttach) onAttach(placeholder, gl);
   };
   if (e.gltf) { attach(); return placeholder; }
   // not downloaded yet: hide the procedural stand-in for a moment so it doesn't pop, show it if the file is slow or fails
@@ -467,10 +468,21 @@ export function uniModel(sp, opts = {}) {
   const holder = e?.gltf ? Object.assign(new THREE.Group(), { userData: { height: 2.3, radius: 1.1 } }) : buildUni(sp, opts);
   return withFile(holder, sp.id, sp, look, opts.shiny ? 'shiny' : 'normal', opts.shiny ? .45 : 0);
 }
-/* the explorer: glTF when available, recoloured to the faction colour */
-export function playerModel(colour) {
-  const holder = buildPlayer(colour);
-  return withFile(holder, 'player', null, { faction: colour }, colour, 0);
+/* the explorer: glTF when available, recoloured to the faction colour.
+   js/outfits.js registers TRAINER hooks so the explorer wears the player's
+   outfit (look omitted = your own; pass a look for someone else's trainer). */
+let TRAINER = null;
+export function setTrainerHooks(h) { TRAINER = h; }
+export function playerModel(colour, look) {
+  const T = TRAINER && TRAINER.prepare(colour, look);
+  const holder = buildPlayer(T ? T.tint : colour);
+  if (T) T.track(holder);
+  return dressPlayer(holder, colour, look, T);
+}
+/* (re)dress an explorer model in place, e.g. after the outfit changes */
+export function dressPlayer(holder, colour, look, T = TRAINER && TRAINER.prepare(colour, look)) {
+  holder.userData.trainer = { colour, look };
+  return withFile(holder, 'player', null, T ? T.colours : { faction: colour }, T ? T.tag : colour, 0, T && T.dress);
 }
 /* a land chest: glTF (with an Open clip) when available */
 export function chestModel(landId, L) {

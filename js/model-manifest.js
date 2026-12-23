@@ -109,7 +109,7 @@ export const MODEL_MANIFEST = {
   "pinewhisk": { file: "models/pinewhisk.glb", anims: ["Idle", "Walk", "Attack", "Hit", "Happy"], tris: 5614, kb: 258 },
   "pixelpup": { file: "models/pixelpup.glb", anims: ["Idle", "Walk", "Attack", "Hit", "Happy"], tris: 4304, kb: 207 },
   "pixwick": { file: "models/pixwick.glb", anims: ["Idle", "Walk", "Attack", "Hit", "Happy"], tris: 4882, kb: 232 },
-  "player": { file: "models/player.glb", anims: ["Idle", "Walk", "Throw"], tris: 6854, kb: 259 },
+  "player": { file: "models/player.glb", anims: ["Idle", "Walk", "Throw"], tris: 11714, kb: 461 },
   "puffsnap": { file: "models/puffsnap.glb", anims: ["Idle", "Walk", "Attack", "Hit", "Happy"], tris: 4906, kb: 222 },
   "pumpkid": { file: "models/pumpkid.glb", anims: ["Idle", "Walk", "Attack", "Hit", "Happy"], tris: 3418, kb: 158 },
   "quetzi": { file: "models/quetzi.glb", anims: ["Idle", "Walk", "Attack", "Hit", "Happy"], tris: 4910, kb: 227 },
