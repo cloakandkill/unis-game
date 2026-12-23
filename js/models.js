@@ -5,19 +5,21 @@
    pattern, mouth, eyes, extras). Toon shading + ink outlines give the
    cartoon look.
 
-   SWAPPING IN REAL MODELS (glTF / .glb)
-   Put a file in /models and point a Uni at it in data.js:
+   REAL MODELS (glTF / .glb) — see docs/MODELS.md
+   tools/blender/make_models.py generates models/<id>.glb for every Uni,
+   the player and the chests and lists them in js/model-manifest.js; the
+   game loads them lazily and keeps the procedural model as a fallback.
+   To use a hand-made file instead, point a Uni at it in data.js
        { id: "vamplet", ..., model: "models/vamplet.glb" }
-   or for everything else edit MODEL_FILES below. The game loads the file
-   instead of building the Uni from parts. Keep models about 2 units tall,
-   feet at y = 0, facing +Z. Animations named "Idle", "Walk", "Attack"
-   are played automatically if present.
+   or add it to MODEL_FILES below. Keep models about 2 units tall, feet at
+   y = 0, facing +Z, clips named Idle / Walk / Attack / Hit / Happy.
    ===================================================================== */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { MODEL_MANIFEST } from './model-manifest.js';
 
-/* Files that replace built-in models: { player: "models/player.glb", chest_gloom: "models/coffin.glb" } */
+/* Hand-made files that override the generated ones: { player: "models/my-player.glb", chest_gloom: "models/coffin.glb" } */
 export const MODEL_FILES = {};
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -322,20 +324,158 @@ export function textSprite(text, { font = "bold 44px 'Fredoka', sans-serif", fg 
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false })); s.scale.set(w / 76 * 1.6 * scale, 1.6 * scale, 1); return s;
 }
 
-/* ---------- glTF swap-in ---------- */
-let loader = null;
-export async function loadModelFile(url) {
-  if (!loader) { const mod = await import('three/addons/loaders/GLTFLoader.js'); loader = new mod.GLTFLoader(); }
-  const gltf = await loader.loadAsync(url); const root = gltf.scene; root.userData.animations = gltf.animations; return root;
+/* ---------- glTF models (models/*.glb, see docs/MODELS.md) ----------
+   tools/blender/make_models.py writes one .glb per Uni plus the player and
+   the land chests, and lists them in js/model-manifest.js. Files load lazily
+   the first time a model is needed (the procedural model shows meanwhile and
+   stays if the file fails). Loaded models get the same toon material + ink
+   outline as the procedural ones, are recoloured from data.js through the
+   per-vertex palette slots (so shinies just swap the palette), and play
+   their clips through one shared AnimationMixer ticker:
+       playAnim(model, 'Walk')                 // loop
+       playAnim(model, 'Attack', { once: true }) // then back to Idle
+   Clip names: Uni Idle Walk Attack Hit Happy · player Idle Walk Throw ·
+   chest Idle Open. Calls on a model that is still procedural are remembered
+   and applied when the file arrives. */
+const GLTF = new Map();            // url -> { p: Promise, gltf, failed }
+let LOADER = null;
+function gltfLoader() {
+  return LOADER || (LOADER = Promise.all([import('three/addons/loaders/GLTFLoader.js'), import('three/addons/utils/SkeletonUtils.js')])
+    .then(([g, su]) => ({ loader: new g.GLTFLoader(), clone: su.clone })));
 }
-/* returns a model for a Uni: a loaded file if the Uni names one, otherwise built from parts */
-export function uniModel(sp, opts = {}) {
-  const built = buildUni(sp, opts);
-  const file = sp.model || MODEL_FILES[sp.id];
-  if (file) {
-    loadModelFile(file).then((m) => { built.clear(); built.add(m); built.userData.fromFile = true; }).catch(() => {});
+function fetchGLTF(url) {
+  let e = GLTF.get(url);
+  if (!e) {
+    e = { p: null, gltf: null, failed: false };
+    e.p = gltfLoader().then(({ loader, clone }) => loader.loadAsync(url).then((g) => { e.gltf = g; e.clone = clone; return e; }))
+      .catch((err) => { e.failed = true; console.warn('[models] could not load', url, err?.message || err); throw err; });
+    e.p.catch(() => {});
+    GLTF.set(url, e);
   }
-  return built;
+  return e;
+}
+/* the file for a model key (species id, 'player', 'chest_<land>'); null = procedural */
+export function modelFile(key, sp) {
+  const f = (sp && sp.model) || MODEL_FILES[key] || MODEL_MANIFEST[key]?.file || null;
+  return f && !GLTF.get(f)?.failed ? f : null;
+}
+/* warm the cache, e.g. preloadModels(party.map((u) => u.sid)) — returns a Promise */
+export function preloadModels(keys) { return Promise.allSettled(keys.map((k) => modelFile(k)).filter(Boolean).map((f) => fetchGLTF(f).p)); }
+/* old API: a plain clone of a file's scene with its clips on userData.animations */
+export async function loadModelFile(url) { const e = await fetchGLTF(url).p; const r = e.clone(e.gltf.scene); r.userData.animations = e.gltf.animations; return r; }
+
+const RECOLOURED = new Map();      // url|mesh|palette -> BufferGeometry with our colours
+function paletteColours(slots, colours) {
+  return slots.map(([src, shade, fb]) => { const base = src[0] === '#' ? src : (colours[src] || fb || '#ff00ff'); return new THREE.Color(shade ? shadeHex(base, shade) : base); });
+}
+function recolour(url, mesh, colours, tag) {
+  const g = mesh.geometry, slotAttr = g.attributes._slot; let slots = mesh.userData.unis_slots;
+  if (!slotAttr || !slots) return g;
+  if (typeof slots === 'string') { try { slots = JSON.parse(slots); } catch (e) { return g; } }
+  const key = url + '|' + mesh.name + '|' + tag;
+  if (RECOLOURED.has(key)) return RECOLOURED.get(key);
+  const pal = paletteColours(slots, colours), n = slotAttr.count, a = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { const c = pal[Math.round(slotAttr.getX(i))] || pal[0]; a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; }
+  const ng = g.clone(); ng.setAttribute('color', new THREE.BufferAttribute(a, 3)); RECOLOURED.set(key, ng); return ng;
+}
+/* clone a loaded file into a ready-to-use toon model with a mixer */
+function instantiate(url, e, colours, tag, hueShift) {
+  const root = e.clone(e.gltf.scene), meshes = [];
+  root.traverse((o) => { if (o.isMesh) meshes.push(o); });
+  for (const o of meshes) {
+    const glow = !!o.userData.unis_glow, old = o.material;
+    o.geometry = recolour(url, o, colours, tag);
+    const vc = !!o.geometry.attributes.color;
+    const opts = { vertexColors: vc };
+    if (!vc && old?.color) opts.color = old.color.clone();
+    if (old?.map) opts.map = old.map;
+    if (hueShift && opts.color) opts.color.offsetHSL(hueShift, 0, 0);
+    o.material = glow ? new THREE.MeshBasicMaterial(opts) : toonMat(opts);
+    o.frustumCulled = false; o.castShadow = false;
+    if (!glow) {
+      const ol = o.isSkinnedMesh ? new THREE.SkinnedMesh(o.geometry, outlineMat()) : new THREE.Mesh(o.geometry, outlineMat());
+      if (o.isSkinnedMesh) ol.bind(o.skeleton, o.bindMatrix);
+      ol.frustumCulled = false; ol.position.copy(o.position); ol.quaternion.copy(o.quaternion); ol.scale.copy(o.scale);
+      o.parent.add(ol);
+    }
+  }
+  const mixer = new THREE.AnimationMixer(root), actions = {};
+  for (const clip of e.gltf.animations) actions[clip.name] = mixer.clipAction(clip);
+  const gl = { mixer, actions, current: null, root };
+  mixer.addEventListener('finished', (ev) => { if (gl.onceDone && ev.action === gl.actions[gl.current]) { const back = gl.onceDone; gl.onceDone = null; playOn(gl, back, {}); } });
+  return gl;
+}
+function playOn(gl, name, { once = false, fade = .18, then = 'Idle', timeScale = 1 } = {}) {
+  const next = gl.actions[name]; if (!next) return false;
+  const cur = gl.actions[gl.current];
+  if (cur === next && !once) return true;
+  next.reset(); next.timeScale = timeScale;
+  next.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, Infinity); next.clampWhenFinished = once;
+  next.enabled = true; next.setEffectiveWeight(1);
+  if (cur && cur !== next) next.crossFadeFrom(cur, fade, false);
+  next.play(); gl.current = name; gl.onceDone = once && then && gl.actions[then] ? then : null;
+  LIVE.add(gl); startTicker(); return true;
+}
+/* play a clip on any model from uniModel / playerModel / chestModel */
+export function playAnim(model, name, opts) {
+  const ud = model?.userData; if (!ud) return false;
+  if (!ud.gl) { ud.wantAnim = [name, opts]; return false; }
+  if (!opts?.once && ud.gl.current === name) { LIVE.add(ud.gl); return true; }
+  return playOn(ud.gl, name, opts);
+}
+export const hasAnims = (model) => !!model?.userData?.gl;
+/* one ticker drives every mixer whose model is in a scene, so the views need no extra code */
+const LIVE = new Set(); let TICKING = false, LAST = 0;
+function inScene(o) { let n = 0; while (o && n++ < 32) { if (o.isScene) return true; o = o.parent; } return false; }
+function startTicker() {
+  if (TICKING || typeof requestAnimationFrame === 'undefined') return; TICKING = true; LAST = performance.now();
+  const tick = (now) => {
+    const dt = Math.min(.1, (now - LAST) / 1000); LAST = now;
+    for (const gl of LIVE) {
+      if (inScene(gl.root)) { gl.mixer.update(dt); gl.idle = 0; }
+      else if ((gl.idle = (gl.idle || 0) + dt) > 20) LIVE.delete(gl);   // re-added by the next playAnim
+    }
+    if (LIVE.size) requestAnimationFrame(tick); else TICKING = false;
+  };
+  requestAnimationFrame(tick);
+}
+/* swap a procedural placeholder for the loaded file (now if cached, else when it arrives) */
+function withFile(placeholder, key, sp, colours, tag, hueShift) {
+  const url = modelFile(key, sp); if (!url) return placeholder;
+  const e = fetchGLTF(url);
+  const attach = () => {
+    const gl = instantiate(url, e, colours, tag, hueShift);
+    placeholder.clear(); placeholder.add(gl.root);
+    placeholder.userData.fromFile = true; placeholder.userData.gl = gl;
+    const want = placeholder.userData.wantAnim; placeholder.userData.wantAnim = null;
+    if (!(want && playOn(gl, want[0], want[1] || {}))) playOn(gl, 'Idle');
+  };
+  if (e.gltf) { attach(); return placeholder; }
+  // not downloaded yet: hide the procedural stand-in for a moment so it doesn't pop, show it if the file is slow or fails
+  const kids = [...placeholder.children]; kids.forEach((k) => { k.visible = false; });
+  const show = () => kids.forEach((k) => { k.visible = true; });
+  const timer = setTimeout(show, 1200);
+  e.p.then(() => { clearTimeout(timer); attach(); }).catch(() => { clearTimeout(timer); show(); });
+  return placeholder;
+}
+/* returns a model for a Uni: its .glb when there is one, otherwise built from parts */
+export function uniModel(sp, opts = {}) {
+  const url = modelFile(sp.id, sp), e = url && GLTF.get(url);
+  const look = Object.assign({ eye: '#1e1a24' }, sp.look);
+  if (opts.shiny && sp.shiny) for (const [k, v] of Object.entries(sp.shiny)) if (v !== undefined) look[k] = v;
+  // cached file: skip building the procedural placeholder
+  const holder = e?.gltf ? Object.assign(new THREE.Group(), { userData: { height: 2.3, radius: 1.1 } }) : buildUni(sp, opts);
+  return withFile(holder, sp.id, sp, look, opts.shiny ? 'shiny' : 'normal', opts.shiny ? .45 : 0);
+}
+/* the explorer: glTF when available, recoloured to the faction colour */
+export function playerModel(colour) {
+  const holder = buildPlayer(colour);
+  return withFile(holder, 'player', null, { faction: colour }, colour, 0);
+}
+/* a land chest: glTF (with an Open clip) when available */
+export function chestModel(landId, L) {
+  const holder = buildChest(landId, L);
+  return withFile(holder, 'chest_' + landId, null, { body: L.chest.body, trim: L.chest.trim, glow: L.chest.glow }, landId, 0);
 }
 
 /* ---------- scenery (merged into a few meshes per land for speed) ---------- */
