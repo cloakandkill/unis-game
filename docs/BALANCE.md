@@ -315,3 +315,68 @@ Simulator section 7 (4-hour run):
 - Stat growth per stage (`statGrowth`): commons +14%, legendaries +8%, so a
   common final form (x1.42) is about as strong as an epic base Uni and a
   legendary final form (x1.24) stays on top.
+
+---
+
+## 8. Mythicals
+
+The five mythical Unis are covered in full in docs/MYTHICALS.md. Their numbers are in the `RARITY.mythical` row, `MYTHIC` and `MYTHICALS` at the end of `js/data.js`. Simulator section 8 checks them (`node tools/balance-sim.mjs`).
+
+### Rarity
+
+| | Weight | Per park spawn | GPS play (~125 spawns/h) |
+|---|---:|---:|---:|
+| Legendary | 0.5 | 1 in 200 | every 1.6 h |
+| **Mythical** | **0.1** | **1 in ~1,000** | **every ~10 h** |
+| Shiny | — | 1 in 4,096 | every ~33 h |
+| Shiny mythical | — | 1 in ~4.1 million | — |
+
+- **Tier weights.** The tier weights now add up to 100.1. Every other tier keeps its share to within 0.1 %.
+- **Where they spawn.** Mythicals only enter a land's spawn pool on the park map (never on the street map or in World GPS).
+- **One at a time.** Only one can be on the map at once.
+- **Cooldown.** After one appears, the player's 2-hour cooldown starts.
+- **Measured spawns.**
+  - Simulator section 1: 0.10-0.12 % per land.
+  - In-game test (80,000 spawns): 0.1 %.
+  - With the cooldown: about 1 every 9.8 hours of park play.
+- **Events.** Event tier boosts never apply to the mythical tier (`RARITY.mythical.events = false`).
+
+### Battles (a team of 6 against a mythical at team level −2 ±2 +5)
+
+| Team level | Unevolved team wins | Evolved team wins (Unis that faint) | Evolved rare/epic/legendary team |
+|---|---|---|---|
+| 15 | 22 % | 24 % (5.4 of 6) | 48 % |
+| 25 | 31 % | 45 % (4.6) | 73 % |
+| 35 | 36 % | 71 % (3.6) | 86 % |
+| 45 | 33 % | 74 % (3.5) | 90 % |
+| 55 | 34 % | 92 % (2.4) | 97 % |
+
+- **Per mythical, against an evolved level-35 team:**
+
+  | Mythical | Team wins |
+  |---|---|
+  | Nyxmoor | 68 % |
+  | Tempestrix | 66 % |
+  | Pyrelume | 79 % |
+  | Bitnova | 75 % |
+  | Astraeon | 68 % |
+
+- **What a fight looks like.** A good evolved team usually wins, but most of the team faints doing it. That's why a mythical goes back to its spot, healed, when you run or lose: you can heal at the carousel and come back.
+- **Tuning changes.**
+  - Astraeon's Blessing (heal 50 %) was swapped for Mirror Charm. With Blessing, teams won only 16 %.
+  - Nyxmoor's Stone Skin (+2 defence) became Hide (+1). The foe keeps its stat stages through your switches, so +2 stacked too fast.
+  - Tempestrix got Sky Dive instead of Tailwind, and more HP and defence (teams won 92 %).
+
+### Catching (weakened to 20 % HP, team level 35)
+
+| Coins | Caught | Fled | Throws (avg) |
+|---|---|---|---|
+| Ancient Coin only | 53 % | 47 % | 9.8 |
+| Gilded Coin + Calm Berry | 87 % | 13 % | 6.7 |
+| Land coin + Calm Berry | 95 % | 5 % | 4.1 |
+| Relic Coin + Calm Berry | 94 % | 6 % | 4.5 |
+
+- **Per throw at full HP, Ancient Coin:** 1.5 %.
+- **The best kit still takes several good throws.**
+- **Flee grace.** It never flees on its first 2 breakouts (`MYTHIC.fleeGrace`). After that, the flee chance is 15 %, lowered by low HP and by a berry.
+- **Getting it to 20 %.** An evolved team weakens it to 20 % without knocking it out in about 6 fights out of 10.

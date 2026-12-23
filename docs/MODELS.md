@@ -83,6 +83,22 @@ scales ears/horns/wings/tails up about where they attach (`grow_since`); `size`
 scales the whole model, capped at `MAX_EVOLVED_H` (3.6) so the battle camera
 still frames the tallest forms.
 
+### Mythicals (look.mythic)
+
+The five mythical Unis (MYTHICALS in `data.js`, docs/MYTHICALS.md) use a mythic mode of the same generator. It gives them:
+
+- grown-up proportions, as at evolution stage 2
+- bigger wings (×1.4), horns, ears, tails and hats
+- grand five-feather wings
+- a glowing nimbus behind the head and a chest sigil
+- these extra parts: `crescent`, `starcrown`, `plume`, `crystals`, `starmane`, `storm` and `runes`
+
+All mythicals are made `MYTHIC_H` (2.65) tall. The game makes them bigger per view with `RARITY.mythical.scale`. Build them with `--squash`, for example:
+
+```sh
+python3 tools/blender/make_models.py --only nyxmoor,tempestrix,pyrelume,bitnova,astraeon --squash
+```
+
 Evolved forms are **compressed** after export by `tools/blender/squash_glb.mjs`
 (meshopt + quantized positions/normals): ~65 KB each instead of ~250 KB, all
 453 together ~29 MB. `js/models.js` gives GLTFLoader a `MeshoptDecoder`, so

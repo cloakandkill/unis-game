@@ -20,6 +20,7 @@ import * as EV from './events.js';
 import * as EVO from './evolve.js';
 import * as SOC from './social.js';
 import * as AUTH from './auth.js';
+import * as MY from './mythic.js';   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
 {
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -80,7 +81,7 @@ function uniSvg(u, back = false) { const k = u.sid + (u.shiny ? '*' : '') + (bac
 const imgCache = new Map();
 function svgImg(key, svg) { if (!imgCache.has(key)) { const im = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); imgCache.set(key, im); } return imgCache.get(key); }
 function uniImg(sid, shiny) { return svgImg('u' + sid + (shiny ? '*' : ''), ART.uni(SPECIES[sid], { shiny, noMarker: true })); }
-const rarityTag = (sp) => `<span class="rar" style="color:${RARITY[sp.rarity].colour}">${RARITY[sp.rarity].label}</span>`;
+const rarityTag = (sp) => `<span class="rar" data-r="${sp.rarity}" style="color:${RARITY[sp.rarity].colour}">${RARITY[sp.rarity].label}</span>`;
 const typesOf = (u) => u.types || SPECIES[u.sid].types;   // a Uni's own types (bred Unis can differ from their species)
 const typeTags = (sp) => (sp.sid ? typesOf(sp) : sp.types).map((t) => `<span class="tag" style="background:${TYPES[t].colour}">${TYPES[t].label}</span>`).join(' ');
 const nameOf = (u) => u.nick || SPECIES[u.sid].name;
@@ -385,6 +386,7 @@ function update(dt) {
   // spawns
   if (G.t - G.lastSpawn > tune('spawnEvery') / DEVSTATE.spawnBoost / EV.spawnRate(G.land)) { G.lastSpawn = G.t; if (G.wild.length < tune('maxWild') + EV.extraWild(G.land)) spawnWild(); }   // EV: limited-time events (js/events.js)
   chestsTick();
+  MY.tick();   // mythical: expiry, and back on the map after a reload
   regen(dt);
   G.wild = G.wild.filter((w) => w.keep || (G.t - w.born < (w.life || TUNING.wildLife) && dist(w.x, w.y, G.px, G.py) < TUNING.despawnDist));
   // save position every few seconds of walking
@@ -458,14 +460,15 @@ function spawnWild(near = true, landOnly = null) {
     if (G.real && !WM.spotOk(x, y, land)) continue;   // not inside a building or (unless it's a water land) in a lake
     if (G.wild.some((w) => dist(w.x, w.y, x, y) < TUNING.spawnSpacing)) continue;
     const noT = (G.real && WORLD_MAP.outsideSpawns?.noTiers) || [];   // outside the park some tiers (mythicals) never spawn
-    const pool = UNIS.filter((u) => u.land === land && !noT.includes(u.rarity)); if (!pool.length) continue;   // land-exclusive spawns
+    const pool = MY.pool(land, UNIS.filter((u) => u.land === land && !noT.includes(u.rarity)), noT); if (!pool.length) continue;   // land-exclusive spawns (+ the land's mythical when one may appear: js/mythic.js)
     // pick the rarity tier first (RARITY weights are true percentages), then a Uni of that tier
     const ev = EV.spawnMods(land, pool);   // limited-time event boosts (all 1 when no event is on)
-    const tier = pickWeighted(Object.keys(RARITY).filter((r) => pool.some((u) => u.rarity === r)), (r) => RARITY[r].weight * ev.tier(r));
+    const tier = pickWeighted(Object.keys(RARITY).filter((r) => pool.some((u) => u.rarity === r)), (r) => MY.tierWeight(r, ev.tier));   // events don't boost tiers marked events:false (mythical)
     const sp = pickWeighted(pool.filter((u) => u.rarity === tier), (u) => (u.spawnWeight ?? 1) * ev.species(u));
     const lvl = clamp(avgLevel() + (TUNING.wildLevelOffset || 0) + randi(-TUNING.wildLevelSpread, TUNING.wildLevelSpread) + (RARITY[tier].lvlBump || 0), 2, 100);
     const life = TUNING.wildLife * rand(1 - TUNING.wildLifeJitter, 1 + TUNING.wildLifeJitter);
-    G.wild.push({ x, y, sid: EVO.wildForm(sp.id, lvl), lvl, shiny: rollShiny(ev.shiny), born: G.t, life, land });   // high-level spawns are sometimes evolved (EVOLUTIONS.wild)
+    const w = { x, y, sid: EVO.wildForm(sp.id, lvl), lvl, shiny: rollShiny(ev.shiny), born: G.t, life, land };   // high-level spawns are sometimes evolved (EVOLUTIONS.wild)
+    G.wild.push(w); MY.onSpawn(w);   // a mythical gets its long life, banner and arrival effect
     return true;
   }
   return false;
@@ -536,6 +539,7 @@ function startBattle(w) {
   if (!lead) { toast('Your team needs rest. Visit the Constellation Carousel in the middle of the park.'); G.busy = false; return; }
   S.seen[w.sid] = 1; S.stats.battles++;
   B = { foe, me: lead, land: w.land || landHere(w.x, w.y), st: { me: { atk: 0, def: 0, spd: 0 }, foe: { atk: 0, def: 0, spd: 0 } }, over: false, berry: false };
+  MY.battleStart(w, B);
   const [b1, b2] = LANDS[B.land].battleBg; const top = $('#bTop'); top.style.setProperty('--b1', b1); top.style.setProperty('--b2', b2);
   $('#battle').classList.remove('hidden'); show('battle');
   renderBattle(); battleIntro();
@@ -544,12 +548,13 @@ async function battleIntro() {
   menu('none');
   await say(`A wild ${SPECIES[B.foe.sid].name} appeared!`);
   if (B.foe.shiny) await say(`Whoa, it's a shiny ${SPECIES[B.foe.sid].name}!`);
+  if (B.mythic) await say(MY.introLine(B));
   await say(`Go, ${nameOf(B.me)}!`);
   menu('main');
 }
 function infoBox(u, mine) {
   const st = stats(u), pct = clamp(u.hp / st.hp * 100, 0, 100), col = pct > 50 ? '#3fc85a' : pct > 20 ? '#f0b400' : '#e8402a';
-  return `<div class="nm">${nameHtml(u)}<span>Lv${u.lvl}</span></div>${mine ? '' : `<div class="rar" style="color:${RARITY[SPECIES[u.sid].rarity].colour}">${RARITY[SPECIES[u.sid].rarity].label}</div>`}
+  return `<div class="nm">${nameHtml(u)}<span>Lv${u.lvl}</span></div>${mine ? '' : `<div class="rar" data-r="${SPECIES[u.sid].rarity}" style="color:${RARITY[SPECIES[u.sid].rarity].colour}">${RARITY[SPECIES[u.sid].rarity].label}</div>`}
     <div class="hpl">HP<div class="bar"><i style="width:${pct}%;background:${col}"></i></div></div>
     ${mine ? `<div class="hpn">${Math.max(0, u.hp)} / ${st.hp}</div><div class="bar xp" style="height:5px"><i style="width:${u.xp / TUNING.xpCurve(u.lvl) * 100}%"></i></div>` : ''}`;
 }
@@ -651,7 +656,7 @@ async function checkFaint() {
   }
   return false;
 }
-async function endBattle() { B.over = true; save(); await sleep(300); $('#battle').classList.add('hidden'); $('#catch').classList.add('hidden'); B = null; G.busy = false; show('map'); }
+async function endBattle() { MY.battleEnd(B); B.over = true; save(); await sleep(300); $('#battle').classList.add('hidden'); $('#catch').classList.add('hidden'); B = null; G.busy = false; show('map'); }
 async function tryRun() {
   const base = RARITY[SPECIES[B.foe.sid].rarity].run ?? .7;
   const ok = Math.random() < clamp(base * (stats(B.me).spd / Math.max(1, stats(B.foe).spd)) + .1, .2, .98);
@@ -685,7 +690,7 @@ function battleBag() {
 }
 
 /* =============================== catching =============================== */
-const CC = { el: $('#catch'), stream: null, ar: false, phase: 'idle', coin: null, t: 0, msg: '', w: innerWidth, h: innerHeight };
+const CC = { el: $('#catch'), stream: null, ar: false, phase: 'idle', coin: null, t: 0, msg: '', w: innerWidth, h: innerHeight, size: () => (GFX_OK && VIEWS.catch?.uniSize) || 1 };
 async function catchChooser() {
   const choice = await modal('How do you want to throw?', CC.xrOK ? 'AR+ puts the Uni on the real floor in front of you (Chrome asks to use the camera the first time). You can switch any time.' : 'AR puts the Uni in front of your camera (Chrome asks to use it the first time). You can switch any time.',
     [{ label: CC.xrOK ? 'AR+ camera' : 'AR camera', value: 'ar', cls: 'gold' }, { label: 'Throw without camera', value: 'plain', cls: 'primary' }, { label: 'Cancel', value: null }]);
@@ -812,12 +817,12 @@ const ringCol = () => { const p = catchChance(); return p > .5 ? '#3fc85a' : p >
    jumps toward or away from you after a short crouch (TUNING.catchJump) */
 function jumpReset() { CC.ju = { x: 0, z: 0, state: 'rest', t: 0, next: nextJumpIn() }; }
 function nextJumpIn() { const J = TUNING.catchJump || {}, e = J.every || [3.5, 7], r = (J.rarityRate || {})[B ? SPECIES[B.foe.sid].rarity : 'common'] || 1; return rand(e[0], e[1]) / r; }
-function jumpStep(dt) {
+function jumpStep(dt) {   // big Unis (CC.size() > 1: mythicals) don't jump right up to the camera
   const J = TUNING.catchJump; if (!J || !CC.ju) return; const j = CC.ju;
   const free = CC.phase === 'idle' || CC.phase === 'fly' || CC.phase === 'place';
   if (!free) return;   // frozen once the coin has hit
   if (j.state === 'rest') { if (free && CC.phase !== 'place') { j.next -= dt; if (j.next <= 0) { j.state = 'tell'; j.t = 0; } } }
-  else if (j.state === 'tell') { j.t += dt; if (j.t >= J.tell) { const sgn = j.z > 1.2 ? -1 : j.z < -1.2 ? 1 : (Math.random() < .5 ? -1 : 1); const d = rand(J.distance[0], J.distance[1]) * sgn; j.from = [j.x, j.z]; j.to = [clamp(j.x + rand(-J.sideways, J.sideways), -1.6, 1.6), clamp(j.z + d, -2.5, 2.5)]; j.state = 'air'; j.t = 0; } }
+  else if (j.state === 'tell') { j.t += dt; if (j.t >= J.tell) { const sgn = j.z > Math.min(1.2, 2.3 - Math.max(0, CC.size() - 1) * 6.5) ? -1 : j.z < -1.2 ? 1 : (Math.random() < .5 ? -1 : 1); const d = rand(J.distance[0], J.distance[1]) * sgn; j.from = [j.x, j.z]; j.to = [clamp(j.x + rand(-J.sideways, J.sideways), -1.6, 1.6), clamp(j.z + d, -2.5, 2.5 - Math.max(0, CC.size() - 1) * 6.5)]; j.state = 'air'; j.t = 0; } }
   else if (j.state === 'air') { j.t += dt; const k = Math.min(1, j.t / J.air); j.x = j.from[0] + (j.to[0] - j.from[0]) * k; j.z = j.from[1] + (j.to[1] - j.from[1]) * k; if (k >= 1) { j.state = 'rest'; j.next = nextJumpIn(); } }
 }
 /* where the Uni is in the catch stage right now (feet on the ground) */
@@ -830,8 +835,8 @@ function uniLocal() {
 }
 function uniPos() {
   if (!GFX_OK) return { x: CC.w / 2 + Math.sin(CC.t * .7) * CC.w * TUNING.uniSway, y: CC.h * .4, r: Math.min(CC.w, CC.h) * .21 };
-  const V = VIEWS.catch, p = uniLocal(); p.y += 1.3;
-  const c = V.toScreen(p), e = V.toScreen(p.clone().setX(p.x + 1.5));
+  const V = VIEWS.catch, p = uniLocal(), k = CC.size(); p.y += 1.3 * k;   // k: big Unis (RARITY.mythical.scale) are a bigger target
+  const c = V.toScreen(p), e = V.toScreen(p.clone().setX(p.x + 1.5 * k));
   return { x: c.x, y: c.y, r: Math.abs(e.x - c.x) };
 }
 const restCoin = () => ({ x: CC.w / 2, y: CC.h - 120 });
@@ -921,9 +926,9 @@ function drawCatch() {
   if (CC.phase === 'suck' && CC.hit?.p3) { const k = Math.min(1, CC.pt / .7); s = Math.max(.01, 1 - k); uni.root.position.lerp(CC.hit.p3.clone().setY(CC.hit.p3.y - .6), k); uni.model.rotation.y += k * 14; if (Math.random() < .6) V.sparks.burst(CC.hit.p3, '#ffe9a0', 3, 2, .4); }
   uni.root.scale.setScalar(s);
   const ringVis = !!drag && CC.phase === 'idle' && CC.foeVisible;   // the target circle shows only while you hold a coin
-  const rc = U3.clone(); rc.y = 1.3;
+  const k = CC.size(), rc = U3.clone(); rc.y = 1.3 * k;
   for (const r of [V.ringOuter, V.ringInner]) { r.visible = ringVis; r.position.copy(rc); r.lookAt(V.camWorld()); }
-  V.ringOuter.scale.setScalar(1.5); V.ringInner.scale.setScalar(1.5 * CC.ringR); V.ringInner.material.color.set(ringCol());
+  V.ringOuter.scale.setScalar(1.5 * k); V.ringInner.scale.setScalar(1.5 * k * CC.ringR); V.ringInner.material.color.set(ringCol());
   const it = ITEMS[S.coinSel], coin = V.coin(it?.colour || '#c9a04a');
   for (const c of Object.values(V.coins)) c.visible = false;
   if (coin.parent !== V.stage) V.stage.add(coin);
@@ -952,10 +957,10 @@ function drawCatch() {
 }
 async function breakOut() {
   await sleep(900);
-  const sp = SPECIES[B.foe.sid], fl = fleeChance(); B.berry = false;
+  const sp = SPECIES[B.foe.sid], fl = MY.fleeAdjust(fleeChance(), B); B.berry = false;   // mythicals: no flee on the first MYTHIC.fleeGrace breakouts
   if (Math.random() < fl) {
     CC.msg = `${sp.name} fled!`; CC.foeVisible = false; await sleep(1400);
-    B.over = true; closeCatch(); $('#battle').classList.add('hidden'); await endBattle(); toast(`The wild ${sp.name} ran away...`, 2600); return;
+    B.over = true; B.fled = true; closeCatch(); $('#battle').classList.add('hidden'); await endBattle(); toast(`The wild ${sp.name} ran away...`, 2600); return;
   }
   CC.phase = 'idle'; CC.msg = ''; CC.hit = null; updateCatchUi();
   if (!coinKinds().length) { await sleep(600); closeCatch(); toast("You're out of coins!"); menu('main'); }
@@ -974,7 +979,7 @@ async function caught() {
   await giveXP(lead, xp, async (t) => { notes.push(t); });
   const where = S.party.includes(foe.uid) ? 'joined your team' : 'went to your Unibox';
   await endBattle();
-  showReveal(foe, 'New Uni caught!');
+  showReveal(foe, MY.isMythic(sp) ? 'Mythical Uni caught!' : 'New Uni caught!');
   toast(`${sp.name} ${where}. ${nameOf(lead)} got ${xp} XP.${notes.filter((t) => /grew|level/i.test(t)).length ? ' ' + notes.filter((t) => /grew|level/i.test(t)).join(' ') : ''}`, 4200);
 }
 
@@ -1077,7 +1082,7 @@ function showDex() {
   const body = openSheet(`Unidex · ${got}/${total} caught`, LAND_ORDER.map((lid) => `<h4 style="color:${LANDS[lid].colour}">${esc(LANDS[lid].name)}</h4><div class="grid">${UNIS.filter((u) => u.land === lid).map((sp) => {
     const seen = S.seen[sp.id] || S.caught[sp.id];
     return `<button class="card ${seen ? '' : 'unseen'}" data-sid="${sp.id}">${S.caught[sp.id] ? `<span class="cnt">×${S.caught[sp.id]}</span>` : ''}${ART.uni(sp, { shiny: !!S.shinies[sp.id] })}<div style="font-weight:600">${seen ? esc(sp.name) : '???'}</div>${rarityTag(sp)}</button>`;
-  }).join('')}</div>`).join('') + `<p class="note">${ART.shinyBadge(14)} marks a species you've caught a shiny of.</p>`);
+  }).join('')}</div>`).join('') + MY.dexHtml(S, rarityTag, ART, esc) + `<p class="note">${ART.shinyBadge(14)} marks a species you've caught a shiny of.</p>`);
   body.querySelectorAll('[data-sid]').forEach((el) => el.onclick = () => {
     const sp = SPECIES[el.dataset.sid]; if (!S.seen[sp.id] && !S.caught[sp.id]) return toast('Find it in ' + LANDS[sp.land].name);
     modal(sp.name, sp.dex, [{ label: 'Close', value: 0 }], `<div>${ART.uni(sp, { size: 140 })}</div><div>${typeTags(sp)} ${rarityTag(sp)}</div><div class="sub">Lives in ${esc(LANDS[sp.land].name)}</div>${EVO.lineHtml(sp)}<div style="margin-top:8px">${ART.uni(sp, { shiny: true, size: 70 })}<div class="sub">Shiny colours</div></div>`);
@@ -1235,6 +1240,7 @@ function eggLootRow(e) {
 /* ---------- breeding ---------- */
 function breedBlock(u) {   // why this Uni can't breed right now ('' = it can)
   if (u.lock) return 'In a trade';
+  if (MY.breedBlock(u)) return MY.breedBlock(u);   // mythicals never breed
   if (u.lvl < EGGS.minBreedLevel) return `Needs Lv ${EGGS.minBreedLevel}`;
   const left = (u.bredAt || 0) + EGGS.breedCooldownHours * 3600e3 - Date.now();
   const min = Math.ceil(left / 60e3);
@@ -1403,6 +1409,7 @@ async function startGame() {
     idle: () => !B && !G.busy && !G.hatching && VIEW === 'map' && uiIdle(),
     setBusy: (b) => { if (b) { G.evoWasBusy = G.busy; G.busy = true; G.route = null; } else { G.busy = !!G.evoWasBusy; } },
     refresh: (u) => { if (u && !$('#sheet').classList.contains('hidden')) showUni(u); } });
+  MY.init({ S: () => S, G, SPECIES, save, toast, avgLevel, inPark: () => !G.real && !WORLD.on, landHere: () => landHere(G.px, G.py), view: () => (GFX_OK && VIEW === 'map' ? VIEWS.world : null) });
   updateModeChip(); await buildMap(); show('map');
   for (let i = 0; i < 5; i++) spawnWild(); loadChests();
   startFriends();
@@ -1634,7 +1641,8 @@ try { DEVSTATE.unlocked = sessionStorage.getItem('unis-dev') === '1'; } catch (e
 const devApi = {
   get S() { return S; }, G, toast, save: () => save(),
   addItem: (id, n = 1) => { if (ITEMS[id]) { S.items[id] = (S.items[id] || 0) + n; save(); } },
-  spawn: (sid, o = {}) => { if (!SPECIES[sid]) return; const w = { x: G.px + 50, y: G.py - 20, sid, lvl: o.level || avgLevel(), shiny: !!o.shiny, born: G.t, keep: true }; G.wild.push(w); toast(`${SPECIES[sid].name} appeared next to you`); return w; },
+  spawn: (sid, o = {}) => { if (!SPECIES[sid]) return; if (MY.isMythic(sid)) MY.clear(); const w = { x: G.px + 50, y: G.py - 20, sid, lvl: o.level || avgLevel(), shiny: !!o.shiny, born: G.t, keep: true, land: landHere(G.px, G.py) || SPECIES[sid].land }; G.wild.push(w); MY.onSpawn(w, { dev: true }); if (!MY.isMythic(sid)) toast(`${SPECIES[sid].name} appeared next to you`); return w; },
+  mythic: MY,
   forceShiny: (now = true) => { DEVSTATE.forceShiny = true; return now ? spawnWild(false) : false; },   // next wild spawn is shiny; spawns it close by now if it can
   walkKm: (km) => addWalk(km * 1000), giveEgg: (tier, land) => giveEgg(tier, land),
   unlockAllOutfits: () => OUT.devUnlockAll(), outfits: OUT,

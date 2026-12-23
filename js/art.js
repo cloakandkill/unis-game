@@ -61,7 +61,9 @@ const ART = (() => {
     switch (k) {
       case 'bat': return mirror(`<path d="M28,58 C14,40 4,38 0,46 C6,50 4,56 4,60 C10,58 12,62 12,68 C18,64 22,66 26,72Z" fill="${shade(a, -0.2)}" ${OL}/>`);
       case 'dragon': return mirror(`<path d="M28,56 C16,36 4,32 0,40 L6,46 L2,54 L10,56 L8,64 L16,64 L26,72Z" fill="${shade(a, 0.15)}" ${OL}/><path d="M24,58 L6,46 M22,62 L10,56 M24,66 L16,64" stroke="${shade(a, -0.3)}" stroke-width="1.2"/>`);
-      case 'feather': return mirror(`<path d="M28,56 C12,46 2,50 2,60 C6,62 6,66 6,70 C12,70 12,74 14,78 C20,74 24,72 28,70Z" fill="${shade(b, 0.25)}" ${OL}/><path d="M24,62 L8,62 M24,66 L10,70" stroke="${shade(b, -0.25)}" stroke-width="1.2"/>`);
+      case 'feather': return c.mythic   // mythicals: a grand wing of five feathers with accent tips
+        ? mirror([0, 1, 2, 3, 4].map((i) => { const r = -62 + i * 22, w = c.wing || shade(b, 0.3); return `<g transform="rotate(${r} 30 62)"><path d="M30,62 C28,56 26,40 30,24 C34,40 33,56 31,62Z" fill="${w}" ${OL}/><path d="M29.6,36 C29,32 29.4,27 30,24 C31.6,28 31.6,33 30.8,36Z" fill="${shade(a, 0.1 * (i % 2))}"/></g>`; }).join(''))
+        : mirror(`<path d="M28,56 C12,46 2,50 2,60 C6,62 6,66 6,70 C12,70 12,74 14,78 C20,74 24,72 28,70Z" fill="${shade(b, 0.25)}" ${OL}/><path d="M24,62 L8,62 M24,66 L10,70" stroke="${shade(b, -0.25)}" stroke-width="1.2"/>`);
       case 'shell': return `<path d="M14,78 C8,44 30,30 50,30 C70,30 92,44 86,78Z" fill="${shade(a, 0.1)}" ${OL}/><path d="M30,40 L36,76 M50,32 L50,76 M70,40 L64,76 M18,60 L82,60" stroke="${shade(a, -0.3)}" stroke-width="1.6" fill="none"/>`;
       case 'fairy': return mirror(`<ellipse cx="16" cy="52" rx="14" ry="9" transform="rotate(-30 16 52)" fill="#dff4ff" opacity=".7" ${OL}/>`);
       default: return '';
@@ -76,6 +78,7 @@ const ART = (() => {
       case 'fox': return [-55, -30, -5].map((r, i) => `<ellipse cx="82" cy="${70 + i * 2}" rx="15" ry="7" transform="rotate(${r} 72 80)" fill="${b}" ${OL}/><ellipse cx="94" cy="${70 + i * 2}" rx="4" ry="4" transform="rotate(${r} 72 80)" fill="${a}"/>`).join('');
       case 'bolt': return `<path d="M70,80 L84,72 L80,68 L96,58 L88,70 L92,72 L76,86Z" fill="#ffe14a" ${OL}/>`;
       case 'serpent': return `<path d="M66,86 C80,96 88,80 82,74 C76,68 86,58 96,62" stroke="${shade(b, -0.08)}" stroke-width="9" stroke-linecap="round" fill="none"/><path d="M66,86 C80,96 88,80 82,74 C76,68 86,58 96,62" stroke="${a}" stroke-width="2" stroke-dasharray="2 5" fill="none"/>`;
+      case 'plume': return [[-14, 0], [0, 1], [14, 0]].map(([d, k]) => `<path d="M68,84 C80,82 ${86 + d * .3},${70 + d * .2} ${92 + d * .5},${46 + d}" stroke="${k ? a : shade(a, -0.12)}" stroke-width="3.6" stroke-linecap="round" fill="none"/><ellipse cx="${92 + d * .5}" cy="${44 + d}" rx="3.4" ry="4.4" fill="${c.extra || '#ffffff'}" ${OL}/>`).join('');
       case 'flame': return `<path d="M68,84 C84,86 90,74 86,62 C92,66 96,56 92,48 C100,56 102,70 94,80 C88,90 76,92 68,90Z" fill="#ffb02a" ${OL}/><path d="M74,86 C84,84 88,76 86,68 C92,74 90,84 82,88Z" fill="#ffe86a"/>`;
       default: return '';
     }
@@ -106,6 +109,9 @@ const ART = (() => {
       case 'hood': return `<path d="M20,${hy + 30} C14,${hy - 10} 86,${hy - 10} 80,${hy + 30} C72,${hy + 10} 28,${hy + 10} 20,${hy + 30}Z" fill="${a}" ${OL}/>`;
       case 'pumpkin': return `<path d="M24,${hy + 12} C20,${hy - 14} 80,${hy - 14} 76,${hy + 12} C64,${hy + 6} 36,${hy + 6} 24,${hy + 12}Z" fill="#f08a2a" ${OL}/><path d="M40,${hy - 6} Q50,${hy + 6} 60,${hy - 6}" stroke="#b8561a" stroke-width="1.6" fill="none"/><path d="M50,${hy - 8} L52,${hy - 18}" stroke="#3a8a3a" stroke-width="3"/>`;
       case 'helmet': return `<path d="M26,${hy + 14} C26,${hy - 8} 74,${hy - 8} 74,${hy + 14} L66,${hy + 14} L66,${hy + 4} L34,${hy + 4} L34,${hy + 14}Z" fill="#d8b04a" ${OL}/><path d="M30,${hy - 2} C36,${hy - 22} 64,${hy - 22} 70,${hy - 2}" stroke="${a}" stroke-width="7" fill="none" stroke-linecap="round"/>`;
+      case 'crescent': { const y = hy - 17, g = c.extra || '#fff2b0'; return `<circle cx="50" cy="${y}" r="13" fill="${g}" opacity=".28"/><path d="M38,${y - 4} A12,12 0 0,0 62,${y - 4} A15,15 0 0,1 38,${y - 4}Z" fill="${g}" ${OL}/>${sparkle(36, y - 10, .22, '#fff6c8')}${sparkle(65, y - 13, .18, '#fff6c8')}`; }
+      case 'starcrown': { const g = c.extra || '#ffe14a', star = (x, y, r) => `<path d="${Array.from({ length: 10 }, (_, i) => { const t = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * .45 : r; return (i ? 'L' : 'M') + (x + Math.cos(t) * q).toFixed(1) + ',' + (y + Math.sin(t) * q).toFixed(1); }).join(' ')}Z" fill="${g}" ${OL}/>`;
+        return `<path d="M36,${hy + 4} L35,${hy - 9} L42.5,${hy - 2} L50,${hy - 12} L57.5,${hy - 2} L65,${hy - 9} L64,${hy + 4}Z" fill="#ffcf3a" ${OL}/>${star(35, hy - 12, 3.6)}${star(65, hy - 12, 3.6)}${star(50, hy - 16, 4.6)}${star(50, hy + .5, 3)}`; }
       case 'nightcap': return `<path d="M26,${hy + 12} C26,${hy - 10} 60,${hy - 14} 78,${hy - 4} C88,${hy} 92,${hy + 12} 88,${hy + 18} C80,${hy + 8} 76,${hy + 6} 74,${hy + 12}Z" fill="${a}" ${OL}/><circle cx="88" cy="${hy + 20}" r="5" fill="#ffffff" ${OL}/>`;
       default: return '';
     }
@@ -151,14 +157,27 @@ const ART = (() => {
     }
   }
 
-  function extrasBack(list, c) {
+  /* ---------- mythicals (look.mythic): nimbus, mane, crystals, storm, runes, sigil ---------- */
+  function mythicBack(S, c, auraC) {
+    const g = c.extra || '#ffe14a', a = auraC || g, cy = S.hy + 22;
+    let s = `<circle cx="50" cy="${cy + 8}" r="50" fill="${a}" opacity=".16"/><circle cx="50" cy="${cy}" r="36" fill="none" stroke="${g}" stroke-width="2.6" opacity=".95"/><circle cx="50" cy="${cy}" r="31" fill="none" stroke="${shade(g, 0.4)}" stroke-width="1" opacity=".8"/>`;
+    for (let i = 0; i < 12; i++) { const t = -Math.PI / 2 + i * Math.PI / 6, L = i % 2 ? 5 : 9, x = 50 + Math.cos(t) * 37.5, y = cy + Math.sin(t) * 37.5, nx = Math.cos(t), ny = Math.sin(t);
+      s += `<path d="M${(x - ny * 1.8).toFixed(1)},${(y + nx * 1.8).toFixed(1)} L${(x + nx * L).toFixed(1)},${(y + ny * L).toFixed(1)} L${(x + ny * 1.8).toFixed(1)},${(y - nx * 1.8).toFixed(1)}Z" fill="${g}"/>`; }
+    return s;
+  }
+  function extrasBack(list, c, S) {
     let s = '';
+    if (list.includes('starmane') && S) { const cy = S.hy + 24; for (let i = 0; i < 13; i++) { const t = Math.PI * (0.95 + i * 1.1 / 12), x = 50 + Math.cos(t) * 31, y = cy + Math.sin(t) * 29, r = t * 180 / Math.PI + 90; s += `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="5.6" ry="11" transform="rotate(${r.toFixed(0)} ${x.toFixed(1)} ${y.toFixed(1)})" fill="${i % 2 ? shade(c.accent, 0.3) : c.accent}" ${OL}/>`; } }
+    if (list.includes('runes')) s += `<path d="M6,74 A44,9 0 0,1 94,74" fill="none" stroke="${c.extra || '#7fe8ff'}" stroke-width="1.8" opacity=".9"/>`;
     if (list.includes('cape')) s += `<path d="M30,52 C18,70 14,86 16,94 L84,94 C86,86 82,70 70,52Z" fill="${c.accent}" ${OL}/>`;
     return s;
   }
   function extrasFront(list, fy, c) {
     const ex = c.extra || c.accent;
     let s = '';
+    if (list.includes('runes')) s += `<path d="M6,74 A44,9 0 0,0 94,74" fill="none" stroke="${ex}" stroke-width="1.8"/>` + [[14, 79], [32, 82.5], [50, 83.4], [68, 82.5], [86, 79]].map(([x, y]) => `<rect x="${x - 2.4}" y="${y - 3}" width="4.8" height="6" rx="1" fill="${shade(ex, 0.3)}" stroke="${shade(ex, -0.4)}" stroke-width=".8"/>`).join('');
+    if (list.includes('crystals')) s += [[7, 46, 1], [93, 52, .85], [88, 22, .7]].map(([x, y, k]) => `<path d="M${x},${y - 9 * k} L${x + 4 * k},${y} L${x},${y + 9 * k} L${x - 4 * k},${y}Z" fill="${ex}" stroke="${shade(ex, -0.45)}" stroke-width="1"/><path d="M${x},${y - 9 * k} L${x + 1.2 * k},${y} L${x},${y + 9 * k}" fill="${shade(ex, 0.5)}"/>`).join('');
+    if (list.includes('storm')) s += [[8, 30, 1], [92, 30, -1]].map(([x, y, d]) => `<path d="M${x},${y - 12} L${x + 7 * d},${y - 3} L${x + 2 * d},${y - 2} L${x + 8 * d},${y + 9} L${x - 1 * d},${y + 1} L${x + 4 * d},${y}Z" fill="${shade(c.accent, 0.15)}" ${OL}/>`).join('');
     if (list.includes('mane')) s += mirror(`<path d="M22,${fy + 4} C16,${fy + 8} 18,${fy + 14} 24,${fy + 16} C20,${fy + 20} 24,${fy + 24} 30,${fy + 22}" fill="${shade(c.body_c, 0.35)}" ${OL}/>`);
     if (list.includes('collar')) s += mirror(`<path d="M34,${fy + 16} L18,${fy - 6} L22,${fy + 20}Z" fill="${c.accent}" ${OL}/>`);
     if (list.includes('bolts')) s += mirror(`<rect x="13" y="${fy + 8}" width="9" height="6" rx="1.5" fill="${ex}" ${OL}/>`);
@@ -204,15 +223,17 @@ const ART = (() => {
     const ex = look.extras || [];
     const back = !!opts.back;
     const b = c.body_c;
-    let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 -14 108 112" ${opts.size ? `width="${opts.size}" height="${opts.size}"` : ''}><defs><clipPath id="${id}"><path d="${S.path}"/></clipPath></defs>`;
+    let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${look.mythic ? '-15 -24 130 130' : '-4 -14 108 112'}" ${opts.size ? `width="${opts.size}" height="${opts.size}"` : ''}><defs><clipPath id="${id}"><path d="${S.path}"/></clipPath></defs>`;
     s += `<ellipse cx="50" cy="94" rx="24" ry="4" fill="#000" opacity=".18"/>`;
     if (ex.includes('aura')) s += aura(c);
+    const myth = !!look.mythic; if (myth) c.mythic = true;
+    if (myth && look.nimbus !== false) s += mythicBack(S, c, sp.aura?.[0]);
     // evolved forms: everything grows a little (taller body, bigger ears/horns/wings/tail)
-    const st = look.stage || 0, grow = (svg, x, y, k) => (st && svg ? `<g transform="translate(${x} ${y}) scale(${k}) translate(${-x} ${-y})">${svg}</g>` : svg);
+    const st = look.stage || (myth ? 2 : 0), grow = (svg, x, y, k) => (st && svg ? `<g transform="translate(${x} ${y}) scale(${k}) translate(${-x} ${-y})">${svg}</g>` : svg);
     const pk = 1 + 0.12 * st;
     if (st) s += `<g transform="translate(50 92) scale(${1 + 0.025 * st} ${1 + 0.05 * st}) translate(-50 -92)">`;
     s += topBack(look.top, S.hy, c);
-    s += extrasBack(ex, c);
+    s += extrasBack(ex, c, S);
     s += grow(wings(look.wings, c), 50, 62, pk);
     s += grow(tail(look.tail, c), 66, 86, pk);
     if (ex.includes('dorsal') && look.horns !== 'spikes') s += [24, 76, 18, 82].map((x, i) => `<path d="M${x - 4},${S.hy + 26 + i * 10} L${x + (x < 50 ? -9 : 9)},${S.hy + 16 + i * 10} L${x + 4},${S.hy + 24 + i * 10}Z" fill="${shade(c.accent, 0.25)}" ${OL}/>`).join('');
@@ -232,8 +253,9 @@ const ART = (() => {
     if (!back) {
       if (ex.includes('armor')) s += armour(S, c, id);
       s += extrasFront(ex, S.fy, c);
+      if (myth) { const g = c.extra || '#ffe14a', y = S.fy + 24; s += `<path d="M50,${y - 6} L51.6,${y - 1.6} L56,${y} L51.6,${y + 1.6} L50,${y + 6} L48.4,${y + 1.6} L44,${y} L48.4,${y - 1.6}Z" fill="${g}" stroke="${shade(g, -0.4)}" stroke-width=".8"/>`; }   // the chest sigil
       s += `<ellipse cx="33" cy="${S.fy + 7}" rx="4.4" ry="2.6" fill="#ff7a9a" opacity=".45"/><ellipse cx="67" cy="${S.fy + 7}" rx="4.4" ry="2.6" fill="#ff7a9a" opacity=".45"/>`;
-      const ek = 1 - 0.05 * (look.stage || 0);   // evolved forms: slightly smaller, more grown-up eyes
+      const ek = 1 - 0.05 * st;   // evolved forms: slightly smaller, more grown-up eyes
       s += ek < 1 ? `<g transform="translate(50 ${S.fy}) scale(${ek}) translate(-50 ${-S.fy})">${eyes(look.eyes, S.fy, c)}</g>` : eyes(look.eyes, S.fy, c);
       if (look.brows) s += brows(look.brows, look.eyes, S.fy, c);
       s += mouth(look.mouth, S.fy, c);

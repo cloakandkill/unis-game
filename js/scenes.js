@@ -8,6 +8,7 @@
    Map units (2000 x 2000) become 3D units at 1/10 scale.
    ===================================================================== */
 import * as THREE from 'three';
+import { sizeOf, aura as mythicAura } from './mythic.js';   // per-species / per-tier model size (RARITY[tier].scale) and the mythical glow
 import { uniModel, playerModel, chestModel, playAnim, hasAnims, buildCoin, blobShadow, glowSprite, sparkTexture, ringMesh, textSprite, buildScenery, mixHex, shadeHex, disposeTree } from './models.js';
 import { buildLandmarks } from './landmarks.js';
 import { applySceneTheme, themeFrame, attachOverlay, labelStyle, fogMul } from './themes.js';
@@ -143,7 +144,8 @@ export class WorldView {
     }
     // wild Unis
     for (const w of state.wild) {
-      const key = w; const U = want(key, () => { const o = this.makeUni(w.sid, w.shiny, 1); const ring = ringMesh(this.o.rarity[this.o.species[w.sid].rarity].colour, 1.3, .14); o.root.add(ring); o.born = this.t; return o; });
+      const key = w; const U = want(key, () => { const o = this.makeUni(w.sid, w.shiny, 1); const ring = ringMesh(this.o.rarity[this.o.species[w.sid].rarity].colour, 1.3, .14); o.sizer.add(ring); o.born = this.t; return o; });
+      if (U.aura && w.arrive) { U.aura.userData.arrive(this.t); w.arrive = false; }   // a mythical just appeared: the tall beam
       U.root.position.set(w.x * K, 0, w.y * K);
       const dx = (w.tx ?? w.x) - w.x, dy = (w.ty ?? w.y) - w.y; if (Math.abs(dx) + Math.abs(dy) > 1) U.model.rotation.y = Math.atan2(dx, dy);
       U.hop = w.walking ? Math.abs(Math.sin(this.t * 8 + w.x)) * .35 : 0; this.animUni(U);
@@ -161,9 +163,11 @@ export class WorldView {
   }
   makeUni(sid, shiny, scale) {
     const sp = this.o.species[sid], root = new THREE.Group(), model = uniModel(sp, { shiny });
-    model.scale.setScalar(scale * 1.25); root.add(model, blobShadow(scale * 1.1));
-    const o = { root, model, hop: 0, phase: Math.random() * 6 };
-    if (shiny) { o.halo = shinyHalo(this.o.shinyColour); root.add(o.halo); }
+    const size = sizeOf(sp, 'map'), sizer = new THREE.Group(); sizer.scale.setScalar(size); root.add(sizer);   // bigger species/tiers (mythicals) are scaled here
+    model.scale.setScalar(scale * 1.25); sizer.add(model, blobShadow(scale * 1.1));
+    const o = { root, sizer, model, hop: 0, phase: Math.random() * 6, size };
+    if (shiny) { o.halo = shinyHalo(this.o.shinyColour); sizer.add(o.halo); }
+    const au = mythicAura(sp, 'map'); if (au) { au.scale.setScalar(scale); o.aura = au; sizer.add(au); }
     return o;
   }
   animUni(o) {
@@ -171,11 +175,12 @@ export class WorldView {
     if (hasAnims(o.model)) {   // glTF model: its own Walk / Idle clips replace the hop + squash
       o.model.scale.y = o.model.scale.x; o.model.position.y = 0; o.root.position.y = 0;
       playAnim(o.model, this.t - (o.movedAt ?? -9) < .3 ? 'Walk' : 'Idle');
-      if (o.halo) o.halo.userData.spin(this.t, 1.5, 1.8); return;
+      if (o.halo) o.halo.userData.spin(this.t, 1.5, 1.8); if (o.aura) o.aura.userData.tick(this.t); return;
     }
     const t = this.t + o.phase, sq = 1 + Math.sin(t * 3) * .04;
     o.model.scale.y = o.model.scale.x * sq; o.model.position.y = o.hop;
     if (o.halo) o.halo.userData.spin(this.t, 1.5, 1.8);
+    if (o.aura) o.aura.userData.tick(this.t);
   }
   frame(dt) {
     this.t += dt; this.sparks.step(dt);
@@ -206,9 +211,9 @@ export class WorldView {
     let best = null;
     for (const [key, o] of this.objs) {
       if (key === 'player' || key === 'dest' || typeof key === 'string') continue;
-      const c = o.root.position.clone(); c.y += 1.1;
+      const k = o.size || 1, c = o.root.position.clone(); c.y += 1.1 * k;
       const d = ray.ray.distanceToPoint(c);
-      if (d < 1.9) { const along = ray.ray.origin.distanceTo(c); if (!best || along < best.along) best = { along, obj: key }; }
+      if (d < 1.9 * k) { const along = ray.ray.origin.distanceTo(c); if (!best || along < best.along) best = { along, obj: key }; }
     }
     if (best) return { obj: best.obj };
     const hit = new THREE.Vector3(); if (ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit)) return { ground: [hit.x / K, hit.z / K] };
@@ -238,9 +243,11 @@ export class BattleView {
   }
   setMe(me) { if (this.me) { this.scene.remove(this.me.root); disposeTree(this.me.root); } this.me = this.make(me, this.padMe.position, Math.PI + .9); }
   make(u, at, rotY) {
-    const sp = this.o.species[u.sid], root = new THREE.Group(), model = uniModel(sp, { shiny: u.shiny }); model.scale.setScalar(1.15); root.add(model, blobShadow(1.2)); root.position.copy(at); model.rotation.y = rotY;
-    const o = { root, model, base: at.clone(), off: new THREE.Vector3(), flash: 0, fade: 1, phase: Math.random() * 5 };
-    if (u.shiny) { o.halo = shinyHalo(this.o.shinyColour); root.add(o.halo); }
+    const sp = this.o.species[u.sid], root = new THREE.Group(), model = uniModel(sp, { shiny: u.shiny }), size = sizeOf(sp, 'battle'), sizer = new THREE.Group();
+    sizer.scale.setScalar(size); root.add(sizer); model.scale.setScalar(1.15); sizer.add(model, blobShadow(1.2)); root.position.copy(at); model.rotation.y = rotY;
+    const o = { root, sizer, model, base: at.clone(), off: new THREE.Vector3(), flash: 0, fade: 1, phase: Math.random() * 5, size };
+    if (u.shiny) { o.halo = shinyHalo(this.o.shinyColour); sizer.add(o.halo); }
+    const au = mythicAura(sp, 'battle'); if (au) { o.aura = au; sizer.add(au); }
     this.scene.add(root); return o;
   }
   attach(host) { Gfx.attach(host, this.scene, this.cam); }
@@ -270,6 +277,7 @@ export class BattleView {
       o.root.scale.setScalar(Math.max(.001, o.fade));
       o.root.visible = o.flash < .5;
       if (o.halo) o.halo.userData.spin(this.t, 1.6, 1.9);
+      if (o.aura) o.aura.userData.tick(this.t);
     }
   }
 }
@@ -310,8 +318,10 @@ export class CatchView {
     const L = this.o.lands[land];
     this.groundMat.color.set(mixHex(L.ground, '#ffffff', .1)); this.ground.visible = !ar; this.scene.fog = ar ? null : new THREE.Fog(L.battleBg[1], 15, 60);
     if (this.uni) { this.stage.remove(this.uni.root); disposeTree(this.uni.root); }
-    const sp = this.o.species[foe.sid], root = new THREE.Group(), model = uniModel(sp, { shiny: foe.shiny }); model.scale.setScalar(1.3); root.add(model, blobShadow(1.4));
-    this.uni = { root, model }; if (foe.shiny) { this.uni.halo = shinyHalo(this.o.shinyColour); root.add(this.uni.halo); }
+    const sp = this.o.species[foe.sid], root = new THREE.Group(), model = uniModel(sp, { shiny: foe.shiny }), size = sizeOf(sp, 'catch'), sizer = new THREE.Group();
+    sizer.scale.setScalar(size); root.add(sizer); model.scale.setScalar(1.3); sizer.add(model, blobShadow(1.4));   // game.js sets model/root scale every frame; the size lives on the sizer
+    this.uni = { root, sizer, model, size }; if (foe.shiny) { this.uni.halo = shinyHalo(this.o.shinyColour); sizer.add(this.uni.halo); }
+    const au = mythicAura(sp, 'catch'); if (au) { this.uni.aura = au; sizer.add(au); }
     this.stage.add(root); this.sky = ar ? 'transparent' : `linear-gradient(${L.battleBg[0]}, ${L.battleBg[1]})`;
     if (!this.xr) this.resetStage();
   }
@@ -322,7 +332,8 @@ export class CatchView {
   liveCam() { if (Gfx.xrOn) { const c = Gfx.r.xr.getCamera(); return c.cameras?.[0] || c; } return this.cam; }
   camWorld() { const c = this.liveCam(); return new THREE.Vector3().setFromMatrixPosition(c.matrixWorld); }
   /* where the Uni stands in stage units for a given sway time */
-  uniWorld(t, sway) { return new THREE.Vector3(Math.sin(t * .7) * sway, 0, -7); }
+  uniWorld(t, sway) { return new THREE.Vector3(Math.sin(t * .7) * sway, 0, -7 - Math.max(0, this.uniSize - 1) * 5); }   // big Unis stand a little farther back so they stay in frame
+  get uniSize() { return this.uni?.size || 1; }
   /* how far ahead of the camera the Uni is, in stage units */
   depthTo(p) { const c = this.stage.worldToLocal(this.camWorld()); return Math.max(2, c.z - p.z); }
   uniDepth() { const c = this.stage.worldToLocal(this.camWorld()); return Math.max(2, c.z + 7); }
@@ -374,7 +385,7 @@ export class CatchView {
     this.xr.onPlaced?.();
   }
   frame(dt) {
-    this.t += dt; this.sparks.step(dt); if (this.uni?.halo) this.uni.halo.userData.spin(this.t, 1.9, 2.2);
+    this.t += dt; this.sparks.step(dt); if (this.uni?.halo) this.uni.halo.userData.spin(this.t, 1.9, 2.2); if (this.uni?.aura) this.uni.aura.userData.tick(this.t);
     const x = this.xr; if (!x || x.placed) return;
     x.since += dt; const fr = Gfx.r.xr.getFrame(), ref = Gfx.r.xr.getReferenceSpace();
     const hits = fr && x.hitSource ? fr.getHitTestResults(x.hitSource) : [];

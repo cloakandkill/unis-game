@@ -16,9 +16,9 @@ const dataPath = process.argv[2] || path.join(here, '../js/data.js');
 const HOURS = +process.argv[3] || 20;
 let seed = +process.argv[4] || 12345;
 const D = vm.runInNewContext(fs.readFileSync(dataPath, 'utf8') +
-  ";({RARITY,SHINY,TYPES,TYPE_CHART,MOVES,ITEMS,START_ITEMS,LANDS,PARK,PORTALS,UNIS,TUNING,EVO_FORMS:typeof EVO_FORMS!=='undefined'?EVO_FORMS:[],EVOLUTIONS:typeof EVOLUTIONS!=='undefined'?EVOLUTIONS:null})", {});
-const { RARITY, SHINY, TYPE_CHART, MOVES, ITEMS, START_ITEMS, LANDS, PARK, PORTALS, UNIS, TUNING, EVO_FORMS, EVOLUTIONS } = D;
-const SPECIES = Object.fromEntries([...UNIS, ...EVO_FORMS].map((u) => [u.id, u]));   // base Unis + evolved forms
+  ";({RARITY,SHINY,TYPES,TYPE_CHART,MOVES,ITEMS,START_ITEMS,LANDS,PARK,PORTALS,UNIS,TUNING,EVO_FORMS:typeof EVO_FORMS!=='undefined'?EVO_FORMS:[],EVOLUTIONS:typeof EVOLUTIONS!=='undefined'?EVOLUTIONS:null,MYTHICALS:typeof MYTHICALS!=='undefined'?MYTHICALS:[],MYTHIC:typeof MYTHIC!=='undefined'?MYTHIC:{}})", {});
+const { RARITY, SHINY, TYPE_CHART, MOVES, ITEMS, START_ITEMS, LANDS, PARK, PORTALS, UNIS, TUNING, EVO_FORMS, EVOLUTIONS, MYTHICALS, MYTHIC } = D;
+const SPECIES = Object.fromEntries([...UNIS, ...EVO_FORMS, ...MYTHICALS].map((u) => [u.id, u]));   // base Unis + evolved forms + mythicals
 
 /* ---------- helpers (MIRROR game.js) ---------- */
 const random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
@@ -59,12 +59,15 @@ function spawnWild(G, avgLvl, near = true, landOnly = null) {
     const x = clamp(G.px + Math.cos(a) * d, 40, W - 40), y = clamp(G.py + Math.sin(a) * d, 60, W - 40);
     const land = landAt(x, y); if (!land || (landOnly && land !== landOnly)) continue;
     if (G.wild.some((w) => dist(w.x, w.y, x, y) < TUNING.spawnSpacing)) continue;
-    const pool = UNIS.filter((u) => u.land === land); if (!pool.length) continue;
+    let pool = UNIS.filter((u) => u.land === land); if (!pool.length) continue;
+    // MIRROR js/mythic.js pool(): the land's mythical joins the pool when none is on the map and the cooldown is over
+    if (!G.wild.some((w) => SPECIES[w.sid].rarity === 'mythical') && G.t >= (G.mythNext || 0)) pool = pool.concat(MYTHICALS.filter((m) => m.land === land));
     const tier = pickWeighted(Object.keys(RARITY).filter((r) => pool.some((u) => u.rarity === r)), (r) => RARITY[r].weight);
     const sp = pickWeighted(pool.filter((u) => u.rarity === tier), (u) => u.spawnWeight ?? 1);
     const lvl = wildLevel(avgLvl, tier);
     const life = TUNING.wildLife * rand(1 - TUNING.wildLifeJitter, 1 + TUNING.wildLifeJitter);
     const w = { x, y, sid: sp.id, land, lvl, shiny: random() < 1 / SHINY.odds, born: G.t, life };
+    if (tier === 'mythical') { w.life = rand(...(MYTHIC.life || [900, 1200])); G.mythNext = G.t + (MYTHIC.cooldownHours ?? 2) * 3600; }
     G.wild.push(w); return w;
   }
   return null;
@@ -164,7 +167,7 @@ line('1. Spawn tier mix (200,000 spawns per land, any spot in the land)');
     const c = Object.fromEntries(tiers.map((t) => [t, 0])); let bad = 0;
     const G = { px: LANDS[land].x, py: LANDS[land].y, wild: [], t: 0 };
     for (let i = 0; i < 200000; i++) {
-      G.wild.length = 0;
+      G.wild.length = 0; G.mythNext = 0;   // raw odds per spawn (the cooldown is measured in section 8)
       const w = spawnWild(G, 15); if (!w) continue;
       c[SPECIES[w.sid].rarity]++; if (SPECIES[w.sid].land !== landAt(w.x, w.y)) bad++;
     }
@@ -249,7 +252,7 @@ line('4. Wild battles (lead = a random starter, wild = a normal spawn for that l
     for (let i = 0; i < N; i++) {
       const me = makeUni(starters[randi(0, starters.length - 1)].id, L);
       const land = Object.keys(LANDS)[randi(0, 4)], pool = UNIS.filter((u) => u.land === land);
-      const tier = pickWeighted(Object.keys(RARITY), (r) => RARITY[r].weight), sp = pickWeighted(pool.filter((u) => u.rarity === tier), () => 1);
+      const tier = pickWeighted(Object.keys(RARITY).filter((r) => pool.some((u) => u.rarity === r)), (r) => RARITY[r].weight), sp = pickWeighted(pool.filter((u) => u.rarity === tier), () => 1);
       const foe = makeUni(sp.id, wildLevel(L, tier));
       const r = battle(me, foe, 'ko'); if (r.result === 'win') wins++; turns += r.turns; lost += hpLoss(me);
     }
@@ -312,7 +315,7 @@ for (const [who, hitRate, catchAt, catchShare] of [['careful player', .85, .45, 
         gained += coinIds.reduce((s, k) => s + (items[k] || 0), 0) - before; healsGot += Object.keys(ITEMS).filter((k) => ITEMS[k].kind === 'heal').reduce((s, k) => s + (items[k] || 0), 0) - hb; continue;
       }
       const land = lands[randi(0, 4)], pool = UNIS.filter((u) => u.land === land);
-      const tier = pickWeighted(Object.keys(RARITY), (r) => RARITY[r].weight), sp = pickWeighted(pool.filter((u) => u.rarity === tier), () => 1);
+      const tier = pickWeighted(Object.keys(RARITY).filter((r) => pool.some((u) => u.rarity === r)), (r) => RARITY[r].weight), sp = pickWeighted(pool.filter((u) => u.rarity === tier), () => 1);
       const foe = makeUni(sp.id, wildLevel(12, tier));
       const wantCatch = random() < catchShare;
       // fight with the healthiest Uni, switching in the next one if it faints
@@ -368,7 +371,7 @@ if (EVO_FORMS.length) {
     for (let i = 0; i < N; i++) {
       const st = starters[randi(0, starters.length - 1)].id;
       const land = Object.keys(LANDS)[randi(0, 4)], pool = UNIS.filter((u) => u.land === land);
-      const tier = pickWeighted(Object.keys(RARITY), (r) => RARITY[r].weight), sp = pickWeighted(pool.filter((u) => u.rarity === tier), () => 1);
+      const tier = pickWeighted(Object.keys(RARITY).filter((r) => pool.some((u) => u.rarity === r)), (r) => RARITY[r].weight), sp = pickWeighted(pool.filter((u) => u.rarity === tier), () => 1);
       const lvl = wildLevel(L, tier);
       for (const k of ['base', 'evo']) {
         const me = makeUni(k === 'base' ? st : formAt(st, L), L), foe = makeUni(sp.id, lvl);
@@ -393,4 +396,77 @@ if (EVO_FORMS.length) {
   /* MIRROR the win XP in game.js: (10 + foe level x 6) x rarity xp; the foe is ~2 levels below, rarity bonus ~x1.15 on average */
   let lv = 5, xp = 0, battles = 0; const need = (to) => { let n = 0; while (lv < to) { const gain = Math.round((10 + Math.max(2, lv - 2) * 6) * 1.15); xp += gain; n++; while (xp >= TUNING.xpCurve(lv)) { xp -= TUNING.xpCurve(lv); lv++; } } return n; };
   for (const L of [16, 32, 48, 66]) { battles += need(L); console.log(`  about ${battles} won battles for one Uni to reach level ${L} (no XP sharing or Stardust)`); }
+}
+
+/* ======================= 8. mythicals ======================= */
+line('8. Mythicals (MYTHICALS, MYTHIC and RARITY.mythical in data.js)');
+if (MYTHICALS.length) {
+  const tot = Object.values(RARITY).reduce((a, r) => a + r.weight, 0), H = 125;   // ~125 wild spawns an hour on a GPS walk (section 2)
+  console.log(`  per park spawn: legendary 1 in ${Math.round(tot / RARITY.legendary.weight)} · mythical 1 in ${Math.round(tot / RARITY.mythical.weight)} · shiny 1 in ${SHINY.odds} · shiny mythical 1 in ${Math.round(tot / RARITY.mythical.weight * SHINY.odds).toLocaleString('en')}`);
+  // how often one appears on a long walk: one spawn roll at a time, cooldown + one-at-a-time (MIRROR js/mythic.js)
+  { let t = 0, next = 0, n = 0; const hours = 20000, p = RARITY.mythical.weight / tot, step = 3600 / H;
+    while (t < hours * 3600) { t += step; if (t >= next && random() < p) { n++; next = t + Math.max((MYTHIC.cooldownHours ?? 2) * 3600, rand(...(MYTHIC.life || [900, 1200]))); } }
+    console.log(`  on a GPS walk (~${H} spawns/h): one mythical every ${(hours / n).toFixed(1)} h of park play (legendary every ${(tot / RARITY.legendary.weight / H).toFixed(1)} h, shiny every ${(SHINY.odds / H).toFixed(0)} h)`); }
+  /* the team: six Unis of level L, each the form it would have if it evolved as soon as it could (or unevolved) */
+  const formAt = (sid, L) => { let f = SPECIES[sid]; while (f.evo?.next && SPECIES[f.evo.next].evolve.level <= L) f = SPECIES[f.evo.next]; return f.id; };
+  const bases = UNIS.filter((u) => u.rarity !== 'legendary'), strong = UNIS.filter((u) => ['rare', 'epic', 'legendary'].includes(u.rarity));
+  const team = (L, evolved, rare) => Array.from({ length: 6 }, () => { const pool = rare ? strong : bases; const b = pool[randi(0, pool.length - 1)].id; return makeUni(evolved ? formAt(b, L) : b, L); });
+  /* MIRROR game.js: the foe keeps its stat stages; each new Uni of yours starts fresh. heals: 55-HP items used when the active Uni drops under 35% (uses the turn) */
+  function teamFight(me, foe, mode, catchAt = .25, heals = 0) {
+    const fst = { atk: 0, def: 0, spd: 0 }; let turns = 0;
+    for (const u of me) {
+      if (u.hp <= 0) continue;
+      const st = { me: { atk: 0, def: 0, spd: 0 }, foe: fst };
+      while (u.hp > 0 && foe.hp > 0 && turns < 200) {
+        if (mode === 'catch' && foe.hp / stats(foe).hp <= catchAt) return 'weak';
+        turns++;
+        if (heals > 0 && u.hp / stats(u).hp < .35) { heals--; u.hp = Math.min(stats(u).hp, u.hp + 55); doMove(foe, u, st.foe, st.me, foeChoice(foe)); continue; }
+        const my = myChoice(u, foe, mode === 'catch' && foe.hp / stats(foe).hp < .6), fm = foeChoice(foe);
+        const mySpd = stats(u).spd * STAGE(st.me.spd), foeSpd = stats(foe).spd * STAGE(st.foe.spd);
+        const myPri = MOVES[my].effect?.priority || 0, foePri = MOVES[fm].effect?.priority || 0;
+        const meFirst = myPri !== foePri ? myPri > foePri : mySpd === foeSpd ? random() < .5 : mySpd > foeSpd;
+        if (meFirst) { doMove(u, foe, st.me, st.foe, my); if (foe.hp > 0) doMove(foe, u, st.foe, st.me, fm); }
+        else { doMove(foe, u, st.foe, st.me, fm); if (u.hp > 0) doMove(u, foe, st.me, st.foe, my); }
+      }
+      if (foe.hp <= 0) return mode === 'catch' ? 'ko' : 'win';
+    }
+    return 'lose';
+  }
+  console.log('  battles: a full team of 6 (no items unless noted) against a mythical at its wild level (team level -2 +/-2 + lvlBump ' + RARITY.mythical.lvlBump + ')');
+  for (const L of [15, 25, 35, 45, 55]) {
+    const N = 1500, res = { un: 0, ev: 0, evItems: 0, rare: 0, lost: 0, leg: 0 };
+    for (let i = 0; i < N; i++) {
+      const m = MYTHICALS[randi(0, MYTHICALS.length - 1)], lv = wildLevel(L, 'mythical');
+      if (teamFight(team(L, false), makeUni(m.id, lv), 'ko') === 'win') res.un++;
+      const tm = team(L, true); if (teamFight(tm, makeUni(m.id, lv), 'ko') === 'win') res.ev++; res.lost += tm.filter((u) => u.hp <= 0).length;
+      if (teamFight(team(L, true), makeUni(m.id, lv), 'ko', .25, 4) === 'win') res.evItems++;
+      if (teamFight(team(L, true, true), makeUni(m.id, lv), 'ko') === 'win') res.rare++;
+      const lg = UNIS.filter((u) => u.rarity === 'legendary'); if (teamFight([makeUni(formAt(bases[randi(0, bases.length - 1)].id, L), L)], makeUni(lg[randi(0, lg.length - 1)].id, wildLevel(L, 'legendary')), 'ko') === 'win') res.leg++;
+    }
+    console.log(`  level ${String(L).padEnd(3)} unevolved team wins ${pct(res.un / N).padStart(6)} · evolved team ${pct(res.ev / N).padStart(6)} (${(res.lost / N).toFixed(1)} of 6 faint) · evolved + 4 heals ${pct(res.evItems / N).padStart(6)} · evolved rare-or-better team ${pct(res.rare / N).padStart(6)}  | one evolved Uni vs a legendary ${pct(res.leg / N)}`);
+  }
+  for (const m of MYTHICALS) {
+    const L = 35, N = 1500; let w = 0; for (let i = 0; i < N; i++) if (teamFight(team(L, true), makeUni(m.id, wildLevel(L, 'mythical')), 'ko') === 'win') w++;
+    console.log(`    ${m.name.padEnd(11)} (${m.types.join('/')}) vs an evolved level-${L} team: team wins ${pct(w / N)}`);
+  }
+  /* catching: weaken it (catch mode) with an evolved team, then throw until caught or it flees (MIRROR breakOut + js/mythic.js fleeAdjust) */
+  const kits = [['Ancient Coin', 'coin_ancient', false], ['Gilded Coin + Calm Berry', 'coin_gilded', true], ['land coin + Calm Berry', 'land', true], ['Relic Coin + Calm Berry', 'coin_relic', true]];
+  console.log(`  catching at 20% HP (no flee on the first ${MYTHIC.fleeGrace ?? 0} breakouts, then ${pct(RARITY.mythical.flee, 0)} x low-HP cut x berry; 85% of throws land, rings as section 6):`);
+  for (const [label, coin, berry] of kits) {
+    const N = 4000; let weak = 0, caught = 0, throws = 0, fled = 0;
+    for (let i = 0; i < N; i++) {
+      const m = MYTHICALS[randi(0, MYTHICALS.length - 1)], foe = makeUni(m.id, wildLevel(35, 'mythical'));
+      if (teamFight(team(35, true), foe, 'catch', .2, 4) !== 'weak') continue; weak++;
+      const c = coin === 'land' ? Object.keys(ITEMS).find((k) => ITEMS[k].land === m.land) : coin;
+      let breaks = 0, t = 0;
+      for (; t < 80; t++) {
+        if (random() > .85) continue;
+        const b = berry ? ITEMS.berry : null;
+        if (random() < catchChance(foe, c, throwRing(), b)) { caught++; break; }
+        breaks++; if (breaks > (MYTHIC.fleeGrace ?? 0) && random() < fleeChance(foe, b)) { fled++; break; }
+      }
+      throws += t + 1;
+    }
+    console.log(`    ${label.padEnd(26)} weakened to 20% in ${pct(weak / N, 0)} of fights · then caught ${pct(caught / weak)} · fled ${pct(fled / weak)} · ${(throws / weak).toFixed(1)} throws on average`);
+  }
 }

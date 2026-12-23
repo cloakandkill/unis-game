@@ -54,6 +54,7 @@ def shade_hex(a, t): return mix_hex(a, '#000000', -t) if t < 0 else mix_hex(a, '
 
 INK = '#1e1a24'
 STEEL = '#d6dbe4'   # armour on evolved forms
+MYTHIC_H = 2.65     # mythicals (look.mythic) are made this tall; the game scales them up per view (RARITY.mythical.scale)
 MAX_EVOLVED_H = 3.6   # tallest an evolved form may be (base Unis are 1.9-2.9 incl. ears and hats)
 
 class Palette:
@@ -480,6 +481,9 @@ def build_uni(sp):
     # evolved forms (look.stage 1-3, see EVOLUTIONS in data.js): a taller, more grown-up body,
     # smaller eyes, bigger feet/arms, and bigger ears/horns/wings/tail (grow_since below)
     stage = int(look.get('stage') or 0)
+    mythic = bool(look.get('mythic'))   # MYTHICALS in data.js: grown-up proportions (like stage 2) and bigger wings/horns/ears/tail
+    if mythic and not stage: stage = 2
+    mg = (lambda part: {'ears': 1.12, 'horns': 1.25, 'wings': 1.4, 'tail': 1.25}[part] if mythic else 1.0)
     if stage:
         sy0 = sy; sy *= 1 + .07 * stage; sx *= 1 + .025 * stage; sz *= 1 + .025 * stage
         cy += (sy - sy0) * .78                     # keep the feet on the ground
@@ -761,7 +765,7 @@ def build_uni(sp):
             bv_, bf_ = cube_sphere(4); m.add(bv_, bf_, acc(), nm, M=TRS(pts[-1] + V((s * .02, .04, 0)), s=.1))
         ear_pair(build)
 
-    grow_since(mk_ears, 1 + .1 * stage, lambda b: bone_head(b, p_head))
+    grow_since(mk_ears, (1 + .1 * stage) * mg('ears'), lambda b: bone_head(b, p_head))
     mk_horns = mark()
     # --- horns
     horns = look.get('horns')
@@ -802,7 +806,7 @@ def build_uni(sp):
             hv, hf = loft(lambda t: (0, t * .3, 0, .11 * (1 - t) + .008, .05 * (1 - t) + .006), 8, 4)
             m.add(hv, hf, hc, 'body', M=at(frame_from(n, V((1, 0, 0))), p - n * .04))
 
-    grow_since(mk_horns, 1 + .12 * stage, lambda b: p_head - V((0, .25, 0)))
+    grow_since(mk_horns, (1 + .12 * stage) * mg('horns'), lambda b: p_head - V((0, .25, 0)))
     mk_wings = mark()
     # --- wings
     wings = look.get('wings')
@@ -840,10 +844,15 @@ def build_uni(sp):
                     pv, pf = pillow(poly, .02, .06)
                     put(pv, pf, lambda i, v: pal('#dff4ff') if (v.x / rx_) ** 2 + (v.y / ry_) ** 2 < .45 else pal('#b8e4ff'), TRS((cx, cyy, 0), (0, -.5, rot)))
             else:  # feather
-                for k in range(3):
-                    L = .72 - k * .13
+                nf = 5 if mythic else 3   # mythicals: a grand five-feather wing, tipped with the accent colour
+                for k in range(nf):
+                    L = (.86 - k * .09) if mythic else (.72 - k * .13)
                     fv, ff = loft(lambda t, L=L: (0, t * L, 0, .16 * math.sin(math.pi * min(1, t * .95 + .05)) ** .7 + .005, .05 * math.sin(math.pi * min(1, t * .95 + .05)) ** .7 + .004), 10, 8)
-                    put(fv, ff, pal('body_c', .25 - k * .08), TRS((.05, .05 - k * .1, -.02 * k), (0, -.5, -.75 - k * .45)))
+                    if mythic:
+                        base_c, tip_c = (pal('wing', -.05 * k) if look.get('wing') else pal('body_c', .3 - k * .06)), acc(.1 * (k % 2))   # look.wing: optional feather colour
+                        put(fv, ff, [tip_c if fv[q].y > L * .62 else base_c for q in range(len(fv))], TRS((.05, .08 - k * .07, -.02 * k), (0, -.5, -.55 - k * .3)))
+                    else:
+                        put(fv, ff, pal('body_c', .25 - k * .08), TRS((.05, .05 - k * .1, -.02 * k), (0, -.5, -.75 - k * .45)))
     elif wings == 'shell':
         p, n = surf.hit(V((0, 0, -1)))
         sv, sf = cube_sphere(RES['body'] - 4)
@@ -857,7 +866,7 @@ def build_uni(sp):
         for d in [(0, 0, -1), (0, .62, -.8), (0, -.6, -.8), (.62, .3, -.75), (-.62, .3, -.75), (.62, -.3, -.75), (-.62, -.3, -.75)]:
             decal(m, ssurf, V(d), .2, .2, acc(-.12), rings=2, segs=12, shape=hexs, offset=.006)
 
-    if wings != 'shell': grow_since(mk_wings, 1 + .16 * stage, lambda b: bone_head(b, V((0, cy, 0))))
+    if wings != 'shell': grow_since(mk_wings, (1 + .16 * stage) * mg('wings'), lambda b: bone_head(b, V((0, cy, 0))))
     mk_tail = mark()
     # --- tail
     tail = look.get('tail')
@@ -893,14 +902,22 @@ def build_uni(sp):
         elif tail == 'serpent':
             pts = [p - n * .12, p + V((.25, -.08, -.35)), p + V((-.2, .12, -.65)), p + V((.12, .5, -.8)), p + V((.2, .62, -.72))]
             tv, tf = sweep(pts, lambda t: .2 * (1 - t) ** .8 + .025, n=10, samples=22); m.add(tv, tf, pal('body_c', -.08), 'tail')
+        elif tail == 'plume':   # mythical phoenix tail: three long ribbon feathers sweeping back and up, each ending in a glowing eye
+            for i in (-1, 0, 1):
+                pts = [p - n * .1, p + V((i * .2, 0, -.36)), p + V((i * .48, .22, -.74)), p + V((i * .68, .62, -.94)), p + V((i * .76, 1.0, -.84))]
+                tv, tf = sweep(pts, lambda t: .06 * (1 - t * .55) + .016, n=8, samples=20, flat=1.5, up_hint=V((1, 0, 0)))
+                m.add(tv, tf, [acc() if tv[k].y > p.y + .45 else pal('body_c', .15) for k in range(len(tv))], 'tail')
+                ev_, ef_ = cube_sphere(4)
+                m.add(ev_, ef_, X(), 'tail', glow=True, M=TRS(pts[-1] + V((0, .05, 0)), s=(.11, .14, .06)))
         elif tail == 'flame':
             for (o, L, r, c) in [((0, 0, 0), .65, .2, '#ffb02a'), ((0, .03, .04), .45, .12, '#ffe86a')]:
                 fv, ff = loft(lambda t, L=L, r=r: (0, t * L, .1 * t * t, r * math.sin(math.pi * min(1, .12 + t * .88)) ** .5 * (1 - t * .5) + .004, r * math.sin(math.pi * min(1, .12 + t * .88)) ** .5 * (1 - t * .5) + .004), 10, 8)
                 m.add(fv, ff, pal(c), 'tail', glow=True, M=at(frame_from(V((0, .6, -1))), p + n * .05 + V(o)))
 
-    grow_since(mk_tail, 1 + .16 * stage, lambda b: bone_head(b, V((0, cy - .45 * sy, -sz))))
+    grow_since(mk_tail, (1 + .16 * stage) * mg('tail'), lambda b: bone_head(b, V((0, cy - .45 * sy, -sz))))
     # --- top / hats
     topk = look.get('top')
+    mk_top = mark()
     A = lambda sh=0.0: pal('accent', sh)
     p_top, n_top = surf.hit(UP)
     m.bone('top', p_top - V((0, .1, 0)), 'body')
@@ -1021,6 +1038,38 @@ def build_uni(sp):
         pv = [V((v.x * (1 + .07 * math.cos(8 * math.atan2(v.z, v.x))), v.y, v.z * (1 + .07 * math.cos(8 * math.atan2(v.z, v.x))))) for v in pv]
         m.add(pv, pf, pal('#f08a2a'), T, M=TRS(p_top + V((0, .02, 0)), s=(sx * .55, .32, sz * .55)))
         sv_, sf_ = sweep([p_top + V((0, .2, 0)), p_top + V((.02, .36, 0)), p_top + V((.08, .42, 0))], .045, n=6, samples=6); m.add(sv_, sf_, pal('#3a8a3a'), T)
+
+    elif topk == 'crescent':   # mythical: a glowing crescent moon floating over the head, horns up, with little stars
+        c0 = p_top + V((0, .62, -.04))
+        oc = [(math.cos(math.radians(a)), math.sin(math.radians(a))) for a in [40 + 280 * i / 22 for i in range(23)]]
+        cx_, r_ = .42, .73
+        a0, a1 = math.atan2(.643, .766 - cx_), 2 * math.pi - math.atan2(.643, .766 - cx_)
+        ic = [(cx_ + math.cos(a) * r_, math.sin(a) * r_) for a in [a1 - (a1 - a0) * i / 16 for i in range(1, 16)]]
+        poly = [(-y * .5, x * .5) for (x, y) in oc + ic]          # turned so the horns point up
+        pv, pf = pillow(poly, .07, .045)
+        m.add(pv, pf, X(), T, glow=True, M=at(frame_from(UP, FWD), c0))
+        rv, rf = sweep([c0 + V((math.cos(a) * .2, -.42 + math.sin(a) * .04, math.sin(a) * .2)) for a in [2 * math.pi * i / 10 for i in range(10)]], .02, n=5, samples=20, closed=True)
+        m.add(rv, rf, X(.3), T, glow=True)
+        for (dx, dy, r) in [(-.42, .12, .07), (.44, .2, .06), (-.3, .44, .05), (.34, .5, .045)]:
+            sv_, sf_ = pillow([(math.cos(a) * (r if k % 2 == 0 else r * .42), math.sin(a) * (r if k % 2 == 0 else r * .42)) for k, a in enumerate([math.pi / 2 + 2 * math.pi * i / 10 for i in range(10)])], .02, .02)
+            m.add(sv_, sf_, pal('#fff6c8'), T, glow=True, M=at(frame_from(UP, FWD), c0 + V((dx, dy - .2, .05))))
+    elif topk == 'starcrown':   # mythical: a gold crown whose points end in glowing stars, a big star at the front
+        cv, cf = loft(lambda t: (0, t * .22, 0, .36 + t * .06, .36 + t * .06), 22, 2, cap0=True, cap1=True)
+        m.add(cv, cf, pal('#ffcf3a'), T, M=TRS(p_top + V((0, -.08, 0))))
+        rv, rf = sweep([p_top + V((math.cos(a) * .43, .12, math.sin(a) * .43)) for a in [2 * math.pi * i / 16 for i in range(16)]], .035, n=6, samples=32, closed=True)
+        m.add(rv, rf, pal('#ffcf3a', -.2), T)
+        star = lambda r: [(math.cos(a) * (r if k % 2 == 0 else r * .45), math.sin(a) * (r if k % 2 == 0 else r * .45)) for k, a in enumerate([math.pi / 2 + 2 * math.pi * i / 10 for i in range(10)])]
+        for i in range(5):
+            a = i / 5 * 2 * math.pi
+            d = V((math.sin(a), 0, math.cos(a)))
+            kv, kf = loft(lambda t: (0, t * .3, 0, .07 * (1 - t) + .012, .04 * (1 - t) + .01), 8, 3)
+            m.add(kv, kf, pal('#ffcf3a'), T, M=at(frame_from((UP + d * .25).normalized(), d), p_top + d * .41 + V((0, .1, 0))))
+            sv_, sf_ = pillow(star(.11), .035, .03)
+            m.add(sv_, sf_, X(), T, glow=True, M=at(frame_from(UP, d), p_top + d * .5 + V((0, .45, 0))))
+        sv_, sf_ = pillow(star(.17), .05, .035)
+        m.add(sv_, sf_, X(), T, glow=True, M=at(frame_from(UP, FWD), p_top + V((0, .2, .46))))
+
+    if mythic and topk in ('crest', 'halo', 'flame', 'crown', 'laurel'): grow_since(mk_top, 1.35, lambda b: p_top)   # mythicals wear their hats bigger
 
     # --- extras
     if 'collar' in ex:
@@ -1167,9 +1216,68 @@ def build_uni(sp):
             a = i / 5 * 2 * math.pi + .4
             m.add(sv_, sf_, pal('accent', .7), 'root', glow=True, M=TRS((math.cos(a) * R * 1.05, .5 + .35 * (i % 3), math.sin(a) * R * 1.05), s=.05))
 
+
+    # --- mythical extras (MYTHICALS in data.js): crystals · starmane · storm · runes
+    if 'crystals' in ex:   # glowing crystals floating around the upper body
+        R_ = max(sx, sz) * 1.62
+        for i, (ang, hy, L, w) in enumerate([(78, .6, .58, .15), (140, .15, .46, .12), (222, .85, .42, .11), (-72, .2, .36, .1)]):   # degrees round from the front: beside and behind, never over the face
+            a = math.radians(ang)
+            cv, cf = loft(lambda t, L=L, w=w: (0, (t - .5) * L, 0, w * (1 - abs(2 * t - 1) ** 1.6) + .002, w * (1 - abs(2 * t - 1) ** 1.6) + .002), 6, 6)
+            c_ = V((math.sin(a) * R_, cy + hy * sy, math.cos(a) * R_ * .85))
+            m.add(cv, cf, X(.1 * (i % 2)), 'body', glow=True, smooth=False, M=at(frame_from(V((math.sin(a) * .25, 1, .1)).normalized(), V((math.sin(a), 0, math.cos(a)))), c_))
+    if 'starmane' in ex:   # a radiant mane framing the face: two layers of soft petals, with glowing star tips
+        petal = lambda w, L: [(math.sin(math.pi * t) ** .8 * w * (1 if k == 0 else -1), t * L) for k in (0, 1) for t in ([i_ / 10 for i_ in range(11)] if k == 0 else [1 - i_ / 10 for i_ in range(1, 10)])]
+        for layer, (n_, w_, L0, back, col) in enumerate([(14, .2, .5, -.32, None)]):
+            for i in range(n_):
+                ph = math.radians(-30 + 240 * (i + .5 * layer) / (n_ - 1 + layer))
+                p, n = surf.hit(V((math.cos(ph), math.sin(ph) * .95 + .1, back)))
+                if p is None: continue
+                rad = V((math.cos(ph), math.sin(ph), 0))
+                ax = (rad + V((0, 0, -.3 + .15 * layer))).normalized()
+                L = L0 + .08 * (math.sin(ph) > .35)
+                pv, pf = pillow(petal(w_, L), .05, .05)
+                m.add(pv, pf, col if col is not None else acc(.28 * (i % 2)), 'body', M=at(frame_from(ax, V((0, 0, 1)) - ax * ax.z), p - n * .07))
+                if layer == 0 and i % 3 == 1:
+                    tip = p - n * .07 + ax * (L + .07)
+                    sv_, sf_ = pillow([(math.cos(a) * (.075 if k % 2 == 0 else .032), math.sin(a) * (.075 if k % 2 == 0 else .032)) for k, a in enumerate([math.pi / 2 + 2 * math.pi * j / 10 for j in range(10)])], .02, .02)
+                    m.add(sv_, sf_, X(), 'body', glow=True, M=at(frame_from(UP, FWD), tip))
+    if 'storm' in ex:   # two glowing lightning bolts crackling at its sides
+        poly = [(0, 0), (.3, .25), (.18, .3), (.5, .65), (.15, .38), (.27, .33), (-.05, .08)]
+        for s in (1, -1):
+            pv, pf = pillow([(x * s, y) for (x, y) in poly] if s > 0 else [(x * s, y) for (x, y) in reversed(poly)], .04, .04)
+            M = at(frame_from(V((s * -.3, 1, 0)).normalized(), FWD), V((s * (sx * 1.45), cy + sy * .35, sz * .35))) @ TRS((0, 0, 0), (0, 0, 0), 1.7)
+            m.add(pv, pf, acc(.15), 'body', glow=True, M=M)
+    if 'runes' in ex:   # a ring of glowing rune tiles circling the waist
+        R_ = max(sx, sz) * 1.5; yy = cy - .2 * sy
+        ring = [V((math.cos(a) * R_, yy + .1 * math.sin(a), math.sin(a) * R_)) for a in [2 * math.pi * i / 28 for i in range(28)]]
+        rv, rf = sweep(ring, .022, n=5, samples=56, closed=True); m.add(rv, rf, X(), 'root', glow=True)
+        tv, tf = cube_sphere(3, 4.0)
+        for i in range(6):
+            a = 2 * math.pi * i / 6 + .3
+            c_ = V((math.cos(a) * R_, yy + .1 * math.sin(a), math.sin(a) * R_))
+            m.add(tv, tf, X(.25), 'root', glow=True, M=at(frame_from(UP, V((math.cos(a), 0, math.sin(a)))), c_) @ TRS(s=(.1, .13, .025)))
+
+    if mythic and look.get('nimbus', True):   # every mythical: a glowing ring of light behind its head, with rays (a strong silhouette on the map)
+        nc = V((0, cy + sy * .42, -sz * .95)); NR = max(sx, sy) * 1.3
+        rv, rf = sweep([nc + V((math.cos(a) * NR, math.sin(a) * NR, 0)) for a in [2 * math.pi * i / 36 for i in range(36)]], .045, n=6, samples=72, closed=True)
+        m.add(rv, rf, X(), 'body', glow=True)
+        rv, rf = sweep([nc + V((math.cos(a) * NR * .86, math.sin(a) * NR * .86, -.01)) for a in [2 * math.pi * i / 36 for i in range(36)]], .018, n=5, samples=72, closed=True)
+        m.add(rv, rf, X(.4), 'body', glow=True)
+        for i in range(12):
+            a = math.pi / 2 + 2 * math.pi * i / 12
+            Lr = .3 if i % 2 == 0 else .17
+            pv, pf = pillow([(-.05, 0), (.05, 0), (0, Lr)], .025, .03)
+            m.add(pv, pf, X(.2 * (i % 2)), 'body', glow=True, M=at(frame_from(V((math.cos(a), math.sin(a), 0)), FWD), nc + V((math.cos(a) * (NR + .04), math.sin(a) * (NR + .04), 0))))
+    if mythic and pattern != 'bandages':   # and a glowing sigil on its chest
+        st4 = poly_shape([(0, 1), (.22, .22), (1, 0), (.22, -.22), (0, -1), (-.22, -.22), (-1, 0), (-.22, .22)])
+        decal(m, surf, V((0, -.42, 1)) if box else V((0, -.55, 1)), .14, .17, X(.15), 'body', offset=.014, rings=3, segs=24, shape=st4, glow=True)
+
     m.extras = {'kind': 'uni', 'id': sp['id'], 'height': top + .4, 'radius': max(sx, sz) * 1.1}
     size = float(look.get('size') or 1)
-    if stage:   # evolved forms are a bit bigger overall, but never taller than MAX_EVOLVED_H (so the battle camera still frames them)
+    if mythic:   # every mythical is made the same height (MYTHIC_H); the game makes it bigger per view
+        maxy = max((v.y for kind in ('solid', 'glow') for v in m.acc[kind][0]), default=1)
+        size = MYTHIC_H / max(maxy, 1e-3)
+    if stage and not mythic:   # evolved forms are a bit bigger overall, but never taller than MAX_EVOLVED_H (so the battle camera still frames them)
         maxy = max((v.y for kind in ('solid', 'glow') for v in m.acc[kind][0]), default=1)
         size = min(size, MAX_EVOLVED_H / max(maxy, 1e-3))
     if abs(size - 1) > 1e-6:

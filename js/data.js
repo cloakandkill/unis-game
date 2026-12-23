@@ -23,6 +23,9 @@
                       a Uni only appears inside its own land's zone.
    Rarity / shinies . edit RARITY (spawn share, catch rate, flee chance,
                       run chance, level bump) and SHINY (odds, colour).
+   Mythicals ........ the five rarest Unis: MYTHICALS, MYTHIC and
+                      RARITY.mythical at the end of this file
+                      (docs/MYTHICALS.md).
    Balance .......... spawn, catch, XP and chest numbers live in TUNING.
                       docs/BALANCE.md explains every knob; run
                       node tools/balance-sim.mjs to check a change.
@@ -2145,3 +2148,110 @@ const SOCIAL = {
   /* finding people */
   search: { minChars: 2, results: 12 },
 };
+
+/* =====================================================================
+   MYTHICALS — the rarest Unis            (guide: docs/MYTHICALS.md)
+   ---------------------------------------------------------------------
+   One mythical per land. Rarer than any other tier, but more common than
+   a shiny; a shiny mythical is the rarest thing in the game:
+     legendary  1 in ~200 park spawns       (RARITY.legendary.weight 0.5)
+     mythical   1 in ~1,000 park spawns     (RARITY.mythical.weight 0.1)
+     shiny      1 in 4,096 spawns           (SHINY.odds)
+     shiny mythical  1 in ~4,100,000
+   They only appear inside the park (never on the real-world street map:
+   WORLD_MAP.outsideSpawns.noTiers), at most one at a time, and after one
+   appears no other comes for MYTHIC.cooldownHours. They are much bigger
+   on the map (RARITY.mythical.scale), glow, stay a while, and announce
+   themselves with a banner. Very strong in battle, hard to catch.
+   They never come from eggs or breeding and never evolve.
+
+   Add a mythical: copy an entry in MYTHICALS below (new unique id; land;
+   types; base stats around 100-125; a learnset with a signature move you
+   add to MYTHIC_MOVES; a look; shiny colours; aura colours), then run
+   python3 tools/blender/make_models.py --only <id> to make its model.
+   ===================================================================== */
+RARITY.mythical = {
+  label: "Mythical", weight: 0.1, catch: 0.015, flee: 0.15, run: 0.30, lvlBump: 5, xp: 6.0, colour: "#ff4fd8",
+  scale: { map: 1.7, battle: 1.3, catch: 1.25 },   // model size x this in each view (any species or tier can have `scale`)
+  events: false,                                    // limited-time events can't make this tier more common
+};
+/* how mythicals behave (js/mythic.js reads these) */
+const MYTHIC = {
+  parkOnly: true,          // only spawn on the park map (never on the real-world street map or in World GPS modes)
+  maxOnMap: 1,             // mythicals on the map at once
+  cooldownHours: 2,        // after one appears, no other appears for this long (per player, saved)
+  life: [900, 1200],       // seconds it stays on the map (15-20 min: long enough to walk to it, heal and come back)
+  fleeGrace: 2,            // it never flees on its first this-many breakouts from a coin, then RARITY.mythical.flee applies
+  staysAfterRun: true,     // run away, use a Fog Bomb or lose: it goes back to its spot, fully healed, until its time runs out
+  banner: "A mythical Uni has appeared nearby!",
+  bannerSeconds: 5,
+  vibrate: [90, 50, 160],  // phone buzz pattern when one appears ([] = none)
+};
+/* signature moves (above the "big" tier on purpose: only mythicals know them) */
+const MYTHIC_MOVES = {
+  requiem:   { name: "Midnight Requiem", type: "shadow", power: 110, acc: 90, effect: { debuff: "atk", stages: 1 } },
+  stormbreak:{ name: "Stormbreak",       type: "wind",   power: 110, acc: 90, effect: { buff: "spd", stages: 1 } },
+  phoenixrune:{ name: "Phoenix Rune",    type: "arcane", power: 110, acc: 90, effect: { drain: 0.3 } },
+  warpnova:  { name: "Warp Nova",        type: "pixel",  power: 110, acc: 90, effect: { buff: "atk", stages: 1 } },
+  starfall:  { name: "Starfall Verdict", type: "divine", power: 110, acc: 90, effect: { debuff: "def", stages: 1 } },
+};
+/* look: the usual parts (see the PARTS LIST at the top) plus `mythic: true`, which
+   gives majestic proportions and these extra parts (art.js + the model generator):
+     top:    crescent (floating moon crown) | starcrown (star-tipped glowing crown)
+     tail:   plume (three long phoenix feathers with glowing tips)
+     extras: crystals (floating glowing crystals) | starmane (radiant mane) |
+             storm (lightning bolts) | runes (orbiting rune tiles)
+   wing: optional colour of the feathers of feather wings (else a lighter body colour)
+   Every mythical also gets a glowing ring of light behind its head and a sigil on its chest.
+   aura: [main, second] colours of the glow, beam and sparkles on the map and in battle */
+const MYTHICALS = [
+  { id: "nyxmoor", name: "Nyxmoor", land: "gloom", types: ["shadow", "earth"], rarity: "mythical",
+    dex: "A stone titan that wakes when the moon is new. It guards sleeping villages, and every gargoyle on every roof bows as it passes.",
+    base: { hp: 120, atk: 116, def: 104, spd: 82 },
+    learnset: [[1, "shadebite"], [1, "hide"], [1, "quake"], [1, "requiem"], [40, "eclipse"]],
+    look: { mythic: true, brows: "fierce", body: "square", ears: "bat", horns: null, wings: "bat", tail: "dragon", top: "crescent", pattern: null, mouth: "fang", eyes: "glow",
+      extras: ["claws", "crystals", "gem"], body_c: "#5a5674", belly: "#a39dc4", accent: "#8a5cff", eye: "#d8b8ff", extra: "#c9a8ff" },
+    shiny: { body_c: "#d8d2c4", belly: "#f6f0e2", accent: "#ff5a7a", eye: "#ffd0dc", extra: "#ffb0c4" },
+    aura: ["#b48cff", "#e8dcff"] },
+  { id: "tempestrix", name: "Tempestrix", land: "dragon", types: ["wind", "water"], rarity: "mythical",
+    dex: "The oldest dragon of the isle. It sleeps inside thunderclouds, and the Viking sailors say every storm is just it turning over in bed.",
+    base: { hp: 120, atk: 122, def: 104, spd: 108 },
+    learnset: [[1, "tidecrash"], [1, "skydive"], [1, "maelstrom"], [1, "stormbreak"], [40, "skysplit"]],
+    look: { mythic: true, brows: "fierce", body: "egg", horns: "dragon", wings: "dragon", tail: "dragon", top: "cloud", pattern: "scales", mouth: "fang", eyes: "glow",
+      extras: ["claws", "storm", "dorsal"], body_c: "#3f6fb0", belly: "#cfe6ff", accent: "#ffd84a", eye: "#9af2ff", extra: "#ffe680" },
+    shiny: { body_c: "#3a3a46", belly: "#ffb8a8", accent: "#ff6a3a", eye: "#ffd0a0", extra: "#ff9a5a" },
+    aura: ["#7fd8ff", "#ffe680"] },
+  { id: "pyrelume", name: "Pyrelume", land: "arcane", types: ["arcane", "fire"], rarity: "mythical",
+    dex: "A phoenix written into the oldest spellbook. Each time it is reborn from its ashes, a new rune appears on its feathers.",
+    base: { hp: 110, atk: 122, def: 96, spd: 114 },
+    learnset: [[1, "hexray"], [1, "mirrorcharm"], [1, "inferno"], [1, "phoenixrune"], [40, "astralrift"]],
+    look: { mythic: true, brows: "soft", body: "round", wings: "feather", tail: "plume", top: "crest", pattern: "stars", mouth: "beak", eyes: "star",
+      extras: ["runes", "gem", "claws"], body_c: "#b44fd8", belly: "#ffe0b0", accent: "#ff9a3a", eye: "#3a1a6a", extra: "#7fe8ff" },
+    shiny: { body_c: "#3fb8a8", belly: "#f2fff0", accent: "#ffd24a", eye: "#1a3a4a", extra: "#ff8ad8" },
+    aura: ["#e08aff", "#ffb050"] },
+  { id: "bitnova", name: "Bitnova", land: "pixel", types: ["pixel", "divine"], rarity: "mythical",
+    dex: "A spirit from a game world beyond the stars. It hops from planet to planet, and every time it lands somewhere a new high score appears.",
+    base: { hp: 108, atk: 118, def: 98, spd: 124 },
+    learnset: [[1, "combojump"], [1, "powerup"], [1, "sunflare"], [1, "warpnova"], [40, "gameover"]],
+    look: { mythic: true, body: "round", ears: "long", wings: null, tail: "bolt", top: "starcrown", pattern: "stars", mouth: "grin", eyes: "star",
+      extras: ["runes", "crystals"], body_c: "#6a7cff", belly: "#fff4c8", accent: "#ff5ab4", eye: "#1e1a4a", extra: "#ffe14a" },
+    shiny: { body_c: "#ff8ac8", belly: "#fff4fa", accent: "#5a7aff", eye: "#3a1a4a", extra: "#7fffd4" },
+    aura: ["#ffe14a", "#ff8ad0"] },
+  { id: "astraeon", name: "Astraeon", land: "hub", types: ["divine", "arcane"], rarity: "mythical",
+    dex: "The guardian who pinned the first stars to the sky. Its mane holds every constellation, and it still checks on them every night.",
+    base: { hp: 116, atk: 114, def: 102, spd: 96 },
+    learnset: [[1, "verdict"], [1, "mirrorcharm"], [1, "runestorm"], [1, "starfall"], [40, "judgement"]],
+    look: { mythic: true, brows: "soft", body: "round", ears: "cat", wings: "feather", tail: "fox", top: "halo", pattern: "stars", mouth: "cat", eyes: "glow",
+      extras: ["starmane", "crystals", "claws"], body_c: "#2f3f8a", belly: "#e2e8ff", accent: "#ffd24a", eye: "#ffe680", extra: "#9ad8ff", wing: "#f4f2ff" },
+    shiny: { body_c: "#f2ead8", belly: "#ffffff", accent: "#ff7a5a", eye: "#ffb08a", extra: "#ffc8e8", wing: "#fff2d8" },
+    aura: ["#ffd24a", "#9ad8ff"] },
+];
+/* registers the mythicals (no need to edit) */
+(() => {
+  for (const [id, m] of Object.entries(MYTHIC_MOVES)) if (!MOVES[id]) MOVES[id] = m;
+  for (const sp of MYTHICALS) {
+    sp.rarity = "mythical"; delete sp.evo; sp.noBreed = true;     // no eggs, no breeding, no evolutions
+    sp.learnset = sp.learnset.filter(([, m]) => MOVES[m]);
+    if (!ALL_UNIS.some((u) => u.id === sp.id)) ALL_UNIS.push(sp);   // known everywhere (SPECIES), but not in UNIS (eggs, land dex goals and normal spawns use UNIS)
+  }
+})();
