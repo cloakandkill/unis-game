@@ -99,14 +99,19 @@ All mythicals are made `MYTHIC_H` (2.65) tall. The game makes them bigger per vi
 python3 tools/blender/make_models.py --only nyxmoor,tempestrix,pyrelume,bitnova,astraeon --squash
 ```
 
-Evolved forms are **compressed** after export by `tools/blender/squash_glb.mjs`
-(meshopt + quantized positions/normals): ~65 KB each instead of ~250 KB, all
-453 together ~29 MB. `js/models.js` gives GLTFLoader a `MeshoptDecoder`, so
-compressed and plain files both load. It needs the glTF-Transform tools once:
+All Uni, chest and landmark files are **compressed** by `tools/blender/squash_glb.mjs`
+(meshopt + quantized positions/normals): ~55-65 KB a Uni instead of ~200-250 KB
+(the 162 base Unis, mythicals and chests went from 34 MB to 9 MB with the landmarks,
+so a new player downloads about a quarter as much). `js/models.js` and
+`js/landmarks.js` give GLTFLoader a `MeshoptDecoder`, so compressed and plain files
+both load. `models/player.glb` and `models/outfit/` are kept plain. After you
+regenerate a model, compress it again (the tool skips files that are already
+compressed): `node tools/blender/squash_glb.mjs models/<id>.glb`. Check with
+`node tools/blender/test_runtime.mjs` and `node tools/blender/test_landmarks.mjs`. It needs the glTF-Transform tools once:
 
 ```sh
 npm install --prefix tools/blender          # @gltf-transform/* + meshoptimizer
-python3 tools/blender/make_models.py --squash   # also compress the base Unis and chests (optional)
+python3 tools/blender/make_models.py --squash   # compress the base Unis and chests as they're written
 ```
 
 Without them the generator still writes plain files (and says so). For a
@@ -178,7 +183,6 @@ Both win over the generated file. Requirements:
 * Bake animations with linear keys every 2-4 frames and let the exporter drop
   constant channels (*Optimize Animation Size*). Cubic (Bezier) keys triple the
   animation data.
-* Draco/meshopt compression would shrink files ~5x but needs a decoder in the page
-  (`DRACOLoader`); not used yet.
+* Files are meshopt-compressed (see above); the page already has the decoder.
 * Textures: avoid them for creatures (vertex colours are free); if you must, use a
   small (256-512 px) WebP/PNG atlas.
