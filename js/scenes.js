@@ -181,6 +181,7 @@ export class WorldView {
     this.t += dt; this.sparks.step(dt);
     const s = this.state; if (!s) return;
     this.target.lerp(this._aim.set(s.px * K, 1.5, s.py * K), Math.min(1, dt * 6));
+    if (this.spin) { const sp = this.spin; sp.t += dt; const k2 = Math.min(1, sp.t / 3); sp.o.rotation.y = sp.y0 + (1 - Math.pow(1 - k2, 3)) * Math.PI * 4; if (k2 >= 1) this.spin = null; }
     const g = this.goal, c = this.camCfg, k = 1 - Math.exp(-dt * c.ease);
     g.dist = Math.min(c.zoomMax, Math.max(c.zoomMin, g.dist)); g.pitch = Math.min(c.tiltMax, Math.max(c.tiltMin, g.pitch));
     this.yaw += (g.yaw - this.yaw) * k; this.pitch += (g.pitch - this.pitch) * k; this.dist += (g.dist - this.dist) * k;
@@ -190,6 +191,8 @@ export class WorldView {
     this.cam.lookAt(this.target);
     for (const l of this.labels) { const far = this.cam.position.distanceTo(l.position); l.material.opacity = Math.max(0, Math.min(1, (120 - far) / 40)); }
   }
+  /* the carousel landmark spins for a few seconds (free healing) */
+  spinCarousel() { this.scene.traverse((o) => { if (o.name === 'landmark:hub_carousel') this.spin = { o, t: 0, y0: o.rotation.y }; }); }
   zoomBy(f) { this.goal.dist *= f; }
   turnBy(a) { this.goal.yaw += a; }
   tiltBy(a) { this.goal.pitch += a; }
@@ -320,6 +323,7 @@ export class CatchView {
   /* where the Uni stands in stage units for a given sway time */
   uniWorld(t, sway) { return new THREE.Vector3(Math.sin(t * .7) * sway, 0, -7); }
   /* how far ahead of the camera the Uni is, in stage units */
+  depthTo(p) { const c = this.stage.worldToLocal(this.camWorld()); return Math.max(2, c.z - p.z); }
   uniDepth() { const c = this.stage.worldToLocal(this.camWorld()); return Math.max(2, c.z + 7); }
   /* project a stage point to screen pixels */
   toScreen(v) { const p = this.stage.localToWorld(v.clone()).project(this.liveCam()), r = Gfx.xrOn ? { left: 0, top: 0, width: innerWidth, height: innerHeight } : screenRect(); return { x: (p.x + 1) / 2 * r.width + r.left, y: (1 - p.y) / 2 * r.height + r.top }; }

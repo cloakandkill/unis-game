@@ -907,12 +907,17 @@ const TUNING = {
   wildLevelSpread: 2,     // ... then +/- this many levels at random (plus RARITY.lvlBump for rarer tiers)
 
   /* --- chests --- */
-  maxChests: 12,          // chests on the map at once
-  chestEvery: 9,          // seconds between chest spawn attempts
-  chestNear: [180, 600],  // 60% of chests appear this far from you (was 260-700), the rest anywhere
-  chestRecycleDist: 700,  // when the map is full, a chest farther than this is removed to make room (chests used to pile up far away and stop appearing)
-  chestAlways: [["coin_ancient", 1, 2]],   // every chest also holds these [itemId, min, max], on top of its loot rolls
-  chestRolls: [1, 2],     // loot-table rolls per chest (was 2-3: chests now keep appearing near you, so each holds a bit less)
+  // Chests appear at random spots now and then, stay a while, then vanish.
+  // Reloading the page keeps the same chests and timer (they're saved).
+  maxChests: 4,           // chests on the map at once
+  chestEvery: [70, 150],  // seconds between new chests (random in this range)
+  chestLife: [300, 600],  // each chest disappears after this many seconds (random in this range)
+  chestNear: [180, 600],  // 60% of chests appear this far from you, the rest anywhere on the map
+  chestSpacing: 220,      // chests never appear closer than this to each other
+  chestRecycleDist: 700,  // when the map is full, a chest farther than this is removed to make room
+  chestAlways: [["coin_ancient", 3, 5]],   // every chest also holds these [itemId, min, max], on top of its loot rolls (was 1-2: chests are rarer now)
+  chestRolls: [2, 3],     // loot-table rolls per chest (chests are rarer, so each holds more)
+  winCoins: [0.6, 1, 2],  // after winning a wild battle: chance, min, max Ancient Coins (keeps coins flowing now chests are rarer)
 
   /* --- team & levels --- */
   partySize: 6,           // Unis in your team
@@ -938,6 +943,25 @@ const TUNING = {
   aimAssist: 0.3,         // 0 = none, 1 = every throw flies straight at the Uni
   throwWindow: [0.5, 3.4],// flick speed range that reaches the Uni (x the 'just right' speed)
   uniSway: 0.12,          // how far the Uni drifts side to side in the catch view
+  // How the Uni moves in the catch screen (AR and normal). It stands still with its
+  // idle animation and now and then jumps toward or away from you. Before each
+  // jump it crouches for `tell` seconds, so you can see it coming.
+  catchJump: {
+    every: [3.5, 7],      // seconds between jumps (random in this range)
+    tell: 0.45,           // crouch before the jump (seconds)
+    air: 0.55,            // time in the air (seconds)
+    height: 1.2,          // jump height (catch-screen units; the Uni is about 3 tall)
+    distance: [1, 2.2],   // how far it jumps toward/away (units); it stays 4.5-9.5 units away
+    sideways: 0.8,        // a little sideways drift per jump (units)
+    rarityRate: { common: 1, uncommon: 1.15, rare: 1.35, epic: 1.6, legendary: 1.9, mythical: 2.2 },   // rarer Unis jump more often
+  },
+  // The Constellation Carousel (Celestial Park) heals your team for free.
+  carousel: {
+    onlyWhenAllFainted: true,   // true: it only heals when every team Uni has fainted. false: it heals any time.
+    reach: 140,                 // how close you must be to tap it (map units; 2 per metre)
+    restMinutes: 5,             // away from the park map (World GPS one-land mode, real-world map) your team rests instead:
+    restHp: 0.5,                // after this many minutes they get back up with this share of their HP
+  },
   // AR+ catching (WebXR on Android Chrome). Distances are metres.
   ar: {
     scale: 0.28,          // size of the Uni in AR (0.28 makes most Unis knee to waist high)
@@ -1013,7 +1037,7 @@ const EGGS = {
   incubatorChestWeight: 2,  // loot weight of a spare incubator in every land's chest (0 = never)
 
   /* ----- wild eggs from chests ----- */
-  chestEggChance: 0.06,     // chance a chest also holds an egg (0-1)
+  chestEggChance: 0.12,     // chance a chest also holds an egg (0-1)
   chestRarityWeights: { common: 40, uncommon: 30, rare: 18, epic: 9, legendary: 3 },
 
   /* ----- what counts as walking ----- */
@@ -1096,8 +1120,8 @@ const OUTFITS = {
   defaultLook: { skin: "#ffd9bd", hairColour: "#5a3a2a", eyes: "#5a4a7a",
                  hair: "hair_short", hat: "hat_explorer", face: null, top: "top_jacket",
                  bottoms: "bottoms_trousers", shoes: "shoes_boots", back: "back_pack", neck: "neck_scarf" },
-  chestFindChance: 0.05,
-  chestPity: 45,
+  chestFindChance: 0.10,
+  chestPity: 20,
 
   parts: {
     hair_short:    { slot: "hair", base: true }, hair_bob: { slot: "hair" }, hair_long: { slot: "hair" },
@@ -1206,7 +1230,7 @@ const OUTFITS = {
 
     /* ---------- back ---------- */
     { id: "back_pack",     name: "Explorer pack", slot: "back", part: "back_pack", rarity: "common", unlock: "start", desc: "Holds every coin you find.", colours: { main: "#c98a4a", trim: "#8a5a2a", detail: "#e8c070" } },
-    { id: "back_treasure", name: "Treasure hunter pack", slot: "back", part: "back_pack", rarity: "rare", unlock: { challenge: "chests_50" }, desc: "Fifty chests opened.", colours: { main: "#d4a520", trim: "#8a5a2a", detail: "#e8402a" } },
+    { id: "back_treasure", name: "Treasure hunter pack", slot: "back", part: "back_pack", rarity: "rare", unlock: { challenge: "chests_50" }, desc: "Twenty-five chests opened.", colours: { main: "#d4a520", trim: "#8a5a2a", detail: "#e8402a" } },
     { id: "back_cape",     name: "Traveller's cape", slot: "back", part: "back_cape", rarity: "uncommon", unlock: { challenge: "lands_all" }, desc: "You've set foot in every land.", colours: { main: "#3a6a4a", trim: "#d4a520", detail: "#d4a520" } },
     { id: "back_countcape",name: "Count's cape", slot: "back", part: "back_cape", rarity: "epic", unlock: { challenge: "dex_gloom" }, desc: "Every monster of the Dark Universe, caught.", colours: { main: "#1e1a24", trim: "#b8202a", detail: "#c9a8ff" } },
     { id: "back_batwings", name: "Bat wings",   slot: "back", part: "back_batwings", rarity: "rare", unlock: { chest: "gloom", weight: 3 }, desc: "Flap, flap.", colours: { main: "#3a2a4a", trim: "#9b7bd0", detail: "#1e1a24" } },
@@ -1241,7 +1265,7 @@ const CHALLENGES = [
   { id: "hatch_3",         name: "Egg whisperer",     desc: "Hatch 3 eggs.",                       stat: "hatched",          goal: 3 },
   { id: "wins_25",         name: "Battle tested",     desc: "Win 25 battles.",                     stat: "wins",             goal: 25 },
   { id: "wins_100",        name: "Champion",          desc: "Win 100 battles.",                    stat: "wins",             goal: 100 },
-  { id: "chests_50",       name: "Treasure hunter",   desc: "Open 50 chests.",                     stat: "chests",           goal: 50 },
+  { id: "chests_50",       name: "Treasure hunter",   desc: "Open 25 chests.",                     stat: "chests",           goal: 25 },   // id kept from when it was 50 (saves use it)
   { id: "lands_all",       name: "World hopper",      desc: "Visit all five lands.",               stat: "lands",            goal: 5 },
   { id: "dex_50",          name: "Scholar",           desc: "Catch 50 different kinds of Uni.",    stat: "dex",              goal: 50 },
   { id: "level_30",        name: "Strong bond",       desc: "Raise a Uni to level 30.",            stat: "level",            goal: 30 },

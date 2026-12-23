@@ -311,6 +311,7 @@ function onTap(x0, y0) {
     if (setDest(o.x, o.y, { kind, o })) toast(kind === 'wild' ? `Walking to the ${SPECIES[o.sid].name}...` : `Walking to the ${LANDS[o.land].chest.name}...`, 1500);
     return;
   }
+  if (hit.ground && carouselReachable() && dist(hit.ground[0], hit.ground[1], PARK.heal[0], PARK.heal[1]) < 75) { healAtCarousel(); return; }
   if (hit.ground && !gpsActive()) setDest(hit.ground[0], hit.ground[1]);
 }
 let dragging = false;
@@ -377,17 +378,53 @@ function update(dt) {
   // which land am I in?
   const land = landHere(G.px, G.py);
   if (land !== G.land) { G.land = land; $('#landname').textContent = land ? LANDS[land].name : 'Off the paths'; $('#landchip').style.setProperty('--lc', land ? LANDS[land].colour : '#888'); if (G.t > 1 && land) toast(`Entering ${LANDS[land].name}`, 1800); OUT.visit(land); }
-  // fountain heal
-  if (dist(G.px, G.py, PARK.heal[0], PARK.heal[1]) < TUNING.healRadius && G.t - G.healedAt > 20) {
-    G.healedAt = G.t; if (partyUnis().some((u) => u.hp < stats(u).hp)) { partyUnis().forEach((u) => u.hp = stats(u).hp); toast(`The ${LANDMARKS.find((m) => m.x === PARK.heal[0] && m.y === PARK.heal[1])?.label || 'fountain'} healed your team`); save(); }
-  }
+  // carousel: free healing (tap it), resting, and the arrow pointing to it
+  if (!TUNING.carousel?.onlyWhenAllFainted && dist(G.px, G.py, PARK.heal[0], PARK.heal[1]) < 60 && partyUnis().some((u) => u.hp < stats(u).hp) && G.t - (G.healedAt || 0) > 20) { G.healedAt = G.t; healAtCarousel(); }
+  restTick(); if (G.t - (G.guideAt || 0) > .25) { G.guideAt = G.t; updateHealGuide(); }
   // spawns
   if (G.t - G.lastSpawn > TUNING.spawnEvery / DEVSTATE.spawnBoost) { G.lastSpawn = G.t; if (G.wild.length < TUNING.maxWild) spawnWild(); }
-  if (G.t - G.lastChest > TUNING.chestEvery) { G.lastChest = G.t; spawnChest(); }
+  chestsTick();
   regen(dt);
   G.wild = G.wild.filter((w) => w.keep || (G.t - w.born < (w.life || TUNING.wildLife) && dist(w.x, w.y, G.px, G.py) < TUNING.despawnDist));
   // save position every few seconds of walking
   if (G.moving && G.t - (G.lastPosSave || 0) > 6) { G.lastPosSave = G.t; try { S.pos = [Math.round(G.px), Math.round(G.py)]; localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { } }
+}
+/* ---------- the Constellation Carousel: free team healing ----------
+   Tap it when you're close (TUNING.carousel.reach). With onlyWhenAllFainted
+   it only heals once every team Uni has fainted. While your team is down an
+   arrow at the top points the way. If the carousel isn't on your map (World
+   GPS one-land mode, the real-world map) your team rests instead and gets
+   back up after TUNING.carousel.restMinutes.                            */
+const allFainted = () => { const p = partyUnis(); return p.length > 0 && p.every((u) => u.hp <= 0); };
+const carouselReachable = () => !(WORLD.on && WORLD.land) && !G.real;
+function healAtCarousel() {
+  const C = TUNING.carousel || {};
+  if (dist(G.px, G.py, PARK.heal[0], PARK.heal[1]) > (C.reach || 140)) {
+    if (gpsActive()) return toast(`Walk closer to the carousel: about ${Math.round(dist(G.px, G.py, PARK.heal[0], PARK.heal[1]) / GEO.unitsPerMetre)} m away`, 2000);
+    setDest(PARK.heal[0], PARK.heal[1] + 70); return toast('Walking to the Constellation Carousel...', 1500);
+  }
+  if (C.onlyWhenAllFainted && !allFainted()) return toast('The carousel heals your team when every Uni has fainted. Yours can still battle!', 2600);
+  partyUnis().forEach((u) => u.hp = stats(u).hp); S.wipedAt = 0; save(); updateHealGuide();
+  if (GFX_OK) { VIEWS.world.burstAt(PARK.heal[0], PARK.heal[1], '#ffe9a0', 90); VIEWS.world.spinCarousel?.(); setTimeout(() => VIEWS.world.burstAt(PARK.heal[0], PARK.heal[1], '#9ad0ff', 70), 450); setTimeout(() => VIEWS.world.burstAt(PARK.heal[0], PARK.heal[1], '#ff9ad6', 70), 900); }
+  toast('The carousel spins and its lights glow... your team is fully healed!', 3200);
+}
+/* resting away from the carousel */
+function restTick() {
+  if (!S || !S.wipedAt || !allFainted()) { if (S && S.wipedAt && !allFainted()) S.wipedAt = 0; return; }
+  if (carouselReachable()) return;
+  const C = TUNING.carousel || {}, done = S.wipedAt + (C.restMinutes ?? 5) * 60000;
+  if (Date.now() >= done) { partyUnis().forEach((u) => u.hp = Math.max(1, Math.round(stats(u).hp * (C.restHp ?? .5)))); S.wipedAt = 0; save(); toast('Your team has rested and is ready to go again!', 3000); }
+}
+/* the arrow at the top that points to the carousel while your team is down */
+function updateHealGuide() {
+  const el = $('#healGuide'); if (!el || !S) return;
+  const show = allFainted() && VIEW === 'map';
+  el.classList.toggle('hidden', !show); if (!show) return;
+  if (!carouselReachable()) { const left = Math.max(0, (S.wipedAt || Date.now()) + (TUNING.carousel?.restMinutes ?? 5) * 60000 - Date.now()); el.innerHTML = `<span>Team resting · ${Math.ceil(left / 60000)} min</span>`; return; }
+  const dx = PARK.heal[0] - G.px, dy = PARK.heal[1] - G.py, m = Math.round(Math.hypot(dx, dy) / GEO.unitsPerMetre);
+  const yaw = GFX_OK ? VIEWS.world.yaw : 0, fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
+  const ang = Math.atan2(dx * rx + dy * rz, dx * fx + dy * fz) * 180 / Math.PI;
+  el.innerHTML = `<span class="arr" style="transform:rotate(${ang.toFixed(0)}deg)">▲</span><span>Carousel heal · ${m < 20 ? 'here: tap it' : m + ' m'}</span>`;
 }
 /* =============================== spawns & chests =============================== */
 /* slow healing out of battle: team Unis that haven't fainted get back TUNING.regenPerMinute of max HP a minute */
@@ -428,6 +465,19 @@ function spawnWild(near = true, landOnly = null) {
   }
   return false;
 }
+/* chests come and go: each has a lifetime, new ones appear every TUNING.chestEvery
+   seconds (random range), and the list + timer are saved so a reload changes nothing */
+const rangeOf = (v, d) => Array.isArray(v) ? rand(v[0], v[1]) : (v ?? d);
+function chestsTick() {
+  const now = Date.now();
+  const before = G.chests.length; G.chests = G.chests.filter((c) => !c.die || c.die > now);
+  if (!S.chestAt) S.chestAt = now + rangeOf(TUNING.chestEvery, 90) * 1000 * .5;   // first one comes a bit sooner
+  if (now >= S.chestAt) { S.chestAt = now + rangeOf(TUNING.chestEvery, 90) * 1000 / (EVC.chestRate ? EVC.chestRate() : 1); spawnChest(); }
+  if (G.chests.length !== before || now - (G.chestSavedAt || 0) > 15000) saveChests();
+}
+const EVC = {};   // hook for timed events to speed chests up
+function saveChests() { G.chestSavedAt = Date.now(); S.chests = G.chests.map((c) => ({ x: Math.round(c.x), y: Math.round(c.y), land: c.land, die: c.die, ev: c.ev })); }
+function loadChests() { const now = Date.now(); G.chests = (Array.isArray(S.chests) ? S.chests : []).filter((c) => c && c.die > now && LANDS[c.land] && Number.isFinite(c.x) && Number.isFinite(c.y)).map((c) => ({ ...c })); }
 function spawnChest() {
   if (G.chests.length >= TUNING.maxChests) {   // map full: recycle the farthest chest if it's out of the way, so new ones keep appearing near you
     const far = G.chests.reduce((a, c) => dist(c.x, c.y, G.px, G.py) > dist(a.x, a.y, G.px, G.py) ? c : a);
@@ -437,14 +487,14 @@ function spawnChest() {
   for (let tries = 0; tries < 30; tries++) {
     const nearby = Math.random() < .6, a = rand(0, 7), d = rand(TUNING.chestNear[0], TUNING.chestNear[1]);
     const x = nearby ? clamp(G.px + Math.cos(a) * d, 50, W - 50) : rand(60, W - 60), y = nearby ? clamp(G.py + Math.sin(a) * d, 70, W - 50) : rand(80, W - 60);
-    const land = landHere(x, y); if (!land || G.chests.some((c) => dist(c.x, c.y, x, y) < 120)) continue;
-    G.chests.push({ x, y, land }); return;
+    const land = landHere(x, y); if (!land || G.chests.some((c) => dist(c.x, c.y, x, y) < (TUNING.chestSpacing || 120))) continue;
+    G.chests.push({ x, y, land, die: Date.now() + rangeOf(TUNING.chestLife, 450) * 1000 }); saveChests(); return;
   }
 }
 async function openChest(c) {
   if (B || G.busy) return;
   if (!$('#sheet').classList.contains('hidden')) closeSheet();
-  G.chests = G.chests.filter((x) => x !== c); G.busy = true; if (GFX_OK) VIEWS.world.burstAt(c.x, c.y, LANDS[c.land].chest.glow, 50);
+  G.chests = G.chests.filter((x) => x !== c); saveChests(); G.busy = true; if (GFX_OK) VIEWS.world.burstAt(c.x, c.y, LANDS[c.land].chest.glow, 50);
   const L = LANDS[c.land], got = {};
   for (const [id, mn, mx] of TUNING.chestAlways || []) got[id] = (got[id] || 0) + randi(mn, mx);
   const rolls = randi(TUNING.chestRolls[0], TUNING.chestRolls[1]);
@@ -463,6 +513,7 @@ let B = null;
 const STAGE = (s) => s >= 0 ? (2 + s) / 2 : 2 / (2 - s);
 function startBattle(w) {
   if (B || G.hatching) return;
+  if (allFainted()) { toast(carouselReachable() ? 'Your team has fainted. Tap the Constellation Carousel to heal them for free.' : 'Your team is resting. They\'ll be ready soon.', 2600); return; }
   if (!$('#sheet').classList.contains('hidden')) closeSheet();
   G.wild = G.wild.filter((x) => x !== w); G.busy = true; G.route = null;
   const foe = makeUni(w.sid, w.lvl, w.shiny);
@@ -568,14 +619,18 @@ async function checkFaint() {
   if (B.foe.hp <= 0) {
     if (GFX_OK) VIEWS.battle.faint('foe'); S.stats.wins = (S.stats.wins || 0) + 1; await say(`The wild ${SPECIES[B.foe.sid].name} fainted!`);
     const xp = Math.round((10 + B.foe.lvl * 6) * RARITY[SPECIES[B.foe.sid].rarity].xp);
-    await giveXP(B.me, xp, say); await shareXP(xp); updateBoxes(); await endBattle(); return true;
+    await giveXP(B.me, xp, say); await shareXP(xp); updateBoxes();
+    const wc = TUNING.winCoins; if (wc && Math.random() < wc[0]) { const n = randi(wc[1], wc[2]); S.items.coin_ancient = (S.items.coin_ancient || 0) + n; await say(`You found ${n} Ancient Coin${n > 1 ? 's' : ''}!`); }
+    await endBattle(); return true;
   }
   if (B.me.hp <= 0) {
     if (GFX_OK) VIEWS.battle.faint('me'); await say(`${nameOf(B.me)} fainted!`); save();
     const left = partyUnis().filter((u) => u.hp > 0);
     if (!left.length) {
-      await say('You have no Unis left who can battle...'); await say('You hurried back to the Constellation Carousel.');
-      partyUnis().forEach((u) => u.hp = stats(u).hp); G.px = PARK.heal[0]; G.py = PARK.heal[1] + 60; G.bx = G.px; G.by = G.py + 30; await endBattle(); return true;
+      await say('You have no Unis left who can battle...');
+      S.wipedAt = Date.now(); save();
+      await say(carouselReachable() ? 'Head to the Constellation Carousel and tap it to heal your team for free.' : `Your team needs to rest. They'll be back up in ${TUNING.carousel?.restMinutes ?? 5} minutes.`);
+      await endBattle(); return true;
     }
     const next = await switchPicker(true); B.me = next; B.st.me = { atk: 0, def: 0, spd: 0 }; await say(`Go, ${nameOf(B.me)}!`); renderBattle(); menu('main'); return true;
   }
@@ -625,7 +680,7 @@ function coinKinds() { return Object.keys(ITEMS).filter((k) => ITEMS[k].kind ===
 async function openCatch(ar) {
   if (!coinKinds().length) { toast("You're out of coins! Open chests to find more."); return; }
   if (!S.coinSel || !(S.items[S.coinSel] > 0)) S.coinSel = coinKinds()[0];
-  $('#catch').classList.remove('hidden'); CC.phase = 'idle'; CC.msg = ''; CC.t = 0; CC.uniScale = 1; CC.foeVisible = true; CC.hit = null;
+  $('#catch').classList.remove('hidden'); CC.phase = 'idle'; CC.msg = ''; CC.t = 0; jumpReset(); CC.uniScale = 1; CC.foeVisible = true; CC.hit = null;
   CC.w = innerWidth; CC.h = innerHeight; $('#cHelp').classList.remove('hidden');
   if (GFX_OK) show('catch');
   await setAR(ar); updateCatchUi(); VIEW = 'catch';
@@ -721,7 +776,7 @@ $('#cCoin').onclick = () => { if (CC.phase !== 'idle') return; const ks = coinKi
 $('#cBerry').onclick = () => {
   if (CC.phase !== 'idle' || B.berry) return; const k = Object.keys(ITEMS).find((x) => ITEMS[x].kind === 'berry' && S.items[x] > 0);
   if (!k) return flashMsg('No berries left'); S.items[k]--; B.berry = ITEMS[k]; save(); flashMsg(`${SPECIES[B.foe.sid].name} calmed down`); updateCatchUi();
-  if (GFX_OK) VIEWS.catch.sparks.burst(VIEWS.catch.uniWorld(CC.t, TUNING.uniSway * 16).setY(1.5), '#6fd06f', 24, 3, .9);
+  if (GFX_OK) VIEWS.catch.sparks.burst(uniLocal().setY(1.5), '#6fd06f', 24, 3, .9);
 };
 function catchChance(ringMult = 1) {
   const sp = SPECIES[B.foe.sid], R = RARITY[sp.rarity], it = ITEMS[S.coinSel] || ITEMS.coin_ancient;
@@ -738,9 +793,29 @@ function updateCatchUi() {
 }
 const ringCol = () => { const p = catchChance(); return p > .5 ? '#3fc85a' : p > .3 ? '#f0d020' : p > .15 ? '#f08a20' : '#e8402a'; };
 /* where the Uni is on screen right now (the throw is judged in screen pixels) */
+/* the Uni in the catch view stands still (idle animation) and now and then
+   jumps toward or away from you after a short crouch (TUNING.catchJump) */
+function jumpReset() { CC.ju = { x: 0, z: 0, state: 'rest', t: 0, next: nextJumpIn() }; }
+function nextJumpIn() { const J = TUNING.catchJump || {}, e = J.every || [3.5, 7], r = (J.rarityRate || {})[B ? SPECIES[B.foe.sid].rarity : 'common'] || 1; return rand(e[0], e[1]) / r; }
+function jumpStep(dt) {
+  const J = TUNING.catchJump; if (!J || !CC.ju) return; const j = CC.ju;
+  const free = CC.phase === 'idle' || CC.phase === 'fly' || CC.phase === 'place';
+  if (!free) return;   // frozen once the coin has hit
+  if (j.state === 'rest') { if (free && CC.phase !== 'place') { j.next -= dt; if (j.next <= 0) { j.state = 'tell'; j.t = 0; } } }
+  else if (j.state === 'tell') { j.t += dt; if (j.t >= J.tell) { const sgn = j.z > 1.2 ? -1 : j.z < -1.2 ? 1 : (Math.random() < .5 ? -1 : 1); const d = rand(J.distance[0], J.distance[1]) * sgn; j.from = [j.x, j.z]; j.to = [clamp(j.x + rand(-J.sideways, J.sideways), -1.6, 1.6), clamp(j.z + d, -2.5, 2.5)]; j.state = 'air'; j.t = 0; } }
+  else if (j.state === 'air') { j.t += dt; const k = Math.min(1, j.t / J.air); j.x = j.from[0] + (j.to[0] - j.from[0]) * k; j.z = j.from[1] + (j.to[1] - j.from[1]) * k; if (k >= 1) { j.state = 'rest'; j.next = nextJumpIn(); } }
+}
+/* where the Uni is in the catch stage right now (feet on the ground) */
+function uniLocal() {
+  const j = CC.ju, J = TUNING.catchJump || {}, p = VIEWS.catch.uniWorld(0, 0);
+  if (!j) return p;
+  p.x += j.x; p.z += j.z;
+  if (j.state === 'air') p.y = Math.sin(Math.PI * Math.min(1, j.t / J.air)) * (J.height ?? 1.2);
+  return p;
+}
 function uniPos() {
   if (!GFX_OK) return { x: CC.w / 2 + Math.sin(CC.t * .7) * CC.w * TUNING.uniSway, y: CC.h * .4, r: Math.min(CC.w, CC.h) * .21 };
-  const V = VIEWS.catch, p = V.uniWorld(CC.t, TUNING.uniSway * 16); p.y = 1.3;
+  const V = VIEWS.catch, p = uniLocal(); p.y += 1.3;
   const c = V.toScreen(p), e = V.toScreen(p.clone().setX(p.x + 1.5));
   return { x: c.x, y: c.y, r: Math.abs(e.x - c.x) };
 }
@@ -784,6 +859,7 @@ function throwCoin(x0, y0, vx, vy) {
   CC.phase = 'fly';
 }
 function catchStep(dt) {
+  jumpStep(dt);
   const U = uniPos();
   if (CC.phase === 'idle' || CC.phase === 'fly') CC.ringR = .25 + .75 * ((1 - (CC.t * .6) % 1));
   if (CC.phase === 'fly') {
@@ -816,15 +892,20 @@ function catchStep(dt) {
 function drawCatch() {
   $('#cMsg').textContent = CC.msg;
   if (!GFX_OK || !B) return;
-  const V = VIEWS.catch, U3 = V.uniWorld(CC.t, TUNING.uniSway * 16), uni = V.uni; if (!uni) return;
+  const V = VIEWS.catch, U3 = uniLocal(), uni = V.uni; if (!uni) return;
   if (CC.hit && !CC.hit.p3 && CC.coin?.b) CC.hit.p3 = CC.coin.b.clone();
   uni.root.visible = CC.foeVisible && CC.phase !== 'place';
-  uni.root.position.copy(U3); uni.root.position.y = Math.abs(Math.sin(CC.t * 2.1)) * .25;
-  uni.model.rotation.y = Math.sin(CC.t * .7 + 1) * .35;
+  uni.root.position.copy(U3);
+  uni.model.rotation.y = Math.sin(CC.t * .5 + 1) * .2;
+  // the crouch before a jump (the 'tell') and a little stretch in the air
+  const j = CC.ju, J = TUNING.catchJump || {};
+  if (j?.state === 'tell') { const k = Math.min(1, j.t / J.tell); uni.model.scale.set(1.3 * (1 + .12 * k), 1.3 * (1 - .18 * k), 1.3 * (1 + .12 * k)); }
+  else if (j?.state === 'air') { const k = Math.sin(Math.PI * Math.min(1, j.t / J.air)); uni.model.scale.set(1.3 * (1 - .06 * k), 1.3 * (1 + .1 * k), 1.3 * (1 - .06 * k)); }
+  else uni.model.scale.setScalar(1.3);
   let s = 1;
   if (CC.phase === 'suck' && CC.hit?.p3) { const k = Math.min(1, CC.pt / .7); s = Math.max(.01, 1 - k); uni.root.position.lerp(CC.hit.p3.clone().setY(CC.hit.p3.y - .6), k); uni.model.rotation.y += k * 14; if (Math.random() < .6) V.sparks.burst(CC.hit.p3, '#ffe9a0', 3, 2, .4); }
   uni.root.scale.setScalar(s);
-  const ringVis = (CC.phase === 'idle' || CC.phase === 'fly') && CC.foeVisible;
+  const ringVis = !!drag && CC.phase === 'idle' && CC.foeVisible;   // the target circle shows only while you hold a coin
   const rc = U3.clone(); rc.y = 1.3;
   for (const r of [V.ringOuter, V.ringInner]) { r.visible = ringVis; r.position.copy(rc); r.lookAt(V.camWorld()); }
   V.ringOuter.scale.setScalar(1.5); V.ringInner.scale.setScalar(1.5 * CC.ringR); V.ringInner.material.color.set(ringCol());
@@ -838,7 +919,7 @@ function drawCatch() {
     coin.position.copy(V.fromScreen(dp ? dp[0] : rp.x, dp ? dp[1] : rp.y, 1.6)); coin.rotation.set(Math.PI / 2 - .35, 0, Math.sin(CC.t * 2) * .2);
   } else if (CC.phase === 'fly' || CC.phase === 'miss') {
     const co = CC.coin;
-    if (!co.a) { co.a = V.fromScreen(co.x0, co.y0, 1.6); const ud = V.uniDepth(), depth = co.result === 'reach' ? ud : co.result === 'over' ? ud * 2.3 : ud * .6; co.b = V.fromScreen(co.x1, co.y1, depth); if (co.result === 'short') co.b.y = Math.max(.15, co.b.y); }
+    if (!co.a) { co.a = V.fromScreen(co.x0, co.y0, 1.6); const ud = V.depthTo(uniLocal()), depth = co.result === 'reach' ? ud : co.result === 'over' ? ud * 2.3 : ud * .6; co.b = V.fromScreen(co.x1, co.y1, depth); if (co.result === 'short') co.b.y = Math.max(.15, co.b.y); }
     const t = Math.min(1, co.t), p = co.a.clone().lerp(co.b, t); p.y += Math.sin(Math.PI * t) * 1.3;
     if (CC.phase === 'miss') { const k = CC.pt, v = co.b.clone().sub(co.a).multiplyScalar(1 / co.dur); p.copy(co.b).addScaledVector(v, k * .6); p.y = co.result === 'over' ? co.b.y + v.y * k * .6 : Math.max(.1, co.b.y - 9 * k * k); }
     coin.position.copy(p); coin.rotation.x += .45; coin.rotation.z = 0;
@@ -859,7 +940,7 @@ async function breakOut() {
   const sp = SPECIES[B.foe.sid], fl = fleeChance(); B.berry = false;
   if (Math.random() < fl) {
     CC.msg = `${sp.name} fled!`; CC.foeVisible = false; await sleep(1400);
-    closeCatch(); menu('none'); await say(`The wild ${sp.name} ran away...`); await endBattle(); return;
+    B.over = true; closeCatch(); $('#battle').classList.add('hidden'); await endBattle(); toast(`The wild ${sp.name} ran away...`, 2600); return;
   }
   CC.phase = 'idle'; CC.msg = ''; CC.hit = null; updateCatchUi();
   if (!coinKinds().length) { await sleep(600); closeCatch(); toast("You're out of coins!"); menu('main'); }
@@ -871,14 +952,15 @@ async function caught() {
   adopt(foe); S.caught[foe.sid] = (S.caught[foe.sid] || 0) + 1; S.stats.caught++;
   if (foe.shiny) { S.shinies[foe.sid] = 1; S.stats.shinies++; }
   save();
-  await sleep(1500); closeCatch();
-  menu('none'); await say(`Gotcha! ${sp.name} was caught!`);
-  const xp = Math.round((14 + foe.lvl * 6) * RARITY[sp.rarity].xp);
-  await giveXP(B.me, xp, say);
-  const where = S.party.includes(foe.uid) ? 'joined your team' : 'was sent to your collection';
-  await say(`${sp.name} ${where}.`);
+  // celebrate in the catch view, then straight to the summary and the map (the battle screen is not shown again)
+  await sleep(1600);
+  const xp = Math.round((14 + foe.lvl * 6) * RARITY[sp.rarity].xp), notes = [];
+  const lead = B.me; B.over = true; closeCatch(); $('#battle').classList.add('hidden');
+  await giveXP(lead, xp, async (t) => { notes.push(t); });
+  const where = S.party.includes(foe.uid) ? 'joined your team' : 'went to your Unibox';
   await endBattle();
   showReveal(foe, 'New Uni caught!');
+  toast(`${sp.name} ${where}. ${nameOf(lead)} got ${xp} XP.${notes.filter((t) => /grew|level/i.test(t)).length ? ' ' + notes.filter((t) => /grew|level/i.test(t)).join(' ') : ''}`, 4200);
 }
 
 /* =============================== items =============================== */
@@ -1293,7 +1375,7 @@ async function startGame() {
   OUT.init({ S: () => S, save, toast, modal, openSheet, closeSheet, faction: () => LANDS[S.faction].colour,
     idle: () => !G.busy && VIEW === 'map' && $('#modal').classList.contains('hidden') && $('#reveal').classList.contains('hidden') && $('#sheet').classList.contains('hidden') });
   updateModeChip(); await buildMap(); show('map');
-  for (let i = 0; i < 5; i++) spawnWild(); for (let i = 0; i < 6; i++) spawnChest();
+  for (let i = 0; i < 5; i++) spawnWild(); loadChests();
   startFriends();
 }
 

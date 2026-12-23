@@ -258,6 +258,8 @@ h4{margin:14px 0 8px;font-size:15px;color:var(--mute);font-weight:600}
 body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 input,textarea,select,[contenteditable],.selectable,.diag{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 #mechip{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#healGuide{position:absolute;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 92px);z-index:20;display:flex;gap:8px;align-items:center;background:#ffe9a0;color:#3a2a10;border:2.5px solid var(--line);border-radius:999px;padding:6px 14px;font-weight:700;box-shadow:0 3px 0 var(--line);pointer-events:none;white-space:nowrap}
+#healGuide .arr{display:inline-block;font-size:20px;transform-origin:50% 50%;line-height:1}
 </style>
 </head>
 <body>
@@ -271,6 +273,7 @@ input,textarea,select,[contenteditable],.selectable,.diag{-webkit-user-select:te
       <div class="row2"><div class="chip" id="modechip">Explore</div><div class="chip" id="netchip">Local</div></div>
     </div>
   </div>
+  <div id="healGuide" class="hidden"></div>
   <div id="toasts"></div>
   <div id="fps" class="hidden"></div>
   <div id="hint">Tap the map to walk, or walk for real at the park. Tap a Uni or chest to go to it. Drag to turn the view.</div>

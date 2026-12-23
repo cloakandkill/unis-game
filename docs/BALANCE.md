@@ -281,3 +281,11 @@ Heal items come in at about 9 an hour and players use 2–5 an hour, so healing 
 | `xpCurve` | `giveXP()` |
 | RARITY.run | `tryRun()` |
 | SHINY.odds | `rollShiny()` |
+
+
+## Dec 23 change: rarer chests that come and go
+Jaden asked for chests at random spots, less often, appearing and disappearing over time.
+- `maxChests` 12 -> 4; `chestEvery` 3 s attempts -> one new chest every 70-150 s; each lives 300-600 s (`chestLife`); spacing 220.
+- Chests and the chest timer are saved, so reloading neither rerolls nor refills them.
+- One new chest every ~110 s on average is about 33 an hour, but most appear out of reach and vanish; plan on 6-10 opened per hour of walking.
+- To keep progress moving: `chestAlways` coins 1-2 -> 3-5, `chestRolls` 1-2 -> 2-3, `winCoins` (60% chance of 1-2 Ancient Coins after a wild win), `EGGS.chestEggChance` 6% -> 12%, `OUTFITS.chestFindChance` 5% -> 10%, `chestPity` 45 -> 20, and the "Treasure hunter" challenge needs 25 chests instead of 50.
