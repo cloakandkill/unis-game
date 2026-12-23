@@ -25,7 +25,8 @@ Most changes are edits to **`js/data.js`**. It's a plain list of tables; each ha
 | How the Uni jumps around in the catch screen | `TUNING.catchJump` |
 | Chest frequency, lifetime and spacing | `TUNING.maxChests`, `chestEvery`, `chestLife`, `chestSpacing`, `chestAlways`, `chestRolls` |
 | Coins after winning a battle | `TUNING.winCoins` |
-| Carousel free healing (any time, or only when all fainted), resting away from the park, and the heal sign above it (height, size, colours, stars) | `TUNING.carousel` (and `TUNING.carousel.effect`) |
+| Carousel free healing (any time, or only when all fainted; `reach` = how close you can tap it, 140 m; `walkOnto` = how close walking heals by itself, 60 m), resting away from the park, and the heal sign above it (height, size, colours, stars) | `TUNING.carousel` (and `TUNING.carousel.effect`) |
+| Emergency revive after a wipe: wait `waitSeconds` (30), then a button at the top of the map brings back `share` (half, rounded up, at least 1) of your team in team order at `hp` (25%) of max HP, from anywhere. The wait is saved, so it survives a reload; any other heal clears it | `TUNING.emergencyRevive` |
 | How the GPS lines up with the real park | `GEO` (anchor point, rotation, units per metre; `maxAccuracyMetres` ignores vague fixes) |
 | Sharper or faster 3D on phones | `TUNING.graphics.maxPixelRatio` (lower = faster) |
 | Map look per faction (park map and real streets: paper, ink, patterns, decorations, fonts, light, fog, outlines) | `MAP_STYLES[id].theme` and `WORLD_MAP.palette[id]` (docs/MAP-THEMES.md) |
@@ -85,12 +86,13 @@ The five leaders (original characters; Count Dracula comes from Stoker's 1897 no
 How it plays:
 - Leaders float above their landmark on the park map (at the park, or anywhere with dev tools > World GPS > Park around me). Tap one when you're within `reach` to see their team and rewards, then Challenge.
 - Team battles: they send out their Unis one by one. Their Unis pick their strongest move `smartMoves` of the time. You can't throw coins or run, only Give up.
+- Each leader's own exclusive Uni is the last one on their team (put it last in `team`), so it goes out last as their ace. You can't catch it in that fight; it's only catchable in the Summit Coin catch after a win. It fights `exclusiveLevel` (-6) levels below the team level, because it's much stronger than the others; Archmage Odile sets her own (-10). Simulated fights at level 25-60 (an ordinary team, no items) gave win rates close to the old teams, Odile still the hardest.
 - Team level: your best Uni's level + `teamLevel.over`, between `teamLevel.min` and `teamLevel.max` (12-65). Each base Uni battles in the highest form its level allows; the last one is 2 levels higher. The final leader is always `finalLevel` (100) and opens only once you hold the other four badges.
 - First win: the badge (once only). Every win: items (`winCoins`) and a chance at their exclusive Uni (`exclusiveFirstWin` 100%, `exclusiveRematch` 25%). It appears with 30% HP and you get `summitCoins` (3) Summit Coins, only for that catch. Every fight, win or lose: a chance at one of their 3 outfit pieces (`pieceOnWin` 50%, `pieceOnLoss` 20%).
 - Rematches are unlimited. Wins are saved in your own game (`S.leaders`), so only you see that you beat them (🏅 over their head, badges in Menu).
 - While anyone fights a leader, other players see a pulsing beam, rings and sparks at that leader for `fightSignalSeconds`. This uses the database collection `fights` (see firestore.rules); without the rules published, fights still work and only these effects for others are missing.
 
-Add a leader: add an entry to `LEADERS.list` (an id, land, landmark id from `LANDMARK_MODELS`, colours, team of base Uni ids, exclusive Uni id, look made of outfit item ids, and their lines), add their Uni to `LEADER_UNIS` (then build its model: `python3 tools/blender/make_models.py --only <id>` and `node tools/blender/squash_glb.mjs models/<id>.glb`), and add outfit pieces with `unlock: { leader: "<id>" }`.
+Add a leader: add an entry to `LEADERS.list` (an id, land, landmark id from `LANDMARK_MODELS`, colours, team of base Uni ids ending with their exclusive Uni, exclusive Uni id, look made of outfit item ids, and their lines), add their Uni to `LEADER_UNIS` (then build its model: `python3 tools/blender/make_models.py --only <id>` and `node tools/blender/squash_glb.mjs models/<id>.glb`), and add outfit pieces with `unlock: { leader: "<id>" }`.
 
 Dev tools > Land leaders: fight any leader from anywhere, give all badges, clear badges.
 

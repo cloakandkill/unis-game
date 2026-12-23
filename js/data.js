@@ -1053,9 +1053,13 @@ const TUNING = {
     rarityRate: { common: 1, uncommon: 1.15, rare: 1.35, epic: 1.6, legendary: 1.9, mythical: 2.2 },   // rarer Unis jump more often
   },
   // The Constellation Carousel (Celestial Park) heals your team for free.
+  // emergency revive: once your whole team has fainted, wait this long and you can bring back part of it
+  // from anywhere (a button in the bar at the top of the map). share is rounded up, at least 1, in team order.
+  emergencyRevive: { on: true, waitSeconds: 30, share: 0.5, hp: 0.25 },
   carousel: {
     onlyWhenAllFainted: false,  // false: it heals your team any time (tap it, or walk onto it). true: only when every team Uni has fainted.
-    reach: 140,                 // how close you must be to tap it (map units; 2 per metre)
+    reach: 280,                 // how close you must be to tap it and heal (map units; 2 per metre, so 140 m). Was 140 (70 m).
+    walkOnto: 120,              // walking this close heals your team without a tap (60 m). Was 60 (30 m).
     restMinutes: 5,             // away from the park map (World GPS one-land mode, real-world map) your team rests instead:
     restHp: 0.5,                // after this many minutes they get back up with this share of their HP
     // the heal sign floating above the carousel (seen from far across the map)
@@ -2382,6 +2386,7 @@ const MYTHICALS = [
 const LEADERS = {
   teamLevel: { over: 3, min: 12, max: 65 },   // land leaders: your best Uni's level + over, kept between min and max
   finalLevel: 100,          // the final leader's team is always this level (the max)
+  exclusiveLevel: -6,     // each leader's own exclusive Uni (last on their team) fights this many levels below the team level, since it is much stronger than the rest. A leader can set their own exclusiveLevel.
   hover: 16,                // how high the leaders float above their landmark (3D units are map units / 10)
   reach: 120,               // how close you must be to challenge one (map units; 2 = 1 metre)
   exclusiveFirstWin: 1,     // chance their exclusive Uni appears after your first win (1 = always)
@@ -2397,7 +2402,7 @@ const LEADERS = {
     // Count Dracula, from Bram Stoker's novel (1897, public domain): the old Transylvanian nobleman who
     // commands wolves, bats and mist. id stays "vesper" (the first leader here) so saved badges carry over.
     { id: "vesper", land: "gloom", name: "Count Dracula", title: "Leader of the Dark Universe", landmark: "gloom_manor",
-      colour: "#9b2a3a", team: ["vamplet", "wolfmoor", "phantasm", "grimlord"], exclusive: "nocturna",
+      colour: "#9b2a3a", team: ["vamplet", "wolfmoor", "grimlord", "nocturna"], exclusive: "nocturna",
       badge: { name: "Crescent Badge", colour: "#b48cff" },
       look: { skin: "#eee4dc", hairColour: "#e8e4dc", hair: "hair_short", hat: "vesper_tiara", top: "vesper_coat", bottoms: "bottoms_trousers", shoes: "shoes_boots", back: "vesper_cape", neck: "neck_amulet" },
       intro: "Welcome to my house! Enter freely and of your own will, and let us see what your Unis are made of.",
@@ -2406,7 +2411,7 @@ const LEADERS = {
     // King Brows: a kind old sea turtle king (an original character). His stone shell and colours are
     // set in "figure" (see js/leader-figures.js). id stays "brickhart" so saved badges carry over.
     { id: "brickhart", land: "pixel", name: "King Brows", title: "King of Super Nintendo World", landmark: "pixel_castle",
-      colour: "#4ab88a", team: ["tilebug", "cartrikin", "turbolt", "hiscore"], exclusive: "megabyte",
+      colour: "#4ab88a", team: ["tilebug", "cartrikin", "turbolt", "megabyte"], exclusive: "megabyte",
       badge: { name: "Golden Shell Badge", colour: "#ffcc3a" },
       figure: { kind: "turtle", skin: "#7fc4a8", shell: "#4a4640", cracks: "#ffcc3a", moss: "#6f8f3c", brows: "#ffffff", crown: "#ffd24a", cape: "#5a3a8a" },
       look: { skin: "#f1c29a", hairColour: "#e8e4dc", hair: "hair_short", hat: "brick_cap", top: "brick_jacket", bottoms: "bottoms_trousers", shoes: "brick_sneakers" },
@@ -2414,14 +2419,14 @@ const LEADERS = {
       winLine: "Wonderful, simply wonderful! The Golden Shell Badge is yours. My whole kingdom will hear about this.",
       loseLine: "Oh, don't be sad, that was a lovely battle! Have a rest and come back any time. My door is always open." },
     { id: "sigrun", land: "dragon", name: "Jarl Sigrun Stormborn", title: "Leader of the Isle of Berk", landmark: "berk_hall",
-      colour: "#3d8ef0", team: ["stormtalon", "lavaback", "tidewyrm", "skyking"], exclusive: "skaldrake",
+      colour: "#3d8ef0", team: ["stormtalon", "tidewyrm", "skyking", "skaldrake"], exclusive: "skaldrake",
       badge: { name: "Longship Badge", colour: "#c98a4a" },
       look: { skin: "#ffe0c8", hairColour: "#e8c070", hair: "hair_braids", hat: "sigrun_helm", top: "sigrun_tunic", bottoms: "bottoms_furpants", shoes: "shoes_furboots", back: "sigrun_shield", neck: "neck_furcollar" },
       intro: "The dragons sing of storms today. Let's see if you can ride one!",
       winLine: "Skål! You fight like a true Viking. Take the Longship Badge.",
       loseLine: "The sea has no mercy, and neither do I. Come back stronger." },
     { id: "odile", land: "arcane", name: "Archmage Odile", title: "Leader of the Wizarding World", landmark: "arcane_ministry",
-      colour: "#5a2f6e", team: ["crystowl", "hydrakin", "thunderowl", "sphynxa"], exclusive: "grimoireth",
+      colour: "#5a2f6e", team: ["crystowl", "thunderowl", "sphynxa", "grimoireth"], exclusive: "grimoireth", exclusiveLevel: -10,
       badge: { name: "Rune Badge", colour: "#e2c262" },
       look: { skin: "#ffd9bd", hairColour: "#e8e4dc", hair: "hair_bun", hat: "odile_hat", face: "face_monocle", top: "odile_robe", bottoms: "bottoms_skirt", shoes: "shoes_pointy", back: "odile_cape" },
       intro: "Every duel is a spell with two casters. Let us write ours.",
@@ -2430,7 +2435,7 @@ const LEADERS = {
     // Commodore Comet: a star pirate octopus with a cutlass in every arm (an original character).
     // Colours in "figure" (js/leader-figures.js). id stays "astra" so saved badges carry over.
     { id: "astra", land: "hub", name: "Commodore Comet", title: "Champion of Celestial Park", landmark: "hub_chronos", final: true,
-      colour: "#3e45a8", team: ["valkyrlet", "sekhmara", "jormy", "quetzi", "fenrikin", "olympa"], exclusive: "solarion",
+      colour: "#3e45a8", team: ["valkyrlet", "sekhmara", "jormy", "quetzi", "olympa", "solarion"], exclusive: "solarion",
       badge: { name: "Constellation Badge", colour: "#9ad8ff" },
       figure: { kind: "octopus", body: "#3e45a8", spots: "#ffe680", hat: "#1e1a2a", hatTrim: "#ffd24a", blade: "#e8eef6" },
       look: { skin: "#c68a5c", hairColour: "#1e1a2a", hair: "hair_short", hat: "astra_halo", face: "face_eyepatch", top: "astra_toga", bottoms: "bottoms_trousers", shoes: "shoes_boots", back: "astra_wings" },
