@@ -14,8 +14,8 @@
    visit, publicLook, avatarSvg, openCustomize, devUnlockAll, menuRow.
    ===================================================================== */
 import * as THREE from 'three';
-import { setTrainerHooks, playerModel, dressPlayer, fetchGLTF, recolour, toonMat, outlineMat, blobShadow, disposeTree } from './models.js?v=20261223.2141';
-import { OUTFIT_MANIFEST, OUTFIT_ICONS } from './outfit-manifest.js?v=20261223.2141';
+import { setTrainerHooks, playerModel, dressPlayer, fetchGLTF, recolour, toonMat, outlineMat, blobShadow, disposeTree } from './models.js?v=20261223.2147';
+import { OUTFIT_MANIFEST, OUTFIT_ICONS } from './outfit-manifest.js?v=20261223.2147';
 
 const D = typeof OUTFITS !== 'undefined' ? OUTFITS : { slots: [], items: [], parts: {}, skinTones: [], hairColours: [], eyeColours: [], defaultLook: {} };
 const CH = typeof CHALLENGES !== 'undefined' ? CHALLENGES : [];
@@ -208,6 +208,7 @@ export function check() {
 }
 /* the outfit pieces a land leader can give (LEADERS in data.js) */
 export const leaderPieces = (lid) => D.items.filter((i) => i.unlock?.leader === lid);
+export const raidPieces = () => D.items.filter((i) => i.unlock?.raid);
 export function grant(id) {
   const s = S(); if (!s || !ITEM[id] || ownedIn(s, id)) return false;
   s.wardrobe.owned[id] = 1; s.wardrobe.fresh[id] = 1; return true;
@@ -339,6 +340,7 @@ function unlockText(it) {
   const u = it.unlock;
   if (u === 'start') return 'Yours from the start';
   if (u?.challenge) { const c = CH.find((x) => x.id === u.challenge); return c ? `Challenge: ${c.name} — ${c.desc}` : 'Challenge reward'; }
+  if (u?.raid) return 'A chance after beating a ritual boss';
   if (u?.leader) { const L = typeof LEADERS !== 'undefined' && LEADERS.list.find((x) => x.id === u.leader); return L ? `A chance after each fight with ${L.name}` : 'Land leader reward'; }
   if (u?.chest) return u.chest === 'any' ? 'Rare find in any chest' : `Rare find in ${landName(u.chest)} chests (${(typeof LANDS !== 'undefined' && LANDS[u.chest]?.chest?.name) || 'chests'})`;
   return '';

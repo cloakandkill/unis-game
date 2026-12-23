@@ -71,28 +71,41 @@ function state() {
 
 /* ---------------------------------------------------------------- groups */
 const G_ = {};   // rid -> { raid, others: Map(uid -> { d, n }), me: number, sent, unsub, local }
-const playersIn = (g) => Math.max(1, g.others.size + (g.joined || g.me > 0 ? 1 : 0));
+const playersIn = (g) => Math.max(1, g.others.size + (g.joined || g.me > 0 || g.was ? 1 : 0));
 export const group = (rid) => G_[rid] || null;
 export function maxUnits(g) { const H = D().hpShare || {}; return UNIT * ((H.base ?? 4) + (H.perPlayer ?? 3) * Math.max(0, playersIn(g) - 1)); }
 export function dealt(g) { let t = g.me; for (const o of g.others.values()) t += Math.max(0, o.d || 0); return t; }
 export const left = (g) => Math.max(0, maxUnits(g) - dealt(g));
 
-/* join the group of a running raid (creates your damage doc; listens to everyone's) */
-export async function join(raid) {
+/* watch a running raid's group (who's in it, their damage) without joining */
+export function watch(raid) {
   let g = G_[raid.rid];
   if (!g) g = G_[raid.rid] = { raid, others: new Map(), me: state().dmg[raid.rid] || 0, sent: -1, unsub: null, local: true, joined: false };
+  const db = X.db(), uid = X.uid();
+  if (!g.unsub && db && uid && !raid.dev) {
+    try {
+      g.unsub = db.q(`raids/${raid.rid}/p`, { limit: D().maxGroup || 20 }).onSnapshot((snap) => {
+        for (const doc of snap.docs) {
+          const d = doc.data(); if (doc.id === uid) { g.me = Math.max(g.me, +d.d || 0); g.sent = Math.max(g.sent, +d.d || 0); g.was = true; continue; }
+          g.others.set(doc.id, { d: Math.max(g.others.get(doc.id)?.d || 0, +d.d || 0), n: String(d.n || 'Explorer') });   // totals only go up
+        }
+        g.onChange?.();
+      }, () => { g.unsub = null; });
+    } catch (e) { g.unsub = null; }
+  }
+  return g;
+}
+/* join the group of a running raid (creates your damage doc; listens to everyone's) */
+export async function join(raid) {
+  const g = watch(raid);
   if (g.joined) return g;
   g.joined = true;
   const db = X.db(), uid = X.uid();
   if (db && uid && !raid.dev) {
     try {
       const ref = db.doc(`raids/${raid.rid}/p/${uid}`), cur = await ref.get();
-      if (cur.exists) g.me = Math.max(g.me, +cur.data().d || 0);   // back after a reload or a faint: keep what you did
-      else await ref.set({ d: 0, at: db.now(), n: String(X.S().name || 'Explorer').slice(0, 14) });
-      g.sent = cur.exists ? +cur.data().d || 0 : 0;
-      g.unsub = db.q(`raids/${raid.rid}/p`, { limit: D().maxGroup || 20 }).onSnapshot((snap) => {
-        for (const doc of snap.docs) if (doc.id !== uid) g.others.set(doc.id, { d: +doc.data().d || 0, n: String(doc.data().n || 'Explorer') });
-      }, () => { g.local = true; });
+      if (cur.exists) { g.me = Math.max(g.me, +cur.data().d || 0); g.sent = +cur.data().d || 0; }   // back after a reload or a faint: keep what you did
+      else { await ref.set({ d: 0, at: db.now(), n: String(X.S().name || 'Explorer').slice(0, 14) }); g.sent = 0; }
       g.local = false;
     } catch (e) { g.local = true; }   // offline or rules not published: a group of one
   }
@@ -113,7 +126,7 @@ export function flush(g, now = false) {
   const t = Date.now(); if (!now && t - flushAt < 1200) { clearTimeout(g.ft); g.ft = setTimeout(() => flush(g), 1300); return; }
   flushAt = t; const db = X.db(), uid = X.uid(); if (!db || !uid) return;
   const step = Math.min(g.me, g.sent + 3000);   // the rules take at most 3000 units in one write; the rest follows
-  db.doc(`raids/${g.raid.rid}/p/${uid}`).update({ d: step, at: db.now() }).then(() => { g.sent = step; if (g.sent < g.me) setTimeout(() => flush(g), 1300); }).catch(() => { });
+  db.doc(`raids/${g.raid.rid}/p/${uid}`).update({ d: step, at: db.now() }).then(() => { g.sent = step; g.fails = 0; if (g.sent < g.me) setTimeout(() => flush(g), 1300); }).catch(() => { if ((g.fails = (g.fails || 0) + 1) < 6) setTimeout(() => flush(g), 1500 * g.fails); });   // too soon after the last write, or offline: try again
 }
 
 /* ---------------------------------------------------------------- the card */
@@ -124,11 +137,12 @@ export function openCard(s) {
     X.openSheet(s.p.name, `<p class="note">The ${esc(s.p.name.toLowerCase())} is quiet. A boss rises here now and then, and everyone nearby can fight it together.</p>${n ? `<p class="note">Next boss: about ${Math.max(1, Math.round((n - X.now()) / 60000))} min from now.</p>` : ''}`);
     return;
   }
-  const g = G_[raid.rid], sp = X.SPECIES[raid.boss], minsLeft = Math.max(1, Math.round((raid.end - X.now()) / 60000));
+  const g = watch(raid), sp = X.SPECIES[raid.boss], minsLeft = Math.max(1, Math.round((raid.end - X.now()) / 60000));
   const done = state().done[raid.rid];
+  if (!done && left(g) <= 0) { X.openSheet(s.p.name, `<p class="note">A group already beat ${esc(sp.name)} here. Another boss will rise later.</p>`); return; }
   const body = X.openSheet(`${sp.name} has risen!`, `<div class="row" style="display:block"><div class="sprite" style="margin:0 auto">${X.uniSvg({ sid: raid.boss, shiny: false })}</div>
       <div class="sub">At the ${esc(s.p.name)} for about ${minsLeft} more min. Everyone who joins fights it together, and each hit takes HP off one shared bar.</div>
-      ${g ? `<div class="hpl" style="margin-top:6px">Boss HP<div class="bar"><i style="width:${left(g) / maxUnits(g) * 100}%;background:#e8402a"></i></div></div><div class="sub">${playersIn(g)} in the group${g.local ? ' (just you right now)' : ''}</div>` : ''}</div>
+      <div class="hpl" style="margin-top:6px">Boss HP<div class="bar"><i style="width:${left(g) / maxUnits(g) * 100}%;background:#e8402a"></i></div></div><div class="sub">${g.others.size ? `${playersIn(g)} in the group: ${[...g.others.values()].slice(0, 6).map((o) => esc(o.n)).join(', ')}${g.others.size > 6 ? '…' : ''}` : 'Nobody has joined yet. Be the first!'}</div></div>
     <p class="note">Win: XP, items, a chance at a ritual outfit piece, and ${D().catchTries} Summit Coins to catch ${esc(sp.name)}.</p>
     <div class="btns">${done ? '<button class="btn" disabled>Beaten: rewards collected</button>' : near ? `<button class="btn gold" id="rdGo">${g?.joined ? 'Fight' : 'Join the group and fight'}</button>` : `<button class="btn" id="rdWalk">${X.tapMode() ? 'Walk there' : 'Walk closer to join'}</button>`}</div>`);
   body.querySelector('#rdGo')?.addEventListener('click', async () => { X.closeSheet(); const gg = await join(raid); X.startRaid(s, raid, gg); });
@@ -146,7 +160,6 @@ export async function onWin(g, say) {
   if (!(g.me > 0)) { await say('The boss was beaten before you landed a hit.'); return null; }
   const sp = X.SPECIES[g.raid.boss];
   await say(`The group beat ${sp.name}!`);
-  const xp = (D().xp ?? 400) + 8 * bossLevel(); await X.giveLeadXP(xp, say);
   for (const [k, a, b] of D().items || []) { if (!X.ITEMS[k]) continue; const n = rndi(a, b); if (n <= 0) continue; X.S().items[k] = (X.S().items[k] || 0) + n; await say(`You got ${n} ${X.ITEMS[k].name}${n > 1 ? 's' : ''}.`); }
   if (Math.random() < (D().pieceChance ?? .35)) {
     const left = X.OUT.raidPieces().filter((it) => !X.OUT.owns(it.id));

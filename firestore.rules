@@ -14,6 +14,8 @@ rules_version = '2';
 //   saves/{uid}                  your cloud save (only you can read it)
 //   fights/{leader}_{uid}        "someone is fighting this land leader" (leader id + server time only),
 //                                so other players see effects at the leader. Anyone signed in reads.
+//   raids/{raid}/p/{uid}         ritual bosses: each player's running damage total on one boss
+//                                (d, server time, name). Anyone signed in reads; you write only yours.
 //   links/{uid}                  OLD friend lists (before friend requests). Kept only so
 //                                old friendships move over to friends/ once.
 //
@@ -273,6 +275,32 @@ service cloud.firestore {
         && id == request.resource.data.l + '_' + me()
         && request.resource.data.at == request.time;
       allow delete: if signedIn() && resource.data.l + '_' + me() == id;
+    }
+
+    /* ---------------- ritual bosses (js/raids.js) ----------------
+       raids/{platform-window}/p/{uid} = { d: your damage so far, at: server time, n: your name }.
+       The boss's shared HP is worked out from everyone's d, so each phone only ever writes
+       its own doc: many players can hit at once without overwriting each other. d can only
+       go up, by at most 3000 a write and one write a second (1000 = one full boss bar).
+       Raid ids look like rit_gloom-981234 (a platform id, a dash and a window number). */
+    match /raids/{rid}/p/{uid} {
+      allow get: if signedIn();
+      allow list: if signedIn() && request.query.limit != null && request.query.limit <= 30;
+      allow create: if signedIn() && uid == me()
+        && rid.matches('^rit_[a-z]+-[0-9]+$')
+        && request.resource.data.keys().hasOnly(['d', 'at', 'n'])
+        && request.resource.data.d == 0
+        && request.resource.data.at == request.time
+        && request.resource.data.n is string && request.resource.data.n.size() <= 14;
+      allow update: if signedIn() && uid == me()
+        && request.resource.data.keys().hasOnly(['d', 'at', 'n'])
+        && request.resource.data.n == resource.data.n
+        && request.resource.data.d is int
+        && request.resource.data.d >= resource.data.d
+        && request.resource.data.d - resource.data.d <= 3000
+        && request.resource.data.at == request.time
+        && request.time > resource.data.at + duration.value(1, 's');
+      allow delete: if false;
     }
 
     /* ---------------- friend battles ----------------

@@ -8,11 +8,11 @@
    Map units (2000 x 2000) become 3D units at 1/10 scale.
    ===================================================================== */
 import * as THREE from 'three';
-import { sizeOf, aura as mythicAura } from './mythic.js?v=20261223.2141';   // per-species / per-tier model size (RARITY[tier].scale) and the mythical glow
-import { uniModel, playerModel, chestModel, playAnim, hasAnims, buildCoin, blobShadow, glowSprite, sparkTexture, ringMesh, textSprite, buildScenery, mixHex, shadeHex, disposeTree } from './models.js?v=20261223.2141';
-import { leaderFigure } from './leader-figures.js?v=20261223.2141';
-import { buildLandmarks } from './landmarks.js?v=20261223.2141';
-import { applySceneTheme, themeFrame, attachOverlay, labelStyle, fogMul, disableThemeShaders } from './themes.js?v=20261223.2141';
+import { sizeOf, aura as mythicAura } from './mythic.js?v=20261223.2147';   // per-species / per-tier model size (RARITY[tier].scale) and the mythical glow
+import { uniModel, playerModel, chestModel, playAnim, hasAnims, buildCoin, blobShadow, glowSprite, sparkTexture, ringMesh, textSprite, buildScenery, mixHex, shadeHex, disposeTree } from './models.js?v=20261223.2147';
+import { leaderFigure, ritualPlatform } from './leader-figures.js?v=20261223.2147';
+import { buildLandmarks } from './landmarks.js?v=20261223.2147';
+import { applySceneTheme, themeFrame, attachOverlay, labelStyle, fogMul, disableThemeShaders } from './themes.js?v=20261223.2147';
 
 const K = 0.1;   // map units -> 3D units
 
@@ -214,6 +214,30 @@ export class WorldView {
       const tag = L.locked ? 'locked' : L.beaten ? 'beaten' : 'open';
       if (M.tag !== tag) { M.tag = tag; if (M.label) { M.root.remove(M.label); disposeTree(M.label); } M.label = textSprite(`${L.beaten ? '🏅 ' : L.locked ? '🔒 ' : ''}${L.L.name}`, { scale: .9 }); M.root.add(M.label); }
       M.label.position.y = L.hover + M.labelY + bob;
+    }
+    // ritual platforms and their bosses (js/raids.js)
+    for (const R of state.raids || []) {
+      const M = want(R, () => { const p = ritualPlatform(R.colour); return { root: p.root, plat: p, size: 3, pickY: 1, pickR: 5.5 }; });
+      M.root.position.set(R.x * K, 0, R.y * K); M.plat.tick(this.t, R.active);
+      const sid = R.active ? R.boss : null;
+      if (M.sid !== sid) {   // a boss rose or left
+        M.sid = sid; for (const k of ['boss', 'beam', 'glow']) if (M[k]) { M.root.remove(M[k]); disposeTree(M[k]); M[k] = null; }
+        if (sid && this.o.species[sid]) {
+          M.boss = new THREE.Group(); const m = uniModel(this.o.species[sid], { shiny: false }); m.scale.setScalar(2.6); M.boss.add(m); M.root.add(M.boss);
+          M.beam = new THREE.Mesh(new THREE.CylinderGeometry(.5, 2.4, R.hover, 14, 1, true), new THREE.MeshBasicMaterial({ color: R.colour, transparent: true, opacity: .25, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+          M.beam.position.y = R.hover / 2; M.root.add(M.beam);
+          M.glow = glowSprite('#ff6a5a', 9); M.glow.material.fog = false; M.root.add(M.glow);
+        }
+        M.pickY = sid ? R.hover + 2 : 1; M.pickR = sid ? 5.5 : 5;
+      }
+      if (M.boss) {
+        const bob = Math.sin(this.t * 1.6 + R.x) * .4; M.boss.position.y = R.hover + bob; M.boss.rotation.y = this.t * .5;
+        if (hasAnims(M.boss.children[0])) playAnim(M.boss.children[0], 'Idle');
+        M.glow.position.y = R.hover + 2 + bob; M.glow.material.opacity = .45 + Math.sin(this.t * 3) * .2; M.beam.material.opacity = .2 + Math.sin(this.t * 5) * .08;
+      }
+      const tag = R.active ? `${R.done ? '✔' : '⚔'} ${this.o.species[R.boss]?.name || 'Boss'}${R.count ? ` · ${R.count} 👥` : ''}` : R.p.name;
+      if (M.tag !== tag) { M.tag = tag; if (M.label) { M.root.remove(M.label); disposeTree(M.label); } M.label = textSprite(tag, { scale: R.active ? .9 : .6 }); M.root.add(M.label); }
+      M.label.position.y = R.active ? R.hover + 6.5 : 4.6;
     }
     // walk marker
     if (state.dest) { const M = want('dest', () => { const r = ringMesh(state.colour, .9, .2); return { root: r }; }); M.root.position.set(state.dest[0] * K, .05, state.dest[1] * K); M.root.scale.setScalar(1 + Math.sin(this.t * 6) * .15); }

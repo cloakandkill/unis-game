@@ -2511,7 +2511,7 @@ const RAIDS = {
   reach: 140,             // how close you must be to join (map units; 2 = 1 metre)
   hover: 9,               // how high the boss floats over its platform (3D units)
   level: { over: 5, min: 10, max: 80 },   // boss level: the best level in the group + over, between min and max
-  hpShare: { base: 4, perPlayer: 3 },     // boss HP = its normal max HP x (base + perPlayer x (players - 1))
+  hpShare: { base: 3, perPlayer: 1.5 },   // boss HP = its normal max HP (at your level) x (base + perPlayer x (players - 1))
   bossDamage: 0.6,        // the boss's hits on your Unis are this share of a normal hit (it fights everyone at once)
   maxGroup: 20,           // at most this many players in one group
   catchTries: 5,          // Summit Coins to catch the boss's exclusive Uni after a win

@@ -1,0 +1,295 @@
+rules_version = '2';
+service cloud.firestore {
+ match /databases/{database}/documents {
+  function signedIn() { return request.auth != null; }
+  function me() { return request.auth.uid; }
+  function isMe(uid) { return signedIn() && me() == uid; }
+  function pid(x, y) { return x < y ? x + '_' + y : y + '_' + x; }
+  function pairPath(x, y) { return /databases/$(database)/documents/friends/$(pid(x, y)); }
+  function areFriends(x, y) { return exists(pairPath(x, y)) && get(pairPath(x, y)).data.st == 'friends'; }
+  function blocked(owner, who) {
+   return exists(/databases/$(database)/documents/blocks/$(owner))
+    && who in get(/databases/$(database)/documents/blocks/$(owner)).data.ids;
+  }
+  function legacyLinked(x, y) {
+   return exists(/databases/$(database)/documents/links/$(x))
+    && y in get(/databases/$(database)/documents/links/$(x)).data.ids;
+  }
+  function today() { return math.floor(request.time.toMillis() / 86400000); }
+  match /players/{uid} {
+   allow get: if signedIn();
+   allow list: if signedIn() && request.query.limit != null && request.query.limit <= 30;
+   allow create, update: if isMe(uid) && validCard(request.resource.data)
+              && request.resource.data.seen is int
+              && request.resource.data.seen >= math.floor(request.time.toMillis() / 600000) - 3
+              && request.resource.data.seen <= math.floor(request.time.toMillis() / 600000) + 1;
+   allow delete: if isMe(uid);
+   function validCard(d) {
+    return d.keys().hasOnly(['name', 'nl', 'faction', 'code', 'level', 'caught', 'dex', 'pvp', 'buddy', 'look', 'seen', 'v'])
+     && d.name is string && d.name.size() >= 1 && d.name.size() <= 14
+     && d.nl == d.name.lower()
+     && d.faction is string && d.faction.size() <= 12
+     && d.code is string && d.code.size() == 6
+     && d.level is int && d.level >= 1 && d.level <= 100
+     && d.caught is int && d.caught >= 0
+     && (!('dex' in d) || (d.dex is int && d.dex >= 0))
+     && (!('pvp' in d) || (d.pvp is int && d.pvp >= 0))
+     && (d.get('buddy', null) == null || (d.buddy is map && d.buddy.size() <= 4))
+     && (d.get('look', null) == null || (d.look is map && d.look.size() <= 20));
+   }
+  }
+  match /friends/{pair} {
+   function members() { return resource.data.users; }
+   function other() { return members()[0] == me() ? members()[1] : members()[0]; }
+   function member() { return signedIn() && me() in resource.data.users; }
+   function isFriends() { return resource.data.st == 'friends'; }
+   function n2(m, k) { return m.get(k, null); }
+   function oldMap(f) { return resource.data.get(f, {}); }
+   function newMap(f) { return request.resource.data.get(f, {}); }
+   function otherKept(f) {
+    return n2(newMap(f), other()) == n2(oldMap(f), other()) && newMap(f).keys().hasOnly(members());
+   }
+   allow read: if member();
+   allow create: if signedIn()
+    && request.resource.data.keys().hasOnly(['users', 'by', 'st', 'at', 'pts', 'since'])
+    && request.resource.data.users is list && request.resource.data.users.size() == 2
+    && request.resource.data.users[0] < request.resource.data.users[1]
+    && pair == request.resource.data.users[0] + '_' + request.resource.data.users[1]
+    && me() in request.resource.data.users
+    && request.resource.data.by == me()
+    && request.resource.data.at == request.time
+    && request.resource.data.pts == 0
+    && newPairOk(request.resource.data.users[0] == me() ? request.resource.data.users[1] : request.resource.data.users[0]);
+   function newPairOk(o) {
+    return (request.resource.data.st == 'pending' && !('since' in request.resource.data)
+        && !blocked(o, me()) && !blocked(me(), o)
+        && exists(/databases/$(database)/documents/players/$(o)))
+     || (request.resource.data.st == 'friends' && request.resource.data.get('since', null) == request.time
+        && legacyLinked(me(), o) && legacyLinked(o, me()));
+   }
+   allow update: if member()
+    && request.resource.data.users == resource.data.users
+    && request.resource.data.by == resource.data.by
+    && pairUpdate(request.resource.data.diff(resource.data).affectedKeys());
+   function pairUpdate(ch) {
+    return (ch.hasOnly(['st', 'since']) && accept())
+     || (ch.hasOnly(['pts', 'pd', 'pdp', 'pAt']) && points())
+     || (ch.hasOnly(['near']) && nearby())
+     || (ch.hasOnly(['lm', 'un', 'ls', 'n']) && ch.hasAll(['lm', 'ls']) && chatSent())
+     || (ch.hasOnly(['un']) && chatRead())
+     || (ch.hasOnly(['gift']) && (giftSend() || giftOpen()))
+     || (ch.hasOnly(['n']) && trimmed());
+   }
+   function accept() {
+    return resource.data.st == 'pending' && me() != resource.data.by
+     && request.resource.data.st == 'friends' && request.resource.data.since == request.time;
+   }
+   function points() {
+    return isFriends()
+     && request.resource.data.pts is int
+     && request.resource.data.pts > resource.data.pts
+     && request.resource.data.pts - resource.data.pts <= 60
+     && request.resource.data.pAt == request.time
+     && (!('pAt' in resource.data) || request.time > resource.data.pAt + duration.value(10, 's'))
+     && request.resource.data.pd == today()
+     && request.resource.data.pdp == (resource.data.get('pd', 0) == today() ? resource.data.get('pdp', 0) : 0)
+                     + (request.resource.data.pts - resource.data.pts)
+     && request.resource.data.pdp <= 300;
+   }
+   function nearby() {
+    return isFriends() && otherKept('near')
+     && (!(me() in newMap('near')) || validNear(newMap('near')[me()]));
+   }
+   function validNear(v) {
+    return v is map && v.keys().hasOnly(['c', 'x']) && v.c is string && v.c.size() >= 5 && v.c.size() <= 7
+     && v.x is timestamp && v.x <= request.time + duration.value(20, 'm');
+   }
+   function chatSent() {
+    return isFriends()
+     && n2(newMap('ls'), me()) == request.time
+     && (n2(oldMap('ls'), me()) == null || request.time > oldMap('ls')[me()] + duration.value(1, 's'))
+     && n2(newMap('ls'), other()) == n2(oldMap('ls'), other())
+     && newMap('ls').keys().hasOnly(members())
+     && request.resource.data.lm is map && request.resource.data.lm.keys().hasOnly(['by', 't', 'k', 'at'])
+     && request.resource.data.lm.by == me() && request.resource.data.lm.at == request.time
+     && request.resource.data.lm.t is string && request.resource.data.lm.t.size() <= 80
+     && newMap('un').keys().hasOnly(members())
+     && n2(newMap('un'), other()) is int && n2(newMap('un'), other()) <= oldMap('un').get(other(), 0) + 1
+     && (n2(newMap('un'), me()) == n2(oldMap('un'), me()) || n2(newMap('un'), me()) == 0)
+     && request.resource.data.get('n', 0) <= resource.data.get('n', 0) + 1;
+   }
+   function chatRead() {
+    return otherKept('un') && newMap('un')[me()] == 0;
+   }
+   function giftSend() {
+    return isFriends() && n2(oldMap('gift'), other()) == null
+     && n2(newMap('gift'), me()) == n2(oldMap('gift'), me())
+     && newMap('gift').keys().hasOnly(members())
+     && newMap('gift')[other()] is map && newMap('gift')[other()].keys().hasOnly(['at', 'land'])
+     && newMap('gift')[other()].at == request.time
+     && newMap('gift')[other()].land is string && newMap('gift')[other()].land.size() <= 12;
+   }
+   function giftOpen() {
+    return otherKept('gift') && !(me() in newMap('gift'));
+   }
+   function trimmed() {
+    return request.resource.data.n is int
+     && request.resource.data.n >= 0 && request.resource.data.n < resource.data.get('n', 0);
+   }
+   allow delete: if member();
+   match /msgs/{id} {
+    function inPair() { return signedIn() && me() in pair.split('_'); }
+    function pairDoc() { return /databases/$(database)/documents/friends/$(pair); }
+    allow read: if inPair() && get(pairDoc()).data.st == 'friends';
+    allow create: if inPair()
+     && request.resource.data.keys().hasOnly(['by', 'k', 't', 'at'])
+     && request.resource.data.by == me()
+     && request.resource.data.at == request.time
+     && request.resource.data.k in ['t', 's']
+     && request.resource.data.t is string && request.resource.data.t.size() >= 1 && request.resource.data.t.size() <= 300
+     && get(pairDoc()).data.st == 'friends'
+     && getAfter(pairDoc()).data.ls[me()] == request.time;
+    allow update: if false;
+    allow delete: if inPair();
+   }
+  }
+  match /blocks/{uid} {
+   allow read, delete: if isMe(uid);
+   allow create, update: if isMe(uid) && request.resource.data.keys().hasOnly(['ids'])
+              && request.resource.data.ids is list && request.resource.data.ids.size() <= 500;
+  }
+  match /saves/{uid} {
+   allow read, delete: if isMe(uid);
+   allow create, update: if isMe(uid) && request.resource.data.keys().hasOnly(['json', 'at'])
+              && request.resource.data.json is string && request.resource.data.json.size() < 900000;
+  }
+  match /links/{uid} {
+   allow read, delete: if isMe(uid);
+   allow create, update: if isMe(uid) && request.resource.data.ids is list && request.resource.data.ids.size() <= 200;
+  }
+  match /trades/{id} {
+   function party() { return signedIn() && (resource.data.from == me() || resource.data.to == me()); }
+   allow read: if party();
+   allow create: if signedIn()
+          && request.resource.data.keys().hasOnly(['from', 'to', 'offer', 'status', 'at'])
+          && request.resource.data.from == me()
+          && request.resource.data.to is string && request.resource.data.to != me()
+          && request.resource.data.status == 'offered'
+          && request.resource.data.offer is map && request.resource.data.offer.size() <= 12
+          && areFriends(me(), request.resource.data.to);
+   allow update: if party() && resource.data.status == 'offered'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reply', 'toDone', 'at'])
+          && ((me() == resource.data.to
+            && (request.resource.data.status == 'declined'
+              || (request.resource.data.status == 'accepted' && request.resource.data.reply is map
+                && request.resource.data.reply.size() <= 12)))
+            || (me() == resource.data.from && request.resource.data.status == 'cancelled'));
+   allow delete: if signedIn() && resource.data.from == me() && resource.data.status != 'offered';
+  }
+  match /fights/{id} {
+   allow get: if signedIn();
+   allow list: if signedIn() && request.query.limit != null && request.query.limit <= 40;
+   allow create, update: if signedIn()
+    && request.resource.data.keys().hasOnly(['l', 'at'])
+    && request.resource.data.l is string && request.resource.data.l.size() >= 1 && request.resource.data.l.size() <= 20
+    && id == request.resource.data.l + '_' + me()
+    && request.resource.data.at == request.time;
+   allow delete: if signedIn() && resource.data.l + '_' + me() == id;
+  }
+  match /raids/{rid}/p/{uid} {
+   allow get: if signedIn();
+   allow list: if signedIn() && request.query.limit != null && request.query.limit <= 30;
+   allow create: if signedIn() && uid == me()
+    && rid.matches('^rit_[a-z]+-[0-9]+$')
+    && request.resource.data.keys().hasOnly(['d', 'at', 'n'])
+    && request.resource.data.d == 0
+    && request.resource.data.at == request.time
+    && request.resource.data.n is string && request.resource.data.n.size() <= 14;
+   allow update: if signedIn() && uid == me()
+    && request.resource.data.keys().hasOnly(['d', 'at', 'n'])
+    && request.resource.data.n == resource.data.n
+    && request.resource.data.d is int
+    && request.resource.data.d >= resource.data.d
+    && request.resource.data.d - resource.data.d <= 3000
+    && request.resource.data.at == request.time
+    && request.time > resource.data.at + duration.value(1, 's');
+   allow delete: if false;
+  }
+  match /battles/{id} {
+   function hist(s) { return resource.data.get('h' + s, []); }
+   function commitN(s) { return resource.data.get('c' + s, {'n': 0}).n; }
+   function member() { return signedIn() && me() in resource.data.users; }
+   function validTeam(t) { return t is list && t.size() >= 1 && t.size() <= 3; }
+   function nd() { return request.resource.data; }
+   allow read: if member();
+   allow create: if signedIn()
+    && nd().keys().hasOnly(['a', 'b', 'users', 'st', 'at', 'ka', 'ta', 'va'])
+    && nd().a == me() && nd().b is string && nd().b != me()
+    && nd().users == [me(), nd().b]
+    && nd().st == 'invite' && nd().at == request.time
+    && nd().ka is string && nd().ka.size() == 64
+    && nd().va is string && nd().va.size() <= 16
+    && validTeam(nd().ta)
+    && areFriends(me(), nd().b);
+   allow update: if member()
+    && nd().a == resource.data.a && nd().b == resource.data.b
+    && nd().users == resource.data.users
+    && nd().at == request.time
+    && battleUpdate(nd().diff(resource.data).affectedKeys(),
+            me() == resource.data.a ? 'a' : 'b', me() == resource.data.a ? 'b' : 'a');
+   function battleUpdate(ch, s, f) {
+    return (ch.hasOnly(['st', 'kb', 'tb', 'vb', 'at']) && accept())
+     || (ch.hasOnly(['st', 'why', 'at']) && refuse())
+     || (ch.hasOnly(['sa', 'at']) && seedReveal())
+     || (ch.hasOnly(['c' + s, 'at']) && commit(s, f, nd()['c' + s]))
+     || (ch.hasOnly(['h' + s, 'r' + s, 'at']) && reveal(s, f, nd()['h' + s], hist(s)))
+     || (ch.hasOnly(['st', 'win', 'why', 'at']) && finish(s, f))
+     || (ch.hasOnly(['g' + s, 'at']) && nd()['g' + s] == true && resource.data.st in ['done', 'no']);
+   }
+   function accept() {
+    return resource.data.st == 'invite' && me() == resource.data.b
+     && request.time < resource.data.at + duration.value(30, 'm')
+     && nd().st == 'on'
+     && nd().kb is string && nd().kb.size() <= 40
+     && nd().vb is string && nd().vb.size() <= 16
+     && validTeam(nd().tb);
+   }
+   function refuse() {
+    return nd().st == 'no'
+     && nd().why in ['declined', 'cancelled', 'stale', 'version', 'invalid']
+     && (resource.data.st == 'invite' || (resource.data.st == 'on' && request.time > resource.data.at + duration.value(1, 'd')));
+   }
+   function seedReveal() {
+    return resource.data.st == 'on' && me() == resource.data.a && !('sa' in resource.data)
+     && nd().sa is string && nd().sa.size() <= 40;
+   }
+   function commit(s, f, c) {
+    return resource.data.st == 'on'
+     && c is map && c.keys().hasOnly(['n', 'h'])
+     && c.h is string && c.h.size() == 64
+     && c.n == hist(s).size() + 1
+     && hist(f).size() == hist(s).size()
+     && commitN(s) < c.n;
+   }
+   function reveal(s, f, h, old) {
+    return resource.data.st == 'on'
+     && commitN(s) == old.size() + 1
+     && commitN(f) == commitN(s)
+     && h is list && h.size() == old.size() + 1
+     && (old.size() == 0 || h[0:old.size()] == old)
+     && h[old.size()] is string && h[old.size()].size() <= 3
+     && nd()['r' + s] is string && nd()['r' + s].size() <= 40;
+   }
+   function finish(s, f) {
+    return resource.data.st == 'on' && nd().st == 'done'
+     && ((nd().why == 'ko' && nd().win in resource.data.users)
+       || (nd().why == 'forfeit' && nd().win == resource.data[f])
+       || (nd().why == 'mismatch' && nd().win == '')
+       || (nd().why == 'timeout' && nd().win == me()
+         && request.time > resource.data.at + duration.value(120, 's')
+         && (commitN(s) > commitN(f) || hist(s).size() > hist(f).size())));
+   }
+   allow delete: if member() && resource.data.st in ['done', 'no'];
+  }
+ }
+}

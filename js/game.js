@@ -6,25 +6,26 @@
    battle · catching · team/bag/dex sheets · friends & trading · boot
    ===================================================================== */
 import * as THREE from 'three';
-import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261223.2141';
-import { connect } from './net.js?v=20261223.2141';
-import { tickAnims } from './models.js?v=20261223.2141';
-import { FIREBASE, DEV } from './config.js?v=20261223.2141';
-import { DEV_TOOLS } from './dev-tools.js?v=20261223.2141';
-import * as DIAG from './diag.js?v=20261223.2141';
-import * as PERM from './perms.js?v=20261223.2141';
-import { resolveLandmarks } from './landmarks.js?v=20261223.2141';
-import * as OUT from './outfits.js?v=20261223.2141';
-import * as LEAD from './leaders.js?v=20261223.2141';   // land leaders (LEADERS in data.js)
-import { WM } from './worldmap.js?v=20261223.2141';
-import { paintParkMap, themeOf } from './themes.js?v=20261223.2141';
-import * as EV from './events.js?v=20261223.2141';
-import * as EVO from './evolve.js?v=20261223.2141';
-import * as UB from './unibox.js?v=20261223.2141';
-import * as SOC from './social.js?v=20261223.2141';
-import * as AUTH from './auth.js?v=20261223.2141';
-import * as MY from './mythic.js?v=20261223.2141';
-import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261223.2141';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
+import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261223.2147';
+import { connect } from './net.js?v=20261223.2147';
+import { tickAnims } from './models.js?v=20261223.2147';
+import { FIREBASE, DEV } from './config.js?v=20261223.2147';
+import { DEV_TOOLS } from './dev-tools.js?v=20261223.2147';
+import * as DIAG from './diag.js?v=20261223.2147';
+import * as PERM from './perms.js?v=20261223.2147';
+import { resolveLandmarks } from './landmarks.js?v=20261223.2147';
+import * as OUT from './outfits.js?v=20261223.2147';
+import * as LEAD from './leaders.js?v=20261223.2147';   // land leaders (LEADERS in data.js)
+import * as RAID from './raids.js?v=20261223.2147';   // ritual bosses (RAIDS in data.js)
+import { WM } from './worldmap.js?v=20261223.2147';
+import { paintParkMap, themeOf } from './themes.js?v=20261223.2147';
+import * as EV from './events.js?v=20261223.2147';
+import * as EVO from './evolve.js?v=20261223.2147';
+import * as UB from './unibox.js?v=20261223.2147';
+import * as SOC from './social.js?v=20261223.2147';
+import * as AUTH from './auth.js?v=20261223.2147';
+import * as MY from './mythic.js?v=20261223.2147';
+import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261223.2147';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
 {
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -311,6 +312,7 @@ function onTap(x0, y0) {
   if (!GFX_OK) return; const hit = VIEWS.world.pick(x0, y0); if (!hit) return;
   if (hit.obj) {
     if (hit.obj.leader) { LEAD.openCard(hit.obj); return; }   // a land leader (js/leaders.js)
+    if (hit.obj.platform) { RAID.openCard(hit.obj); return; }   // a ritual platform (js/raids.js)
     const o = hit.obj, kind = G.wild.includes(o) ? 'wild' : G.chests.includes(o) ? 'chest' : null; if (!kind) return;
     const d = dist(G.px, G.py, o.x, o.y);
     if (d <= TUNING.reach) { kind === 'wild' ? startBattle(o) : openChest(o); return; }
@@ -364,7 +366,7 @@ function frame(now) {
 }
 function worldState() {
   const b = byUid(S.buddy);
-  return { leaders: G.real ? [] : LEAD.mapSpots(), px: G.px, py: G.py, dir: G.dir, moving: G.moving, bx: G.bx, by: G.by, buddy: b ? { sid: b.sid, shiny: b.shiny } : null, wild: G.wild, chests: G.chests, dest: G.route && !G.goal ? G.dest : null, colour: LANDS[S.faction].colour, reach: TUNING.reach };
+  return { leaders: G.real ? [] : LEAD.mapSpots(), raids: G.real ? [] : RAID.mapSpots(), px: G.px, py: G.py, dir: G.dir, moving: G.moving, bx: G.bx, by: G.by, buddy: b ? { sid: b.sid, shiny: b.shiny } : null, wild: G.wild, chests: G.chests, dest: G.route && !G.goal ? G.dest : null, colour: LANDS[S.faction].colour, reach: TUNING.reach };
 }
 function update(dt) {
   G.t += dt;
@@ -699,7 +701,7 @@ function startBattle(w) {
   renderBattle(); battleIntro();
 }
 /* how the battle names the other side: "the wild X", "Count Dracula's X" */
-const foeName = (cap = false) => { if (!B) return ''; const n = SPECIES[B.foe.sid].name; return B.boss ? `${B.boss.L.name}'s ${n}` : B.bonus ? n : `${cap ? 'The' : 'the'} wild ${n}`; };
+const foeName = (cap = false) => { if (!B) return ''; const n = SPECIES[B.foe.sid].name; return B.raid ? `${cap ? 'The' : 'the'} boss ${n}` : B.boss ? `${B.boss.L.name}'s ${n}` : B.bonus ? n : `${cap ? 'The' : 'the'} wild ${n}`; };
 /* ---------- land leaders: a team battle (js/leaders.js) ---------- */
 function startLeader(p, team) {
   if (B || G.hatching || !team.length) return;
@@ -713,6 +715,33 @@ function startLeader(p, team) {
   const [b1, b2] = LANDS[B.land].battleBg; const top = $('#bTop'); top.style.setProperty('--b1', b1); top.style.setProperty('--b2', b2);
   $('#battle').classList.remove('hidden'); show('battle');
   renderBattle(); battleIntro();
+}
+/* ---------- ritual bosses: one boss, shared HP, everyone in the group hits it (js/raids.js) ---------- */
+function startRaid(s, raid, g) {
+  if (B || G.hatching) return;
+  if (allFainted()) { toast(carouselReachable() ? 'Your team has fainted. Tap the Constellation Carousel to heal them first.' : 'Your team is resting.', 2600); return; }
+  const lead = partyUnis().find((u) => u.hp > 0); if (!lead) return;
+  if (RAID.left(g) <= 0) { toast('That boss has already been beaten.'); return; }
+  if (!$('#sheet').classList.contains('hidden')) closeSheet();
+  G.busy = true; G.route = null; S.stats.battles++;
+  const foe = makeUni(raid.boss, RAID.bossLevel(), false); S.seen[foe.sid] = 1;
+  B = { foe, me: lead, land: s.p.land, st: { me: { atk: 0, def: 0, spd: 0 }, foe: { atk: 0, def: 0, spd: 0 } }, over: false, berry: false, raid: { s, raid, g } };
+  raidSync();
+  clearInterval(G.raidTimer); G.raidTimer = setInterval(() => { if (B?.raid) { raidSync(); if (!sayResolve) updateBoxes(); } }, 1000);   // other players' hits come in all the time
+  const [b1, b2] = LANDS[B.land].battleBg; const top = $('#bTop'); top.style.setProperty('--b1', b1); top.style.setProperty('--b2', b2);
+  $('#battle').classList.remove('hidden'); show('battle');
+  renderBattle(); battleIntro();
+}
+/* the boss's HP bar shows the group's shared HP */
+function raidSync() { const R = B.raid, f = stats(B.foe).hp, l = RAID.left(R.g); B.foe.hp = l <= 0 ? 0 : Math.max(1, Math.round(l / RAID.maxUnits(R.g) * f)); }
+/* the boss falls: rewards once, then the catch with Summit Coins */
+async function raidWin() {
+  const R = B.raid, land = B.land, sp = SPECIES[R.raid.boss];
+  if (GFX_OK) VIEWS.battle.faint('foe'); await say(`The boss ${sp.name} fell!`);
+  if (R.g.me > 0 && !S.raids?.done?.[R.raid.rid]) { const xp = Math.round((RAIDS.xp ?? 400) + 8 * B.foe.lvl); await giveXP(B.me, xp, say); await shareXP(xp); updateBoxes(); }
+  const ex = await RAID.onWin(R.g, say); RAID.flush(R.g, true);
+  await endBattle(); UB.afterBattle();
+  if (ex) setTimeout(() => { startBonusCatch(ex, land, RAIDS.catchTries ?? 5, `${sp.name} is weak from the fight. Catch it!`); if (B?.bonus) B.bonus.raid = true; }, 500);
 }
 /* the exclusive Uni after a win (or a boss): a catch with a few one-use Summit Coins */
 function startBonusCatch(u, land, tries, line) {
@@ -728,7 +757,8 @@ function startBonusCatch(u, land, tries, line) {
 async function battleIntro() {
   menu('none');
   const b = B;   // the battle can end under the intro (dev tools, a save swap): stop talking then
-  if (b.boss) { await say(`${b.boss.L.name}: “${b.boss.L.intro}”`); if (B !== b) return; await say(`${b.boss.L.name} sent out ${SPECIES[b.foe.sid].name}!`); }
+  if (b.raid) { await say(`The boss ${SPECIES[b.foe.sid].name} rises over the ${b.raid.s.p.name.toLowerCase()}!`); if (B !== b) return; const n = b.raid.g.others.size; await say(n ? `You're fighting it together with ${n} other explorer${n > 1 ? 's' : ''}.` : 'Every hit counts. Others can join you while it is here.'); }
+  else if (b.boss) { await say(`${b.boss.L.name}: “${b.boss.L.intro}”`); if (B !== b) return; await say(`${b.boss.L.name} sent out ${SPECIES[b.foe.sid].name}!`); }
   else if (b.bonus) { await say(b.bonus.line || `${SPECIES[b.foe.sid].name} appeared!`); if (B !== b) return; await say(`You have ${b.bonus.tries} Summit Coins to catch it.`); }
   else await say(`A wild ${SPECIES[b.foe.sid].name} appeared!`);
   if (B !== b) return; if (b.foe.shiny) await say(`Whoa, it's a shiny ${SPECIES[b.foe.sid].name}!`);
@@ -764,7 +794,13 @@ function menu(which) {
   const coin = S.items.coin_ancient || 0, coins = Object.keys(ITEMS).filter((k) => ITEMS[k].kind === 'catch').reduce((s, k) => s + (S.items[k] || 0), 0);
   if (which === 'bonus') {   // the exclusive Uni after a win: only Summit Coins
     bot.innerHTML = `<div class="bmenu"><button class="bb catch" id="mCatch" style="grid-column:1/-1">${ART.coin('#9ad8ff', 30)} Throw a Summit Coin <small style="font-weight:600">(${S.items.coin_summit || 0} left)</small></button><button class="bb run" id="mLeave" style="grid-column:1/-1">Let it go</button></div>`;
-    $('#mCatch').onclick = catchChooser; $('#mLeave').onclick = async () => { menu('none'); await say(`${SPECIES[B.foe.sid].name} went back to its leader.`); await endBattle(); };
+    $('#mCatch').onclick = catchChooser; $('#mLeave').onclick = async () => { menu('none'); await say(`${SPECIES[B.foe.sid].name} ${B.bonus.raid ? 'drifted back into the stones' : 'went back to its leader'}.`); await endBattle(); };
+    return;
+  }
+  if (which === 'main' && B.raid) {   // a ritual boss: no catching until it falls, Leave instead of Run
+    bot.innerHTML = `<div class="bmenu"><button class="bb fight" id="mFight">Fight</button><button class="bb bag" id="mBag">Bag</button><button class="bb unis" id="mUnis">Unis</button><button class="bb run" id="mGive">Leave</button></div>`;
+    $('#mFight').onclick = () => menu('fight'); $('#mBag').onclick = battleBag; $('#mUnis').onclick = () => switchPicker(false);
+    $('#mGive').onclick = async () => { const ok = await modal('Leave the fight?', 'Your damage stays with the group, and you can come back while the boss is here.', [{ label: 'Leave', value: 1, cls: 'danger' }, { label: 'Keep fighting', value: 0 }]); if (!ok) return; menu('none'); RAID.flush(B.raid.g, true); await endBattle(); };
     return;
   }
   if (which === 'main' && B.boss) {   // a land leader: no catching, Give up instead of Run
@@ -789,6 +825,11 @@ function effOf(type, def) { return typesOf(def).reduce((m, t) => m * ((TYPE_CHAR
 
 async function turn(action) {
   if (B.over) return; menu('none'); if (B.boss) LEAD.ping(B.boss.L);
+  if (B.raid) {   // others may have finished it, or its time ran out
+    raidSync(); updateBoxes();
+    if (B.foe.hp <= 0) { await raidWin(); return; }
+    if (EV.now() >= B.raid.raid.end) { await say(`The boss ${SPECIES[B.foe.sid].name} sank back into the ${B.raid.s.p.name.toLowerCase()}.`); RAID.flush(B.raid.g, true); await endBattle(); return; }
+  }
   const foeMove = foeChoice();
   // turn order (docs/UNIBOX.md): priority (switch/item 9, else the move's effect.priority), then Agility x stage, then a coin flip.
   // Worked out every turn, so a Uni sent in after a faint or a switch uses its own Agility.
@@ -807,7 +848,7 @@ async function turn(action) {
   menu('main');
 }
 function foeChoice() {
-  if (B.boss) return LEAD.aiMove(B.foe, B.me, B.st.foe, B.st.me) || B.foe.moves[0];
+  if (B.boss || B.raid) return LEAD.aiMove(B.foe, B.me, B.st.foe, B.st.me) || B.foe.moves[0];
   const ms = B.foe.moves, hp = B.foe.hp / stats(B.foe).hp;
   const heal = ms.find((m) => MOVES[m].effect?.heal); if (heal && hp < .4 && Math.random() < .6) return heal;
   return ms[randi(0, ms.length - 1)];
@@ -823,21 +864,25 @@ async function doMove(side, mId) {
     const as = stats(A), ds = stats(D), L = A.lvl;
     const atk = as.atk * STAGE(aSt.atk), def = ds.def * STAGE(dSt.def);
     const stab = typesOf(A).includes(mv.type) ? 1.25 : 1, eff = effOf(mv.type, D), crit = Math.random() < 1 / 16 ? 1.5 : 1;
-    const dmg = damageOf(L, mv.power, atk, def, stab, eff, crit, rand(.85, 1));
-    D.hp = Math.max(0, D.hp - dmg); updateBoxes(); if (GFX_OK) await VIEWS.battle.hit(other, tc); else await sleep(380);
+    let dmg = damageOf(L, mv.power, atk, def, stab, eff, crit, rand(.85, 1));
+    if (B.raid && side === 'foe') dmg = Math.max(1, Math.round(dmg * (RAIDS.bossDamage ?? .6)));   // the boss fights the whole group at once
+    if (B.raid && side === 'me') { RAID.hit(B.raid.g, Math.min(dmg, D.hp), ds.hp); raidSync(); }   // your hit goes on the shared HP bar
+    else D.hp = Math.max(0, D.hp - dmg); updateBoxes(); if (GFX_OK) await VIEWS.battle.hit(other, tc); else await sleep(380);
     if (crit > 1) await say('A critical hit!');
     if (eff > 1) await say("It's super effective!"); else if (eff < 1) await say("It's not very effective...");
-    if (mv.effect?.drain) { const h = Math.max(1, Math.floor(dmg * mv.effect.drain)); A.hp = Math.min(stats(A).hp, A.hp + h); updateBoxes(); await say(`${nameOf(A)} drained some energy!`); }
+    if (mv.effect?.drain && !(B.raid && side === 'foe')) { const h = Math.max(1, Math.floor(dmg * mv.effect.drain)); A.hp = Math.min(stats(A).hp, A.hp + h); updateBoxes(); await say(`${nameOf(A)} drained some energy!`); }
   }
   const ef = mv.effect || {};
   if ((ef.heal || ef.buff) && GFX_OK) VIEWS.battle.buff(side, tc);
   if (ef.debuff && GFX_OK) VIEWS.battle.buff(other, '#9aa4ad');
-  if (ef.heal) { const h = Math.floor(stats(A).hp * ef.heal); A.hp = Math.min(stats(A).hp, A.hp + h); updateBoxes(); await say(`${nameOf(A)} feels refreshed!`); }
+  if (ef.heal && B.raid && side === 'foe') await say(`${nameOf(A)} tried to heal, but the group won't let it!`);
+  else if (ef.heal) { const h = Math.floor(stats(A).hp * ef.heal); A.hp = Math.min(stats(A).hp, A.hp + h); updateBoxes(); await say(`${nameOf(A)} feels refreshed!`); }
   const label = { atk: 'attack', def: 'defence', spd: 'agility' };
   if (ef.buff) { aSt[ef.buff] = clamp(aSt[ef.buff] + ef.stages, -4, 4); await say(`${nameOf(A)}'s ${label[ef.buff]} rose${ef.stages > 1 ? ' sharply' : ''}!`); }
   if (ef.debuff) { dSt[ef.debuff] = clamp(dSt[ef.debuff] - ef.stages, -4, 4); await say(`${nameOf(D)}'s ${label[ef.debuff]} fell${ef.stages > 1 ? ' sharply' : ''}!`); }
 }
 async function checkFaint() {
+  if (B.foe.hp <= 0 && B.raid) { await raidWin(); return true; }
   if (B.foe.hp <= 0) {
     if (GFX_OK) VIEWS.battle.faint('foe'); S.stats.wins = (S.stats.wins || 0) + 1; await say(`${foeName(true)} fainted!`);
     const xp = Math.round((10 + B.foe.lvl * 6) * RARITY[SPECIES[B.foe.sid].rarity].xp * EV.xpFactor(B.land) * (B.boss ? LEADERS.xpMult ?? 1.5 : 1));
@@ -862,6 +907,7 @@ async function checkFaint() {
     if (!left.length) {
       await say('You have no Unis left who can battle...');
       if (B.boss) await LEAD.onLoss(B.boss.L, say);
+      if (B.raid) { RAID.flush(B.raid.g, true); await say('Your damage stays with the group. Heal up and come back while the boss is still here.'); }
       S.wipedAt = Date.now(); save();
       await say(carouselReachable() ? 'Head to the Constellation Carousel and tap it to heal your team for free.' : `Your team needs to rest. They'll be back up in ${TUNING.carousel?.restMinutes ?? 5} minutes.`);
       await endBattle(); return true;
@@ -870,7 +916,7 @@ async function checkFaint() {
   }
   return false;
 }
-async function endBattle() { if (B?.bonus) S.items.coin_summit = 0; MY.battleEnd(B); B.over = true; save(); await sleep(300); $('#battle').classList.add('hidden'); $('#catch').classList.add('hidden'); B = null; G.busy = false; show('map'); }
+async function endBattle() { if (B?.bonus) S.items.coin_summit = 0; if (B?.raid) clearInterval(G.raidTimer); MY.battleEnd(B); B.over = true; save(); await sleep(300); $('#battle').classList.add('hidden'); $('#catch').classList.add('hidden'); B = null; G.busy = false; show('map'); }
 async function tryRun() {
   const base = RARITY[SPECIES[B.foe.sid].rarity].run ?? .7;
   const ok = Math.random() < clamp(base * (stats(B.me).spd / Math.max(1, stats(B.foe).spd)) + .1, .2, .98);
@@ -891,7 +937,7 @@ async function switchPicker(forced) {
   });
 }
 function battleBag() {
-  const usable = Object.keys(S.items).filter((k) => S.items[k] > 0 && ['heal', 'revive', 'escape', 'catch'].includes(ITEMS[k].kind) && !(B?.boss && ['catch', 'escape'].includes(ITEMS[k].kind)));   // no coins or escapes against a leader
+  const usable = Object.keys(S.items).filter((k) => S.items[k] > 0 && ['heal', 'revive', 'escape', 'catch'].includes(ITEMS[k].kind) && !((B?.boss || B?.raid) && ['catch', 'escape'].includes(ITEMS[k].kind)));   // no coins or escapes against a leader or a ritual boss
   const body = openSheet('Bag', usable.length ? usable.map((k) => itemRow(k, true)).join('') : '<p class="note">Nothing usable in battle.</p>');
   body.querySelectorAll('[data-use]').forEach((b) => b.onclick = async () => {
     const k = b.dataset.use, it = ITEMS[k]; closeSheet();
@@ -1623,6 +1669,9 @@ async function startGame() {
     walkTo: (x, y) => setDest(x, y), startLeader, rollShiny: () => rollShiny(1),
     resolveLandmarks: () => (typeof LANDMARK_MODELS === 'undefined' ? [] : resolveLandmarks(LANDMARK_MODELS, { toMap: geoToMap, portals: PORTALS, hub: [LANDS.hub.x, LANDS.hub.y] })),
     db: () => (dbReady && DB && UID ? DB : null), uid: () => UID });
+  RAID.init({ S: () => S, save, toast, openSheet, closeSheet, makeUni, SPECIES, ITEMS, LANDS, GEO, G, partyUnis, dist, uniSvg, OUT, tapMode,
+    walkTo: (x, y) => setDest(x, y), startRaid, rollShiny: () => rollShiny(1), now: () => EV.now(), hash32: EV.hash32, prng: EV.prng,
+    db: () => (dbReady && DB && UID ? DB : null), uid: () => UID });
   MY.init({ S: () => S, G, SPECIES, save, toast, avgLevel, inPark: () => !G.real && !WORLD.on && located(), landHere: () => landHere(G.px, G.py), view: () => (GFX_OK && VIEW === 'map' ? VIEWS.world : null) });
   if (S.tapWalk && tapPerk()) DEVSTATE.fakeLoc = true;   // a tap-to-walk player left it on last time
   updateModeChip(); await buildMap(); show('map');
@@ -1968,6 +2017,7 @@ function showDev() {
     <div class="btns"><button class="btn ${WORLD.on && !WORLD.land ? 'primary' : ''}" data-world="park">Park around me</button>${LAND_ORDER.map((l) => `<button class="btn ${WORLD.on && WORLD.land === l ? 'primary' : ''}" data-world="${l}">All ${esc(LANDS[l].name)}</button>`).join('')}${WORLD.on ? '<button class="btn" id="dWorldOff">Turn off</button>' : ''}</div>
     <h4>Pretend (spawns outside the park)</h4><p class="note">Test WORLD_MAP.outsideSpawns: time ${esc(DEVSTATE.pretend.time || 'real clock')}, place ${esc(DEVSTATE.pretend.near || 'real map')}.</p>
     <div class="btns"><button class="btn" data-pt="day">Day</button><button class="btn" data-pt="night">Night</button><button class="btn" data-pt="">Real clock</button><button class="btn" data-pn="water">Near water</button><button class="btn" data-pn="city">In a city</button><button class="btn" data-pn="none">Plain area</button><button class="btn" data-pn="">Real map</button></div>
+    <h4>Ritual bosses</h4><p class="note">Raise a boss at a platform right now and fight it from anywhere. Only on this phone: it doesn't use the shared group.</p><div class="btns">${RAIDS.platforms.map((p) => `<button class="btn" data-rd="${p.id}">${esc(SPECIES[p.boss]?.name || p.boss)} (${esc(p.name)})</button>`).join('')}</div>
     <h4>Land leaders</h4><p class="note">Fight a leader from anywhere (no need to walk there), or set your badges.</p><div class="btns">${LEADERS.list.map((L) => `<button class="btn" data-ld="${L.id}">Fight ${esc(L.name)}</button>`).join('')}<button class="btn" id="dBadges">Give all badges</button><button class="btn" id="dBadgesOff">Clear badges</button></div>
     <h4>Checks</h4><div class="btns"><button class="btn gold" id="dDiag">AR, camera and GPS check</button><button class="btn gold" id="dPerm">Ask for camera and location again</button></div>
     <h4>Spawn a Uni</h4><div class="field"><select id="dUni" style="flex:1;min-height:46px;border-radius:12px;font-size:15px">${opts}</select></div>
@@ -1990,6 +2040,7 @@ function showDev() {
   on('#dWorldOff', () => { worldStop(); toast('World GPS off'); showDev(); });
   on('#dDiag', () => showDiag());
   on('#dPerm', () => checkPerms());
+  body.querySelectorAll('[data-rd]').forEach((b) => b.onclick = async () => { const sp = RAID.spots().find((q) => q.id === b.dataset.rd); if (!sp) return; closeSheet(); const r = RAID.devRaid(sp); startRaid(sp, r, await RAID.join(r)); });
   body.querySelectorAll('[data-ld]').forEach((b) => b.onclick = () => { const p = LEAD.spots().find((q) => q.id === b.dataset.ld); if (p) { closeSheet(); startLeader(p, LEAD.makeTeam(p.L)); } });
   on('#dBadges', () => { LEAD.devBadges(true); toast('All leader badges given (dev)'); });
   on('#dBadgesOff', () => { LEAD.devBadges(false); toast('Leader badges cleared (dev)'); });

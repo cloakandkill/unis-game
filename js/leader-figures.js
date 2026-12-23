@@ -13,7 +13,7 @@
    it to KINDS at the bottom.
    ===================================================================== */
 import * as THREE from 'three';
-import { toonMat, outlineMat } from './models.js?v=20261223.2141';
+import { toonMat, outlineMat } from './models.js?v=20261223.2147';
 
 const sph = (r, w = 20, h = 14) => new THREE.SphereGeometry(r, w, h);
 /* a toon-shaded part with an ink outline */
@@ -231,3 +231,30 @@ const KINDS = { turtle, octopus };
 /* a leader's figure from its "figure" data, or null if the kind is unknown */
 export function leaderFigure(fig) { const f = fig && KINDS[fig.kind]; return f ? f(fig) : null; }
 export const figureKinds = () => Object.keys(KINDS);
+
+/* ------------------------------------------------------------ ritual platform
+   Where ritual bosses rise (RAIDS in data.js; js/raids.js): a round stone dais
+   with a ring of standing stones and runes that glow in the land's colour,
+   brighter while a boss is there. tick(t, active) animates it. */
+export function ritualPlatform(colour = '#7af0a0', stoneColour = '#8a8a92') {
+  const root = new THREE.Group(), R = rng(3);
+  const dais = part(new THREE.CylinderGeometry(4, 4.4, .6, 10), stoneColour, .04, { flatShading: true }); dais.position.y = .3; root.add(dais);
+  const top = part(new THREE.CylinderGeometry(3.1, 3.3, .3, 10), '#6a6a74', .03, { flatShading: true }); top.position.y = .75; root.add(top);
+  const runeMat = new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity: .8 });
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(2.4, .09, 6, 40), runeMat); ring.rotation.x = Math.PI / 2; ring.position.y = .93; root.add(ring);
+  const star = new THREE.Mesh(starGeo(1.4, .04, .42), runeMat); star.rotation.x = -Math.PI / 2; star.position.y = .92; root.add(star);
+  const runes = [];
+  for (let i = 0; i < 6; i++) {
+    const a = i / 6 * Math.PI * 2 + .3, h = 2 + R() * 1.1;
+    const st = part(new THREE.BoxGeometry(.8, h, .5), stoneColour, .035, { flatShading: true });
+    st.position.set(Math.sin(a) * 4.9, h / 2, Math.cos(a) * 4.9); st.rotation.set((R() - .5) * .12, a, (R() - .5) * .15); root.add(st);
+    const rune = new THREE.Mesh(new THREE.TorusGeometry(.18, .04, 5, 12), runeMat); rune.position.set(0, h * .2, .27); st.add(rune); runes.push(rune);
+  }
+  return {
+    root,
+    tick(t, active) {
+      runeMat.opacity = active ? .75 + Math.sin(t * 6) * .25 : .35 + Math.sin(t * 1.5) * .1;
+      star.rotation.z = t * (active ? .8 : .15);
+    },
+  };
+}
