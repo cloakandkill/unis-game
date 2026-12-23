@@ -13,7 +13,7 @@ A GPS creature-collecting game for phones, played in the browser. Walk the five 
 - Evolutions: every Uni evolves three times (453 evolved forms, each with its own name, 3D model and moves), at set levels; some also need an evolution item, a time of day or walking together as buddies.
 - Trainer customization with outfits unlocked by challenges and rare chest finds.
 - Limited-time events a few times a day, each themed to one land (Full Moon Howl, Dragon Races, Coin Rush, Spell Surge, Star Shower...), the same for every player at the same moment.
-- Friends, trading and cloud saves through your own free Firebase project (optional; the game plays in local mode without it).
+- Accounts (Google, email, or guest) and a full social side: find friends by name or friend code, friend requests, chat with stickers, daily gifts, friendship levels with perks, nearby-friend bonuses, and trades and turn-based battles with friends at any distance. Cloud saves too. All of it runs on your own free Firebase project (optional; the game plays in local mode without it).
 - Hidden developer tools (password protected).
 
 ## Setting it up
@@ -33,6 +33,7 @@ Nearly everything a designer would tune lives in **`js/data.js`**, with notes be
 | [docs/LANDMARKS.md](docs/LANDMARKS.md) | Moving or adding park landmarks |
 | [docs/WORLDMAP.md](docs/WORLDMAP.md) | The real-world map: map data and its licence, biomes (which Unis live where), colours, performance |
 | [docs/EVENTS.md](docs/EVENTS.md) | Limited-time land events: the schedule, adding an event, tuning |
+| [docs/SOCIAL.md](docs/SOCIAL.md) | Accounts, friends, chat, gifts, nearby, friendship levels, trades, friend battles, the security rules |
 
 ## Files
-- `index.html` page and styles · `js/game.js` engine · `js/scenes.js` 3D views (map, battle, catch, AR) · `js/models.js` model loading and toon look · `js/outfits.js` and `js/landmarks.js` features · `js/config.js` settings you fill in · `models/` generated 3D models · `tools/` model generators and the balance simulator.
+- `index.html` page and styles · `js/game.js` engine · `js/scenes.js` 3D views (map, battle, catch, AR) · `js/models.js` model loading and toon look · `js/outfits.js` and `js/landmarks.js` features · `js/auth.js` sign-in · `js/social.js` friends, chat, gifts, trades · `js/pvp.js` friend battles · `js/net.js` Firebase · `firestore.rules` the server's security rules · `js/config.js` settings you fill in · `models/` generated 3D models · `tools/` model generators and the balance simulator.
