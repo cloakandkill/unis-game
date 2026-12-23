@@ -1493,3 +1493,170 @@ const WORLD_MAP = {
               roofs: ["#3a4a8a", "#34427c", "#46508e", "#2e3c74"], tallRoofs: ["#4a5aa0"], wallShade: -0.3 },
   },
 };
+/* =====================================================================
+   LIMITED-TIME EVENTS                       (guide: docs/EVENTS.md)
+   ---------------------------------------------------------------------
+   A few times a day a land holds an event for 30-90 minutes: more of
+   some Unis, special chests, better odds, a couple of event tasks.
+   There is no server: every phone works out the same schedule from the
+   date (in UTC) and EVENT_SETTINGS.seed, so everyone sees the same event
+   at the same moment. Change the seed to get a whole new schedule.
+
+   EVENT_SETTINGS
+     seed          any text. Changing it reshuffles every day's events
+                   (all players must have the same game version).
+     windowUTC     [start hour, end hour] in UTC when events can run. If
+                   end <= start the window runs past midnight UTC.
+                   [12, 4] = 12:00-04:00 UTC = 8 am-midnight at the park
+                   in summer (EDT) and 7 am-11 pm in winter (EST). Players
+                   always see start times in their own phone's time.
+     perDay        [min, max] events a day
+     minGapMinutes quiet time between two events
+     stepMinutes   start times and lengths are whole multiples of this
+     enabled       false = no scheduled events (the dev button still works)
+
+   EVENTS  one entry per event type. Each day's events are picked from
+   this list (each land at most once a day while lands are left).
+     id, name, land, desc   id is saved in players' progress: don't rename
+     colour, tint           banner colour; tint colours the map and fog
+     icon                   moon | flame | flag | wave | rune | feather |
+                            coin | crown | star | laurel
+     particles              { kind: fall | rise | drift, colour, count }
+                            light 3D particles on the map in the land
+     minutes                [min, max] length
+     weight                 how often it's picked compared with others
+     scope                  "land" (default): boosts only in its land.
+                            "park": boosts everywhere.
+     effects (all optional, 1 = no change):
+       spawnRate   wild Unis appear this many times as often
+       extraWild   extra wild Unis allowed on the map at once
+       types       { type: x }   species of that type x more likely
+       species     { uniId: x }  featured Unis x more likely
+       rarity      { tier: x }   rarity tier x more likely
+       shiny       shiny odds x (4 turns 1 in 4096 into 1 in 1024)
+       catch       catch chance x
+       xp          battle and catch XP x
+       chestRate   chests appear this many times as often
+       coinMult    coins found in chests x (rounded up)
+       chestExtra  [[itemId, min, max]] added to every chest in the land
+       lootWeights { itemId or "kind:<kind>": x } loot table weights x
+       chest       an event chest: { name, share (0-1 of new chests in
+                   the land), body, trim, glow, rolls: [min, max],
+                   loot: [[itemId, weight, min, max]] }
+     tasks  [{ id, desc, stat, goal, reward: { itemId: n } }] counted
+            only while that event runs. stat is one of: caught, wins,
+            chests, km, shinies, hatched, evChests (event chests opened),
+            caughtLand:<land>, chestsLand:<land>, caughtType:<t>|<t2>
+   ===================================================================== */
+const EVENT_SETTINGS = {
+  seed: "epic-events-1",
+  windowUTC: [12, 4],
+  perDay: [3, 5],
+  minGapMinutes: 20,
+  stepMinutes: 5,
+  enabled: true,
+};
+
+/* Fixed events on a date you choose, on top of the random ones, e.g.
+   { type: "star_shower", startUTC: "2026-12-31T23:30:00Z", minutes: 90 } */
+const EVENT_FIXED = [];
+
+const EVENTS = [
+  /* ----- Dark Universe ----- */
+  { id: "full_moon_howl", name: "Full Moon Howl", land: "gloom", icon: "moon", colour: "#7d6ee0", tint: "#3b3270",
+    desc: "The moon is full over the village. Wolf-kin and night fliers come out to howl, and moonlit coffins wash up between the graves.",
+    minutes: [45, 75], weight: 1, particles: { kind: "drift", colour: "#dfe2ff", count: 90 },
+    effects: { spawnRate: 1.4, extraWild: 2, types: { beast: 1.6, wind: 1.4 },
+      species: { howlpup: 3, wolfmoor: 3, moonhowl: 3, batling: 2, ravenwick: 2, mothmire: 2 },
+      chest: { name: "Moonlit Coffin", share: 0.35, body: "#2a2f55", trim: "#d8dcff", glow: "#e6e8ff", rolls: [2, 3],
+        loot: [["coin_moon", 30, 2, 3], ["coin_gilded", 12, 1, 2], ["tea", 16, 1, 2], ["elixir", 4, 1, 1], ["feather", 8, 1, 1], ["stardust", 12, 1, 2], ["scroll_dread", 8, 1, 1]] } },
+    tasks: [
+      { id: "catch", desc: "Catch 5 Unis in Dark Universe", stat: "caughtLand:gloom", goal: 5, reward: { coin_moon: 5 } },
+      { id: "coffins", desc: "Open 2 Moonlit Coffins", stat: "evChests", goal: 2, reward: { stardust: 2 } },
+    ] },
+  { id: "lantern_vigil", name: "Lantern Vigil", land: "gloom", icon: "flame", colour: "#e8862a", tint: "#5a2e12",
+    desc: "Every lamp in the village is lit for the vigil. Candle and lantern Unis gather at the flames, and the battles run hot.",
+    minutes: [30, 60], weight: 1, particles: { kind: "rise", colour: "#ffb04a", count: 70 },
+    effects: { spawnRate: 1.25, types: { fire: 2.5 }, species: { lanternling: 3, candlewick: 3, pumpkid: 2 }, xp: 1.25,
+      chestExtra: [["lure", 1, 1]] },
+    tasks: [
+      { id: "fire", desc: "Catch 3 Fire Unis", stat: "caughtType:fire", goal: 3, reward: { tea: 2, coin_moon: 2 } },
+      { id: "wins", desc: "Win 5 battles", stat: "wins", goal: 5, reward: { stardust: 2 } },
+    ] },
+
+  /* ----- Isle of Berk ----- */
+  { id: "dragon_races", name: "Dragon Races", land: "dragon", icon: "flag", colour: "#e0602a", tint: "#6a2a10",
+    desc: "The racing season opens over the cliffs. Fast fliers fill the sky, and racers who cover the most ground win the trophy chests.",
+    minutes: [45, 90], weight: 1, particles: { kind: "rise", colour: "#ff7a3a", count: 80 },
+    effects: { spawnRate: 1.5, extraWild: 2, types: { wind: 2.2, fire: 1.8 },
+      species: { stormtalon: 3, skyreaver: 3, voltwing: 3, gustail: 2, emberwing: 2, cliffclaw: 2 }, xp: 1.25,
+      chest: { name: "Race Trophy Chest", share: 0.3, body: "#c98a2a", trim: "#fff0c0", glow: "#ffcf70", rolls: [2, 3],
+        loot: [["coin_scale", 28, 2, 3], ["coin_gilded", 12, 1, 2], ["fish", 14, 1, 2], ["feather", 8, 1, 1], ["stardust", 12, 1, 2], ["scroll_inferno", 6, 1, 1], ["scroll_cyclone", 6, 1, 1]] } },
+    tasks: [
+      { id: "race", desc: "Race: walk 1 km while the races are on", stat: "km", goal: 1, reward: { coin_scale: 5, stardust: 2 } },
+      { id: "fliers", desc: "Catch 3 Wind or Fire Unis", stat: "caughtType:wind|fire", goal: 3, reward: { fish: 3 } },
+    ] },
+  { id: "serpent_tide", name: "Serpent Tide", land: "dragon", icon: "wave", colour: "#2b9ad9", tint: "#123c5a",
+    desc: "A high tide floods the harbour. Sea dragons and reef dwellers come in close to shore.",
+    minutes: [30, 60], weight: 1, particles: { kind: "rise", colour: "#bfefff", count: 60 },
+    effects: { spawnRate: 1.3, types: { water: 2.5 }, species: { tidefang: 2, fjordfin: 2, reefrunner: 3, tidewyrm: 3, seastack: 2 }, catch: 1.15 },
+    tasks: [
+      { id: "water", desc: "Catch 4 Water Unis", stat: "caughtType:water", goal: 4, reward: { coin_scale: 4 } },
+    ] },
+
+  /* ----- Wizarding World ----- */
+  { id: "spell_surge", name: "Spell Surge", land: "arcane", icon: "rune", colour: "#b45ae0", tint: "#3a1a5a",
+    desc: "Raw magic spills out of the castle. Arcane Unis are drawn to it, and spellbooks fall open on every doorstep.",
+    minutes: [40, 75], weight: 1, particles: { kind: "drift", colour: "#c99aff", count: 90 },
+    effects: { spawnRate: 1.3, types: { arcane: 2.5 }, lootWeights: { "kind:teach": 3 },
+      chest: { name: "Overflowing Grimoire", share: 0.3, body: "#3a1f5e", trim: "#7fe0ff", glow: "#b0f0ff", rolls: [2, 3],
+        loot: [["scroll_rune", 14, 1, 1], ["scroll_bloom", 10, 1, 1], ["scroll_blessing", 8, 1, 1], ["scroll_dread", 6, 1, 1], ["scroll_glitch", 6, 1, 1], ["coin_rune", 22, 2, 3], ["tart", 12, 1, 2], ["stardust", 10, 1, 2]] } },
+    tasks: [
+      { id: "arcane", desc: "Catch 4 Arcane Unis", stat: "caughtType:arcane", goal: 4, reward: { coin_rune: 3, scroll_rune: 1 } },
+      { id: "books", desc: "Open 2 Overflowing Grimoires", stat: "evChests", goal: 2, reward: { stardust: 2 } },
+    ] },
+  { id: "owl_post", name: "Night Owl Post", land: "arcane", icon: "feather", colour: "#d8b86a", tint: "#3a3020",
+    desc: "The owls are carrying the evening post. Winged Unis swoop over the rooftops and parcels land in odd places.",
+    minutes: [30, 60], weight: 1, particles: { kind: "fall", colour: "#fff6e0", count: 50 },
+    effects: { spawnRate: 1.25, species: { hootome: 3, crystowl: 3, thunderowl: 3, moonmoth: 2, griffling: 2, hipkin: 2, pixwick: 2 }, chestRate: 1.5,
+      chestExtra: [["stardust", 1, 1]] },
+    tasks: [
+      { id: "post", desc: "Open 3 chests in the Wizarding World", stat: "chestsLand:arcane", goal: 3, reward: { lure: 2 } },
+    ] },
+
+  /* ----- Super Nintendo World ----- */
+  { id: "coin_rush", name: "Coin Rush", land: "pixel", icon: "coin", colour: "#f0b400", tint: "#5a4200",
+    desc: "Bonus stage! Coins rain from the blocks, every chest is stuffed with them, and Coinbugs are everywhere.",
+    minutes: [30, 60], weight: 1, particles: { kind: "fall", colour: "#ffd84a", count: 80 },
+    effects: { chestRate: 1.6, coinMult: 2, species: { coinbug: 4, joybit: 2 },
+      chest: { name: "Golden Loot Cube", share: 0.25, body: "#f0c020", trim: "#8a5a00", glow: "#fff0a0", rolls: [2, 3],
+        loot: [["coin_ancient", 20, 3, 5], ["coin_pixel", 20, 2, 4], ["coin_gilded", 12, 1, 3], ["coin_relic", 3, 1, 1], ["bouncyberry", 8, 1, 2]] } },
+    tasks: [
+      { id: "chests", desc: "Open 5 chests in Super Nintendo World", stat: "chestsLand:pixel", goal: 5, reward: { coin_gilded: 3 } },
+    ] },
+  { id: "boss_rush", name: "Boss Rush", land: "pixel", icon: "crown", colour: "#e8402a", tint: "#5a1410",
+    desc: "The castle gates are open. Tougher Unis come out to play, and every win is worth more.",
+    minutes: [30, 60], weight: 1, particles: { kind: "rise", colour: "#ff6a4a", count: 60 },
+    effects: { rarity: { rare: 2, epic: 2, legendary: 1.5 }, species: { bosskin: 3, chompling: 2 }, xp: 1.5 },
+    tasks: [
+      { id: "wins", desc: "Win 5 battles", stat: "wins", goal: 5, reward: { stardust: 3 } },
+    ] },
+
+  /* ----- Celestial Park ----- */
+  { id: "star_shower", name: "Star Shower", land: "hub", icon: "star", colour: "#f2d36a", tint: "#1a2350",
+    desc: "Stars are falling over the gardens. Shiny Unis are four times as likely, and stardust collects in every urn.",
+    minutes: [30, 60], weight: 1, particles: { kind: "fall", colour: "#fff2b0", count: 100 },
+    effects: { spawnRate: 1.25, shiny: 4, chestExtra: [["stardust", 1, 2]],
+      chest: { name: "Fallen Star Urn", share: 0.3, body: "#1a2350", trim: "#ffe9a0", glow: "#fff6c8", rolls: [2, 3],
+        loot: [["stardust", 30, 1, 3], ["coin_sun", 16, 1, 2], ["coin_gilded", 12, 1, 2], ["ambrosia", 5, 1, 1], ["scroll_sunflare", 5, 1, 1], ["scroll_blessing", 5, 1, 1]] } },
+    tasks: [
+      { id: "catch", desc: "Catch 5 Unis in Celestial Park", stat: "caughtLand:hub", goal: 5, reward: { stardust: 3 } },
+    ] },
+  { id: "myth_parade", name: "Parade of Myths", land: "hub", icon: "laurel", colour: "#4fb8c8", tint: "#123a40",
+    desc: "The old gods are on parade around the carousel. Divine Unis are out and in a generous mood.",
+    minutes: [30, 60], weight: 1, particles: { kind: "fall", colour: "#ffffff", count: 60 },
+    effects: { types: { divine: 2 }, species: { pegasi: 2, valkyrlet: 3, quetzi: 3, sleipkin: 3 }, catch: 1.25 },
+    tasks: [
+      { id: "divine", desc: "Catch 3 Divine Unis", stat: "caughtType:divine", goal: 3, reward: { coin_sun: 4 } },
+    ] },
+];

@@ -530,9 +530,9 @@ export function dressPlayer(holder, colour, look, T = TRAINER && TRAINER.prepare
   return withFile(holder, 'player', null, T ? T.colours : { faction: colour }, T ? T.tag : colour, 0, T && T.dress);
 }
 /* a land chest: glTF (with an Open clip) when available */
-export function chestModel(landId, L) {
+export function chestModel(landId, L, tag = landId) {   // tag: a different colour set of the same chest (event chests, js/events.js)
   const holder = buildChest(landId, L);
-  return withFile(holder, 'chest_' + landId, null, { body: L.chest.body, trim: L.chest.trim, glow: L.chest.glow }, landId, 0);
+  return withFile(holder, 'chest_' + landId, null, { body: L.chest.body, trim: L.chest.trim, glow: L.chest.glow }, tag, 0);
 }
 
 /* ---------- scenery (merged into a few meshes per land for speed) ---------- */
