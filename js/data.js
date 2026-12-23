@@ -2255,3 +2255,93 @@ const MYTHICALS = [
     if (!ALL_UNIS.some((u) => u.id === sp.id)) ALL_UNIS.push(sp);   // known everywhere (SPECIES), but not in UNIS (eggs, land dex goals and normal spawns use UNIS)
   }
 })();
+
+/* =====================================================================
+   UNIBOX — the list of every Uni you own, each Uni's stats page,
+   Uni Power and battle turn order (js/unibox.js; guide: docs/UNIBOX.md)
+   ===================================================================== */
+const UNIBOX = {
+  /* ---------- Uni Power: one number for "how strong is this Uni?" ----------
+     Power = scale
+             x (HP x Defence) ^ bulk                        how long it lasts
+             x (Attack x (2 x level / 5 + 2) x bestMove) ^ offence   how hard it hits
+             x Agility ^ agility                            going first
+             x rarity[tier]
+     bestMove = its strongest damaging move: power x accuracy/100, x stab if the
+                move matches one of its types (no damaging move counts as minMove).
+     HP, Attack, Defence and Agility are its stats at its level (the stats page),
+     so level, species, evolution and rarity all count through them.
+     Calibrated with tools/balance-sim.mjs (section 9, "Uni Power check"): in
+     ~11,000 simulated 1-on-1 fights (every species, form and mythical) the Uni
+     with the higher Power won 82% of the time (89% when levels are far apart,
+     74% at the same level, where type matchups decide the rest). Same Power = 50/50, 1.4x the Power = about 80%
+     wins, 2x = about 95%. Rarity is already in the base stats, and the fit found
+     no extra edge for rarer tiers, so every rarity is 1 (raise one to make that
+     tier read stronger than its stats say; a tier missing here counts as 1).
+     Mythicals need no bonus: their big base stats already put a Lv 50 one
+     around 4,400 (a Lv 50 final-form common is around 1,500-2,000).
+     If you change these, run the simulator and check the accuracy line.  */
+  power: {
+    scale: 0.1,          // only changes the size of the numbers (a starter: Lv 5 ~ 40, Lv 50 ~ 1,500; a final legend at Lv 100 ~ 14,000)
+    bulk: 0.5,
+    offence: 0.4,
+    agility: 0.15,
+    stab: 1.25,          // same as the battle's same-type bonus
+    minMove: 20,
+    rarity: { common: 1, uncommon: 1, rare: 1, epic: 1, legendary: 1, mythical: 1 },
+  },
+
+  /* ---------- turn order (wild battles and friend battles use the same rule) ----------
+     1. a move with a higher effect.priority goes first (Quick Pounce has 1);
+        switching Unis and using an item always go before any move
+     2. otherwise the higher Agility goes first (Agility x its stage change from
+        moves like Tailwind or Root Shriek)
+     3. a tie is a coin flip (in friend battles the flip comes from the battle's
+        shared seed, so both phones agree)
+     It is checked every turn, so a Uni sent in after a faint or a switch uses its
+     own Agility straight away.
+     announceOrder : say who is faster when a battle starts and when a new Uni comes in
+     showFirst     : mark the side that will move first in the battle info boxes  */
+  turnOrder: { announceOrder: true, showFirst: true },
+
+  /* ---------- the Unibox list ----------
+     pageSize     : Unis drawn at a time (more load as you scroll; keeps big boxes fast)
+     longPressMs  : hold a Uni this long for the quick menu (team, buddy, favourite, release)
+     defaultSort  : name | type | rarity | species | land | power | level | recent
+     sorts        : the sort buttons, in order. dir: the first direction when tapped
+                    ("asc" = A-Z / low first, "desc" = high first). Tap again to flip. */
+  pageSize: 60,
+  longPressMs: 500,
+  defaultSort: "recent",
+  sorts: [
+    { id: "recent",  label: "Recent",  dir: "desc" },
+    { id: "power",   label: "Power",   dir: "desc" },
+    { id: "level",   label: "Level",   dir: "desc" },
+    { id: "name",    label: "Name",    dir: "asc" },
+    { id: "species", label: "Species", dir: "asc" },
+    { id: "type",    label: "Type",    dir: "asc" },
+    { id: "rarity",  label: "Rarity",  dir: "desc" },
+    { id: "land",    label: "Land",    dir: "asc" },
+  ],
+
+  /* ---------- releasing ----------
+     Releasing a Uni sends it home and gives you item x n by its rarity (a shiny
+     gives shinyMultiplier times as much). Kept below what catching that tier costs
+     in coins, so catching to release never pays. Favourites, your buddy, Unis in a
+     trade and your last Uni can't be released. */
+  release: {
+    item: "coin_ancient",
+    byRarity: { common: 1, uncommon: 1, rare: 2, epic: 3, legendary: 5, mythical: 8 },
+    shinyMultiplier: 3,
+  },
+
+  /* ---------- evolution prompt after battles ----------
+     After a battle you win or a catch, every Uni in your team that is ready to
+     evolve gets an "X can evolve!" prompt (Evolve now / Later). It waits until the
+     map is free (after the "New Uni caught!" card is closed), checked
+     every 0.4 s; settleMs adds a pause first (0 = show it straight away;
+     e.g. 600 gives the player a moment after closing a card).
+     "Later" leaves the Evolve button on its stats page and doesn't ask again
+     until it levels up. */
+  evolvePrompt: { afterBattle: true, settleMs: 0 },
+};

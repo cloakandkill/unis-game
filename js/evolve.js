@@ -97,7 +97,7 @@ export async function evolve(u, opts = {}) {
     const go = opts.instant ? true : await animate(u, from, to);
     if (!go) {
       u.evoSnooze = u.lvl; X.save();
-      if (!opts.instant) await X.modal(`${X.nameOf(u)} stopped evolving`, `You can evolve it any time from its page in your Team.`, [{ label: 'OK', value: 1 }]);
+      if (!opts.instant) await X.modal(`${X.nameOf(u)} stopped evolving`, `You can evolve it any time from its stats page (Team or Unibox).`, [{ label: 'OK', value: 1 }]);
       return false;
     }
     const oldName = X.nameOf(u), before = X.stats(u).hp, c = to.evolve || {};
@@ -201,9 +201,9 @@ function pump() {
     const u = X.byUid(QUEUE.shift());
     if (u && canEvolve(u)) {
       const st = status(u), seen = S().seen?.[st.to.id] || S().caught?.[st.to.id];
-      const v = await X.modal(`${X.nameOf(u)} is ready to evolve!`, seen ? `It can become ${st.to.name}.` : 'Something is happening to it...', [{ label: 'Evolve', value: 'go', cls: 'primary' }, { label: 'Not now', value: 0 }],
+      const v = await X.modal(`${X.nameOf(u)} can evolve!`, seen ? `It's ready to evolve into ${st.to.name}.` : "It's ready to evolve... something is happening to it!", [{ label: st.needs.some((n) => n.kind === 'item') ? `Evolve now (uses ${ITEMS[st.to.evolve.item]?.name || 'the item'})` : 'Evolve now', value: 'go', cls: 'primary' }, { label: 'Later', value: 0 }],
         `<div style="display:flex;align-items:center;justify-content:center;gap:6px"><div style="width:96px">${ART.uni(SP(u.sid), { shiny: u.shiny, noMarker: true })}</div><div style="font-size:26px">➜</div><div style="width:96px;${seen ? '' : 'filter:brightness(0) opacity(.75)'}">${ART.uni(st.to, { shiny: u.shiny, noMarker: true })}</div></div>${st.needs.some((n) => n.kind === 'item') ? `<p class="note">Uses 1 ${esc(ITEMS[st.to.evolve.item]?.name)}.</p>` : ''}`);
-      if (v === 'go') await evolve(u); else { u.evoSnooze = u.lvl; X.save(); X.toast('You can evolve it later from its page in your Team'); }
+      if (v === 'go') await evolve(u); else { u.evoSnooze = u.lvl; X.save(); X.toast('You can evolve it later: tap Evolve on its stats page (Team or Unibox)'); }
     }
     pump();
   }, 400);

@@ -19,6 +19,7 @@ import { WM } from './worldmap.js';
 import { paintParkMap, themeOf } from './themes.js';
 import * as EV from './events.js';
 import * as EVO from './evolve.js';
+import * as UB from './unibox.js';
 import * as SOC from './social.js';
 import * as AUTH from './auth.js';
 import * as MY from './mythic.js';   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
@@ -98,7 +99,8 @@ function makeUni(sid, lvl, shiny) {
   const u = { uid: null, sid, lvl, xp: 0, moves: movesAt(sid, lvl), shiny: !!shiny, nick: '', ot: '', caughtAt: Date.now(), hp: 0 };
   u.hp = stats(u).hp; return u;
 }
-function adopt(u) { u.uid = 'u' + (S.nextUid++); u.ot = u.ot || S.name; S.unis.push(u); if (S.party.length < TUNING.partySize) S.party.push(u.uid); if (!S.buddy) S.buddy = u.uid; return u; }
+function adopt(u) { u.uid = 'u' + (S.nextUid++); u.ot = u.ot || S.name; if (!u.caughtLand || !LANDS[u.caughtLand]) u.caughtLand = landHere(G.px, G.py) || SPECIES[u.sid].land;   // land caught in (UB.caughtFill rules, docs/UNIBOX.md)
+  S.unis.push(u); if (S.party.length < TUNING.partySize) S.party.push(u.uid); if (!S.buddy) S.buddy = u.uid; return u; }
 const byUid = (id) => S.unis.find((u) => u.uid === id);
 const partyUnis = () => S.party.map(byUid).filter(Boolean);
 const avgLevel = () => { const p = partyUnis(); return p.length ? Math.round(p.reduce((s, u) => s + u.lvl, 0) / p.length) : 5; };
@@ -166,7 +168,7 @@ function repair(s) {
   if (!s.unis.some((u) => u.uid === s.buddy)) s.buddy = s.party[0];
   for (const k of Object.keys(s.items || {})) if (!ITEMS[k]) delete s.items[k];
   s.trades = s.trades || []; s.shinies = s.shinies || {};
-  repairEggs(s); OUT.repairOutfit(s); EV.repair(s); EVO.repair(s);
+  repairEggs(s); OUT.repairOutfit(s); EV.repair(s); EVO.repair(s); UB.repair(s, SPECIES);
   return s;
 }
 
@@ -551,11 +553,16 @@ async function battleIntro() {
   if (B.foe.shiny) await say(`Whoa, it's a shiny ${SPECIES[B.foe.sid].name}!`);
   if (B.mythic) await say(MY.introLine(B));
   await say(`Go, ${nameOf(B.me)}!`);
+  await sayOrder();
   menu('main');
 }
+/* Agility decides who moves first (UB.firstMover); said at the start and whenever a new Uni comes in */
+const agiOf = (side) => stats(B[side]).spd * STAGE(B.st[side].spd);
+async function sayOrder() { if (B && UB.announce()) await say(UB.orderText(nameOf(B.me), `the wild ${SPECIES[B.foe.sid].name}`, agiOf('me'), agiOf('foe')).replace(/^the wild/, 'The wild')); }
 function infoBox(u, mine) {
   const st = stats(u), pct = clamp(u.hp / st.hp * 100, 0, 100), col = pct > 50 ? '#3fc85a' : pct > 20 ? '#f0b400' : '#e8402a';
-  return `<div class="nm">${nameHtml(u)}<span>Lv${u.lvl}</span></div>${mine ? '' : `<div class="rar" data-r="${SPECIES[u.sid].rarity}" style="color:${RARITY[SPECIES[u.sid].rarity].colour}">${RARITY[SPECIES[u.sid].rarity].label}</div>`}
+  const first = B && UB.fasterSide(agiOf('me'), agiOf('foe')) === (mine ? 'me' : 'foe');   // Uni Power + who moves first (higher Agility)
+  return `<div class="nm">${nameHtml(u)}<span>Lv${u.lvl}</span></div>${mine ? '' : `<div class="rar" data-r="${SPECIES[u.sid].rarity}" style="color:${RARITY[SPECIES[u.sid].rarity].colour}">${RARITY[SPECIES[u.sid].rarity].label}</div>`}${UB.battleLine(u, first)}
     <div class="hpl">HP<div class="bar"><i style="width:${pct}%;background:${col}"></i></div></div>
     ${mine ? `<div class="hpn">${Math.max(0, u.hp)} / ${st.hp}</div><div class="bar xp" style="height:5px"><i style="width:${u.xp / TUNING.xpCurve(u.lvl) * 100}%"></i></div>` : ''}`;
 }
@@ -591,14 +598,15 @@ function effOf(type, def) { return typesOf(def).reduce((m, t) => m * ((TYPE_CHAR
 async function turn(action) {
   if (B.over) return; menu('none');
   const foeMove = foeChoice();
-  const mySpd = stats(B.me).spd * STAGE(B.st.me.spd), foeSpd = stats(B.foe).spd * STAGE(B.st.foe.spd);
+  // turn order (docs/UNIBOX.md): priority (switch/item 9, else the move's effect.priority), then Agility x stage, then a coin flip.
+  // Worked out every turn, so a Uni sent in after a faint or a switch uses its own Agility.
   const myPri = action.kind === 'move' ? (MOVES[action.move].effect?.priority || 0) : 9;
   const foePri = MOVES[foeMove].effect?.priority || 0;
-  const meFirst = myPri !== foePri ? myPri > foePri : mySpd === foeSpd ? Math.random() < .5 : mySpd > foeSpd;
+  const meFirst = UB.firstMover({ pri: myPri, agi: agiOf('me') }, { pri: foePri, agi: agiOf('foe') }, Math.random) === 'a';
   const mine = async () => {
     if (action.kind === 'move') await doMove('me', action.move);
     else if (action.kind === 'item') await action.run();
-    else if (action.kind === 'switch') { B.me = action.to; B.st.me = { atk: 0, def: 0, spd: 0 }; await say(`Come back! Go, ${nameOf(B.me)}!`); renderBattle(); }
+    else if (action.kind === 'switch') { B.me = action.to; B.st.me = { atk: 0, def: 0, spd: 0 }; await say(`Come back! Go, ${nameOf(B.me)}!`); renderBattle(); if (B.foe.hp > 0) await sayOrder(); }
   };
   const theirs = async () => { if (B.foe.hp > 0 && B.me.hp > 0) await doMove('foe', foeMove); };
   if (meFirst) { await mine(); if (await checkFaint()) return; await theirs(); }
@@ -632,7 +640,7 @@ async function doMove(side, mId) {
   if ((ef.heal || ef.buff) && GFX_OK) VIEWS.battle.buff(side, tc);
   if (ef.debuff && GFX_OK) VIEWS.battle.buff(other, '#9aa4ad');
   if (ef.heal) { const h = Math.floor(stats(A).hp * ef.heal); A.hp = Math.min(stats(A).hp, A.hp + h); updateBoxes(); await say(`${nameOf(A)} feels refreshed!`); }
-  const label = { atk: 'attack', def: 'defense', spd: 'speed' };
+  const label = { atk: 'attack', def: 'defence', spd: 'agility' };
   if (ef.buff) { aSt[ef.buff] = clamp(aSt[ef.buff] + ef.stages, -4, 4); await say(`${nameOf(A)}'s ${label[ef.buff]} rose${ef.stages > 1 ? ' sharply' : ''}!`); }
   if (ef.debuff) { dSt[ef.debuff] = clamp(dSt[ef.debuff] - ef.stages, -4, 4); await say(`${nameOf(D)}'s ${label[ef.debuff]} fell${ef.stages > 1 ? ' sharply' : ''}!`); }
 }
@@ -642,7 +650,7 @@ async function checkFaint() {
     const xp = Math.round((10 + B.foe.lvl * 6) * RARITY[SPECIES[B.foe.sid].rarity].xp * EV.xpFactor(B.land));
     await giveXP(B.me, xp, say); await shareXP(xp); updateBoxes();
     const wc = TUNING.winCoins; if (wc && Math.random() < wc[0]) { const n = randi(wc[1], wc[2]); S.items.coin_ancient = (S.items.coin_ancient || 0) + n; await say(`You found ${n} Ancient Coin${n > 1 ? 's' : ''}!`); }
-    await endBattle(); return true;
+    await endBattle(); UB.afterBattle(); return true;   // ready-to-evolve prompts wait for the map (UNIBOX.evolvePrompt)
   }
   if (B.me.hp <= 0) {
     if (GFX_OK) VIEWS.battle.faint('me'); await say(`${nameOf(B.me)} fainted!`); save();
@@ -653,7 +661,7 @@ async function checkFaint() {
       await say(carouselReachable() ? 'Head to the Constellation Carousel and tap it to heal your team for free.' : `Your team needs to rest. They'll be back up in ${TUNING.carousel?.restMinutes ?? 5} minutes.`);
       await endBattle(); return true;
     }
-    const next = await switchPicker(true); B.me = next; B.st.me = { atk: 0, def: 0, spd: 0 }; await say(`Go, ${nameOf(B.me)}!`); renderBattle(); menu('main'); return true;
+    const next = await switchPicker(true); B.me = next; B.st.me = { atk: 0, def: 0, spd: 0 }; await say(`Go, ${nameOf(B.me)}!`); renderBattle(); await sayOrder(); menu('main'); return true;
   }
   return false;
 }
@@ -970,7 +978,7 @@ async function breakOut() {
 async function caught() {
   const foe = B.foe, sp = SPECIES[foe.sid];
   // keep it straight away (and save), so closing the page during the celebration can't lose it
-  foe.hp = Math.max(1, foe.hp); foe.nick = ''; foe.caughtAt = Date.now();
+  foe.hp = Math.max(1, foe.hp); foe.nick = ''; foe.caughtAt = Date.now(); foe.caughtLand = B.land;
   adopt(foe); S.caught[foe.sid] = (S.caught[foe.sid] || 0) + 1; S.stats.caught++;
   if (foe.shiny) { S.shinies[foe.sid] = 1; S.stats.shinies++; }
   save();
@@ -982,6 +990,7 @@ async function caught() {
   const where = S.party.includes(foe.uid) ? 'joined your team' : 'went to your Unibox';
   await endBattle();
   showReveal(foe, MY.isMythic(sp) ? 'Mythical Uni caught!' : 'New Uni caught!');
+  UB.afterBattle();   // any "can evolve" prompt waits until this card is closed and the map is free
   toast(`${sp.name} ${where}. ${nameOf(lead)} got ${xp} XP.${notes.filter((t) => /grew|level/i.test(t)).length ? ' ' + notes.filter((t) => /grew|level/i.test(t)).join(' ') : ''}`, 4200);
 }
 
@@ -1031,48 +1040,20 @@ function unisRow(u, cls = '') {
   const st = stats(u), sp = SPECIES[u.sid], pct = clamp(u.hp / st.hp * 100, 0, 100);
   const badges = [u.uid === S.buddy ? 'Buddy' : '', u.lock ? 'In a trade' : '', EVO.badge(u)].filter(Boolean).join(' · ');
   return `<button class="row ${cls}" data-uid="${u.uid}" ${cls === 'disabled' ? 'style="opacity:.45"' : ''}><div class="sprite">${uniSvg(u)}</div><div class="info">
-    <div class="name">${nameHtml(u)} <span class="sub">Lv ${u.lvl}</span></div><div class="sub">${rarityTag(sp)} ${badges ? '· ' + badges : ''}${u.hp <= 0 ? ' · fainted' : ''}</div>
+    <div class="name">${nameHtml(u)} <span class="sub">Lv ${u.lvl}</span> ${UB.powerHtml(u)}</div><div class="sub">${rarityTag(sp)} ${badges ? '· ' + badges : ''}${u.hp <= 0 ? ' · fainted' : ''}</div>
     <div class="bar"><i style="width:${pct}%;background:${pct > 50 ? '#3fc85a' : pct > 20 ? '#f0b400' : '#e8402a'}"></i></div></div></button>`;
 }
 function showTeam() {
-  const party = partyUnis(), box = S.unis.filter((u) => !S.party.includes(u.uid)).sort((a, b) => b.lvl - a.lvl);
+  const party = partyUnis(), n = S.unis.length;
   const body = openSheet(`Team (${party.length}/${TUNING.partySize})`, `${eggsButton()}${party.map((u) => unisRow(u)).join('')}
-    <h4>Collection (${box.length})</h4>${box.length ? box.map((u) => unisRow(u)).join('') : '<p class="note">Unis you catch beyond a full team wait here.</p>'}`);
-  body.querySelectorAll('.row').forEach((el) => el.onclick = () => showUni(byUid(el.dataset.uid)));
-  body.querySelector('#goEggs').onclick = showEggs;
+    <button class="row" id="goBox" style="justify-content:space-between"><div class="info"><div class="name">Unibox</div><div class="sub">All ${n} Uni${n === 1 ? '' : 's'} you own: sort, search, stats, team</div></div><span class="btn primary" style="display:inline-flex;align-items:center">Open</span></button>`);
+  body.querySelectorAll('.row[data-uid]').forEach((el) => el.onclick = () => showUni(byUid(el.dataset.uid), 'team'));
+  body.querySelector('#goEggs').onclick = showEggs; body.querySelector('#goBox').onclick = showUnibox;
   G.sheetRefresh = showTeam;
 }
-function showUni(u) {
-  const sp = SPECIES[u.sid], st = stats(u), inParty = S.party.includes(u.uid);
-  const body = openSheet(nameOf(u), `<div class="detail"><div class="big">${uniSvg(u)}</div>
-    <div style="font-size:20px;font-weight:700">${nameHtml(u)} <span class="sub">Lv ${u.lvl}</span></div>
-    <div>${typeTags(u)} ${rarityTag(sp)} <span class="sub">· ${esc(LANDS[sp.land].name)}</span></div>
-    ${u.shiny ? `<div class="sub" style="color:#c99a00;font-weight:700">${ART.shinyBadge(14)} Shiny ${esc(sp.name)}</div>` : ''}
-    <p class="note">${esc(sp.dex)}</p>
-    <div class="stats"><div>HP<b>${Math.max(0, u.hp)}/${st.hp}</b></div><div>Atk<b>${st.atk}</b></div><div>Def<b>${st.def}</b></div><div>Spd<b>${st.spd}</b></div></div>
-    <div class="bar xp"><i style="width:${u.xp / TUNING.xpCurve(u.lvl) * 100}%"></i></div><div class="sub">${u.xp} / ${TUNING.xpCurve(u.lvl)} XP to next level</div>
-    <div class="moves">${u.moves.map((m) => `<div class="mv" style="background:${TYPES[MOVES[m].type].colour}">${esc(MOVES[m].name)}<small>${TYPES[MOVES[m].type].label} · ${MOVES[m].power ? MOVES[m].power + ' pow' : 'status'} · ${MOVES[m].acc}%</small></div>`).join('')}</div>
-    ${EVO.uniBlock(u)}
-    <div class="sub">Met by ${esc(u.ot || S.name)}${u.traded ? ' · traded' : ''}</div>
-    <div class="field"><input id="nick" maxlength="14" placeholder="Nickname" value="${esc(u.nick)}"><button class="btn" id="setNick">Rename</button></div>
-    <div class="btns">
-      ${u.uid !== S.buddy ? '<button class="btn gold" id="mkBuddy">Make buddy</button>' : ''}
-      ${inParty ? (S.party.length > 1 ? '<button class="btn" id="toBox">Move to collection</button>' : '') : `<button class="btn primary" id="toParty" ${S.party.length >= TUNING.partySize ? 'disabled' : ''}>Add to team</button>`}
-      ${inParty && S.party.indexOf(u.uid) > 0 ? '<button class="btn" id="toLead">Lead the team</button>' : ''}
-      ${S.unis.length > 1 ? '<button class="btn" id="breedMe">Breed</button>' : ''}
-      ${S.unis.length > 1 && !u.lock ? '<button class="btn danger" id="release">Release</button>' : ''}
-      <button class="btn" id="backTeam">Back</button></div></div>`);
-  const on = (id, f) => { const el = body.querySelector('#' + id); if (el) el.onclick = f; };
-  on('setNick', () => { u.nick = body.querySelector('#nick').value.trim().slice(0, 14); save(); showUni(u); });
-  on('mkBuddy', () => { S.buddy = u.uid; save(); toast(`${nameOf(u)} is now your buddy`); showUni(u); });
-  on('toBox', () => { S.party = S.party.filter((x) => x !== u.uid); if (S.buddy === u.uid) S.buddy = S.party[0]; save(); showUni(u); });
-  on('toParty', () => { S.party.push(u.uid); save(); showUni(u); });
-  on('toLead', () => { S.party = [u.uid, ...S.party.filter((x) => x !== u.uid)]; save(); showUni(u); });
-  on('release', async () => { const ok = await modal(`Release ${nameOf(u)}?`, 'It will go back to its land for good.', [{ label: 'Release', value: 1, cls: 'danger' }, { label: 'Keep', value: 0 }]); if (!ok) return; S.unis = S.unis.filter((x) => x !== u); S.party = S.party.filter((x) => x !== u.uid); repair(S); save(); showTeam(); });
-  on('backTeam', showTeam);
-  on('breedMe', () => startBreed(u));
-  EVO.bindUni(body, u);
-}
+/* the Unibox list and each Uni's stats page live in js/unibox.js (docs/UNIBOX.md) */
+const showUnibox = () => UB.showUnibox();
+const showUni = (u, back) => UB.showUni(u, back);
 function showBag() {
   const keys = Object.keys(ITEMS).filter((k) => S.items[k] > 0);
   const groups = [['Coins', ['catch']], ['Healing', ['heal', 'revive']], ['Scrolls', ['teach']], ['Evolution', ['evolve']], ['Other', ['xp', 'lure', 'escape', 'berry', 'incubator']]];
@@ -1216,7 +1197,7 @@ const rollEggShiny = (shinyParents = 0) => Math.random() < Math.min(1, EGGS.shin
 function makeEgg(o) {
   if (!EGGS.tiers[o.tier] || !SPECIES[o.sid]) return null;
   const e = { id: 'e' + Date.now().toString(36) + randi(100, 999), sid: o.sid, types: cleanTypes(o.types, o.sid), tier: o.tier, km: EGGS.tiers[o.tier].km, walked: 0,
-    shiny: !!o.shiny, from: o.from || 'wild', parents: o.parents || null, move: o.move || null, at: Date.now() };
+    shiny: !!o.shiny, from: o.from || 'wild', parents: o.parents || null, move: o.move || null, at: Date.now(), land: LANDS[o.land] ? o.land : null };   // land: the chest's land (becomes the Uni's caughtLand)
   S.eggs.push(e);
   const inc = S.incubators.find((i) => !i.egg); if (inc) inc.egg = e.id;   // fill an empty incubator straight away
   return e;
@@ -1227,12 +1208,12 @@ function chestEgg(land) {
   const pool = UNIS.filter((u) => u.land === land); if (!pool.length) return null;
   const r = pickWeighted([...new Set(pool.map((u) => u.rarity))], (x) => EGGS.chestRarityWeights[x] ?? 1), list = pool.filter((u) => u.rarity === r);
   const sp = list[randi(0, list.length - 1)];
-  return makeEgg({ sid: sp.id, tier: tierFor(sp.rarity), shiny: rollEggShiny(0), from: 'chest' });
+  return makeEgg({ sid: sp.id, tier: tierFor(sp.rarity), shiny: rollEggShiny(0), from: 'chest', land });
 }
 function giveEgg(tier, land) {   // dev tool
   const lid = LANDS[land] ? land : landHere(G.px, G.py) || S.faction, pool = UNIS.filter((u) => u.land === lid && (!tier || tierFor(u.rarity) === tier));
   if (!pool.length || S.eggs.length >= EGGS.maxEggs) { toast('No room for an egg'); return null; }
-  const sp = pool[randi(0, pool.length - 1)], e = makeEgg({ sid: sp.id, tier: tier || tierFor(sp.rarity), shiny: rollEggShiny(0), from: 'chest' });
+  const sp = pool[randi(0, pool.length - 1)], e = makeEgg({ sid: sp.id, tier: tier || tierFor(sp.rarity), shiny: rollEggShiny(0), from: 'chest', land: lid });
   save(); toast(`Added a ${eggTier(e).label}`); return e;
 }
 function eggLootRow(e) {
@@ -1349,7 +1330,7 @@ async function hatchEgg(e) {
   const u = makeUni(e.sid, clamp(t.hatchLevel || 5, 1, 100), e.shiny);
   if (e.types) u.types = e.types;
   if (e.move && MOVES[e.move] && !u.moves.includes(e.move)) { if (u.moves.length >= 4) u.moves.shift(); u.moves.push(e.move); }
-  u.hatchedAt = Date.now();
+  u.hatchedAt = Date.now(); u.caughtLand = (e.land && LANDS[e.land]) ? e.land : landHere(G.px, G.py) || SPECIES[u.sid].land;   // chest eggs: the chest's land; bred eggs: where it hatched
   adopt(u); S.caught[u.sid] = (S.caught[u.sid] || 0) + 1; S.seen[u.sid] = 1; if (u.shiny) { S.shinies[u.sid] = 1; S.stats.shinies++; } S.stats.hatched++;
   const got = []; for (const [id, n] of Object.entries(t.reward || {})) if (ITEMS[id] && n > 0) { S.items[id] = (S.items[id] || 0) + n; got.push(`${ITEMS[id].name} × ${n}`); }
   save();   // saved before the show, so nothing is lost if the page closes
@@ -1388,7 +1369,7 @@ function showOnboard() {
     S = newSave(name, pickFac);
     const pool = UNIS.filter((u) => u.land === pickFac && u.starter);
     const sp = pool[randi(0, pool.length - 1)];
-    const u = adopt(makeUni(sp.id, TUNING.startLevel, Math.random() < 1 / SHINY.odds)); S.caught[sp.id] = 1; S.seen[sp.id] = 1; if (u.shiny) { S.shinies[sp.id] = 1; S.stats.shinies++; }
+    const u = adopt(Object.assign(makeUni(sp.id, TUNING.startLevel, Math.random() < 1 / SHINY.odds), { caughtLand: sp.land, starter: true })); S.caught[sp.id] = 1; S.seen[sp.id] = 1; if (u.shiny) { S.shinies[sp.id] = 1; S.stats.shinies++; }
     $('#onboard').classList.add('hidden');
     await showReveal(u, `Your ${LANDS[pickFac].faction} starter is...`);
     save(); startGame();
@@ -1397,6 +1378,8 @@ function showOnboard() {
 
 /* =============================== start =============================== */
 async function startGame() {
+  UB.init({ S: () => S, SPECIES, TUNING, EVO, save, toast, modal, openSheet, closeSheet, stats, typesOf, nameOf, nameHtml, typeTags, rarityTag, uniSvg, byUid, repair, startBreed, showTeam,
+    setSheetCancel: (cb) => { G.sheetCancel = cb; }, setSheetRefresh: (f) => { G.sheetRefresh = f; } });
   repair(S);
   G.px = S.pos?.[0] ?? PARK.start[0]; G.py = S.pos?.[1] ?? PARK.start[1];
   if (!walkable(G.px, G.py)) { G.px = PARK.start[0]; G.py = PARK.start[1]; }
@@ -1409,7 +1392,7 @@ async function startGame() {
   EV.init({ S: () => S, save, toast, modal, openSheet, closeSheet, land: () => G.land, burst: (colour) => { if (GFX_OK && VIEW === 'map') VIEWS.world.burstAt(G.px, G.py, colour, 60); },
     idle: () => !G.busy && VIEW === 'map' && uiIdle() });
   EVO.init({ S: () => S, SPECIES, save, toast, modal, learnMove, stats, nameOf, byUid, pickUni,
-    idle: () => !B && !G.busy && !G.hatching && VIEW === 'map' && uiIdle(),
+    idle: () => UB.settled(!B && !G.busy && !G.hatching && VIEW === 'map' && uiIdle()),   // free for UNIBOX.evolvePrompt.settleMs
     setBusy: (b) => { if (b) { G.evoWasBusy = G.busy; G.busy = true; G.route = null; } else { G.busy = !!G.evoWasBusy; } },
     refresh: (u) => { if (u && !$('#sheet').classList.contains('hidden')) showUni(u); } });
   MY.init({ S: () => S, G, SPECIES, save, toast, avgLevel, inPark: () => !G.real && !WORLD.on, landHere: () => landHere(G.px, G.py), view: () => (GFX_OK && VIEW === 'map' ? VIEWS.world : null) });
@@ -1422,9 +1405,9 @@ async function startGame() {
    Friends, requests, search, chat, gifts, nearby, friendship levels, trades at any
    distance and friend battles live in js/social.js and js/pvp.js (docs/SOCIAL.md).
    This is the only place they get things from the game. */
-const tradeSnap = (u) => ({ sid: u.sid, types: u.types || null, lvl: u.lvl, xp: u.xp, moves: u.moves, shiny: !!u.shiny, nick: u.nick || '', ot: u.ot || S.name, uid: u.uid });
+const tradeSnap = (u) => ({ sid: u.sid, types: u.types || null, lvl: u.lvl, xp: u.xp, moves: u.moves, shiny: !!u.shiny, nick: u.nick || '', ot: u.ot || S.name, uid: u.uid, caughtLand: u.caughtLand || SPECIES[u.sid].land });   // 10 keys (firestore.rules allows 12)
 SOC.init({ S: () => S, save, toast, modal, openSheet, closeSheet, setSheetCancel: (cb) => { G.sheetCancel = cb; }, pickUni,
-  fromSnap, tradeSnap, adopt, repair, showReveal, nameOf, stats, typesOf, cleanTypes,
+  fromSnap, tradeSnap, adopt, repair, showReveal, nameOf, stats, typesOf, cleanTypes, power: UB.power,
   giveXP: (u, amt) => giveXP(u, amt, async (t) => toast(t)).then(() => save()),
   inBattle: () => !!B || !!G.hatching, canShowBattle: () => !B && !G.hatching && !G.busy && VIEW === 'map' && uiIdle(),
   canPublish: () => dbReady && !DB_WRITE_BLOCKED, blockWrites: () => { DB_WRITE_BLOCKED = true; }, offline: () => NET === null && !!FIREBASE.apiKey && !FIREBASE.apiKey.startsWith('PASTE') });
@@ -1437,7 +1420,7 @@ function fromSnap(t) {
   const u = makeUni(t.sid, clamp(Math.round(+t.lvl || 1), 1, 100), t.shiny === true);
   u.xp = clamp(Math.round(+t.xp || 0), 0, TUNING.xpCurve(u.lvl) - 1);
   const mv = (Array.isArray(t.moves) ? t.moves : []).filter((m) => MOVES[m]).slice(0, 4); if (mv.length) u.moves = mv;
-  u.nick = String(t.nick || '').slice(0, 14); u.ot = String(t.ot || '').slice(0, 14); u.traded = true; const ty = cleanTypes(t.types, t.sid); if (ty) u.types = ty; return u;
+  u.nick = String(t.nick || '').slice(0, 14); u.ot = String(t.ot || '').slice(0, 14); u.traded = true; u.caughtLand = LANDS[t.caughtLand] ? t.caughtLand : SPECIES[t.sid].land; const ty = cleanTypes(t.types, t.sid); if (ty) u.types = ty; return u;
 }
 
 /* =============================== boot =============================== */

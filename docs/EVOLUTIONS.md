@@ -24,16 +24,21 @@ adding or changing a line is a one-line edit.
     17–20, night 20–5 (`EVOLUTIONS.times`).
   - **walking with it as your buddy** (e.g. 3 km). Any walking that counts
     for eggs counts here (GPS walking, scaled tap-walking in explore mode).
-- **Prompt:** when a Uni levels up and can evolve, an "X is ready to evolve!"
+- **Prompt:** when a Uni levels up and can evolve, an "X can evolve!"
   card appears as soon as nothing else is on screen (never in the middle of
-  a battle or catch). Evolve or Not now. Not now waits until its next level
-  (or you evolve it from its page). The same card appears when a chest
+  a battle or catch, and only after the "New Uni caught!" card is closed).
+  After every battle you win and every catch, each team Uni that is ready
+  is checked again (`UNIBOX.evolvePrompt`, docs/UNIBOX.md). Evolve now or
+  Later. Later waits until its next level (or you evolve it from its stats
+  page, which keeps an Evolve button). The same card appears when a chest
   brings the item a team Uni was waiting for, when the time of day it needs
   begins (checked every minute for your team), and when your buddy has
   walked far enough.
-- **Uni page:** an Evolution block shows the whole line (unseen forms are
-  silhouettes named ???), what the next form needs with ✔/✘ for each need,
-  and an Evolve button. The team list marks "Can evolve!".
+- **Uni page:** (the stats page, js/unibox.js) an Evolution block shows the
+  whole line (unseen forms are silhouettes named ???), what the next form
+  needs with ✔/✘ for each need (and which chests hold a missing item), and
+  an Evolve button, labelled "Use <item> to evolve" when the form needs an
+  item (it uses one). The team list marks "Can evolve!".
 - **Bag:** evolution items have their own group. Use → pick a Uni whose next
   form needs that item.
 - **Animation:** the screen dims, the Uni turns into a glowing silhouette and
@@ -64,7 +69,7 @@ levels below your unevolved lead wins about half its fights.
   any Uni. Both players need this version of the game.
 - **Saves:** an evolved Uni just has an evolved `sid`. New optional fields:
   `u.buddyKm` (km walked as buddy since its last evolution), `u.evoSnooze`
-  (the level at which the player said Not now), `S.stats.evolved`,
+  (the level at which the player said Later), `S.stats.evolved`,
   `S.stats.finalForms`. Old saves load unchanged.
 - **Challenges:** "Growing up" (evolve once), "Evolution expert" (10
   evolutions) and "Final form" (raise a Uni to a final form) give three new

@@ -87,6 +87,8 @@ export function applyTurn(st, ca, cb, rng, R) {
     let first; const pa = pri(act.a), pb = pri(act.b);
     if (pa !== pb) first = pa > pb ? 'a' : 'b';
     else { const sa = spd('a'), sb = spd('b'); first = sa === sb ? (rng() < 0.5 ? 'a' : 'b') : sa > sb ? 'a' : 'b'; }
+    // ^ the same rule as unibox.js firstMover (priority, then Agility x stage, then a seeded coin flip on a tie).
+    //   Kept inline so this engine has no imports and replays exactly the same on both phones.
     for (const s of [first, other(first)]) {
       if (cur(st, s).hp <= 0) continue;
       if (act[s].k === 'switch') doSwitch(s, act[s].i);
@@ -445,7 +447,8 @@ const uName = (u) => u.nick || SPECIES()[u.sid]?.name || '?';
 function infoBox(u, mine, sd) {
   const pct = Math.max(0, Math.min(100, (u.hp / u.max) * 100)), col = pct > 50 ? '#3fc85a' : pct > 20 ? '#f0b400' : '#e8402a';
   const dots = sd.team.map((x, i) => `<i class="pvDot ${x.hp > 0 ? '' : 'out'} ${i === sd.act ? 'on' : ''}"></i>`).join('');
-  return `<div class="nm">${esc(uName(u))}${u.shiny ? ART.shinyBadge(14) : ''}<span>Lv${u.lvl}</span></div><div class="hpl">HP<div class="bar"><i style="width:${pct}%;background:${col}"></i></div></div>${mine ? `<div class="hpn">${u.hp} / ${u.max}</div>` : ''}<div class="pvDots">${dots}</div>`;
+  const pw = H?.X?.power ? H.X.power(u) : 0;   // Uni Power (view only: never part of the battle maths)
+  return `<div class="nm">${esc(uName(u))}${u.shiny ? ART.shinyBadge(14) : ''}<span>Lv${u.lvl}</span></div>${pw ? `<div style="font-size:12px;font-weight:800;color:#c27a00">⚡${pw.toLocaleString('en-US')} Power</div>` : ''}<div class="hpl">HP<div class="bar"><i style="width:${pct}%;background:${col}"></i></div></div>${mine ? `<div class="hpn">${u.hp} / ${u.max}</div>` : ''}<div class="pvDots">${dots}</div>`;
 }
 function drawSides(id, vs) {
   const d = docOf(id), s = mySide(d), f = other(s);
@@ -473,7 +476,7 @@ function say(text) {
     const tm = setTimeout(done, 900 + text.length * 14); P.say = done;
   });
 }
-const STAT = { atk: 'attack', def: 'defense', spd: 'speed' };
+const STAT = { atk: 'attack', def: 'defence', spd: 'agility' };
 async function playTurns(id) {
   const l = L(id), d = docOf(id); if (!l.log || l.playing) return;
   l.playing = true;

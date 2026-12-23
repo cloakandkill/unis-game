@@ -14,6 +14,10 @@ Most changes are edits to **`js/data.js`**. It's a plain list of tables; each ha
 | Change type matchups | `TYPE_CHART` |
 | Tune eggs and breeding | `EGGS` (docs/EGGS.md) |
 | Evolutions: names, levels, items, time of day | `EVOLUTIONS` at the end of `js/data.js` (docs/EVOLUTIONS.md) |
+| Uni Power (the strength number): weights for level, stats, best move, Agility, rarity | `UNIBOX.power` (docs/UNIBOX.md; check with `node tools/balance-sim.mjs`, section 9) |
+| Unibox: sort buttons and their first direction, Unis per page, hold time | `UNIBOX.sorts`, `pageSize`, `longPressMs`, `defaultSort` |
+| What releasing a Uni gives back | `UNIBOX.release` |
+| Turn-order messages and the FIRST tag in battles; the "can evolve" prompt after battles | `UNIBOX.turnOrder`, `UNIBOX.evolvePrompt` |
 | Add clothing or a challenge | `OUTFITS` and `CHALLENGES` (docs/OUTFITS.md) |
 | Move a landmark on the map | `LANDMARK_MODELS` (docs/LANDMARKS.md) |
 | Map camera zoom and tilt limits | `TUNING.camera` |
@@ -26,6 +30,9 @@ Most changes are edits to **`js/data.js`**. It's a plain list of tables; each ha
 | Sharper or faster 3D on phones | `TUNING.graphics.maxPixelRatio` (lower = faster) |
 | Map look per faction (park map and real streets: paper, ink, patterns, decorations, fonts, light, fog, outlines) | `MAP_STYLES[id].theme` and `WORLD_MAP.palette[id]` (docs/MAP-THEMES.md) |
 | The real-world map away from the park: which land's Unis live where (water, parks, shops...), spawn density, colours, building heights, draw distance | `WORLD_MAP` (docs/WORLDMAP.md) |
+
+## Unibox and stats
+Team → Unibox lists every Uni you own; sort by Recent, Power, Level, Name, Species, Type, Rarity or Land caught in (tap a sort again to flip it), search and filter, tap a Uni for its stats page (stats, moves, Uni Power, evolution needs with Evolve / Use item buttons, team, buddy, favourite, rename, release). In battle, higher Agility moves first. Details: docs/UNIBOX.md.
 
 ## Developer tools
 Tap your name (top left) 7 times quickly, or hold it for about 2–3 seconds (`DEV.holdToOpenMs` in `js/config.js`), or tap the version line in Menu 7 times, and enter the password. From there you can switch faction and map style live (the "Map style (look only)" buttons redraw both the park map and the real-world map; use World GPS with a fixed land to see the real map), teleport to any land, fake or use real GPS, spawn any Uni (shiny or not, any level), place chests, give items, level the team, force the next spawn shiny, walk egg distance, unlock all outfits, change odds and show FPS. Add your own buttons in `js/dev-tools.js` (each is a label and a function; the notes at the top list what it can do).

@@ -16,8 +16,9 @@ const dataPath = process.argv[2] || path.join(here, '../js/data.js');
 const HOURS = +process.argv[3] || 20;
 let seed = +process.argv[4] || 12345;
 const D = vm.runInNewContext(fs.readFileSync(dataPath, 'utf8') +
-  ";({RARITY,SHINY,TYPES,TYPE_CHART,MOVES,ITEMS,START_ITEMS,LANDS,PARK,PORTALS,UNIS,TUNING,EVO_FORMS:typeof EVO_FORMS!=='undefined'?EVO_FORMS:[],EVOLUTIONS:typeof EVOLUTIONS!=='undefined'?EVOLUTIONS:null,MYTHICALS:typeof MYTHICALS!=='undefined'?MYTHICALS:[],MYTHIC:typeof MYTHIC!=='undefined'?MYTHIC:{}})", {});
-const { RARITY, SHINY, TYPE_CHART, MOVES, ITEMS, START_ITEMS, LANDS, PARK, PORTALS, UNIS, TUNING, EVO_FORMS, EVOLUTIONS, MYTHICALS, MYTHIC } = D;
+  ";({RARITY,SHINY,TYPES,TYPE_CHART,MOVES,ITEMS,START_ITEMS,LANDS,PARK,PORTALS,UNIS,TUNING,EVO_FORMS:typeof EVO_FORMS!=='undefined'?EVO_FORMS:[],EVOLUTIONS:typeof EVOLUTIONS!=='undefined'?EVOLUTIONS:null,MYTHICALS:typeof MYTHICALS!=='undefined'?MYTHICALS:[],MYTHIC:typeof MYTHIC!=='undefined'?MYTHIC:{},ALL_UNIS:typeof ALL_UNIS!=='undefined'?ALL_UNIS:UNIS,UNIBOX:typeof UNIBOX!=='undefined'?UNIBOX:null})", {});
+const { RARITY, SHINY, TYPE_CHART, MOVES, ITEMS, START_ITEMS, LANDS, PARK, PORTALS, UNIS, TUNING, EVO_FORMS, EVOLUTIONS, MYTHICALS, MYTHIC, ALL_UNIS, UNIBOX } = D;
+const { powerCalc, firstMover } = await import('../js/unibox.js');   // the game's own Uni Power + turn-order code (no copy to keep in step)
 const SPECIES = Object.fromEntries([...UNIS, ...EVO_FORMS, ...MYTHICALS].map((u) => [u.id, u]));   // base Unis + evolved forms + mythicals
 
 /* ---------- helpers (MIRROR game.js) ---------- */
@@ -470,3 +471,38 @@ if (MYTHICALS.length) {
     console.log(`    ${label.padEnd(26)} weakened to 20% in ${pct(weak / N, 0)} of fights · then caught ${pct(caught / weak)} · fled ${pct(fled / weak)} · ${(throws / weak).toFixed(1)} throws on average`);
   }
 }
+
+/* ======================= 9. Uni Power check ======================= */
+line('9. Uni Power check (UNIBOX.power: does the higher Power win 1-on-1?)');
+if (!UNIBOX) console.log('  no UNIBOX table in data.js');
+else {
+  const P = UNIBOX.power, pw = (u) => powerCalc(stats(u), u.lvl, u.moves, SPECIES[u.sid].types, SPECIES[u.sid].rarity, MOVES, P);
+  const ids = ALL_UNIS.map((u) => u.id), pickAt = (lvl) => { for (;;) { const s = ids[randi(0, ids.length - 1)]; if (lvl >= (SPECIES[s].evolve?.level || 1)) return s; } };
+  const smart = (me, foe) => myChoice(me, foe, false), wild = (me) => me.moves[randi(0, me.moves.length - 1)];
+  /* one fight to the end, both sides choosing the same way (MIRROR turn in game.js; order from firstMover) */
+  const duel = (a, b, choose) => {
+    a.hp = stats(a).hp; b.hp = stats(b).hp; const st = { a: { atk: 0, def: 0, spd: 0 }, b: { atk: 0, def: 0, spd: 0 } };
+    for (let t = 0; t < 60 && a.hp > 0 && b.hp > 0; t++) {
+      const ma = choose(a, b), mb = choose(b, a);
+      const first = firstMover({ pri: MOVES[ma].effect?.priority || 0, agi: stats(a).spd * STAGE(st.a.spd) }, { pri: MOVES[mb].effect?.priority || 0, agi: stats(b).spd * STAGE(st.b.spd) }, random);
+      if (first === 'a') { doMove(a, b, st.a, st.b, ma); if (b.hp > 0) doMove(b, a, st.b, st.a, mb); } else { doMove(b, a, st.b, st.a, mb); if (a.hp > 0) doMove(a, b, st.a, st.b, ma); }
+    }
+    return a.hp > 0 && b.hp <= 0 ? 1 : b.hp > 0 && a.hp <= 0 ? 0 : 0.5;
+  };
+  const groups = { 'same level': [0, 0], 'within 6 levels': [0, 0], 'up to 20 levels apart': [0, 0] }, buckets = {}; let all = [0, 0];
+  const N = 12000;
+  for (let i = 0; i < N; i++) {
+    const L = randi(5, 70), g = Object.keys(groups)[i % 3], L2 = clamp(g === 'same level' ? L : g === 'within 6 levels' ? L + randi(-6, 6) : L + randi(-20, 20), 2, 100);
+    const a = makeUni(pickAt(L), L), b = makeUni(pickAt(L2), L2);
+    let w = 0; for (let r = 0; r < 4; r++) w += duel(a, b, r % 2 ? smart : wild); w /= 4;
+    const pa = pw(a), pb = pw(b); if (w === 0.5 || pa === pb) continue;
+    const right = (pa > pb) === (w > 0.5) ? 1 : 0; groups[g][0] += right; groups[g][1]++; all[0] += right; all[1]++;
+    const k = Math.round(Math.log2(pa / pb) * 2) / 2; if (Math.abs(k) <= 1.5) (buckets[k] = buckets[k] || []).push(w);
+  }
+  console.log(`  higher Power won: ${pct(all[0] / all[1])} of ${all[1]} fights` + Object.entries(groups).map(([k, v]) => ` · ${k} ${pct(v[0] / v[1])}`).join(''));
+  console.log('  win rate by Power ratio: ' + Object.keys(buckets).map(Number).sort((x, y) => x - y).map((k) => `${(2 ** k).toFixed(2)}x ${pct(buckets[k].reduce((s, x) => s + x, 0) / buckets[k].length, 0)}`).join(' · '));
+  const ex = [['vamplet', 5], ['vamplet', 25], ['vamplet', 50], [ALL_UNIS.filter((u) => u.rarity === 'legendary' && !u.evo?.next).pop().id, 100]].concat(MYTHICALS.length ? [[MYTHICALS[0].id, 50]] : []);
+  console.log('  examples: ' + ex.map(([s, l]) => `${SPECIES[s].name} Lv ${l} = ${pw(makeUni(s, l))}`).join(' · '));
+  console.log('  aim: 75%+ overall (type matchups decide most of the rest) and 50% at 1.00x');
+}
+

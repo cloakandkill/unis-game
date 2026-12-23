@@ -380,3 +380,7 @@ The five mythical Unis are covered in full in docs/MYTHICALS.md. Their numbers a
 - **The best kit still takes several good throws.**
 - **Flee grace.** It never flees on its first 2 breakouts (`MYTHIC.fleeGrace`). After that, the flee chance is 15 %, lowered by low HP and by a berry.
 - **Getting it to 20 %.** An evolved team weakens it to 20 % without knocking it out in about 6 fights out of 10.
+
+## 9. Uni Power
+
+Uni Power (`UNIBOX.power` in `js/data.js`, formula and tuning in docs/UNIBOX.md) is one number for how strong a Uni is. Simulator section 9 fights about 11,000 random 1-on-1 battles (every species, evolved form and mythical, levels 5-70, real battle maths and turn order) and checks that the higher Power wins: 82% overall, 74% at the same level, 89% when levels are up to 20 apart; equal Power wins 51%, 1.41x the Power 82%, 2x 95%. Keep the overall line at 75% or more if you change the weights or the battle maths.
