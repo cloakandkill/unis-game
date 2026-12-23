@@ -2087,6 +2087,20 @@ const ALL_UNIS = [];
    firestore.rules: if you raise them here, raise them there too (the file
    says where), or the server refuses the bigger numbers.
    ===================================================================== */
+/* ============================================================
+   PLAYER PERKS: extras for named players, by their 6-letter friend code
+   (Social > Find shows your own code). Add or remove a code in a list,
+   then push: the player gets it the next time they reload.
+   - tapToWalk: these players can tap the map to walk (like dev mode, but
+     nothing else from the dev tools). They turn it on in Menu > Location,
+     and "My GPS" at the top takes them back to live GPS.
+   Friend codes are made on each phone and saved with the game, so a player
+   who starts a new game gets a new code: update the list if that happens.
+   ============================================================ */
+const PLAYER_PERKS = {
+  tapToWalk: ["A2N5UN"],
+};
+
 const SOCIAL = {
   /* friendship levels: pts needed, hearts shown, and perks.
      tradeCost  : coins each side pays to trade at any distance

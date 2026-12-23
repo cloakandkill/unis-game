@@ -1101,8 +1101,8 @@ function showMenu() {
     <h4>Explorer</h4>${OUT.menuRow()}
     <h4>Eggs</h4>${eggsButton()}
     <h4>Events</h4>${EV.menuRow()}
-    <h4>Location</h4><p class="note">${gpsActive() ? `Using GPS (accurate to about ${Math.round(GPS.acc || 0)} m). ${GPS.real ? 'You\'re away from the park, so you play on the real map around you: walk to move. Wild Unis come from the land that suits each place (water, parks, shops, schools...).' : 'Walk around the park to move.'}` : tapMode() ? 'Tap to walk is on (dev tools). "My GPS" at the top goes back to live GPS.' : GPS.err ? `No GPS right now (${esc(GPS.err)}). EPIC needs your location: turn it on below.` : GPS.map ? `You're about ${Math.round((GPS.metres || 0) / 1000 * 10) / 10} km from the park. GPS play works at the park.` : 'Waiting for your location...'}</p>
-    <div class="btns">${gpsActive() ? '' : '<button class="btn gold" id="mGps">Turn on location</button>'}<button class="btn" id="mPerm">Check camera and location</button></div>
+    <h4>Location</h4><p class="note">${gpsActive() ? `Using GPS (accurate to about ${Math.round(GPS.acc || 0)} m). ${GPS.real ? 'You\'re away from the park, so you play on the real map around you: walk to move. Wild Unis come from the land that suits each place (water, parks, shops, schools...).' : 'Walk around the park to move.'}` : tapMode() ? `Tap to walk is on${DEVSTATE.unlocked ? ' (dev tools)' : ''}: tap the map to move. "My GPS" at the top goes back to live GPS.` : GPS.err ? `No GPS right now (${esc(GPS.err)}). EPIC needs your location: turn it on below.` : GPS.map ? `You're about ${Math.round((GPS.metres || 0) / 1000 * 10) / 10} km from the park. GPS play works at the park.` : 'Waiting for your location...'}</p>
+    <div class="btns">${tapPerk() && !DEVSTATE.unlocked ? `<button class="btn ${tapMode() ? '' : 'gold'}" id="mTap">${tapMode() ? 'Back to live GPS' : 'Tap to walk'}</button>` : ''}${gpsActive() ? '' : '<button class="btn gold" id="mGps">Turn on location</button>'}<button class="btn" id="mPerm">Check camera and location</button></div>
     ${AUTH.menuHtml()}
     <h4>Saving</h4><p class="note">${saveStatus()}</p>
     <h4>About</h4><p class="note">All Unis, moves, items, lands, chests, rarities and shiny odds live in js/data.js, with notes at the top on how to add more.</p>
@@ -1113,6 +1113,7 @@ function showMenu() {
   AUTH.wireMenu(body);
   body.querySelector('#mGps')?.addEventListener('click', () => { startGps(); closeSheet(); });
   body.querySelector('#mPerm').onclick = () => checkPerms();
+  body.querySelector('#mTap')?.addEventListener('click', () => { setTapWalk(!tapMode()); closeSheet(); toast(tapMode() ? 'Tap to walk is on: tap the map to move' : 'Back on live GPS'); });
   let taps = 0; body.querySelector('#ver').onclick = () => { if (++taps >= 7) { taps = 0; askDev(); } };
   body.querySelector('#reset').onclick = async () => {
     const ok = await modal('Start over?', 'This erases your Unis and items.', [{ label: 'Erase and restart', value: 1, cls: 'danger' }, { label: 'Cancel', value: 0 }]);
@@ -1420,6 +1421,7 @@ async function startGame() {
     setBusy: (b) => { if (b) { G.evoWasBusy = G.busy; G.busy = true; G.route = null; } else { G.busy = !!G.evoWasBusy; } },
     refresh: (u) => { if (u && !$('#sheet').classList.contains('hidden')) showUni(u); } });
   MY.init({ S: () => S, G, SPECIES, save, toast, avgLevel, inPark: () => !G.real && !WORLD.on && located(), landHere: () => landHere(G.px, G.py), view: () => (GFX_OK && VIEW === 'map' ? VIEWS.world : null) });
+  if (S.tapWalk && tapPerk()) DEVSTATE.fakeLoc = true;   // a tap-to-walk player left it on last time
   updateModeChip(); await buildMap(); show('map');
   if (located()) for (let i = 0; i < 5; i++) spawnWild();
   loadChests();
@@ -1618,20 +1620,28 @@ function gpsFix(p) {
     GPS.map = [m.x, m.y]; GPS.acc = acc; GPS.inPark = WORLD.on || GPS.real || m.metres < GEO.parkRadiusMetres; GPS.err = null; GPS.metres = m.metres;
     gpsWalk(p);   // eggs: real walking distance
     SOC.onGps(p.coords.latitude, p.coords.longitude);   // nearby friends (opt-in; only a coarse square is shared)
-    if (!GPS.inPark && !GPS.warned && S) { GPS.warned = true; toast(tapMode() ? "You're not at the park: tap the map to walk (dev)." : "You're away from the park. GPS play works at the park.", 3600); }
+    if (!GPS.inPark && !GPS.warned && S) { GPS.warned = true; toast(tapMode() ? "You're not at the park: tap the map to walk." : "You're away from the park. GPS play works at the park.", 3600); }
     if (GPS.real && !WORLD.on && !GPS.realToast && S) { GPS.realToast = true; toast("You're away from the park: the map around you is real, and each place has its own Unis. Walk to explore!", 4200); }
     updateModeChip();
   }
 }
-function updateModeChip() { const el = $('#modechip'); if (!el) return; el.textContent = gpsActive() ? (WORLD.on ? 'World GPS' : GPS.real ? 'GPS · Real map' : 'GPS') : tapMode() ? 'Tap to walk (dev)' : 'No GPS'; el.title = GPS.err || ''; updateLocHelp(); }
+function updateModeChip() { const el = $('#modechip'); if (!el) return; el.textContent = gpsActive() ? (WORLD.on ? 'World GPS' : GPS.real ? 'GPS · Real map' : 'GPS') : tapMode() ? tapLabel() : 'No GPS'; el.title = GPS.err || ''; updateLocHelp(); }
 /* Everyone plays with live GPS. Tapping the map to walk ("tap mode") is a
    dev tool only (dev tools > Location). Without a location the game shows a
    panel that explains how to turn it on and a Try again button.          */
-const tapMode = () => DEVSTATE.fakeLoc && DEVSTATE.unlocked;
+const tapPerk = () => !!S && (typeof PLAYER_PERKS !== 'undefined' ? PLAYER_PERKS.tapToWalk || [] : []).map((c) => String(c).toUpperCase().trim()).includes(String(S.code || '').toUpperCase());   // PLAYER_PERKS in data.js
+const tapAllowed = () => DEVSTATE.unlocked || tapPerk();
+const tapMode = () => DEVSTATE.fakeLoc && tapAllowed();
+const tapLabel = () => DEVSTATE.unlocked ? 'Tap to walk (dev)' : 'Tap to walk';
+function setTapWalk(on) {   // players on PLAYER_PERKS.tapToWalk (and dev mode): remembered with the game
+  DEVSTATE.fakeLoc = !!on && tapAllowed(); G.route = null;
+  if (S && tapPerk()) { S.tapWalk = DEVSTATE.fakeLoc; save(); }
+  if (GPS.fix) gpsFix(GPS.fix); updateModeChip();
+}
 /* wild Unis, chests and mythicals only appear around a real position (live GPS, or dev tap-to-walk),
    never around the park entrance the map shows while the phone is still finding you */
 const located = () => gpsActive() || tapMode();
-$('#syncGps')?.addEventListener('click', () => { DEVSTATE.fakeLoc = false; G.route = null; if (GPS.fix) gpsFix(GPS.fix); updateModeChip(); toast(GPS.map ? 'Back on live GPS' : 'Back on live GPS: waiting for your location'); });
+$('#syncGps')?.addEventListener('click', () => { setTapWalk(false); toast(GPS.map ? 'Back on live GPS' : 'Back on live GPS: waiting for your location'); });
 function updateLocHelp() {
   const el = $('#locHelp'), sync = $('#syncGps'); if (!el) return;
   if (sync) sync.classList.toggle('hidden', !(tapMode() && S));
