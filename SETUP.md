@@ -33,6 +33,7 @@ When it works, the chip at the top right of the game says **Online** instead of 
 - Allow location when the game asks. Inside the park the chip at the top says **GPS** and you move by walking; each land only spawns its own Unis.
 - Anywhere else the chip says **Explore** and you move by tapping the map.
 - If the GPS position looks shifted from the real park, adjust `GEO` in `js/data.js` (anchor point, rotation).
+- **Testing GPS away from the park:** open dev tools > **World GPS (play anywhere)**. "Park around me" lays the park out around the spot where you turn it on (you start at the entrance). "All Dark Universe" (or any land) makes that land cover everywhere: its Unis and chests spawn around you as you walk, and the land re-centres on you if you walk far. Egg walking counts too. It stays on (on that phone) until you tap Turn off.
 - If you turn location off for the site, the game switches to Explore (tap to walk). Turn it back on in Chrome (icon left of the address > Permissions > Location) and reload.
 
 ## 4. AR catching

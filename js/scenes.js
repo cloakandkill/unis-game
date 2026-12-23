@@ -349,6 +349,7 @@ export class CatchView {
       Gfx.fit(); x.onEnd?.();
     });
     try { await started; } catch (e) { if (!x.ended) session.end().catch(() => {}); throw e; }
+    this.overlayOk = !!session.domOverlayState;   // shown in the AR/camera check (dev tools)
     try { const viewer = await session.requestReferenceSpace('viewer'); const hs = await session.requestHitTestSource({ space: viewer }); if (x.ended) hs.cancel?.(); else x.hitSource = hs; } catch (e) { /* no floor finding: we place the Uni ahead of you after a moment */ }
   }
   stopAR() { const s = this.xr?.session; if (s) s.end().catch(() => {}); }

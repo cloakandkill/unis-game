@@ -11,6 +11,7 @@ import { connect } from './net.js';
 import { tickAnims } from './models.js';
 import { FIREBASE, DEV } from './config.js';
 import { DEV_TOOLS } from './dev-tools.js';
+import * as DIAG from './diag.js';
 import { resolveLandmarks } from './landmarks.js';
 import * as OUT from './outfits.js';
 {
@@ -184,6 +185,9 @@ function landAt(x, y) {
   return null;
 }
 const walkable = (x, y) => landAt(x, y) !== null;
+/* the land that counts for spawns, chests and battles. In dev World GPS
+   mode with a fixed land, that land is everywhere. */
+const landHere = (x, y) => (WORLD.on && WORLD.land) ? WORLD.land : landAt(x, y);
 /* hub-and-spoke routing: leave your world by its portal, cross the hub,
    enter the other world by its portal */
 function route(x, y) {
@@ -371,7 +375,7 @@ function update(dt) {
     else if (g.kind === 'chest' && G.chests.includes(g.o)) openChest(g.o);
   }
   // which land am I in?
-  const land = landAt(G.px, G.py);
+  const land = landHere(G.px, G.py);
   if (land !== G.land) { G.land = land; $('#landname').textContent = land ? LANDS[land].name : 'Off the paths'; $('#landchip').style.setProperty('--lc', land ? LANDS[land].colour : '#888'); if (G.t > 1 && land) toast(`Entering ${LANDS[land].name}`, 1800); OUT.visit(land); }
   // fountain heal
   if (dist(G.px, G.py, PARK.heal[0], PARK.heal[1]) < TUNING.healRadius && G.t - G.healedAt > 20) {
@@ -411,7 +415,7 @@ function spawnWild(near = true, landOnly = null) {
   for (let tries = 0; tries < 30; tries++) {
     const a = rand(0, Math.PI * 2), d = Math.sqrt(rand(r0 * r0, r1 * r1));   // even spread over the ring's area
     const x = clamp(G.px + Math.cos(a) * d, 40, W - 40), y = clamp(G.py + Math.sin(a) * d, 60, W - 40);
-    const land = landAt(x, y); if (!land || (landOnly && land !== landOnly)) continue;
+    const land = landHere(x, y); if (!land || (landOnly && land !== landOnly)) continue;
     if (G.wild.some((w) => dist(w.x, w.y, x, y) < TUNING.spawnSpacing)) continue;
     const pool = UNIS.filter((u) => u.land === land); if (!pool.length) continue;   // land-exclusive spawns
     // pick the rarity tier first (RARITY weights are true percentages), then a Uni of that tier
@@ -433,7 +437,7 @@ function spawnChest() {
   for (let tries = 0; tries < 30; tries++) {
     const nearby = Math.random() < .6, a = rand(0, 7), d = rand(TUNING.chestNear[0], TUNING.chestNear[1]);
     const x = nearby ? clamp(G.px + Math.cos(a) * d, 50, W - 50) : rand(60, W - 60), y = nearby ? clamp(G.py + Math.sin(a) * d, 70, W - 50) : rand(80, W - 60);
-    const land = landAt(x, y); if (!land || G.chests.some((c) => dist(c.x, c.y, x, y) < 120)) continue;
+    const land = landHere(x, y); if (!land || G.chests.some((c) => dist(c.x, c.y, x, y) < 120)) continue;
     G.chests.push({ x, y, land }); return;
   }
 }
@@ -465,7 +469,7 @@ function startBattle(w) {
   const lead = partyUnis().find((u) => u.hp > 0);
   if (!lead) { toast('Your team needs rest. Visit the Constellation Carousel in the middle of the park.'); G.busy = false; return; }
   S.seen[w.sid] = 1; S.stats.battles++;
-  B = { foe, me: lead, land: landAt(w.x, w.y), st: { me: { atk: 0, def: 0, spd: 0 }, foe: { atk: 0, def: 0, spd: 0 } }, over: false, berry: false };
+  B = { foe, me: lead, land: landHere(w.x, w.y), st: { me: { atk: 0, def: 0, spd: 0 }, foe: { atk: 0, def: 0, spd: 0 } }, over: false, berry: false };
   const [b1, b2] = LANDS[B.land].battleBg; const top = $('#bTop'); top.style.setProperty('--b1', b1); top.style.setProperty('--b2', b2);
   $('#battle').classList.remove('hidden'); show('battle');
   renderBattle(); battleIntro();
@@ -633,6 +637,13 @@ async function openCatch(ar) {
    - AR  : the camera picture behind the Uni (phones without AR+).
    - off : the land's own backdrop.
    AR needs the site on https (GitHub Pages is) and camera permission.  */
+/* AR takes over the whole screen: hide the browser's bars while the camera is on */
+function enterFullscreen() {
+  const el = document.documentElement; if (document.fullscreenElement || !el.requestFullscreen) return;
+  try { el.requestFullscreen({ navigationUI: 'hide' }).then(() => { try { screen.orientation?.lock?.('portrait').catch(() => {}); } catch (e) { } }).catch((e) => DIAG.logEvent('fullscreen', DIAG.errText(e))); } catch (e) { DIAG.logEvent('fullscreen', DIAG.errText(e)); }
+}
+function leaveFullscreen() { if (document.fullscreenElement && !CC.keepFullscreen) document.exitFullscreen?.().catch(() => {}); }
+function arError(text) { const el = $('#cErr'); if (!el) return; el.textContent = text || ''; el.classList.toggle('hidden', !text); }
 const THROW_HELP = () => TUNING.ar?.helpText || 'Hold the coin, then flick it up at the Uni';
 async function setAR(on) {
   if (CC.switching) return; CC.switching = true;
@@ -640,10 +651,14 @@ async function setAR(on) {
 }
 async function setARNow(on) {
   const wasXR = !!VIEWS.catch?.xr; stopCam(); if (wasXR) VIEWS.catch.stopAR();
-  CC.ar = false; CC.mode = 'off'; $('#catch').classList.remove('xr');
+  CC.ar = false; CC.mode = 'off'; $('#catch').classList.remove('xr', 'cam'); arError('');
+  if (!on) leaveFullscreen();
   if (on) {
-    let denied = false;
+    let denied = false, why = [];
+    const note = DIAG.browserNote(); if (note) DIAG.logEvent('browser', note);
+    if (!(GFX_OK && CC.xrOK && B)) enterFullscreen();   // must happen straight from the tap
     if (GFX_OK && CC.xrOK && B) {
+      DIAG.logEvent('AR+', 'starting');
       try {
         CC.phase = 'place'; CC.msg = ''; $('#cHelp').textContent = 'Point your phone at the floor and move it slowly'; $('#cHelp').classList.remove('hidden');
         $('#catch').classList.add('xr'); VIEWS.catch.set(B.land, B.foe, true);
@@ -662,33 +677,42 @@ async function setARNow(on) {
         CC.mode = 'off'; CC.ar = false;
         $('#catch').classList.remove('xr'); CC.phase = 'idle'; $('#cHelp').textContent = THROW_HELP();
         if (e && e.name === 'NotSupportedError') CC.xrOK = false;   // this phone can't do AR+: go straight to the plain camera next time
-        console.warn('[AR+] not started:', e);
+        console.warn('[AR+] not started:', e); DIAG.logEvent('AR+', 'failed: ' + DIAG.errText(e)); why.push('AR+ ' + (e?.name || 'error'));
+        enterFullscreen();
         // a declined AR+ prompt is not a blocked camera: try the plain camera below, which asks for itself
       }
     }
     if (!CC.ar) {
       try {
-        const st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
-        CC.stream = st; const v = $('#cVid'); v.srcObject = st; v.classList.remove('hidden'); await v.play().catch(() => {}); CC.ar = true; CC.mode = 'cam';
-      } catch (e) { denied = e && (e.name === 'NotAllowedError' || e.name === 'SecurityError'); }
+        if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error(window.isSecureContext ? 'no camera API in this browser' : 'page is not https'), { name: 'NotSupportedError' });
+        DIAG.logEvent('camera', 'asking');
+        let st;
+        try { st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false }); }
+        catch (e1) { if (e1.name === 'NotAllowedError' || e1.name === 'SecurityError') throw e1; DIAG.logEvent('camera', 'retry plain: ' + DIAG.errText(e1)); st = await navigator.mediaDevices.getUserMedia({ video: true, audio: false }); }
+        CC.stream = st; const v = $('#cVid'); v.srcObject = st; v.muted = true; v.setAttribute('playsinline', ''); v.classList.remove('hidden');
+        try { await v.play(); } catch (e2) { DIAG.logEvent('camera', 'play() ' + DIAG.errText(e2)); }
+        CC.ar = true; CC.mode = 'cam'; $('#catch').classList.add('cam'); DIAG.logEvent('camera', 'on: ' + (st.getVideoTracks()[0]?.label || 'camera'));
+        setTimeout(() => { if (CC.mode === 'cam' && CC.stream === st && !v.videoWidth) { arError('The camera opened but sent no picture. Try AR off and on again.'); DIAG.logEvent('camera', 'no frames after 2.5 s'); } }, 2500);
+      } catch (e) { denied = e && (e.name === 'NotAllowedError' || e.name === 'SecurityError'); why.push('camera ' + (e?.name || 'error')); DIAG.logEvent('camera', 'failed: ' + DIAG.errText(e)); CC.camErr = DIAG.errText(e); }
     }
     if ($('#catch').classList.contains('hidden')) { stopCam(); if (VIEWS.catch?.xr) VIEWS.catch.stopAR(); return; }   // the catch closed while the camera was starting
-    if (!CC.ar) cameraHelp(denied);
+    if (!CC.ar) { leaveFullscreen(); arError(`Camera didn't open (${why.join(', ')})`); cameraHelp(denied, why); }
   }
   S.arPref = CC.ar; $('#cAR').textContent = CC.ar ? 'AR off' : 'AR on';
   if (GFX_OK && B && CC.mode !== 'xr') { VIEWS.catch.set(B.land, B.foe, CC.ar); $('#catch').style.background = CC.ar ? '#000' : VIEWS.catch.sky; }
   if (CC.mode === 'xr') $('#catch').style.background = 'transparent';
 }
 /* explain why the camera didn't open, and offer to try again */
-async function cameraHelp(denied) {
-  const text = denied
+async function cameraHelp(denied, why = []) {
+  const note = DIAG.browserNote();
+  const text = (note && !denied) ? note : denied
     ? 'Your browser is blocking the camera for this game. In Chrome, tap the icon left of the web address, then Permissions, then turn Camera on. Then tap Try again.'
     : location.protocol !== 'https:' ? 'AR only works when the game is opened from its https web address.' : "This phone's browser couldn't open the camera.";
-  const v = await modal('Camera not available', text, [{ label: 'Try again', value: 1, cls: 'gold' }, { label: 'Throw without camera', value: 0, cls: 'primary' }]);
+  const v = await modal('Camera not available', text + (why.length ? ` (${why.join(', ')})` : ''), [{ label: 'Try again', value: 1, cls: 'gold' }, { label: 'Throw without camera', value: 0, cls: 'primary' }]);
   if (v && !$('#catch').classList.contains('hidden')) setAR(true);   // the tap on Try again counts as a fresh tap for the permission prompt
 }
 function stopCam() { if (CC.stream) { CC.stream.getTracks().forEach((t) => t.stop()); CC.stream = null; } $('#cVid').classList.add('hidden'); }
-function closeCatch() { stopCam(); if (VIEWS.catch?.xr) VIEWS.catch.stopAR(); $('#catch').classList.remove('xr'); $('#catch').classList.add('hidden'); if (B && !B.over) { if (GFX_OK) show('battle'); VIEW = 'battle'; } }
+function closeCatch() { stopCam(); leaveFullscreen(); arError(''); if (VIEWS.catch?.xr) VIEWS.catch.stopAR(); $('#catch').classList.remove('xr'); $('#catch').classList.add('hidden'); if (B && !B.over) { if (GFX_OK) show('battle'); VIEW = 'battle'; } }
 $('#cAR').onclick = () => { if (CC.phase !== 'idle' && CC.phase !== 'place') return; setAR(!CC.ar); };
 /* a short message in the middle of the catch screen (toasts sit outside the AR overlay, so they don't show in AR+) */
 function flashMsg(text, ms = 1600) { CC.msg = text; clearTimeout(CC.msgTimer); CC.msgTimer = setTimeout(() => { if (CC.msg === text) CC.msg = ''; }, ms); }
@@ -881,7 +905,7 @@ function pickUni(title, ok) {
 async function useFromBag(k) {
   const it = ITEMS[k];
   if (it.kind === 'incubator') return showEggs();
-  if (it.kind === 'lure') { S.items[k]--; let n = 0; for (let i = 0; i < it.amount; i++) if (spawnWild(false, landAt(G.px, G.py))) n++; save(); closeSheet(); toast(`The lantern glows... ${n} Unis came to look!`); return; }
+  if (it.kind === 'lure') { S.items[k]--; let n = 0; for (let i = 0; i < it.amount; i++) if (spawnWild(false, landHere(G.px, G.py))) n++; save(); closeSheet(); toast(`The lantern glows... ${n} Unis came to look!`); return; }
   const u = await pickUni(`Use ${it.name} on...`, (x) => {
     if (it.kind === 'heal') return x.hp > 0 && x.hp < stats(x).hp;
     if (it.kind === 'revive') return x.hp <= 0;
@@ -1094,7 +1118,7 @@ function chestEgg(land) {
   return makeEgg({ sid: sp.id, tier: tierFor(sp.rarity), shiny: rollEggShiny(0), from: 'chest' });
 }
 function giveEgg(tier, land) {   // dev tool
-  const lid = LANDS[land] ? land : landAt(G.px, G.py) || S.faction, pool = UNIS.filter((u) => u.land === lid && (!tier || tierFor(u.rarity) === tier));
+  const lid = LANDS[land] ? land : landHere(G.px, G.py) || S.faction, pool = UNIS.filter((u) => u.land === lid && (!tier || tierFor(u.rarity) === tier));
   if (!pool.length || S.eggs.length >= EGGS.maxEggs) { toast('No room for an egg'); return null; }
   const sp = pool[randi(0, pool.length - 1)], e = makeEgg({ sid: sp.id, tier: tier || tierFor(sp.rarity), shiny: rollEggShiny(0), from: 'chest' });
   save(); toast(`Added a ${eggTier(e).label}`); return e;
@@ -1447,6 +1471,32 @@ async function settleRemote(remote) {
    Your phone's position is turned into map position with GEO in data.js.
    Away from the park the game switches to explore mode (tap to walk).  */
 const GPS = { on: true, map: null, inPark: false, acc: null, err: null, warned: false };
+/* ---------- dev: World GPS mode ----------
+   Makes real GPS work anywhere (for testing away from the park). The spot
+   where you turn it on becomes the park entrance ("Park around me"), or the
+   middle of one land that then covers the whole world. Walking far away
+   re-centres the land on you. Saved on this phone until you turn it off. */
+const WORLD = (() => { try { return JSON.parse(localStorage.getItem('epic-world')) || { on: false }; } catch (e) { return { on: false }; } })();
+const saveWorld = () => { try { localStorage.setItem('epic-world', JSON.stringify(WORLD)); } catch (e) { } };
+function worldStart(land) {
+  WORLD.on = true; WORLD.land = land || null; WORLD.anchor = null; saveWorld();
+  DEVSTATE.fakeLoc = false; GPS.warned = true; if (GPS.fix) gpsFix(GPS.fix); updateModeChip();
+}
+function worldStop() { WORLD.on = false; WORLD.anchor = null; saveWorld(); GPS.map = null; GPS.inPark = false; if (GPS.fix) gpsFix(GPS.fix); updateModeChip(); }
+function worldGeoToMap(lat, lon) {
+  const target = WORLD.land ? [LANDS[WORLD.land].area?.x ?? LANDS[WORLD.land].x, LANDS[WORLD.land].area?.y ?? LANDS[WORLD.land].y] : PARK.start;
+  if (!WORLD.anchor) { WORLD.anchor = { lat, lon, map: target }; saveWorld(); }
+  const A = WORLD.anchor, E = (lon - A.lon) * Math.cos(A.lat * Math.PI / 180) * 111320, N = (lat - A.lat) * 110850, a = GEO.rotation * Math.PI / 180, s = GEO.unitsPerMetre;
+  let x = A.map[0] + s * (E * Math.cos(a) + N * Math.sin(a)), y = A.map[1] + s * (E * Math.sin(a) - N * Math.cos(a));
+  // one-land mode: walked far from the middle? move the land (and everything on it) back under you
+  const lim = WORLD.recentreAfter || 380;
+  if (WORLD.land && Math.hypot(x - target[0], y - target[1]) > lim) {
+    const dx = target[0] - x, dy = target[1] - y; WORLD.anchor = { lat, lon, map: target }; saveWorld();
+    for (const o of [...G.wild, ...G.chests]) { o.x += dx; o.y += dy; if (o.hx != null) { o.hx += dx; o.hy += dy; } if (o.tx != null) { o.tx += dx; o.ty += dy; } }
+    G.px += dx; G.py += dy; G.bx += dx; G.by += dy; x = target[0]; y = target[1];
+  }
+  return { x, y, metres: 0 };
+}
 function geoToMap(lat, lon) {
   const E = (lon - GEO.anchorLon) * Math.cos(GEO.anchorLat * Math.PI / 180) * 111320, N = (lat - GEO.anchorLat) * 110850, a = GEO.rotation * Math.PI / 180, s = GEO.unitsPerMetre;
   return { x: GEO.anchorMap[0] + s * (E * Math.cos(a) + N * Math.sin(a)), y: GEO.anchorMap[1] + s * (E * Math.sin(a) - N * Math.cos(a)), metres: Math.hypot(E, N) };
@@ -1454,24 +1504,28 @@ function geoToMap(lat, lon) {
 function gpsActive() { return GPS.on && GPS.inPark && GPS.map && !DEVSTATE.fakeLoc; }
 function startGps() {
   if (!navigator.geolocation) { GPS.err = 'this browser has no GPS'; updateModeChip(); return; }
-  navigator.geolocation.watchPosition((p) => {
-    const m = geoToMap(p.coords.latitude, p.coords.longitude), now = Date.now(), acc = p.coords.accuracy;
-    // a vague fix (indoors, wifi only) right after a good one would make you jump: skip it
-    const vague = acc > (GEO.maxAccuracyMetres || 60);
-    if (vague && GPS.map && now - (GPS.goodAt || 0) < 20000) { GPS.acc = acc; return; }
-    if (!vague) GPS.goodAt = now;
-    GPS.map = [m.x, m.y]; GPS.acc = acc; GPS.inPark = m.metres < GEO.parkRadiusMetres; GPS.err = null; GPS.metres = m.metres;
-    gpsWalk(p);   // eggs: real walking distance
-    if (!GPS.inPark && !GPS.warned && S) { GPS.warned = true; toast("You're not at the park, so you're exploring by tapping the map.", 3600); }
-    updateModeChip();
-  }, (e) => {
+  navigator.geolocation.watchPosition((p) => { GPS.fix = p; GPS.fixAt = Date.now(); gpsFix(p); }, (e) => {
     // denied: back to explore mode for good. A timeout or lost signal keeps the last position.
+    GPS.errName = ['', 'PERMISSION_DENIED', 'POSITION_UNAVAILABLE', 'TIMEOUT'][e.code] || 'ERROR';
     if (e.code === 1) { GPS.map = null; GPS.inPark = false; GPS.err = 'location permission is off'; }
     else GPS.err = GPS.map ? null : (e.message || 'no signal yet');
     updateModeChip();
   }, { enableHighAccuracy: true, maximumAge: 2000, timeout: 20000 });
 }
-function updateModeChip() { const el = $('#modechip'); if (!el) return; el.textContent = gpsActive() ? 'GPS' : 'Explore'; el.title = GPS.err || ''; }
+function gpsFix(p) {
+  {
+    const m = WORLD.on ? worldGeoToMap(p.coords.latitude, p.coords.longitude) : geoToMap(p.coords.latitude, p.coords.longitude), now = Date.now(), acc = p.coords.accuracy;
+    // a vague fix (indoors, wifi only) right after a good one would make you jump: skip it
+    const vague = acc > (GEO.maxAccuracyMetres || 60);
+    if (vague && GPS.map && now - (GPS.goodAt || 0) < 20000) { GPS.acc = acc; return; }
+    if (!vague) GPS.goodAt = now;
+    GPS.map = [m.x, m.y]; GPS.acc = acc; GPS.inPark = WORLD.on || m.metres < GEO.parkRadiusMetres; GPS.err = null; GPS.metres = m.metres;
+    gpsWalk(p);   // eggs: real walking distance
+    if (!GPS.inPark && !GPS.warned && S) { GPS.warned = true; toast("You're not at the park, so you're exploring by tapping the map.", 3600); }
+    updateModeChip();
+  }
+}
+function updateModeChip() { const el = $('#modechip'); if (!el) return; el.textContent = gpsActive() ? (WORLD.on ? 'World GPS' : 'GPS') : 'Explore'; el.title = GPS.err || ''; }
 
 /* =============================== developer tools ===============================
    Hidden: press and hold your name (top left) for a few seconds, or tap
@@ -1505,6 +1559,38 @@ const devApi = {
   unlockAllOutfits: () => OUT.devUnlockAll(), outfits: OUT,
   teleport: (lid) => { const L = LANDS[lid]; DEVSTATE.fakeLoc = true; G.px = L.x; G.py = L.y + (lid === 'hub' ? 160 : 0); G.bx = G.px - 30; G.by = G.py + 20; G.route = null; updateModeChip(); toast(`Teleported to ${L.name}`); },
 };
+async function showDiag() {
+  const gps = { 'GPS mode': gpsActive() ? (WORLD.on ? 'World GPS' + (WORLD.land ? ' (' + LANDS[WORLD.land].name + ')' : ' (park around me)') : 'park GPS') : 'explore', 'GPS last fix': GPS.fixAt ? Math.round((Date.now() - GPS.fixAt) / 1000) + ' s ago, about ' + Math.round(GPS.acc || 0) + ' m accurate' : 'none yet',
+    'GPS error': GPS.err ? `${GPS.errName || ''} ${GPS.err}` : 'none', 'Distance to park': GPS.metres != null && !WORLD.on ? Math.round(GPS.metres) + ' m' : '-', 'AR+ checked at start': String(!!CC.xrOK), 'AR+ on-screen layer': VIEWS.catch?.overlayOk == null ? 'not tried yet' : String(VIEWS.catch.overlayOk), 'Last camera error': CC.camErr || 'none' };
+  const body = openSheet('AR, camera and GPS check', '<p class="note">Checking...</p>');
+  const rows = await DIAG.report(gps);
+  body.innerHTML = `<p class="note">Take a screenshot of this to share what your phone can do.</p>
+    <div class="diag">${rows.map(([k, v]) => `<div><b>${esc(k)}</b><span>${esc(v)}</span></div>`).join('')}</div>
+    <h4>Recent events</h4><div class="diag">${DIAG.recent().map((l) => `<div>${esc(l)}</div>`).join('') || '<div>none yet</div>'}</div>
+    <h4>Tests</h4><div class="btns"><button class="btn primary" id="tCam">Test camera</button><button class="btn" id="tXr">Test AR+</button><button class="btn" id="tGps">Test GPS</button><button class="btn" id="tBack">Back</button></div>
+    <div id="tOut" class="note"></div><video id="tVid" playsinline muted autoplay class="hidden" style="width:100%;border-radius:12px;margin-top:8px"></video>`;
+  const out = (t) => { body.querySelector('#tOut').textContent = t; };
+  body.querySelector('#tBack').onclick = () => showDev();
+  body.querySelector('#tCam').onclick = async () => {
+    out('Opening the camera...');
+    try { const st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false }); const v = body.querySelector('#tVid'); v.srcObject = st; v.classList.remove('hidden'); await v.play().catch(() => {});
+      setTimeout(() => { out(`Camera works: ${v.videoWidth}x${v.videoHeight} (${st.getVideoTracks()[0]?.label || 'camera'})`); DIAG.logEvent('test', 'camera ok ' + v.videoWidth + 'x' + v.videoHeight); }, 1200);
+      setTimeout(() => { st.getTracks().forEach((t) => t.stop()); v.classList.add('hidden'); }, 6000);
+    } catch (e) { out('Camera failed: ' + DIAG.errText(e)); DIAG.logEvent('test', 'camera ' + DIAG.errText(e)); }
+  };
+  body.querySelector('#tXr').onclick = async () => {
+    if (!navigator.xr) { out('No WebXR in this browser, so AR+ is off. The plain camera AR still works.'); return; }
+    out('Starting AR+... (Chrome may ask to use the camera)');
+    try { const ses = await navigator.xr.requestSession('immersive-ar', { requiredFeatures: ['hit-test'] }); DIAG.logEvent('test', 'AR+ session ok'); await ses.end(); out('AR+ works on this phone.'); }
+    catch (e) { out('AR+ failed: ' + DIAG.errText(e) + '. If it says NotSupportedError, install or update Google Play Services for AR from the Play Store.'); DIAG.logEvent('test', 'AR+ ' + DIAG.errText(e)); }
+  };
+  body.querySelector('#tGps').onclick = () => {
+    out('Asking for your location...');
+    if (!navigator.geolocation) { out('No GPS in this browser.'); return; }
+    navigator.geolocation.getCurrentPosition((p) => { out(`GPS works: accurate to about ${Math.round(p.coords.accuracy)} m.`); DIAG.logEvent('test', 'GPS ok ' + Math.round(p.coords.accuracy) + ' m'); },
+      (e) => { const n = ['', 'PERMISSION_DENIED', 'POSITION_UNAVAILABLE', 'TIMEOUT'][e.code] || 'ERROR'; out(`GPS failed: ${n} ${e.message || ''}`); DIAG.logEvent('test', 'GPS ' + n); }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+  };
+}
 function showDev() {
   const opts = LAND_ORDER.flatMap((l) => UNIS.filter((u) => u.land === l)).map((u) => `<option value="${u.id}">${esc(LANDS[u.land].name)}: ${esc(u.name)} (${RARITY[u.rarity].label})</option>`).join('');
   const body = openSheet('Developer tools', `
@@ -1512,6 +1598,9 @@ function showDev() {
     <h4>Switch my faction</h4><div class="btns">${LAND_ORDER.map((l) => `<button class="btn" data-fac="${l}">${esc(LANDS[l].faction)}</button>`).join('')}</div>
     <h4>Location</h4><p class="note">${gpsActive() ? 'Following GPS.' : DEVSTATE.fakeLoc ? 'Fake location on: tap the map to walk.' : `GPS ${GPS.inPark ? 'in park' : 'away from the park'}${GPS.err ? ': ' + esc(GPS.err) : ''}.`}</p>
     <div class="btns">${LAND_ORDER.map((l) => `<button class="btn" data-tp="${l}">Go to ${esc(LANDS[l].name)}</button>`).join('')}<button class="btn" id="dGps">${DEVSTATE.fakeLoc ? 'Use real GPS' : 'Fake location'}</button></div>
+    <h4>World GPS (play anywhere)</h4><p class="note">${WORLD.on ? `On: real GPS works here, ${WORLD.land ? `everywhere is ${esc(LANDS[WORLD.land].name)}` : 'with the park laid out around the spot where you turned it on'}.` : 'Off: GPS only works at the park.'} Spawns, chests and egg walking follow your real steps.</p>
+    <div class="btns"><button class="btn ${WORLD.on && !WORLD.land ? 'primary' : ''}" data-world="park">Park around me</button>${LAND_ORDER.map((l) => `<button class="btn ${WORLD.on && WORLD.land === l ? 'primary' : ''}" data-world="${l}">All ${esc(LANDS[l].name)}</button>`).join('')}${WORLD.on ? '<button class="btn" id="dWorldOff">Turn off</button>' : ''}</div>
+    <h4>Checks</h4><div class="btns"><button class="btn gold" id="dDiag">AR, camera and GPS check</button></div>
     <h4>Spawn a Uni</h4><div class="field"><select id="dUni" style="flex:1;min-height:46px;border-radius:12px;font-size:15px">${opts}</select></div>
     <div class="field"><input id="dLvl" type="number" min="1" max="100" value="${avgLevel()}" style="max-width:90px"><label style="display:flex;align-items:center;gap:6px"><input id="dShiny" type="checkbox"> Shiny</label></div>
     <div class="btns"><button class="btn primary" id="dSpawn">Spawn next to me</button><button class="btn" id="dBattle">Battle it now</button><button class="btn" id="dGive">Add to my collection</button></div>
@@ -1527,6 +1616,9 @@ function showDev() {
   on('[data-style]', async (b) => { DEVSTATE.style = b.dataset.style || null; toast('Redrawing the map...'); await buildMap(); toast(`Map style: ${MAP_STYLES[DEVSTATE.style || S.faction].name}`); });
   on('[data-fac]', async (b) => { S.faction = b.dataset.fac; DEVSTATE.style = null; save(); document.documentElement.style.setProperty('--fc', LANDS[S.faction].colour); await buildMap(); toast(`You're now ${LANDS[S.faction].faction}`); });
   on('[data-tp]', (b) => devApi.teleport(b.dataset.tp));
+  on('[data-world]', (b) => { worldStart(b.dataset.world === 'park' ? null : b.dataset.world); toast(GPS.fix ? 'World GPS on' : 'World GPS on: waiting for your location'); showDev(); });
+  on('#dWorldOff', () => { worldStop(); toast('World GPS off'); showDev(); });
+  on('#dDiag', () => showDiag());
   on('#dGps', () => { DEVSTATE.fakeLoc = !DEVSTATE.fakeLoc; updateModeChip(); showDev(); });
   const pickU = () => ({ sid: body.querySelector('#dUni').value, lvl: clamp(+body.querySelector('#dLvl').value || 5, 1, 100), shiny: body.querySelector('#dShiny').checked });
   on('#dSpawn', () => { const p = pickU(); devApi.spawn(p.sid, { level: p.lvl, shiny: p.shiny }); });
