@@ -115,7 +115,7 @@ export function leave(rid) { const g = G_[rid]; if (!g) return; flush(g, true); 
 
 /* a hit: dmg HP off a boss whose max HP (at your level) is bossMax */
 export function hit(g, dmg, bossMax) {
-  const u = Math.max(1, Math.round(dmg / Math.max(1, bossMax) * UNIT));
+  const u = Math.min(Math.max(1, left(g)), Math.max(1, Math.round(dmg / Math.max(1, bossMax) * UNIT)));   // no more than the HP that's left
   g.me += u; state().dmg[g.raid.rid] = g.me; flush(g);
   return u;
 }

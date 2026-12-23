@@ -70,6 +70,36 @@ Dev tools > Show FPS shows frames per second, the slowest frame in the last 2 se
 
 ## GPS smoothing
 `TUNING.gpsSmooth` in js/data.js: while you stand still, GPS wobbles smaller than a dead zone (60% of the fix's accuracy, 2-10 m) are ignored; when you walk, the explorer glides toward each new fix (`follow`), turns gently, and only switches between Walk and Idle when the speed clearly changes.
+## Ritual bosses (multiplayer boss fights)
+Settings: `RAIDS` in js/data.js. The bosses' Unis: `RAID_UNIS`. Their outfit pieces: `OUTFITS.items` with `unlock: { raid: true }`. Code: js/raids.js, the battle parts in js/game.js (`startRaid`, `raidSync`, `raidWin`, `B.raid`), and the platforms on the map in js/scenes.js with the stones from js/leader-figures.js (`ritualPlatform`).
+
+Five ritual platforms stand on the park map, one per land (the stone circles with glowing runes):
+
+| Platform | Land | Boss (exclusive Uni) |
+|---|---|---|
+| Moonlit altar | Dark Universe | Wraithmaw |
+| Glitch pedestal | Super Nintendo World | Voidbyte |
+| Storm stones | Isle of Berk | Tempestor |
+| Rune circle | Wizarding World | Hexarch |
+| Star altar | Celestial Park | Cosmagon |
+
+How it plays:
+- When: every `everyMinutes` (30) each platform rolls for a boss with `chance` (60%). If one comes, it stays for `activeMinutes` (15) somewhere inside that half hour, then leaves. Every phone works this out from the shared clock, so everyone sees the same boss at the same time. The boss floats over its platform with a beam and a label showing how many players are in the group; a quiet platform's card says roughly when the next boss is due.
+- Joining: walk within `reach` (70 m), tap the platform, then **Join the group and fight**. The card shows the shared HP bar and who's in.
+- Shared HP: the boss has `hpShare.base` (3) full HP bars, plus `hpShare.perPlayer` (1.5) more for each extra player. Each hit takes off the share of a bar it would take off the boss at your own level, so players of any level add up fairly. Everyone sees the same bar, and other players' hits come in while you fight.
+- The boss is `level.over` (5) levels above your best Uni (between `level.min` and `level.max`), and its hits are `bossDamage` (60%) of normal, because it's fighting the whole group. It can't heal or drain, you can't throw coins or run (only **Leave**), and leaving keeps your damage, so you can come back while the boss is still there.
+- If your team faints, your damage stays with the group; heal up and rejoin.
+- Win (once per boss, only if you hit it): XP (`xp` + 8 per boss level), items from `items`, a `pieceChance` (35%) chance at a ritual outfit piece you don't have yet, then the boss's Uni with `catchTries` (5) Summit Coins to catch it.
+- If nobody beats it before its time runs out, it sinks back into the stones and there's no reward.
+
+Many phones at once: each player writes only their own running total to the database (`raids/{boss}/p/{player}`), so nobody overwrites anyone. The boss's HP is worked out from everyone's totals, so a player who drops out mid-fight keeps their damage and still counts as one of the group. Without the database (offline, or before the rules are published), you fight the boss alone with the same rules.
+
+Add a platform: add an entry to `RAIDS.platforms` (an id starting `rit_` with only letters after it, a name, a land, a spot on the park map in `at`, and a boss Uni id), add its boss to `RAID_UNIS` (then build its model: `python3 tools/blender/make_models.py --only <id>` and `node tools/blender/squash_glb.mjs models/<id>.glb`). Add ritual outfit pieces with `unlock: { raid: true }`.
+
+Dev tools > Ritual bosses: raise any boss at its platform right now and fight it from anywhere (this phone only; it doesn't use the shared group).
+
+Database rules: ritual bosses need the `raids` part of firestore.rules. After any change to firestore.rules, run `node tools/short_rules.mjs` to remake **firestore.short.rules**, the same rules without comments, which is the version to paste into Firebase on a phone.
+
 ## Land leaders (badges, exclusive Unis, leader outfits)
 Settings and leaders: `LEADERS` in js/data.js. Their Unis: `LEADER_UNIS`. Their outfit pieces: `OUTFITS.items` with `unlock: { leader: "<id>" }`. Code: js/leaders.js, plus the battle parts in js/game.js (`startLeader`, `B.boss`, `startBonusCatch`) and the floating figures in js/scenes.js (`makeLeader`).
 

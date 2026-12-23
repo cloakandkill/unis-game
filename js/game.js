@@ -6,26 +6,26 @@
    battle · catching · team/bag/dex sheets · friends & trading · boot
    ===================================================================== */
 import * as THREE from 'three';
-import { Gfx, WorldView, BattleView, CatchView } from './scenes.js';
-import { connect } from './net.js';
-import { tickAnims } from './models.js';
-import { FIREBASE, DEV } from './config.js';
-import { DEV_TOOLS } from './dev-tools.js';
-import * as DIAG from './diag.js';
-import * as PERM from './perms.js';
-import { resolveLandmarks } from './landmarks.js';
-import * as OUT from './outfits.js';
-import * as LEAD from './leaders.js';   // land leaders (LEADERS in data.js)
-import * as RAID from './raids.js';   // ritual bosses (RAIDS in data.js)
-import { WM } from './worldmap.js';
-import { paintParkMap, themeOf } from './themes.js';
-import * as EV from './events.js';
-import * as EVO from './evolve.js';
-import * as UB from './unibox.js';
-import * as SOC from './social.js';
-import * as AUTH from './auth.js';
-import * as MY from './mythic.js';
-import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
+import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261223.2250';
+import { connect } from './net.js?v=20261223.2250';
+import { tickAnims } from './models.js?v=20261223.2250';
+import { FIREBASE, DEV } from './config.js?v=20261223.2250';
+import { DEV_TOOLS } from './dev-tools.js?v=20261223.2250';
+import * as DIAG from './diag.js?v=20261223.2250';
+import * as PERM from './perms.js?v=20261223.2250';
+import { resolveLandmarks } from './landmarks.js?v=20261223.2250';
+import * as OUT from './outfits.js?v=20261223.2250';
+import * as LEAD from './leaders.js?v=20261223.2250';   // land leaders (LEADERS in data.js)
+import * as RAID from './raids.js?v=20261223.2250';   // ritual bosses (RAIDS in data.js)
+import { WM } from './worldmap.js?v=20261223.2250';
+import { paintParkMap, themeOf } from './themes.js?v=20261223.2250';
+import * as EV from './events.js?v=20261223.2250';
+import * as EVO from './evolve.js?v=20261223.2250';
+import * as UB from './unibox.js?v=20261223.2250';
+import * as SOC from './social.js?v=20261223.2250';
+import * as AUTH from './auth.js?v=20261223.2250';
+import * as MY from './mythic.js?v=20261223.2250';
+import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261223.2250';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
 {
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -892,7 +892,7 @@ async function doMove(side, mId) {
     const stab = typesOf(A).includes(mv.type) ? 1.25 : 1, eff = effOf(mv.type, D), crit = Math.random() < 1 / 16 ? 1.5 : 1;
     let dmg = damageOf(L, mv.power, atk, def, stab, eff, crit, rand(.85, 1));
     if (B.raid && side === 'foe') dmg = Math.max(1, Math.round(dmg * (RAIDS.bossDamage ?? .6)));   // the boss fights the whole group at once
-    if (B.raid && side === 'me') { RAID.hit(B.raid.g, Math.min(dmg, D.hp), ds.hp); raidSync(); }   // your hit goes on the shared HP bar
+    if (B.raid && side === 'me') { RAID.hit(B.raid.g, dmg, ds.hp); raidSync(); }   // your hit goes on the shared HP bar
     else D.hp = Math.max(0, D.hp - dmg); updateBoxes(); if (GFX_OK) await VIEWS.battle.hit(other, tc); else await sleep(380);
     if (crit > 1) await say('A critical hit!');
     if (eff > 1) await say("It's super effective!"); else if (eff < 1) await say("It's not very effective...");
