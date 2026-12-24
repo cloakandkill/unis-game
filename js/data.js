@@ -2698,3 +2698,26 @@ const UNIBOX = {
      until it levels up. */
   evolvePrompt: { afterBattle: true, settleMs: 0 },
 };
+
+/* =====================================================================
+   AUTO_BATTLE — the ⚔ button on the map (js/game.js, "auto battle").
+   While it's on, your team quietly fights wild Unis near you, one at a
+   time, with no battle screen. Every team Uni that is still standing gets
+   the bench share of the XP (TUNING.teamXpShare of a normal win), HP
+   losses are real, and a beaten Uni disappears for you only (others still
+   see it). It stops when your team faints, or when you start a battle, a
+   catch, a trade or a boss fight, and it only runs while the game is open
+   and on the map. Guide: docs/DESIGNER-GUIDE.md "Auto battle".
+   ===================================================================== */
+const AUTO_BATTLE = {
+  on: true,                 // false = no ⚔ button
+  rangeMetres: 40,          // fights wild Unis within this distance of you
+  secondsPerTurn: 2.5,      // a fight takes (turns x this) seconds ...
+  minFightSeconds: 10,      // ... but never less than this, so it's no faster than playing by hand
+  restSeconds: 6,           // pause between fights
+  maxTurns: 40,             // a fight that goes on longer ends with the wild Uni running off
+  skipShiny: true,          // never fights shinies (catch those yourself)
+  skipRarities: ["mythical"],   // rarities it leaves alone
+  skipNew: true,            // leaves Unis you haven't caught yet (so new ones aren't lost)
+  winCoins: true,           // the usual chance of Ancient Coins after a win (TUNING.winCoins)
+};

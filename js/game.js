@@ -6,26 +6,26 @@
    battle · catching · team/bag/dex sheets · friends & trading · boot
    ===================================================================== */
 import * as THREE from 'three';
-import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261224.0122';
-import { connect } from './net.js?v=20261224.0122';
-import { tickAnims } from './models.js?v=20261224.0122';
-import { FIREBASE, DEV } from './config.js?v=20261224.0122';
-import { DEV_TOOLS } from './dev-tools.js?v=20261224.0122';
-import * as DIAG from './diag.js?v=20261224.0122';
-import * as PERM from './perms.js?v=20261224.0122';
-import { resolveLandmarks } from './landmarks.js?v=20261224.0122';
-import * as OUT from './outfits.js?v=20261224.0122';
-import * as LEAD from './leaders.js?v=20261224.0122';   // land leaders (LEADERS in data.js)
-import * as RAID from './raids.js?v=20261224.0122';   // ritual bosses (RAIDS in data.js)
-import { WM } from './worldmap.js?v=20261224.0122';
-import { paintParkMap, themeOf } from './themes.js?v=20261224.0122';
-import * as EV from './events.js?v=20261224.0122';
-import * as EVO from './evolve.js?v=20261224.0122';
-import * as UB from './unibox.js?v=20261224.0122';
-import * as SOC from './social.js?v=20261224.0122';
-import * as AUTH from './auth.js?v=20261224.0122';
-import * as MY from './mythic.js?v=20261224.0122';
-import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261224.0122';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
+import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261224.0135';
+import { connect } from './net.js?v=20261224.0135';
+import { tickAnims } from './models.js?v=20261224.0135';
+import { FIREBASE, DEV } from './config.js?v=20261224.0135';
+import { DEV_TOOLS } from './dev-tools.js?v=20261224.0135';
+import * as DIAG from './diag.js?v=20261224.0135';
+import * as PERM from './perms.js?v=20261224.0135';
+import { resolveLandmarks } from './landmarks.js?v=20261224.0135';
+import * as OUT from './outfits.js?v=20261224.0135';
+import * as LEAD from './leaders.js?v=20261224.0135';   // land leaders (LEADERS in data.js)
+import * as RAID from './raids.js?v=20261224.0135';   // ritual bosses (RAIDS in data.js)
+import { WM } from './worldmap.js?v=20261224.0135';
+import { paintParkMap, themeOf } from './themes.js?v=20261224.0135';
+import * as EV from './events.js?v=20261224.0135';
+import * as EVO from './evolve.js?v=20261224.0135';
+import * as UB from './unibox.js?v=20261224.0135';
+import * as SOC from './social.js?v=20261224.0135';
+import * as AUTH from './auth.js?v=20261224.0135';
+import * as MY from './mythic.js?v=20261224.0135';
+import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261224.0135';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
 {
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -189,7 +189,7 @@ function initGfx() {
   VIEWS.world = new WorldView(o); VIEWS.battle = new BattleView(o); VIEWS.catch = new CatchView(o);
   WM.attach(VIEWS.world, WM.hooks);   // the real-world map (js/worldmap.js)
 }
-function show(view) { VIEW = view; updateLocHelp(); if (!GFX_OK) return; ({ map: () => VIEWS.world.attach(mapHost), battle: () => VIEWS.battle.attach($('#bTop')), catch: () => VIEWS.catch.attach($('#catch')) })[view](); }
+function show(view) { VIEW = view; if (view !== 'map') stopAuto('Auto battle stopped'); updateLocHelp(); if (!GFX_OK) return; ({ map: () => VIEWS.world.attach(mapHost), battle: () => VIEWS.battle.attach($('#bTop')), catch: () => VIEWS.catch.attach($('#catch')) })[view](); }
 
 /* ---------- where am I? ----------
    Lands are ovals (LANDS[id].area); portal paths join the hub to each
@@ -335,6 +335,102 @@ function onTap(x0, y0) {
 }
 let dragging = false;
 
+/* ---------- auto battle (AUTO_BATTLE in js/data.js) ----------
+   The ⚔ button. While on, the nearest wild Uni in range (not shiny, not mythical, one you've caught
+   before) is fought in the background with the same damage formula as a real battle: your first
+   standing Uni uses its strongest move, the wild one a random attack, faster one first, and the next
+   team Uni steps in when one faints. The result is worked out when the fight starts and applied when
+   it ends (turns x secondsPerTurn later): HP losses, the bench XP share for every standing team Uni,
+   coins. The beaten Uni is gone for you only (markGone, like after a battle). */
+const AUTO = { on: false, fight: null, restUntil: 0 };
+const ABset = () => (typeof AUTO_BATTLE !== 'undefined' && AUTO_BATTLE) || { on: false };
+function autoOk(w) {
+  const sp = SPECIES[w.sid], A = ABset();
+  return !!sp && !w.auto && !(A.skipShiny !== false && w.shiny) && !(A.skipRarities || ['mythical']).includes(sp.rarity) && !(A.skipNew !== false && !S.caught[w.sid]);
+}
+function updateAutoBtn() {
+  const b = $('#autoBtn'); if (!b) return;
+  b.classList.toggle('hidden', !S || ABset().on === false || VIEW !== 'map');
+  b.classList.toggle('on', AUTO.on); b.setAttribute('aria-pressed', String(AUTO.on));
+  const t = AUTO.on ? 'On' : 'Auto'; if (b.lastElementChild.textContent !== t) b.lastElementChild.textContent = t;
+}
+function setAuto(on) {
+  const A = ABset(); if (on && A.on === false) return;
+  if (on && allFainted()) return toast('Your team needs healing before auto battle', 2400);
+  if (!on) return stopAuto('Auto battle is off');
+  AUTO.on = true; AUTO.fight = null; AUTO.restUntil = G.t + 1; updateAutoBtn();
+  toast(`Auto battle on: your team fights wild Unis within ${A.rangeMetres || 40} m. It leaves shinies, mythicals and Unis you haven't caught yet.`, 3800);
+}
+function stopAuto(why) {
+  if (!AUTO.on) return;
+  if (AUTO.fight) AUTO.fight.w.auto = false;   // a fight in progress just ends: nothing happens to either side
+  AUTO.on = false; AUTO.fight = null; updateAutoBtn(); if (why) toast(why, 2600);
+}
+$('#autoBtn').onclick = () => setAuto(!AUTO.on);
+function simAuto(w) {
+  const A = ABset(), foe = makeUni(w.sid, w.lvl, false), R = rulesFrom(stats, typesOf);
+  const team = partyUnis().filter((u) => u.hp > 0).map((u) => ({ u, hp: u.hp }));
+  const hitOf = (a, d, m) => {
+    const mv = MOVES[m]; if (!mv || !(mv.power > 0) || Math.random() * 100 >= mv.acc) return 0;
+    const stab = typesOf(a).includes(mv.type) ? 1.25 : 1, crit = Math.random() < 1 / 16 ? 1.5 : 1;
+    return damageOf(a.lvl, mv.power, stats(a).atk, stats(d).def, stab, effOf(mv.type, d), crit, rand(.85, 1));
+  };
+  const bestMove = (a, d) => { let bm = null, bv = 0; for (const m of a.moves) { const r = damageRange(R, a, d, m); const v = r ? r.max * (MOVES[m].acc / 100) : 0; if (v > bv) { bv = v; bm = m; } } return bm; };
+  const foeMoves = foe.moves.filter((m) => MOVES[m]?.power > 0);
+  let i = 0, fhp = foe.hp, turns = 0;
+  while (i < team.length && fhp > 0 && turns < (A.maxTurns || 40)) {
+    turns++; const me = team[i], meFirst = stats(me.u).spd >= stats(foe).spd;
+    for (const side of meFirst ? ['me', 'foe'] : ['foe', 'me']) {
+      if (fhp <= 0 || me.hp <= 0) break;
+      if (side === 'me') { const m = bestMove(me.u, foe); if (m) fhp -= hitOf(me.u, foe, m); }
+      else if (foeMoves.length) me.hp = Math.max(0, me.hp - hitOf(foe, me.u, foeMoves[randi(0, foeMoves.length - 1)]));
+    }
+    if (me.hp <= 0) i++;
+  }
+  return { won: fhp <= 0, wiped: i >= team.length, turns, team };
+}
+function autoTick() {
+  updateAutoBtn();
+  if (!AUTO.on || !S) return;
+  if (B || VIEW !== 'map' || SOC.busy()) return stopAuto('Auto battle stopped');   // you started a battle, a catch, a boss fight or a friend battle
+  if (document.hidden || G.hatching) return;
+  const A = ABset(), f = AUTO.fight;
+  if (f) {
+    if (!G.wild.includes(f.w)) { f.w.auto = false; AUTO.fight = null; return; }   // it ran off or ran out of time
+    if (G.t - f.fx > 1.1 && GFX_OK) { f.fx = G.t; VIEWS.world.burstAt(f.w.x, f.w.y, TYPES[SPECIES[f.w.sid].types[0]]?.colour || '#ffffff', 8); }
+    if (G.t >= f.end) finishAuto(f);
+    return;
+  }
+  if (G.t < AUTO.restUntil) return;
+  if (allFainted()) return stopAuto('Your team needs healing, so auto battle stopped');
+  const range = (A.rangeMetres || 40) * GEO.unitsPerMetre; let best = null, bd = Infinity;
+  for (const w of G.wild) { if (!autoOk(w)) continue; const d = dist(G.px, G.py, w.x, w.y); if (d < range && d < bd) { bd = d; best = w; } }
+  if (!best) { AUTO.restUntil = G.t + 2; return; }
+  const sim = simAuto(best);
+  best.auto = true; best.walking = false;
+  AUTO.fight = { w: best, sim, end: G.t + Math.max(A.minFightSeconds || 10, sim.turns * (A.secondsPerTurn || 2.5)), fx: 0 };
+}
+async function finishAuto(f) {
+  const A = ABset(), w = f.w, sp = SPECIES[w.sid]; AUTO.fight = null; w.auto = false;
+  for (const t of f.sim.team) t.u.hp = Math.max(0, Math.min(t.u.hp, t.hp));   // real HP loss
+  G.wild = G.wild.filter((x) => x !== w); if (w.gid) markGone(w.gid, w.dieMs);   // gone for you only
+  S.seen[w.sid] = 1; S.stats.battles++; S.stats.autoBattles = (S.stats.autoBattles || 0) + 1;
+  if (f.sim.won) {
+    S.stats.wins = (S.stats.wins || 0) + 1;
+    const xp = Math.round((10 + w.lvl * 6) * RARITY[sp.rarity].xp * EV.xpFactor(w.land || landHere(w.x, w.y)));
+    const amt = Math.max(1, Math.round(xp * (TUNING.teamXpShare || 0)));
+    const tell = (t) => { if (!/ gained \d+ XP/.test(t)) toast(t, 2600); return Promise.resolve(); };   // level-ups and new moves still show
+    let coins = 0; const wc = TUNING.winCoins; if (A.winCoins !== false && wc && Math.random() < wc[0]) { coins = randi(wc[1], wc[2]); S.items.coin_ancient = (S.items.coin_ancient || 0) + coins; }
+    if (GFX_OK) VIEWS.world.burstAt(w.x, w.y, '#ffd84a', 22);
+    toast(`Auto battle: your team beat a wild ${sp.name} (+${amt} XP each${coins ? `, ${coins} Ancient Coin${coins > 1 ? 's' : ''}` : ''})`, 2600);
+    for (const u of partyUnis()) if (u.hp > 0 && u.lvl < 100) await giveXP(u, amt, tell);
+    UB.afterBattle();
+  } else if (!f.sim.wiped) toast(`The wild ${sp.name} ran off`, 2000);
+  save();
+  if (allFainted()) { S.wipedAt = Date.now(); save(); updateHealGuide(); stopAuto('Your team fainted, so auto battle stopped. Heal up to go again.'); }
+  else AUTO.restUntil = G.t + (A.restSeconds ?? 6);
+}
+
 /* ---------- nearby friends on the map (SOCIAL.nearby; js/social.js) ----------
    Only a friend's rough square (about 150 m) is known. Each one stands at a steady made-up spot
    inside that square (from their id + square, so it doesn't jump around), never right on top of
@@ -430,6 +526,7 @@ function update(dt) {
     if (!G.route.length && !dragging) G.route = null;
   }
   eggTick(dist(ox, oy, G.px, G.py));   // eggs: tap-walk distance + hatch check
+  autoTick();   // the ⚔ auto battle
   // GPS: follow the phone's real position
   if (gpsActive()) {
     /* GPS comes about once a second and wobbles a few metres even when you stand still. Smooth it:
@@ -449,7 +546,7 @@ function update(dt) {
   // wild Unis wander around where they appeared, inside their own land
   for (const w of G.wild) {
     if (w.hx == null) { w.hx = w.x; w.hy = w.y; }
-    if (!w.walking && Math.random() < dt * .3) { const a = rand(0, 7), r = rand(10, 60), tx = w.hx + Math.cos(a) * r, ty = w.hy + Math.sin(a) * r; if (landHere(tx, ty) === landHere(w.hx, w.hy) && (!G.real || WM.spotOk(tx, ty, w.land))) { w.tx = tx; w.ty = ty; w.walking = true; } }
+    if (!w.walking && !w.auto && Math.random() < dt * .3) { const a = rand(0, 7), r = rand(10, 60), tx = w.hx + Math.cos(a) * r, ty = w.hy + Math.sin(a) * r; if (landHere(tx, ty) === landHere(w.hx, w.hy) && (!G.real || WM.spotOk(tx, ty, w.land))) { w.tx = tx; w.ty = ty; w.walking = true; } }
     if (w.walking) { const d = dist(w.x, w.y, w.tx, w.ty); if (d < 2) w.walking = false; else { const s = Math.min(d, 26 * dt); w.x += (w.tx - w.x) / d * s; w.y += (w.ty - w.y) / d * s; } }
   }
   // buddy follows
@@ -475,7 +572,7 @@ function update(dt) {
     chestsTick(); }
   MY.tick();   // mythical: expiry, and back on the map after a reload
   regen(dt);
-  G.wild = G.wild.filter((w) => w.keep || w.gid || (G.t - w.born < (w.life || TUNING.wildLife) && dist(w.x, w.y, G.px, G.py) < TUNING.despawnDist));
+  G.wild = G.wild.filter((w) => w.keep || w.auto || w.gid || (G.t - w.born < (w.life || TUNING.wildLife) && dist(w.x, w.y, G.px, G.py) < TUNING.despawnDist));
   // save position every few seconds of walking
   if (G.moving && G.t - (G.lastPosSave || 0) > 6) { G.lastPosSave = G.t; try { S.pos = [Math.round(G.px), Math.round(G.py)]; localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { } }
 }
@@ -541,10 +638,11 @@ function layoutHud() {
   let b = appH - (nav.getBoundingClientRect().top - top0);
   const lift = (el) => { if (!vis(el)) return; set(el, 'bottom', `${Math.round(b + 6)}px`); b += el.getBoundingClientRect().height + 6; };
   lift($('#permCard')); lift($('#locHelp')); lift($('#hint'));
+  const ab = $('#autoBtn'); if (vis(ab)) set(ab, 'bottom', `${Math.round(b + 6)}px`);   // the ⚔ button sits above whatever is at the bottom
 }
 function watchHud() {
   let queued = false; const go = () => { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; layoutHud(); }); };
-  const ids = ['#hud', '#updBar', '#healGuide', '#syncGps', '#permCard', '#locHelp', '#hint', '#nav'];
+  const ids = ['#hud', '#updBar', '#healGuide', '#syncGps', '#permCard', '#locHelp', '#hint', '#nav', '#autoBtn'];
   if (typeof ResizeObserver !== 'undefined') { const ro = new ResizeObserver(go); for (const id of ids) if ($(id)) ro.observe($(id)); }
   if (typeof MutationObserver !== 'undefined') { const mo = new MutationObserver(go); for (const id of ids) if ($(id)) mo.observe($(id), { attributes: true, attributeFilter: ['class'], childList: true, subtree: id === '#hud' }); const c = document.querySelector('.thCompass'); if (c) mo.observe(c, { attributes: true, attributeFilter: ['style'] }); }
   addEventListener('resize', go); setInterval(go, 2000);   // and now and then, for anything missed (the compass is made later)
@@ -1830,7 +1928,7 @@ async function startGame() {
    distance and friend battles live in js/social.js and js/pvp.js (docs/SOCIAL.md).
    This is the only place they get things from the game. */
 const tradeSnap = (u) => ({ sid: u.sid, types: u.types || null, lvl: u.lvl, xp: u.xp, moves: u.moves, shiny: !!u.shiny, nick: u.nick || '', ot: u.ot || S.name, uid: u.uid, caughtLand: u.caughtLand || SPECIES[u.sid].land });   // 10 keys (firestore.rules allows 12)
-SOC.init({ S: () => S, save, toast, modal, openSheet, closeSheet, setSheetCancel: (cb) => { G.sheetCancel = cb; }, pickUni,
+SOC.init({ onTrade: () => stopAuto('Auto battle stopped for the trade'), S: () => S, save, toast, modal, openSheet, closeSheet, setSheetCancel: (cb) => { G.sheetCancel = cb; }, pickUni,
   fromSnap, tradeSnap, adopt, repair, showReveal, nameOf, stats, typesOf, cleanTypes, power: UB.power,
   giveXP: (u, amt) => giveXP(u, amt, async (t) => toast(t)).then(() => save()),
   inBattle: () => !!B || !!G.hatching, canShowBattle: () => !B && !G.hatching && !G.busy && VIEW === 'map' && uiIdle(),

@@ -138,6 +138,17 @@ What a leader looks like over their landmark:
   - A new kind: write a function in js/leader-figures.js that returns `{ root, tick(t) }`, about 6 units tall with its feet at 0, and add it to `KINDS` there.
 - Changing a leader keeps players' progress as long as the `id` stays the same: badges, wins and outfit pieces are saved by id. That's why King Brows still has the id `brickhart` and Commodore Comet `astra`.
 
+## Auto battle (the ⚔ button)
+
+A round ⚔ button sits on the map's bottom right, above any card at the bottom. Tapping it turns auto battle on (gold, "On"); tapping again turns it off.
+
+- While on, the nearest wild Uni within `AUTO_BATTLE.rangeMetres` (40 m) is fought in the background, one at a time, with no battle screen. It leaves shinies (`skipShiny`), mythicals (`skipRarities`) and Unis you have never caught (`skipNew`), so nothing special is lost.
+- The fight uses the real damage formula: your first standing Uni uses its strongest move, the wild one a random attack, the faster one goes first, and the next team Uni steps in if one faints. The result is decided when the fight starts and shows when it ends, `turns x secondsPerTurn` later but never under `minFightSeconds` (10 s), then a `restSeconds` (6 s) pause. That keeps it no faster than playing by hand.
+- On a win, **every team Uni that is still standing** gets the bench share of the XP (`TUNING.teamXpShare`, 0.5, of a normal win); there is no full-XP lead. Level-ups and new moves still pop up. Coins drop with the usual chance (`winCoins`). HP losses are real.
+- The beaten Uni disappears for you only (other players still see it), the same as after a normal battle.
+- It stops when your team faints (the emergency revive clock starts as usual), and when you start a battle, a catch, a boss or leader fight, a friend battle or a trade. It only runs while the game is open and on the map; a Uni that runs out of time or wanders off mid-fight just ends that fight with no effect.
+- Settings: `AUTO_BATTLE` at the end of `js/data.js` (`on: false` removes the button). Code: the "auto battle" section of `js/game.js` (`simAuto` works out the fight, `finishAuto` applies it). Save stat: `stats.autoBattles`.
+
 ## Unibox and stats
 Team → Unibox lists every Uni you own; sort by Recent, Power, Level, Name, Species, Type, Rarity or Land caught in (tap a sort again to flip it), search and filter, tap a Uni for its stats page (stats, moves, Uni Power, evolution needs with Evolve / Use item buttons, team, buddy, favourite, rename, release). In battle, higher Agility moves first. Details: docs/UNIBOX.md.
 

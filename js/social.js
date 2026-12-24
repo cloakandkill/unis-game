@@ -14,8 +14,8 @@
    game.js calls: init(ctx), start(db, uid), publish(), open(tab),
    onGps(lat, lon), chestGift(land), busy(), stop()
    ===================================================================== */
-import * as OUT from './outfits.js?v=20261224.0122';
-import * as PVP from './pvp.js?v=20261224.0122';
+import * as OUT from './outfits.js?v=20261224.0135';
+import * as PVP from './pvp.js?v=20261224.0135';
 
 const D = typeof SOCIAL !== 'undefined' ? SOCIAL : null;
 const $ = (s, el = document) => el.querySelector(s);
@@ -540,6 +540,7 @@ function logTrade(fid, gave, got) {
   so.tradeLog = [{ at: Date.now(), fid, who: nameOf(fid), gave: lite(gave), got: lite(got) }, ...so.tradeLog].slice(0, D.trade?.historyKeep || 40);
 }
 async function offerTrade(fid) {
+  X.onTrade?.();   // auto battle stops for a trade
   const s = S(); if (s.unis.length < 2) return toast('Catch at least two Unis before trading');
   const cost = tradeCost(fid);
   if (cost && (s.items[costItem()] || 0) < cost) return toast(`A trade with ${nameOf(fid)} costs ${costLabel(cost)}`);
@@ -554,6 +555,7 @@ async function offerTrade(fid) {
   open('play');
 }
 async function acceptTrade(id) {
+  X.onTrade?.();
   const t = F.trades[id]; if (!t || t.status !== 'offered' || t.to !== UID) return;
   const incomingU = X.fromSnap(t.offer); if (!incomingU) return toast("That Uni isn't in this version of the game");
   const cost = tradeCost(t.from), s = S();
