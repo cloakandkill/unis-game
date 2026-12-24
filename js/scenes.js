@@ -8,11 +8,11 @@
    Map units (2000 x 2000) become 3D units at 1/10 scale.
    ===================================================================== */
 import * as THREE from 'three';
-import { sizeOf, aura as mythicAura } from './mythic.js?v=20261224.0135';   // per-species / per-tier model size (RARITY[tier].scale) and the mythical glow
-import { uniModel, playerModel, chestModel, playAnim, hasAnims, buildCoin, blobShadow, glowSprite, sparkTexture, ringMesh, textSprite, buildScenery, mixHex, shadeHex, disposeTree } from './models.js?v=20261224.0135';
-import { leaderFigure, ritualPlatform } from './leader-figures.js?v=20261224.0135';
-import { buildLandmarks } from './landmarks.js?v=20261224.0135';
-import { applySceneTheme, themeFrame, attachOverlay, labelStyle, fogMul, disableThemeShaders } from './themes.js?v=20261224.0135';
+import { sizeOf, aura as mythicAura } from './mythic.js?v=20261224.0143';   // per-species / per-tier model size (RARITY[tier].scale) and the mythical glow
+import { uniModel, playerModel, chestModel, playAnim, hasAnims, buildCoin, blobShadow, glowSprite, sparkTexture, ringMesh, textSprite, buildScenery, mixHex, shadeHex, disposeTree } from './models.js?v=20261224.0143';
+import { leaderFigure, ritualPlatform } from './leader-figures.js?v=20261224.0143';
+import { buildLandmarks } from './landmarks.js?v=20261224.0143';
+import { applySceneTheme, themeFrame, attachOverlay, labelStyle, fogMul, disableThemeShaders } from './themes.js?v=20261224.0143';
 
 const K = 0.1;   // map units -> 3D units
 
@@ -82,6 +82,7 @@ function healBeacon(E) {
 }
 
 /* ---------- little particle system (sparkles, bursts, confetti) ---------- */
+const clamp0 = (v, hi) => Math.max(0, Math.min(hi, v));
 class Sparks {
   constructor(scene, max = 240) {
     this.max = max; this.p = []; const g = new THREE.BufferGeometry();
@@ -184,8 +185,13 @@ export class WorldView {
     if (state.buddy) {
       const key = 'buddy:' + state.buddy.sid + (state.buddy.shiny ? '*' : '');
       const Bd = want(key, () => this.makeUni(state.buddy.sid, state.buddy.shiny, .75));
-      Bd.root.position.set(state.bx * K, Bd.hop, state.by * K); Bd.model.lookAt(state.px * K, 0, state.py * K);
-      Bd.hop = state.moving ? Math.abs(Math.sin(this.t * 9)) * .5 : 0; this.animUni(Bd);
+      const C = state.clash;
+      if (C && C.buddy && (C.phase === 'back' || this.clashNow(C).c.sid === state.buddy.sid)) this.clashFighter(Bd, C, state);   // auto battle: the buddy runs over and fights
+      else if (C && C.buddy && C.phase === 'fight') Bd.root.scale.setScalar(.01);   // it fainted in this fight: the next team Uni took over
+      else {
+        Bd.root.position.set(state.bx * K, Bd.hop, state.by * K); Bd.model.lookAt(state.px * K, 0, state.py * K);
+        Bd.hop = state.moving ? Math.abs(Math.sin(this.t * 9)) * .5 : 0; this.animUni(Bd); Bd.root.scale.setScalar(1);
+      }
     }
     // wild Unis
     for (const w of state.wild) {
@@ -195,6 +201,7 @@ export class WorldView {
       const dx = (w.tx ?? w.x) - w.x, dy = (w.ty ?? w.y) - w.y; if (Math.abs(dx) + Math.abs(dy) > 1) U.model.rotation.y = Math.atan2(dx, dy);
       U.hop = w.walking ? Math.abs(Math.sin(this.t * 8 + w.x)) * .35 : 0; this.animUni(U);
       const age = this.t - U.born; U.root.scale.setScalar(Math.min(1, age * 3));
+      if (state.clash?.foe === w) this.clashFoe(U, state.clash, state);   // auto battle: it leaps at your fighter
     }
     // chests
     for (const c of state.chests) {
@@ -239,6 +246,15 @@ export class WorldView {
       if (M.tag !== tag) { M.tag = tag; if (M.label) { M.root.remove(M.label); disposeTree(M.label); } M.label = textSprite(tag, { scale: R.active ? .9 : .6 }); M.root.add(M.label); }
       M.label.position.y = R.active ? R.hover + 6.5 : 4.6;
     }
+    // auto battle on the map: a fighter that isn't your buddy (or a later team Uni stepping in)
+    const C = state.clash;
+    if (C) {
+      const cur = this.clashNow(C), sid = C.phase === 'back' ? C.sid : cur.c.sid, shiny = C.phase === 'back' ? C.shiny : cur.c.shiny;
+      if (!(C.buddy && state.buddy && state.buddy.sid === sid) && this.o.species[sid]) {
+        const Fm = want('fighter:' + sid + (shiny ? '*' : ''), () => this.makeUni(sid, shiny, .75)); this.clashFighter(Fm, C, state);
+      }
+      this.clashFx(C);
+    } else this._clash = null;
     // nearby friends (game.js friendsOnMap): their explorer in their outfit, their buddy beside them,
     // a soft ring and "≈ name" (the spot is only somewhere in their square)
     for (const f of state.friends || []) {
@@ -261,6 +277,120 @@ export class WorldView {
     if (state.dest) { const M = want('dest', () => { const r = ringMesh(state.colour, .9, .2); return { root: r }; }); M.root.position.set(state.dest[0] * K, .05, state.dest[1] * K); M.root.scale.setScalar(1 + Math.sin(this.t * 6) * .15); }
     for (const [k, o] of this.objs) if (!live.has(k)) { this.scene.remove(o.root); disposeTree(o.root); this.objs.delete(k); }
     this.state = state;
+  }
+  /* ---- auto battle on the map (game.js clashState; timings in AUTO_BATTLE.show) ----
+     The fight runs on its own clock C.t: the run over, one leap per clash (they meet in the air at the
+     middle of each leap: sparks, dust, damage numbers, HP bars), then the loser shrinks into a puff.
+     Everything is worked out from C.t, so a slow frame just skips ahead. */
+  clashTimes(C) {
+    const SH = C.show, gx = (C.to[0] - C.from[0]) * K, gz = (C.to[1] - C.from[1]) * K, len = Math.hypot(gx, gz);
+    const run = Math.min(SH.maxRunSeconds ?? 1.6, len / ((SH.runSpeedMetres ?? 9) * (typeof GEO !== 'undefined' ? GEO.unitsPerMetre : 1) * K) || 0);
+    const fin = Math.min(SH.finishSeconds ?? 1.1, C.dur * .25), fight = Math.max(.6, C.dur - run - fin);
+    return { run, fin, fight, per: fight / C.clashes.length };
+  }
+  clashNow(C) {
+    if (C.phase === 'back') return { c: { sid: C.sid, shiny: C.shiny }, k: -1, u: 0 };
+    const T = this.clashTimes(C), x = C.t - T.run, k = clamp0(Math.floor(x / T.per), C.clashes.length - 1);
+    return { c: C.clashes[x < 0 ? 0 : k], k: x < 0 ? -1 : x >= T.fight ? C.clashes.length : k, u: x < 0 ? 0 : x >= T.fight ? 1 : (x - k * T.per) / T.per, T };
+  }
+  clashFighter(F, C, state) {
+    const wx = C.to[0] * K, wz = C.to[1] * K;
+    if (C.phase === 'back') {   // run back to the trainer (or to the buddy's spot)
+      const u = Math.min(1, C.t / C.dur), e = u * u * (3 - 2 * u), st = this._fstop, sx = st ? st.x : C.from[0] * K, sz = st ? st.z : C.from[1] * K;   // from where it fought
+      F.hop = .3; this.animUni(F); F.root.position.set(sx + (wx - sx) * e, Math.abs(Math.sin(u * Math.PI * 4)) * .4, sz + (wz - sz) * e);
+      F.model.lookAt(wx, F.root.position.y, wz);
+      F.root.scale.setScalar(C.buddy ? 1 : Math.max(.01, Math.min(1, (1 - u) * 3)));   // a team Uni that isn't your buddy pops back into its ball
+      return;
+    }
+    const now = this.clashNow(C), T = now.T, sx = C.from[0] * K, sz = C.from[1] * K;
+    const dx = wx - sx, dz = wz - sz, len = Math.hypot(dx, dz) || 1, nx = dx / len, nz = dz / len;
+    const meet = this.meetGap(F.size, this._foeSize), gap = Math.min(len * .9, meet + 1.6), stopX = wx - nx * gap, stopZ = wz - nz * gap;
+    this._fstop = this._fstop || new THREE.Vector3(); this._fstop.set(stopX, 0, stopZ); this._gap = gap;
+    let px, pz, py = 0, sc = 1;
+    if (C.t < T.run) { const u = C.t / T.run, e = u * u * (3 - 2 * u); px = sx + (stopX - sx) * e; pz = sz + (stopZ - sz) * e; py = Math.abs(Math.sin(u * Math.PI * 5)) * .35; F.hop = .3; }
+    else {
+      const leap = this.leapOf(now, C, F.size), go = Math.max(0, gap - meet) / 2 * leap.f; px = stopX + nx * go; pz = stopZ + nz * go; py = leap.h; F.hop = 0;   // each covers half the gap and they meet in the air
+      const c = now.c; if (now.k >= C.clashes.length && (C.wiped || c.fainted)) sc = Math.max(.01, 1 - (C.t - T.run - T.fight) / T.fin);   // your Uni lost: it shrinks away
+      else if (c.fainted && now.k < C.clashes.length && now.u > .7) sc = Math.max(.01, 1 - (now.u - .7) / .3);   // it fainted and the next one steps in
+    }
+    this.animUni(F); F.root.position.set(px, py, pz); F.model.lookAt(wx, py, wz); F.root.scale.setScalar(sc);
+    this._fighter = F; this._fpos = F.root.position;
+  }
+  clashFoe(U, C, state) {
+    this._foeSize = U.size || 1;
+    const now = this.clashNow(C); if (now.k < 0 || !this._fstop) return;
+    const leap = this.leapOf(now, C, U.size), fx = this._fstop.x - U.root.position.x, fz = this._fstop.z - U.root.position.z, len = Math.hypot(fx, fz) || 1;
+    const reach = Math.max(0, len - this.meetGap(this._fighter?.size, U.size)) / 2 * leap.f;   // it leaps to meet your fighter half way
+    U.root.position.x += fx / len * reach; U.root.position.z += fz / len * reach; U.root.position.y = leap.h;
+    U.model.lookAt(this._fpos.x, U.root.position.y, this._fpos.z); U.hop = 0;
+    const T = now.T; if (now.k >= C.clashes.length && C.won) U.root.scale.multiplyScalar(Math.max(.01, 1 - (C.t - T.run - T.fight) / T.fin));   // it lost: it shrinks into a puff
+    this._foePos = U.root.position;
+  }
+  leapOf(now, C, size = 1) {
+    if (now.k < 0 || now.k >= C.clashes.length) return { f: 0, h: 0 };
+    const SH = C.show, low = this.reducedFx() ? .45 : 1, s = Math.sin(Math.PI * Math.min(1, now.u * 1.15));   // up, meet at the top, back down
+    return { f: s * Math.min(1, (SH.lunge ?? .45) * 2), h: s * (SH.jumpHeight ?? 1.6) * low * Math.min(1.6, Math.max(.7, size)) };
+  }
+  meetGap(a = 1, b = 1) { return .75 * ((a || 1) + (b || 1)) + .2; }   // how close their centres get at the top of a leap (bigger Unis meet farther apart)
+  reducedFx() {
+    if (this._rm === undefined) this._rm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    return this._rm || (this._dtAvg || 0) > 1 / 32;   // the phone asks for less motion, or frames are slow
+  }
+  clashFx(C) {
+    const st = this._clash && this._clash.id === C.id && this._clash.phase === C.phase ? this._clash : (this._clash = { id: C.id, phase: C.phase, hit: -1, puff: false });
+    if (C.phase !== 'fight' || !this._fpos) return;
+    const now = this.clashNow(C), SH = C.show, rd = this.reducedFx(), n = Math.round((SH.sparks ?? 16) * (rd ? .35 : 1));
+    const foePos = this._foePos || this._fpos, mid = new THREE.Vector3((this._fpos.x + foePos.x) / 2, (this._fpos.y + foePos.y) / 2 + 1.1, (this._fpos.z + foePos.z) / 2);
+    if (now.k >= 0 && now.k < C.clashes.length && now.u >= .45 && st.hit < now.k) {   // the clash: they meet in the air
+      st.hit = now.k; const c = C.clashes[now.k], sp = this.o.species, typeCol = (sid) => (typeof TYPES !== 'undefined' && TYPES[sp[sid]?.types?.[0]]?.colour) || '#ffffff';
+      if (c.me > 0) this.sparks.burst(mid, typeCol(c.sid), n, 5, .7);
+      if (c.foe > 0) this.sparks.burst(mid, typeCol(C.foe.sid), n, 5, .7);
+      if (!c.me && !c.foe) this.sparks.burst(mid, '#ffffff', Math.ceil(n / 3), 2.5, .5);   // both missed
+      if (!rd) this.sparks.burst(new THREE.Vector3(mid.x, .15, mid.z), '#cdb89a', 8, 1.6, .6);   // a little dust
+      this.flash(mid, c.me >= c.foe ? typeCol(c.sid) : typeCol(C.foe.sid), rd);   // the impact: a quick bright burst
+      if (SH.damageNumbers !== false) { if (c.me > 0) this.pop(`-${c.me}`, foePos, '#ffe27a'); if (c.foe > 0) this.pop(`-${c.foe}`, this._fpos, '#ff8a7a'); }
+      this.clashBars(C, c);
+    }
+    const T = now.T;
+    if (!st.puff && C.t >= C.dur - .12) {   // the loser vanishes in a puff
+      st.puff = true; const at = C.won ? foePos : C.wiped ? this._fpos : null;
+      if (at) this.sparks.burst(new THREE.Vector3(at.x, .8, at.z), '#ffffff', rd ? 10 : 26, 3, .9);
+    }
+    if (SH.hpBars !== false && this._bars) this.placeBars(foePos);
+  }
+  /* the impact flash: one reused glow that pops big and fades, plus a ring for the shock wave */
+  flash(at, colour, low) {
+    if (!this._flash) { const g = glowSprite('#ffffff', 1); g.renderOrder = 8; g.material.depthTest = false; const ring = ringMesh('#ffffff', 1, .12); ring.material.depthTest = false; ring.renderOrder = 8; this.scene.add(g, ring); this._flash = { g, ring, t: 9 }; }
+    const F = this._flash; F.t = 0; F.low = low; F.g.position.copy(at); F.ring.position.copy(at); F.g.material.color.set(colour); F.ring.material.color.set(colour); F.g.visible = F.ring.visible = true;
+  }
+  stepFlash(dt) {
+    const F = this._flash; if (!F) return; if (F.t > .45) { F.g.visible = F.ring.visible = false; return; }
+    F.t += dt; const k = Math.min(1, F.t / .45), big = F.low ? 2.6 : 4.2;
+    F.g.scale.setScalar(big * (.4 + k)); F.g.material.opacity = (1 - k) * .95;
+    F.ring.scale.setScalar(.6 + k * (F.low ? 2 : 3.2)); F.ring.material.opacity = (1 - k) * .8; F.ring.lookAt(this.cam.position);
+  }
+  /* small reused sprites: damage numbers (a pool of 4) and the two HP bars */
+  pop(text, at, colour) {
+    this._pops = this._pops || [];
+    let p = this._pops.find((q) => q.t >= q.life);
+    if (!p) { if (this._pops.length >= 4) p = this._pops[0]; else { const cv = document.createElement('canvas'); cv.width = 128; cv.height = 64; const tex = new THREE.CanvasTexture(cv); const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, depthTest: false })); s.scale.set(2.4, 1.2, 1); s.renderOrder = 10; this.scene.add(s); p = { s, cv, tex, t: 9, life: 1 }; this._pops.push(p); } }
+    const x = p.cv.getContext('2d'); x.clearRect(0, 0, 128, 64); x.font = "bold 46px 'Fredoka', sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 8; x.strokeStyle = 'rgba(20,14,30,.85)'; x.strokeText(text, 64, 34); x.fillStyle = colour; x.fillText(text, 64, 34); p.tex.needsUpdate = true;
+    p.t = 0; p.life = 1; p.x = at.x; p.y = at.y + 3.3; p.z = at.z; p.s.visible = true; p.s.position.set(p.x, p.y, p.z);
+  }
+  stepPops(dt) {
+    for (const p of this._pops || []) { if (p.t >= p.life) { p.s.visible = false; continue; } p.t += dt; p.s.position.y = p.y + p.t * 1.6; p.s.material.opacity = Math.max(0, 1 - p.t / p.life); }
+  }
+  clashBars(C, c) {
+    if (C.show.hpBars === false) return;
+    if (!this._bars) { const mk = () => { const cv = document.createElement('canvas'); cv.width = 96; cv.height = 16; const tex = new THREE.CanvasTexture(cv); const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, depthTest: false })); s.scale.set(1.9, .32, 1); s.renderOrder = 9; this.scene.add(s); return { s, cv, tex }; }; this._bars = { me: mk(), foe: mk() }; }
+    const draw = (b, hp, max) => { const x = b.cv.getContext('2d'), k = Math.max(0, Math.min(1, hp / Math.max(1, max))); x.clearRect(0, 0, 96, 16); x.fillStyle = 'rgba(20,14,30,.8)'; x.fillRect(0, 0, 96, 16); x.fillStyle = k > .5 ? '#5ad16a' : k > .2 ? '#f0c040' : '#e8563a'; x.fillRect(2, 2, 92 * k, 12); b.tex.needsUpdate = true; };
+    draw(this._bars.me, c.fhp, c.fmax); draw(this._bars.foe, c.whp, c.wmax); this._bars.on = C.id;
+  }
+  placeBars(foePos) {
+    const B = this._bars, show = this.state?.clash?.phase === 'fight' && B.on === this.state.clash.id;
+    B.me.s.visible = B.foe.s.visible = !!show; if (!show) return;
+    B.me.s.position.set(this._fpos.x, this._fpos.y + 2.2 * Math.max(.8, this._fighter?.size || 1), this._fpos.z);
+    B.foe.s.position.set(foePos.x, foePos.y + 2.4 * Math.max(.8, this._foeSize || 1), foePos.z);
   }
   /* a land leader: their explorer model, big, with a glow, a light beam down to the landmark and a ground ring */
   makeLeader(L) {
@@ -295,8 +425,9 @@ export class WorldView {
     if (o.aura) o.aura.userData.tick(this.t);
   }
   frame(dt) {
-    this.t += dt; this.sparks.step(dt);
+    this.t += dt; this.sparks.step(dt); this.stepPops(dt); this.stepFlash(dt); this._dtAvg = (this._dtAvg || dt) * .95 + dt * .05;
     const s = this.state; if (!s) return;
+    if (this._bars && !(s.clash && s.clash.phase === 'fight')) this._bars.me.s.visible = this._bars.foe.s.visible = false;
     this.target.lerp(this._aim.set(s.px * K, 1.5, s.py * K), Math.min(1, dt * 6));
     if (this.beacon) { const u = this.beacon.userData, E = u.E, boost = this.spin ? 3 : 1; u.stars.rotation.y += dt * E.spin * Math.PI * 2 * boost; u.sign.position.y = Math.sin(this.t * 1.6) * .5; const p = 1 + Math.sin(this.t * 2.4) * .08 * boost; u.sign.scale.setScalar(E.size * p); u.glow.material.opacity = .55 + Math.sin(this.t * 2.4) * .2; }
     if (this.spin) { const sp = this.spin; sp.t += dt; const k2 = Math.min(1, sp.t / 3); sp.o.rotation.y = sp.y0 + (1 - Math.pow(1 - k2, 3)) * Math.PI * 4; if (k2 >= 1) this.spin = null; }

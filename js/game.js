@@ -6,26 +6,26 @@
    battle · catching · team/bag/dex sheets · friends & trading · boot
    ===================================================================== */
 import * as THREE from 'three';
-import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261224.0135';
-import { connect } from './net.js?v=20261224.0135';
-import { tickAnims } from './models.js?v=20261224.0135';
-import { FIREBASE, DEV } from './config.js?v=20261224.0135';
-import { DEV_TOOLS } from './dev-tools.js?v=20261224.0135';
-import * as DIAG from './diag.js?v=20261224.0135';
-import * as PERM from './perms.js?v=20261224.0135';
-import { resolveLandmarks } from './landmarks.js?v=20261224.0135';
-import * as OUT from './outfits.js?v=20261224.0135';
-import * as LEAD from './leaders.js?v=20261224.0135';   // land leaders (LEADERS in data.js)
-import * as RAID from './raids.js?v=20261224.0135';   // ritual bosses (RAIDS in data.js)
-import { WM } from './worldmap.js?v=20261224.0135';
-import { paintParkMap, themeOf } from './themes.js?v=20261224.0135';
-import * as EV from './events.js?v=20261224.0135';
-import * as EVO from './evolve.js?v=20261224.0135';
-import * as UB from './unibox.js?v=20261224.0135';
-import * as SOC from './social.js?v=20261224.0135';
-import * as AUTH from './auth.js?v=20261224.0135';
-import * as MY from './mythic.js?v=20261224.0135';
-import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261224.0135';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
+import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261224.0143';
+import { connect } from './net.js?v=20261224.0143';
+import { tickAnims } from './models.js?v=20261224.0143';
+import { FIREBASE, DEV } from './config.js?v=20261224.0143';
+import { DEV_TOOLS } from './dev-tools.js?v=20261224.0143';
+import * as DIAG from './diag.js?v=20261224.0143';
+import * as PERM from './perms.js?v=20261224.0143';
+import { resolveLandmarks } from './landmarks.js?v=20261224.0143';
+import * as OUT from './outfits.js?v=20261224.0143';
+import * as LEAD from './leaders.js?v=20261224.0143';   // land leaders (LEADERS in data.js)
+import * as RAID from './raids.js?v=20261224.0143';   // ritual bosses (RAIDS in data.js)
+import { WM } from './worldmap.js?v=20261224.0143';
+import { paintParkMap, themeOf } from './themes.js?v=20261224.0143';
+import * as EV from './events.js?v=20261224.0143';
+import * as EVO from './evolve.js?v=20261224.0143';
+import * as UB from './unibox.js?v=20261224.0143';
+import * as SOC from './social.js?v=20261224.0143';
+import * as AUTH from './auth.js?v=20261224.0143';
+import * as MY from './mythic.js?v=20261224.0143';
+import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261224.0143';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
 {
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -342,7 +342,7 @@ let dragging = false;
    team Uni steps in when one faints. The result is worked out when the fight starts and applied when
    it ends (turns x secondsPerTurn later): HP losses, the bench XP share for every standing team Uni,
    coins. The beaten Uni is gone for you only (markGone, like after a battle). */
-const AUTO = { on: false, fight: null, restUntil: 0 };
+const AUTO = { on: false, fight: null, restUntil: 0, back: null, n: 0 };
 const ABset = () => (typeof AUTO_BATTLE !== 'undefined' && AUTO_BATTLE) || { on: false };
 function autoOk(w) {
   const sp = SPECIES[w.sid], A = ABset();
@@ -364,12 +364,35 @@ function setAuto(on) {
 function stopAuto(why) {
   if (!AUTO.on) return;
   if (AUTO.fight) AUTO.fight.w.auto = false;   // a fight in progress just ends: nothing happens to either side
-  AUTO.on = false; AUTO.fight = null; updateAutoBtn(); if (why) toast(why, 2600);
+  AUTO.on = false; AUTO.fight = null; AUTO.back = null; updateAutoBtn(); if (why) toast(why, 2600);
 }
 $('#autoBtn').onclick = () => setAuto(!AUTO.on);
+/* the fight's hits grouped into a few clashes for the map (AUTO_BATTLE.show.maxClashes), with the HP
+   each side has after every clash, so the numbers and bars on the map match the real result */
+function clashList(sim) {
+  const L = sim.log, n = clamp(Math.ceil(L.length / 2), 1, ABset().show?.maxClashes || 5), out = [];
+  for (let k = 0; k < n; k++) {
+    const part = L.slice(Math.floor(k * L.length / n), Math.floor((k + 1) * L.length / n)); if (!part.length) continue;
+    const fi = part[0].i, ft = sim.team[fi] || sim.team[0], endI = part[part.length - 1];
+    out.push({ me: part.filter((e) => e.side === 'me').reduce((a, e) => a + e.d, 0), foe: part.filter((e) => e.side === 'foe' && e.i === fi).reduce((a, e) => a + e.d, 0),
+      sid: ft.u.sid, shiny: !!ft.u.shiny, fmax: stats(ft.u).hp, fstart: part[0].side === 'me' ? part[0].mhp : part[0].mhp + part[0].d, fhp: endI.i === fi ? endI.mhp : 0,
+      wmax: sim.foeMax, whp: endI.fhp, fainted: part.some((e) => e.side === 'foe' && e.i === fi && e.mhp === 0) });
+  }
+  if (!out.length) { const ft = sim.team[0]; out.push({ me: 0, foe: 0, sid: ft.u.sid, shiny: !!ft.u.shiny, fmax: stats(ft.u).hp, fstart: ft.u.hp, fhp: ft.u.hp, wmax: sim.foeMax, whp: sim.foeMax, fainted: false }); }
+  return out;
+}
+/* what the map draws for auto battle (WorldView.sync, "auto battle on the map") */
+function clashState() {
+  const f = AUTO.fight, b = AUTO.back, SH = ABset().show || {};
+  if (f && G.wild.includes(f.w)) return { id: f.id, phase: 'fight', t: G.t - f.t0, dur: f.end - f.t0, from: f.from, to: [f.w.x, f.w.y], foe: f.w, clashes: f.vis, won: f.sim.won, wiped: f.sim.wiped, buddy: f.useBuddy, show: SH };
+  if (b && G.t < b.until) return { id: b.id, phase: 'back', t: G.t - b.t0, dur: b.until - b.t0, from: b.from, to: b.buddy ? [G.bx, G.by] : [G.px, G.py], buddy: b.buddy, sid: b.sid, shiny: b.shiny, show: SH };
+  return null;
+}
 function simAuto(w) {
   const A = ABset(), foe = makeUni(w.sid, w.lvl, false), R = rulesFrom(stats, typesOf);
   const team = partyUnis().filter((u) => u.hp > 0).map((u) => ({ u, hp: u.hp }));
+  const bi = team.findIndex((t) => t.u.uid === S.buddy); if (bi > 0) team.unshift(...team.splice(bi, 1));   // your buddy goes first (it's the one shown running over)
+  const log = [], foeMax = foe.hp;
   const hitOf = (a, d, m) => {
     const mv = MOVES[m]; if (!mv || !(mv.power > 0) || Math.random() * 100 >= mv.acc) return 0;
     const stab = typesOf(a).includes(mv.type) ? 1.25 : 1, crit = Math.random() < 1 / 16 ? 1.5 : 1;
@@ -382,12 +405,12 @@ function simAuto(w) {
     turns++; const me = team[i], meFirst = stats(me.u).spd >= stats(foe).spd;
     for (const side of meFirst ? ['me', 'foe'] : ['foe', 'me']) {
       if (fhp <= 0 || me.hp <= 0) break;
-      if (side === 'me') { const m = bestMove(me.u, foe); if (m) fhp -= hitOf(me.u, foe, m); }
-      else if (foeMoves.length) me.hp = Math.max(0, me.hp - hitOf(foe, me.u, foeMoves[randi(0, foeMoves.length - 1)]));
+      if (side === 'me') { const m = bestMove(me.u, foe), d = m ? hitOf(me.u, foe, m) : 0; fhp -= d; log.push({ side, d, i, fhp: Math.max(0, fhp), mhp: me.hp }); }
+      else if (foeMoves.length) { const d = hitOf(foe, me.u, foeMoves[randi(0, foeMoves.length - 1)]); me.hp = Math.max(0, me.hp - d); log.push({ side, d, i, fhp: Math.max(0, fhp), mhp: me.hp }); }
     }
     if (me.hp <= 0) i++;
   }
-  return { won: fhp <= 0, wiped: i >= team.length, turns, team };
+  return { won: fhp <= 0, wiped: i >= team.length, turns, team, log, foeMax };
 }
 function autoTick() {
   updateAutoBtn();
@@ -397,7 +420,6 @@ function autoTick() {
   const A = ABset(), f = AUTO.fight;
   if (f) {
     if (!G.wild.includes(f.w)) { f.w.auto = false; AUTO.fight = null; return; }   // it ran off or ran out of time
-    if (G.t - f.fx > 1.1 && GFX_OK) { f.fx = G.t; VIEWS.world.burstAt(f.w.x, f.w.y, TYPES[SPECIES[f.w.sid].types[0]]?.colour || '#ffffff', 8); }
     if (G.t >= f.end) finishAuto(f);
     return;
   }
@@ -408,10 +430,14 @@ function autoTick() {
   if (!best) { AUTO.restUntil = G.t + 2; return; }
   const sim = simAuto(best);
   best.auto = true; best.walking = false;
-  AUTO.fight = { w: best, sim, end: G.t + Math.max(A.minFightSeconds || 10, sim.turns * (A.secondsPerTurn || 2.5)), fx: 0 };
+  const f0 = sim.team[0]?.u, useBuddy = !!f0 && f0.uid === S.buddy;
+  AUTO.fight = { w: best, sim, t0: G.t, end: G.t + Math.max(A.minFightSeconds || 10, sim.turns * (A.secondsPerTurn || 2.5)), fx: 0, id: ++AUTO.n,
+    from: useBuddy ? [G.bx, G.by] : [G.px, G.py], useBuddy, vis: clashList(sim) };
 }
 async function finishAuto(f) {
   const A = ABset(), w = f.w, sp = SPECIES[w.sid]; AUTO.fight = null; w.auto = false;
+  const last = f.vis[f.vis.length - 1], standing = f.sim.team.find((t) => t.hp > 0);
+  if (standing) AUTO.back = { id: f.id, t0: G.t, until: G.t + (A.show?.returnSeconds ?? 1.2), from: [w.x, w.y], sid: standing.u.sid, shiny: !!standing.u.shiny, buddy: standing.u.uid === S.buddy, size: last?.fsize };
   for (const t of f.sim.team) t.u.hp = Math.max(0, Math.min(t.u.hp, t.hp));   // real HP loss
   G.wild = G.wild.filter((x) => x !== w); if (w.gid) markGone(w.gid, w.dieMs);   // gone for you only
   S.seen[w.sid] = 1; S.stats.battles++; S.stats.autoBattles = (S.stats.autoBattles || 0) + 1;
@@ -504,7 +530,7 @@ function frame(now) {
 }
 function worldState() {
   const b = byUid(S.buddy);
-  return { friends: friendsOnMap(), leaders: G.real ? [] : LEAD.mapSpots(), raids: G.real ? [] : RAID.mapSpots(), px: G.px, py: G.py, dir: G.dir, moving: G.moving, bx: G.bx, by: G.by, buddy: b ? { sid: b.sid, shiny: b.shiny } : null, wild: G.wild, chests: G.chests, dest: G.route && !G.goal ? G.dest : null, colour: LANDS[S.faction].colour, reach: TUNING.reach };
+  return { clash: AUTO.on || AUTO.back ? clashState() : null, friends: friendsOnMap(), leaders: G.real ? [] : LEAD.mapSpots(), raids: G.real ? [] : RAID.mapSpots(), px: G.px, py: G.py, dir: G.dir, moving: G.moving, bx: G.bx, by: G.by, buddy: b ? { sid: b.sid, shiny: b.shiny } : null, wild: G.wild, chests: G.chests, dest: G.route && !G.goal ? G.dest : null, colour: LANDS[S.faction].colour, reach: TUNING.reach };
 }
 function update(dt) {
   G.t += dt;

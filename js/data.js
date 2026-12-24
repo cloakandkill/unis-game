@@ -2720,4 +2720,20 @@ const AUTO_BATTLE = {
   skipRarities: ["mythical"],   // rarities it leaves alone
   skipNew: true,            // leaves Unis you haven't caught yet (so new ones aren't lost)
   winCoins: true,           // the usual chance of Ancient Coins after a win (TUNING.winCoins)
+  /* how a fight looks on the map: your buddy (or, without a healthy buddy in the team, your first
+     healthy Uni) runs over, both leap at each other and clash mid-air with sparks in their types'
+     colours, dust and damage numbers; the loser fades in a puff, then the fighter runs back.
+     The numbers and the order of hits come from the real result, so the look matches it. */
+  show: {
+    runSpeedMetres: 9,      // how fast the fighter runs to the wild Uni (metres a second) ...
+    maxRunSeconds: 1.6,     // ... but never longer than this
+    maxClashes: 5,          // leaps shown per fight (long fights are grouped into this many)
+    jumpHeight: 1.6,        // how high they leap (scaled by each Uni's size)
+    lunge: 0.5,             // how far toward each other they leap: 0.5 = they meet in the middle, less = they stop short
+    finishSeconds: 1.1,     // the loser shrinks and fades over this long
+    returnSeconds: 1.2,     // the run back afterwards
+    damageNumbers: true,    // little damage numbers at each clash
+    hpBars: true,           // small HP bars over both while they fight
+    sparks: 16,             // sparks per side at each clash (fewer with reduced motion or a slow phone)
+  },
 };
