@@ -6,26 +6,26 @@
    battle · catching · team/bag/dex sheets · friends & trading · boot
    ===================================================================== */
 import * as THREE from 'three';
-import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261224.0232';
-import { connect } from './net.js?v=20261224.0232';
-import { tickAnims } from './models.js?v=20261224.0232';
-import { FIREBASE, DEV } from './config.js?v=20261224.0232';
-import { DEV_TOOLS } from './dev-tools.js?v=20261224.0232';
-import * as DIAG from './diag.js?v=20261224.0232';
-import * as PERM from './perms.js?v=20261224.0232';
-import { resolveLandmarks } from './landmarks.js?v=20261224.0232';
-import * as OUT from './outfits.js?v=20261224.0232';
-import * as LEAD from './leaders.js?v=20261224.0232';   // land leaders (LEADERS in data.js)
-import * as RAID from './raids.js?v=20261224.0232';   // ritual bosses (RAIDS in data.js)
-import { WM } from './worldmap.js?v=20261224.0232';
-import { paintParkMap, themeOf } from './themes.js?v=20261224.0232';
-import * as EV from './events.js?v=20261224.0232';
-import * as EVO from './evolve.js?v=20261224.0232';
-import * as UB from './unibox.js?v=20261224.0232';
-import * as SOC from './social.js?v=20261224.0232';
-import * as AUTH from './auth.js?v=20261224.0232';
-import * as MY from './mythic.js?v=20261224.0232';
-import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261224.0232';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
+import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261224.0237';
+import { connect } from './net.js?v=20261224.0237';
+import { tickAnims } from './models.js?v=20261224.0237';
+import { FIREBASE, DEV } from './config.js?v=20261224.0237';
+import { DEV_TOOLS } from './dev-tools.js?v=20261224.0237';
+import * as DIAG from './diag.js?v=20261224.0237';
+import * as PERM from './perms.js?v=20261224.0237';
+import { resolveLandmarks } from './landmarks.js?v=20261224.0237';
+import * as OUT from './outfits.js?v=20261224.0237';
+import * as LEAD from './leaders.js?v=20261224.0237';   // land leaders (LEADERS in data.js)
+import * as RAID from './raids.js?v=20261224.0237';   // ritual bosses (RAIDS in data.js)
+import { WM } from './worldmap.js?v=20261224.0237';
+import { paintParkMap, themeOf } from './themes.js?v=20261224.0237';
+import * as EV from './events.js?v=20261224.0237';
+import * as EVO from './evolve.js?v=20261224.0237';
+import * as UB from './unibox.js?v=20261224.0237';
+import * as SOC from './social.js?v=20261224.0237';
+import * as AUTH from './auth.js?v=20261224.0237';
+import * as MY from './mythic.js?v=20261224.0237';
+import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261224.0237';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
 {
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -352,8 +352,8 @@ function updateAutoBtn() {
   const b = $('#autoBtn'); if (!b) return;
   b.classList.toggle('hidden', !S || ABset().on === false || VIEW !== 'map');
   b.classList.toggle('on', AUTO.on); b.setAttribute('aria-pressed', String(AUTO.on));
-  const paused = AUTO.on && !!autoPausedWhy(); b.classList.toggle('paused', paused);
-  const t = !AUTO.on ? 'Auto' : paused ? 'Paused' : 'On'; if (b.lastElementChild.textContent !== t) b.lastElementChild.textContent = t;
+  const waiting = AUTO.on && autoPausedWhy() === 'team'; b.classList.toggle('waiting', waiting);   // still on (gold); just waiting for a healed team
+  const t = !AUTO.on ? 'Auto' : waiting ? 'Waiting' : 'On'; if (b.lastElementChild.textContent !== t) b.lastElementChild.textContent = t;
 }
 /* why auto battle is waiting right now ('' = it can fight). It stays on through all of these and
    carries on by itself afterwards; only the button turns it off. */
@@ -433,7 +433,7 @@ function autoTick() {
   if (!AUTO.on || !S) return;
   const why = autoPausedWhy();
   if (why) { pauseAuto(); return; }
-  if (AUTO.away) { AUTO.away = false; AUTO.restUntil = G.t + (ABset().resumeSeconds ?? 5); }   // back on the map: a breather first, so it doesn't take the Uni you were about to tap
+  if (AUTO.away) { AUTO.away = false; AUTO.restUntil = G.t + (ABset().resumeSeconds ?? 0); }   // back on the map: carries on (after resumeSeconds; 0 = at once). A Uni you tap is always yours: starting your battle ends any auto fight with it
   if (document.hidden || G.hatching) return;
   const A = ABset(), f = AUTO.fight;
   if (f) {
@@ -470,7 +470,7 @@ async function finishAuto(f) {
     UB.afterBattle();
   } else if (!f.sim.wiped) toast(`The wild ${sp.name} ran off`, 2000);
   save();
-  if (allFainted()) { S.wipedAt = Date.now(); save(); updateHealGuide(); pauseAuto(); toast('Your team fainted, so auto battle is paused. It carries on once your team is healed or revived.', 3600); }
+  if (allFainted()) { S.wipedAt = Date.now(); save(); updateHealGuide(); pauseAuto(); toast('Your team fainted. Auto battle stays on and carries on once your team is healed or revived.', 3600); }
   else AUTO.restUntil = G.t + (A.restSeconds ?? 6);
 }
 

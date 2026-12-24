@@ -2772,7 +2772,7 @@ const AUTO_BATTLE = {
   secondsPerTurn: 2.5,      // a fight takes (turns x this) seconds ...
   minFightSeconds: 10,      // ... but never less than this, so it's no faster than playing by hand
   restSeconds: 6,           // pause between fights
-  resumeSeconds: 5,         // after a battle, catch, trade or heal: wait this long before the next fight (so it doesn't take the Uni you were about to tap)
+  resumeSeconds: 0,         // after a battle, catch, trade or heal: wait this long before the next fight (0 = carry on at once; Jaden's ask Dec 23)
   maxTurns: 40,             // a fight that goes on longer ends with the wild Uni running off
   skipShiny: true,          // never fights shinies (catch those yourself)
   skipRarities: ["mythical"],   // rarities it leaves alone
