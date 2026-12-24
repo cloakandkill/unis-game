@@ -14,8 +14,8 @@
    game.js calls: init(ctx), start(db, uid), publish(), open(tab),
    onGps(lat, lon), chestGift(land), busy(), stop()
    ===================================================================== */
-import * as OUT from './outfits.js?v=20261224.0222';
-import * as PVP from './pvp.js?v=20261224.0222';
+import * as OUT from './outfits.js?v=20261224.0232';
+import * as PVP from './pvp.js?v=20261224.0232';
 
 const D = typeof SOCIAL !== 'undefined' ? SOCIAL : null;
 const $ = (s, el = document) => el.querySelector(s);
@@ -681,6 +681,7 @@ export function open(tab) {
   render();
 }
 export function refresh() { if (isOpen()) render(true); badge(); }
+export const socialOpen = () => isOpen();   // auto battle waits while a trade is open here
 function setView(v, extra) { F.ui.view = v; F.ui.arg = extra; if (v !== 'chat') { closeChatListener(); F.chat = null; } render(); }
 function render(soft = false) {
   const root = document.getElementById('socRoot'); if (!root) return;

@@ -2761,9 +2761,10 @@ const UNIBOX = {
    time, with no battle screen. Every team Uni that is still standing gets
    the bench share of the XP (TUNING.teamXpShare of a normal win), HP
    losses are real, and a beaten Uni disappears for you only (others still
-   see it). It stops when your team faints, or when you start a battle, a
-   catch, a trade or a boss fight, and it only runs while the game is open
-   and on the map. Guide: docs/DESIGNER-GUIDE.md "Auto battle".
+   see it). It pauses (and stays on) during your own battles, catches,
+   trades, leader and boss fights, and while your team is fainted, then
+   carries on by itself. Only the button turns it off, and it starts off
+   each time the game opens. It only runs while the game is open and on the map. Guide: docs/DESIGNER-GUIDE.md "Auto battle".
    ===================================================================== */
 const AUTO_BATTLE = {
   on: true,                 // false = no ⚔ button
@@ -2771,6 +2772,7 @@ const AUTO_BATTLE = {
   secondsPerTurn: 2.5,      // a fight takes (turns x this) seconds ...
   minFightSeconds: 10,      // ... but never less than this, so it's no faster than playing by hand
   restSeconds: 6,           // pause between fights
+  resumeSeconds: 5,         // after a battle, catch, trade or heal: wait this long before the next fight (so it doesn't take the Uni you were about to tap)
   maxTurns: 40,             // a fight that goes on longer ends with the wild Uni running off
   skipShiny: true,          // never fights shinies (catch those yourself)
   skipRarities: ["mythical"],   // rarities it leaves alone

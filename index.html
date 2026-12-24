@@ -41,6 +41,7 @@ input{font:inherit;font-size:16px}
 #hud .row2{display:flex;gap:6px}
 #autoBtn{position:absolute;right:12px;bottom:calc(env(safe-area-inset-bottom) + 92px);z-index:21;width:58px;height:58px;border-radius:50%;border:2.5px solid var(--line);background:var(--panel);box-shadow:0 3px 0 var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0;color:var(--txt);font:inherit}
 #autoBtn b{font-size:24px;line-height:1}#autoBtn span{font-size:10px;font-weight:700;margin-top:1px}
+#autoBtn.on.paused{animation:none;filter:saturate(.45) brightness(.92)}
 #autoBtn.on{background:linear-gradient(135deg,#ffe27a,#ffb347);color:#3a2400;animation:autoGlow 1.4s ease-in-out infinite}@keyframes autoGlow{50%{box-shadow:0 3px 0 var(--line),0 0 16px #ffcf4a}}
 #exactchip{padding:5px 10px;font-size:12px;animation:exPulse 2s ease-in-out infinite}@keyframes exPulse{50%{filter:brightness(1.25)}}
 #landchip b{color:var(--lc,#333)}
@@ -364,9 +365,9 @@ input,textarea,select,[contenteditable],.selectable,.diag{-webkit-user-select:te
 <div id="modal" class="hidden"><div class="box" id="modalBox"></div></div>
 <div id="reveal" class="hidden"></div>
 
-<script>window.EPIC_BUILD = '20261224.0222';</script>
-<script src="js/data.js?v=20261224.0222"></script>
-<script src="js/art.js?v=20261224.0222"></script>
-<script type="module" src="js/game.js?v=20261224.0222"></script>
+<script>window.EPIC_BUILD = '20261224.0232';</script>
+<script src="js/data.js?v=20261224.0232"></script>
+<script src="js/art.js?v=20261224.0232"></script>
+<script type="module" src="js/game.js?v=20261224.0232"></script>
 </body>
 </html>

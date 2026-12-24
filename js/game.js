@@ -6,26 +6,26 @@
    battle · catching · team/bag/dex sheets · friends & trading · boot
    ===================================================================== */
 import * as THREE from 'three';
-import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261224.0222';
-import { connect } from './net.js?v=20261224.0222';
-import { tickAnims } from './models.js?v=20261224.0222';
-import { FIREBASE, DEV } from './config.js?v=20261224.0222';
-import { DEV_TOOLS } from './dev-tools.js?v=20261224.0222';
-import * as DIAG from './diag.js?v=20261224.0222';
-import * as PERM from './perms.js?v=20261224.0222';
-import { resolveLandmarks } from './landmarks.js?v=20261224.0222';
-import * as OUT from './outfits.js?v=20261224.0222';
-import * as LEAD from './leaders.js?v=20261224.0222';   // land leaders (LEADERS in data.js)
-import * as RAID from './raids.js?v=20261224.0222';   // ritual bosses (RAIDS in data.js)
-import { WM } from './worldmap.js?v=20261224.0222';
-import { paintParkMap, themeOf } from './themes.js?v=20261224.0222';
-import * as EV from './events.js?v=20261224.0222';
-import * as EVO from './evolve.js?v=20261224.0222';
-import * as UB from './unibox.js?v=20261224.0222';
-import * as SOC from './social.js?v=20261224.0222';
-import * as AUTH from './auth.js?v=20261224.0222';
-import * as MY from './mythic.js?v=20261224.0222';
-import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261224.0222';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
+import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261224.0232';
+import { connect } from './net.js?v=20261224.0232';
+import { tickAnims } from './models.js?v=20261224.0232';
+import { FIREBASE, DEV } from './config.js?v=20261224.0232';
+import { DEV_TOOLS } from './dev-tools.js?v=20261224.0232';
+import * as DIAG from './diag.js?v=20261224.0232';
+import * as PERM from './perms.js?v=20261224.0232';
+import { resolveLandmarks } from './landmarks.js?v=20261224.0232';
+import * as OUT from './outfits.js?v=20261224.0232';
+import * as LEAD from './leaders.js?v=20261224.0232';   // land leaders (LEADERS in data.js)
+import * as RAID from './raids.js?v=20261224.0232';   // ritual bosses (RAIDS in data.js)
+import { WM } from './worldmap.js?v=20261224.0232';
+import { paintParkMap, themeOf } from './themes.js?v=20261224.0232';
+import * as EV from './events.js?v=20261224.0232';
+import * as EVO from './evolve.js?v=20261224.0232';
+import * as UB from './unibox.js?v=20261224.0232';
+import * as SOC from './social.js?v=20261224.0232';
+import * as AUTH from './auth.js?v=20261224.0232';
+import * as MY from './mythic.js?v=20261224.0232';
+import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261224.0232';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
 {
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -189,7 +189,7 @@ function initGfx() {
   VIEWS.world = new WorldView(o); VIEWS.battle = new BattleView(o); VIEWS.catch = new CatchView(o);
   WM.attach(VIEWS.world, WM.hooks);   // the real-world map (js/worldmap.js)
 }
-function show(view) { VIEW = view; if (view !== 'map') stopAuto('Auto battle stopped'); updateLocHelp(); if (!GFX_OK) return; ({ map: () => VIEWS.world.attach(mapHost), battle: () => VIEWS.battle.attach($('#bTop')), catch: () => VIEWS.catch.attach($('#catch')) })[view](); }
+function show(view) { VIEW = view; if (view !== 'map') pauseAuto(); updateLocHelp(); if (!GFX_OK) return; ({ map: () => VIEWS.world.attach(mapHost), battle: () => VIEWS.battle.attach($('#bTop')), catch: () => VIEWS.catch.attach($('#catch')) })[view](); }
 
 /* ---------- where am I? ----------
    Lands are ovals (LANDS[id].area); portal paths join the hub to each
@@ -352,7 +352,23 @@ function updateAutoBtn() {
   const b = $('#autoBtn'); if (!b) return;
   b.classList.toggle('hidden', !S || ABset().on === false || VIEW !== 'map');
   b.classList.toggle('on', AUTO.on); b.setAttribute('aria-pressed', String(AUTO.on));
-  const t = AUTO.on ? 'On' : 'Auto'; if (b.lastElementChild.textContent !== t) b.lastElementChild.textContent = t;
+  const paused = AUTO.on && !!autoPausedWhy(); b.classList.toggle('paused', paused);
+  const t = !AUTO.on ? 'Auto' : paused ? 'Paused' : 'On'; if (b.lastElementChild.textContent !== t) b.lastElementChild.textContent = t;
+}
+/* why auto battle is waiting right now ('' = it can fight). It stays on through all of these and
+   carries on by itself afterwards; only the button turns it off. */
+function autoPausedWhy() {
+  if (B || VIEW !== 'map' || SOC.busy()) return 'away';   // a battle, catch, leader, group boss or friend battle
+  if (AUTO.trade && SOC.socialOpen?.()) return 'away';      // a trade is open in Social
+  AUTO.trade = false;
+  if (allFainted()) return 'team';                          // waits until the team is healed or revived
+  return '';
+}
+/* leaving the map: the fight in progress just ends (nothing happens to either side) and auto battle waits */
+function pauseAuto() {
+  if (!AUTO.on) return;
+  if (AUTO.fight) { AUTO.fight.w.auto = false; AUTO.fight = null; }
+  AUTO.back = null; AUTO.away = true;
 }
 function setAuto(on) {
   const A = ABset(); if (on && A.on === false) return;
@@ -415,7 +431,9 @@ function simAuto(w) {
 function autoTick() {
   updateAutoBtn();
   if (!AUTO.on || !S) return;
-  if (B || VIEW !== 'map' || SOC.busy()) return stopAuto('Auto battle stopped');   // you started a battle, a catch, a boss fight or a friend battle
+  const why = autoPausedWhy();
+  if (why) { pauseAuto(); return; }
+  if (AUTO.away) { AUTO.away = false; AUTO.restUntil = G.t + (ABset().resumeSeconds ?? 5); }   // back on the map: a breather first, so it doesn't take the Uni you were about to tap
   if (document.hidden || G.hatching) return;
   const A = ABset(), f = AUTO.fight;
   if (f) {
@@ -424,7 +442,6 @@ function autoTick() {
     return;
   }
   if (G.t < AUTO.restUntil) return;
-  if (allFainted()) return stopAuto('Your team needs healing, so auto battle stopped');
   const range = (A.rangeMetres || 40) * GEO.unitsPerMetre; let best = null, bd = Infinity;
   for (const w of G.wild) { if (!autoOk(w)) continue; const d = dist(G.px, G.py, w.x, w.y); if (d < range && d < bd) { bd = d; best = w; } }
   if (!best) { AUTO.restUntil = G.t + 2; return; }
@@ -453,7 +470,7 @@ async function finishAuto(f) {
     UB.afterBattle();
   } else if (!f.sim.wiped) toast(`The wild ${sp.name} ran off`, 2000);
   save();
-  if (allFainted()) { S.wipedAt = Date.now(); save(); updateHealGuide(); stopAuto('Your team fainted, so auto battle stopped. Heal up to go again.'); }
+  if (allFainted()) { S.wipedAt = Date.now(); save(); updateHealGuide(); pauseAuto(); toast('Your team fainted, so auto battle is paused. It carries on once your team is healed or revived.', 3600); }
   else AUTO.restUntil = G.t + (A.restSeconds ?? 6);
 }
 
@@ -1954,7 +1971,7 @@ async function startGame() {
    distance and friend battles live in js/social.js and js/pvp.js (docs/SOCIAL.md).
    This is the only place they get things from the game. */
 const tradeSnap = (u) => ({ sid: u.sid, types: u.types || null, lvl: u.lvl, xp: u.xp, moves: u.moves, shiny: !!u.shiny, nick: u.nick || '', ot: u.ot || S.name, uid: u.uid, caughtLand: u.caughtLand || SPECIES[u.sid].land });   // 10 keys (firestore.rules allows 12)
-SOC.init({ onTrade: () => stopAuto('Auto battle stopped for the trade'), S: () => S, save, toast, modal, openSheet, closeSheet, setSheetCancel: (cb) => { G.sheetCancel = cb; }, pickUni,
+SOC.init({ onTrade: () => { if (AUTO.on) { AUTO.trade = true; pauseAuto(); } }, S: () => S, save, toast, modal, openSheet, closeSheet, setSheetCancel: (cb) => { G.sheetCancel = cb; }, pickUni,
   fromSnap, tradeSnap, adopt, repair, showReveal, nameOf, stats, typesOf, cleanTypes, power: UB.power,
   giveXP: (u, amt) => giveXP(u, amt, async (t) => toast(t)).then(() => save()),
   inBattle: () => !!B || !!G.hatching, canShowBattle: () => !B && !G.hatching && !G.busy && VIEW === 'map' && uiIdle(),
