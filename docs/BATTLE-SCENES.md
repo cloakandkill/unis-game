@@ -31,6 +31,7 @@ Everything you'd usually change is in **`js/battle-scenes-data.js`**. Edit it on
 | Tint the whole picture | `grade: '#ffd8c0'` (white = no change) |
 | Lightning | `lightning` (0 = none, 1 = often) |
 | Only change it for leaders or bosses | put the setting inside that land's `leader` or `boss` block; anything not listed there stays as the land has it |
+| Which way the Unis face, or how much room a wide Uni of yours may take | `meTurn`, `foeTurn` and `meRoom` in `SCENE_VIEWS.battle`. A wide Uni is moved left, then drawn a little smaller, so it covers at most `overlap` (18%) of the opponent |
 | Switch it all off | `SCENE_SETTINGS.on: false` brings back the old plain backdrop |
 
 ## Use your own painting

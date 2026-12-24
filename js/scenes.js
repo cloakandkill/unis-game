@@ -8,13 +8,13 @@
    Map units (2000 x 2000) become 3D units at 1/10 scale.
    ===================================================================== */
 import * as THREE from 'three';
-import { SceneBackdrop, SceneLight, preloadScene, sceneQuality } from './battle-scenes.js?v=20261224.0904';   // the scenery behind battles and catches
-import { SCENE_SETTINGS } from './battle-scenes-data.js?v=20261224.0904';
-import { sizeOf, aura as mythicAura } from './mythic.js?v=20261224.0904';   // per-species / per-tier model size (RARITY[tier].scale) and the mythical glow
-import { uniModel, playerModel, chestModel, playAnim, hasAnims, buildCoin, blobShadow, glowSprite, sparkTexture, ringMesh, textSprite, buildScenery, mixHex, shadeHex, disposeTree, toonMat, plainUnis } from './models.js?v=20261224.0904';
-import { leaderFigure, ritualPlatform } from './leader-figures.js?v=20261224.0904';
-import { buildLandmarks } from './landmarks.js?v=20261224.0904';
-import { applySceneTheme, themeFrame, attachOverlay, labelStyle, fogMul, disableThemeShaders } from './themes.js?v=20261224.0904';
+import { SceneBackdrop, SceneLight, preloadScene, sceneQuality } from './battle-scenes.js?v=20261224.0910';   // the scenery behind battles and catches
+import { SCENE_SETTINGS } from './battle-scenes-data.js?v=20261224.0910';
+import { sizeOf, aura as mythicAura } from './mythic.js?v=20261224.0910';   // per-species / per-tier model size (RARITY[tier].scale) and the mythical glow
+import { uniModel, playerModel, chestModel, playAnim, hasAnims, buildCoin, blobShadow, glowSprite, sparkTexture, ringMesh, textSprite, buildScenery, mixHex, shadeHex, disposeTree, toonMat, plainUnis } from './models.js?v=20261224.0910';
+import { leaderFigure, ritualPlatform } from './leader-figures.js?v=20261224.0910';
+import { buildLandmarks } from './landmarks.js?v=20261224.0910';
+import { applySceneTheme, themeFrame, attachOverlay, labelStyle, fogMul, disableThemeShaders } from './themes.js?v=20261224.0910';
 
 const K = 0.1;   // map units -> 3D units
 
@@ -519,11 +519,24 @@ export class BattleView {
     this.ground.visible = this.padFoe.visible = this.padMe.visible = !S; this.groundMat.color.set(mixHex(L.ground, '#ffffff', .15));   // a land without a scene keeps the plain ground
     this.scene.fog = S ? null : new THREE.Fog(L.battleBg[1], 18, 60);
     for (const k of ['foe', 'me']) if (this[k]) { this.scene.remove(this[k].root); disposeTree(this[k].root); this[k] = null; }
-    this.foe = this.make(foe, this.padFoe.position, Math.PI * .1 - .5); if (S && this.foe.size < 1.3) this.foe.sizer.scale.multiplyScalar(this.back.V.foeScale || 1); this.me = this.make(me, this.padMe.position, Math.PI + .9); this.frameUp();
+    const V = this.back.V, deg = Math.PI / 180; this.foe = this.make(foe, this.padFoe.position, S ? (V.foeTurn ?? -11) * deg : Math.PI * .1 - .5); if (S && this.foe.size < 1.3) this.foe.sizer.scale.multiplyScalar(this.back.V.foeScale || 1); this.me = this.make(me, this.padMe.position, this.meTurn()); this.frameUp();
+  }
+  meTurn() { return this.back.S ? (this.back.V.meTurn ?? 160) * Math.PI / 180 : Math.PI + .9; }
+  /* keep your Uni from covering the opponent (SCENE_VIEWS.battle.meRoom). Measured once per model, when both have loaded */
+  makeRoom() {
+    const m = this.me, f = this.foe, R = this.back.V.meRoom; if (!R || !this.back.S || !m || !f) return;
+    const key = m.model.userData.gl, fk = f.model.userData.gl; if (!key || !fk || (m.fitTo === key && m.fitFoe === fk)) return; m.fitTo = key; m.fitFoe = fk;
+    if (m.scale0) m.sizer.scale.copy(m.scale0); else m.scale0 = m.sizer.scale.clone();
+    m.base.copy(this.padMe.position); m.root.position.copy(m.base); m.root.scale.setScalar(1); f.root.position.copy(f.base); f.root.scale.setScalar(1);
+    const a = this.back.span(m.model), b = this.back.span(f.model); if (!a || !b) return;
+    const right = b.lo + (b.hi - b.lo) * R.overlap, k = Math.max(R.minScale, Math.min(1, (right - R.left) / (a.hi - a.lo)));
+    const dist = m.base.clone().sub(this.back.pos).dot(this.back.fwd), mid = m.base.clone().sub(this.back.pos).dot(this.back.right) / dist;
+    m.sizer.scale.multiplyScalar(k); const hi = mid + (a.hi - mid) * k, lo = mid + (a.lo - mid) * k; let go = Math.min(0, right - hi); if (!go && lo < -.27) go = Math.min(-.27 - lo, right - hi);   // off the edge with room to spare: bring it back in
+    m.base.addScaledVector(this.back.right, go * dist);
   }
   /* big Unis (mythicals, bosses) get a wider shot */
   frameUp() { this.back.wide(1 + Math.max(0, Math.max(this.foe?.size || 1, this.me?.size || 1) - 1) * .5); }
-  setMe(me) { if (this.me) { this.scene.remove(this.me.root); disposeTree(this.me.root); } this.me = this.make(me, this.padMe.position, Math.PI + .9); this.frameUp(); }
+  setMe(me) { if (this.me) { this.scene.remove(this.me.root); disposeTree(this.me.root); } this.me = this.make(me, this.padMe.position, this.meTurn()); this.frameUp(); }
   make(u, at, rotY) {
     const sp = this.o.species[u.sid], root = new THREE.Group(), model = uniModel(sp, { shiny: u.shiny }), size = sizeOf(sp, 'battle'), sizer = new THREE.Group();
     sizer.scale.setScalar(size); root.add(sizer); model.scale.setScalar(1.15); sizer.add(model, blobShadow(1.2)); root.position.copy(at); model.rotation.y = rotY;
@@ -550,7 +563,7 @@ export class BattleView {
   async buff(side, colour) { const o = this[side]; if (!o) return; this.sparks.burst(o.base.clone().add(new THREE.Vector3(0, .4, 0)), colour, 26, 3, 1); await this.tween(.5, (k) => { o.off.y = Math.sin(k * Math.PI) * .5; }); }
   async faint(side) { const o = this[side]; if (!o) return; await this.tween(.6, (k) => { o.off.y = -k * 1.2; o.fade = 1 - k; }); }
   frame(dt, raw) {
-    this.t += dt; this.sparks.step(dt); this.back.frame(dt, raw); this.light.check(); sceneScreen(this.back);
+    this.t += dt; this.sparks.step(dt); this.back.frame(dt, raw); this.light.check(); sceneScreen(this.back); if (!this.fx.length) this.makeRoom();
     this.fx = this.fx.filter((f) => { f.t += dt; const k = Math.min(1, f.t / f.dur); f.fn(k); if (k >= 1) { f.res(); return false; } return true; });
     for (const o of [this.foe, this.me]) {
       if (!o) continue;

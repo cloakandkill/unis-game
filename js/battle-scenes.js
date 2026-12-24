@@ -13,7 +13,7 @@
    camera moves near things more than far ones.
    ===================================================================== */
 import * as THREE from 'three';
-import { BATTLE_SCENES, SCENE_SETTINGS as SET, SCENE_VIEWS } from './battle-scenes-data.js?v=20261224.0904';
+import { BATTLE_SCENES, SCENE_SETTINGS as SET, SCENE_VIEWS } from './battle-scenes-data.js?v=20261224.0910';
 
 const rgb = (h) => { const c = new THREE.Color(h); c.convertLinearToSRGB(); return new THREE.Vector3(c.r, c.g, c.b); };   // the shader works in plain screen colours
 const isObj = (o) => o && typeof o === 'object' && !Array.isArray(o);
@@ -263,12 +263,23 @@ export class SceneBackdrop {
     if (!this._q0) { c.position.copy(this.pos); c.lookAt(this.lookAt); this._q0 = c.quaternion.clone(); c.position.add(this.off); } c.quaternion.copy(this._q0);
     const fov = 2 * Math.atan(ty) / deg; if (Math.abs(fov - c.fov) > .001 || this._asp !== asp) { this._asp = asp; c.fov = fov; c.updateProjectionMatrix(); }
     this.u.uCam.value.set(ty * asp, ty, sx, sy);
+    c.updateMatrixWorld();   // the game works out coin and Uni positions from this camera before the next frame is drawn
   }
   frame(dt, raw = dt) {
     this.t += dt; if (!this.on) return; measure(raw); const u = this.u; u.uT.value = this.t;
     if (u.tBase.value && u.tBase.value !== this.black && this.ready < 1) this.ready = Math.min(1, this.ready + dt / (SET.fadeIn || .01)); u.uReady.value = this.ready * this.ready * (3 - 2 * this.ready);
     if (this.S.lightning && !this.still) { if (this.t > this.nextFlash) { this.flash = 1; this.nextFlash = this.t + (3 + Math.random() * 6) / this.S.lightning * .6; } this.flash = Math.max(0, (this.flash || 0) - dt * 2.6); u.uFx.value.w = this.flash * this.flash * (.6 + .4 * Math.sin(this.t * 60)); }
     this.place(dt);
+  }
+  /* where a model stands on the screen, left and right edge, as a slope from the middle (0 = middle; a phone shows about -0.27 to 0.27) */
+  span(root) {
+    root.updateWorldMatrix(true, false); root.updateMatrixWorld(true); const v = new THREE.Vector3(); let lo = Infinity, hi = -Infinity;
+    root.traverse((o) => {
+      if (!o.isMesh || !o.visible || o.material?.transparent || o.material?.side === THREE.BackSide || !o.getVertexPosition) return;
+      const n = o.geometry.attributes.position.count, k = Math.max(1, Math.floor(n / 500));
+      for (let i = 0; i < n; i += k) { o.getVertexPosition(i, v).applyMatrix4(o.matrixWorld).sub(this.pos); const f = v.dot(this.fwd), x = v.dot(this.right) / f; if (f > .5) { lo = Math.min(lo, x); hi = Math.max(hi, x); } }
+    });
+    return hi > lo ? { lo, hi } : null;
   }
   /* pixels a 1-unit thing covers at distance 1: keeps particles the same size on every screen */
   sized(h) { const m = this.fx?.pts?.material; if (m) m.uniforms.uPx.value = h / 2 / this.u.uCam.value.y; }

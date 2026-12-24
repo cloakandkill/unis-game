@@ -38,11 +38,17 @@ export const SCENE_SETTINGS = {
   light: { particles: 0.4, pixelRatio: 1.25 },    // light version: fewer particles, slightly softer picture, no wind, mist or real shadows
 };
 
-/* The two camera positions. The pictures are painted from exactly these spots, so if you change
+/* The battle's Unis: `meTurn` / `foeTurn` = which way they face (degrees; 0 = towards you, 180 = away).
+   `meRoom` keeps a wide Uni of yours from hiding the opponent: it is moved left and, if that isn't
+   enough, drawn smaller. left = how far left it may go (-0.27 = a phone's left edge), overlap = how much
+   of the opponent's width it may cover, minScale = the smallest it may be drawn.
+
+   The two camera positions. The pictures are painted from exactly these spots, so if you change
    pos, look or fov here, change VIEWS in tools/blender/backdrops/kit.py too and paint again.
    `show` is how much of the picture's height a phone shows (degrees); smaller = closer. */
 export const SCENE_VIEWS = {
-  battle: { pos: [-2.8, 2.05, 11.6], look: [0.35, 0.8, -1.2], fov: 46, aspect: 1.6, show: 36, showMax: 45, foe: [2.95, 0, -4.85], me: [-1.72, 0, 2.75], foeScale: 1.22 },   // foeScale: the far Uni is drawn a little bigger so its face reads on a phone
+  battle: { pos: [-2.8, 2.05, 11.6], look: [0.35, 0.8, -1.2], fov: 46, aspect: 1.6, show: 36, showMax: 45, foe: [2.95, 0, -4.85], me: [-1.72, 0, 2.75], foeScale: 1.22,
+    meTurn: 160, foeTurn: -14, meRoom: { left: -0.31, overlap: 0.18, minScale: 0.74 } },   // foeScale: the far Uni is drawn a little bigger so its face reads on a phone
   catch: { pos: [0, 1.5, 0], look: [0, 1, -7], fov: 57, aspect: 1.25, show: 55, showMax: 57 },
 };
 
