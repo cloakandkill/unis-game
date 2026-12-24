@@ -2728,7 +2728,7 @@ const AUTO_BATTLE = {
     runSpeedMetres: 9,      // how fast the fighter runs to the wild Uni (metres a second) ...
     maxRunSeconds: 1.6,     // ... but never longer than this
     maxClashes: 5,          // leaps shown per fight (long fights are grouped into this many)
-    jumpHeight: 1.6,        // how high they leap (scaled by each Uni's size)
+    jumpHeight: 2.6,        // how high they leap (scaled by each Uni's size)
     lunge: 0.5,             // how far toward each other they leap: 0.5 = they meet in the middle, less = they stop short
     finishSeconds: 1.1,     // the loser shrinks and fades over this long
     returnSeconds: 1.2,     // the run back afterwards

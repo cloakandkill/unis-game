@@ -8,11 +8,11 @@
    Map units (2000 x 2000) become 3D units at 1/10 scale.
    ===================================================================== */
 import * as THREE from 'three';
-import { sizeOf, aura as mythicAura } from './mythic.js?v=20261224.0143';   // per-species / per-tier model size (RARITY[tier].scale) and the mythical glow
-import { uniModel, playerModel, chestModel, playAnim, hasAnims, buildCoin, blobShadow, glowSprite, sparkTexture, ringMesh, textSprite, buildScenery, mixHex, shadeHex, disposeTree } from './models.js?v=20261224.0143';
-import { leaderFigure, ritualPlatform } from './leader-figures.js?v=20261224.0143';
-import { buildLandmarks } from './landmarks.js?v=20261224.0143';
-import { applySceneTheme, themeFrame, attachOverlay, labelStyle, fogMul, disableThemeShaders } from './themes.js?v=20261224.0143';
+import { sizeOf, aura as mythicAura } from './mythic.js?v=20261224.0147';   // per-species / per-tier model size (RARITY[tier].scale) and the mythical glow
+import { uniModel, playerModel, chestModel, playAnim, hasAnims, buildCoin, blobShadow, glowSprite, sparkTexture, ringMesh, textSprite, buildScenery, mixHex, shadeHex, disposeTree } from './models.js?v=20261224.0147';
+import { leaderFigure, ritualPlatform } from './leader-figures.js?v=20261224.0147';
+import { buildLandmarks } from './landmarks.js?v=20261224.0147';
+import { applySceneTheme, themeFrame, attachOverlay, labelStyle, fogMul, disableThemeShaders } from './themes.js?v=20261224.0147';
 
 const K = 0.1;   // map units -> 3D units
 
@@ -190,7 +190,7 @@ export class WorldView {
       else if (C && C.buddy && C.phase === 'fight') Bd.root.scale.setScalar(.01);   // it fainted in this fight: the next team Uni took over
       else {
         Bd.root.position.set(state.bx * K, Bd.hop, state.by * K); Bd.model.lookAt(state.px * K, 0, state.py * K);
-        Bd.hop = state.moving ? Math.abs(Math.sin(this.t * 9)) * .5 : 0; this.animUni(Bd); Bd.root.scale.setScalar(1);
+        Bd.hop = state.moving ? Math.abs(Math.sin(this.t * 9)) * .5 : 0; this.animUni(Bd); Bd.root.scale.setScalar(1); if (Bd.shadow) Bd.shadow.position.y = 0;
       }
     }
     // wild Unis
@@ -201,6 +201,7 @@ export class WorldView {
       const dx = (w.tx ?? w.x) - w.x, dy = (w.ty ?? w.y) - w.y; if (Math.abs(dx) + Math.abs(dy) > 1) U.model.rotation.y = Math.atan2(dx, dy);
       U.hop = w.walking ? Math.abs(Math.sin(this.t * 8 + w.x)) * .35 : 0; this.animUni(U);
       const age = this.t - U.born; U.root.scale.setScalar(Math.min(1, age * 3));
+      if (U.shadow) U.shadow.position.y = 0;
       if (state.clash?.foe === w) this.clashFoe(U, state.clash, state);   // auto battle: it leaps at your fighter
     }
     // chests
@@ -314,6 +315,7 @@ export class WorldView {
       else if (c.fainted && now.k < C.clashes.length && now.u > .7) sc = Math.max(.01, 1 - (now.u - .7) / .3);   // it fainted and the next one steps in
     }
     this.animUni(F); F.root.position.set(px, py, pz); F.model.lookAt(wx, py, wz); F.root.scale.setScalar(sc);
+    if (F.shadow) F.shadow.position.y = -py / ((F.size || 1) * sc);   // its shadow stays on the ground while it's in the air
     this._fighter = F; this._fpos = F.root.position;
   }
   clashFoe(U, C, state) {
@@ -323,13 +325,14 @@ export class WorldView {
     const reach = Math.max(0, len - this.meetGap(this._fighter?.size, U.size)) / 2 * leap.f;   // it leaps to meet your fighter half way
     U.root.position.x += fx / len * reach; U.root.position.z += fz / len * reach; U.root.position.y = leap.h;
     U.model.lookAt(this._fpos.x, U.root.position.y, this._fpos.z); U.hop = 0;
+    if (U.shadow) U.shadow.position.y = -U.root.position.y / ((U.size || 1) * Math.max(.01, U.root.scale.x));
     const T = now.T; if (now.k >= C.clashes.length && C.won) U.root.scale.multiplyScalar(Math.max(.01, 1 - (C.t - T.run - T.fight) / T.fin));   // it lost: it shrinks into a puff
     this._foePos = U.root.position;
   }
   leapOf(now, C, size = 1) {
     if (now.k < 0 || now.k >= C.clashes.length) return { f: 0, h: 0 };
     const SH = C.show, low = this.reducedFx() ? .45 : 1, s = Math.sin(Math.PI * Math.min(1, now.u * 1.15));   // up, meet at the top, back down
-    return { f: s * Math.min(1, (SH.lunge ?? .45) * 2), h: s * (SH.jumpHeight ?? 1.6) * low * Math.min(1.6, Math.max(.7, size)) };
+    return { f: s * Math.min(1, (SH.lunge ?? .45) * 2), h: s * (SH.jumpHeight ?? 2.6) * low * Math.min(1.6, Math.max(.7, size)) };
   }
   meetGap(a = 1, b = 1) { return .75 * ((a || 1) + (b || 1)) + .2; }   // how close their centres get at the top of a leap (bigger Unis meet farther apart)
   reducedFx() {
@@ -406,8 +409,8 @@ export class WorldView {
   makeUni(sid, shiny, scale) {
     const sp = this.o.species[sid], root = new THREE.Group(), model = uniModel(sp, { shiny });
     const size = sizeOf(sp, 'map'), sizer = new THREE.Group(); sizer.scale.setScalar(size); root.add(sizer);   // bigger species/tiers (mythicals) are scaled here
-    model.scale.setScalar(scale * 1.25); sizer.add(model, blobShadow(scale * 1.1));
-    const o = { root, sizer, model, hop: 0, phase: Math.random() * 6, size };
+    model.scale.setScalar(scale * 1.25); const shadow = blobShadow(scale * 1.1); sizer.add(model, shadow);
+    const o = { root, sizer, model, shadow, hop: 0, phase: Math.random() * 6, size };
     if (shiny) { o.halo = shinyHalo(this.o.shinyColour); sizer.add(o.halo); }
     const au = mythicAura(sp, 'map'); if (au) { au.scale.setScalar(scale); o.aura = au; sizer.add(au); }
     return o;
