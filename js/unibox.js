@@ -153,7 +153,7 @@ export function filterUnis(list, f = {}) {
 const THUMB = new Map();
 export function thumb(sid, shiny) {
   const k = sid + (shiny ? '*' : '');
-  if (!THUMB.has(k)) THUMB.set(k, 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(ART.uni(X.SPECIES[sid], { shiny, noMarker: true })));
+  if (!THUMB.has(k)) THUMB.set(k, ART.picUrl(X.SPECIES[sid], shiny) || 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(ART.uni(X.SPECIES[sid], { shiny, noMarker: true })));
   return THUMB.get(k);
 }
 

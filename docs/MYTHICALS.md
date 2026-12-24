@@ -10,8 +10,8 @@ Where things are:
 | Numbers and creatures | the end of `js/data.js`: `RARITY.mythical`, `MYTHIC`, `MYTHIC_MOVES`, `MYTHICALS` |
 | Game logic | `js/mythic.js`: spawning, cooldown, saving, banner, aura, battle and dex hooks, dev tools |
 | Hooks in other files | `js/game.js` (calls to `MY.*`), `js/scenes.js` (`sizeOf`, `aura`), `js/dev-tools.js` |
-| 3D models | `models/<id>.glb`, made by `tools/blender/make_models.py` (mythic mode, see below) |
-| Menu pictures | `js/art.js` (`look.mythic` parts) |
+| 3D models | `models/unis/<id>.glb`, designed in `js/uni-shapes.js` (docs/MODELS.md) |
+| Menu pictures | `models/unis/pics/`, made from the 3D model |
 | Balance | `node tools/balance-sim.mjs` section 8 |
 
 ## The five
@@ -98,26 +98,11 @@ The base stats are about 108-122 each. Legendaries are 66-92 and final-form lege
    - a `look` with `mythic: true`
    - `shiny` colours
    - `aura` colours: `[main, second]`
-3. Mythical look parts (on top of the normal parts list):
-   - `top`: `crescent` or `starcrown`
-   - `tail`: `plume`
-   - `extras`: `crystals`, `starmane`, `storm`, `runes`
-   - `wing`: a colour for feather wings
-   - `nimbus: false` turns off the ring of light
-4. Make its model:
-   - `python3 tools/blender/make_models.py --only <id> --squash --previews /tmp/previews`
-   - look at the previews
-   - the manifest is updated for you
+3. Add its design to `js/uni-shapes.js` (no `grow`, mythicals don't evolve). Give it a big outline and something glowing: `aura`, `orbits`, `runes`, `hat:crescent`, `hat:starcrown`.
+4. Make its model and pictures (docs/MODELS.md):
+   - `python3 tools/unis/make_unis.py --only <id>`
+   - `xvfb-run -a node tools/unis/look.mjs --ids=<id> --pics`
 5. Run `node tools/balance-sim.mjs` and read section 8. With two mythicals in one land, they share the mythical tier.
-
-**Mythic mode in the generator** (`look.mythic`):
-
-- grown-up proportions, like an evolution stage 2
-- wings ×1.4, horns ×1.25, ears ×1.12, tail ×1.25
-- hats ×1.35
-- five-feather wings
-- the nimbus and the sigil
-- every mythical is made `MYTHIC_H` (2.65) tall, and the game scales it per view
 
 ## Tuning
 

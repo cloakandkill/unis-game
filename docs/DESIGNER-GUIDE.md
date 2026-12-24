@@ -5,7 +5,7 @@ Most changes are edits to **`js/data.js`**. It's a plain list of tables; each ha
 ## Common changes
 | I want to... | Where |
 |---|---|
-| Add a Uni | `UNIS` (full entry) or a one-line row in `MORE_UNIS`. Give it a land, rarity, types, colours and body parts. Then run `python3 tools/blender/make_models.py` to make its 3D model (or it uses the built-in procedural model until you do). |
+| Add a Uni | `UNIS` (full entry) or a one-line row in `MORE_UNIS`. Give it a land, rarity, types, colours and body parts. Then design its 3D shape in `js/uni-shapes.js` and run `python3 tools/unis/make_unis.py --lines <id>` (docs/MODELS.md; a simple stand-in shows until you do). |
 | Change how often Unis appear | `RARITY[...].weight`, `TUNING.spawnEvery`, `TUNING.maxWild` (see docs/BALANCE.md) |
 | Change shiny odds | `SHINY.odds` (4096 = 1 in 4096) |
 | Make catching easier or harder | `RARITY[...].catch`, `TUNING.lowHpCatchBonus`, coin items' `mult` |
@@ -100,7 +100,7 @@ Finishing blow: when your hit takes the last HP off, the win only counts once ev
 
 Many phones at once: each player writes only their own running total to the database (`raids/{boss}/p/{player}`), so nobody overwrites anyone. The boss's HP is worked out from everyone's totals, so a player who drops out mid-fight keeps their damage and still counts as one of the group. Without the database (offline, or before the rules are published), you fight the boss alone with the same rules.
 
-Add a platform: add an entry to `RAIDS.platforms` (an id starting `rit_` with only letters after it, a name, a land, a spot on the park map in `at`, and a boss Uni id), add its boss to `RAID_UNIS` (then build its model: `python3 tools/blender/make_models.py --only <id>` and `node tools/blender/squash_glb.mjs models/<id>.glb`). Add ritual outfit pieces with `unlock: { raid: true }`.
+Add a platform: add an entry to `RAIDS.platforms` (an id starting `rit_` with only letters after it, a name, a land, a spot on the park map in `at`, and a boss Uni id), add its boss to `RAID_UNIS` (then design it in `js/uni-shapes.js` and build it: `python3 tools/unis/make_unis.py --only <id>`). Add ritual outfit pieces with `unlock: { raid: true }`.
 
 Dev tools > Ritual bosses: raise any boss at its platform right now and fight it from anywhere (this phone only; it doesn't use the shared group).
 
@@ -130,7 +130,7 @@ How it plays:
 - Rematches are unlimited. Wins are saved in your own game (`S.leaders`), so only you see that you beat them (🏅 over their head, badges in Menu).
 - While anyone fights a leader, other players see a pulsing beam, rings and sparks at that leader for `fightSignalSeconds`. This uses the database collection `fights` (see firestore.rules); without the rules published, fights still work and only these effects for others are missing.
 
-Add a leader: add an entry to `LEADERS.list` (an id, land, landmark id from `LANDMARK_MODELS`, colours, team of base Uni ids ending with their exclusive Uni, exclusive Uni id, look made of outfit item ids, and their lines), add their Uni to `LEADER_UNIS` (then build its model: `python3 tools/blender/make_models.py --only <id>` and `node tools/blender/squash_glb.mjs models/<id>.glb`), and add outfit pieces with `unlock: { leader: "<id>" }`.
+Add a leader: add an entry to `LEADERS.list` (an id, land, landmark id from `LANDMARK_MODELS`, colours, team of base Uni ids ending with their exclusive Uni, exclusive Uni id, look made of outfit item ids, and their lines), add their Uni to `LEADER_UNIS` (then design it in `js/uni-shapes.js` and build it: `python3 tools/unis/make_unis.py --only <id>`), and add outfit pieces with `unlock: { leader: "<id>" }`.
 
 Dev tools > Land leaders: fight any leader from anywhere, give all badges, clear badges.
 

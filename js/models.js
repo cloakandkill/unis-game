@@ -6,7 +6,7 @@
    cartoon look.
 
    REAL MODELS (glTF / .glb) — see docs/MODELS.md
-   tools/blender/make_models.py generates models/<id>.glb for every Uni,
+   tools/unis/make_unis.py makes models/unis/<id>.glb from js/uni-shapes.js for every Uni,
    the player and the chests and lists them in js/model-manifest.js; the
    game loads them lazily and keeps the procedural model as a fallback.
    To use a hand-made file instead, point a Uni at it in data.js
@@ -17,7 +17,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { MODEL_MANIFEST } from './model-manifest.js?v=20261224.0801';
+import { MODEL_MANIFEST } from './model-manifest.js?v=20261224.0813';
 
 /* Hand-made files that override the generated ones: { player: "models/my-player.glb", chest_gloom: "models/coffin.glb" } */
 export const MODEL_FILES = {};
@@ -55,6 +55,94 @@ export function outlineMat(width = 0.035) {
   m.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n transformed += normalize(normal) * ${w};`); };
   m.customProgramCacheKey = () => 'ink-outline-' + w;
   OUTLINES.set(w, m); return m;
+}
+
+/* ---------- the Uni look (models from tools/unis, see docs/MODELS.md) ----------
+   One shared shader paints every sculpted Uni. Each vertex carries two colours
+   and how far it is from the border between them, so markings have a crisp edge
+   without a texture; a baked "how much light gets here" value; and a surface
+   feel (fur, scales, feathers, stone, metal ...) that draws fine detail.
+   Change a number in UNI_LOOK and every Uni follows. */
+export const UNI_LOOK = {
+  shade: [0x6f5f8f, 0xb9aecb, 0xf3eef6, 0xffffff],   // shadow -> light tints
+  steps: [.16, .42, .66],                            // where one tint turns into the next
+  soft: .07,                                         // how soft those steps are
+  crease: [0.42, 0.33, 0.52],                        // colour of the deepest creases (multiplied in)
+  rim: 0.34,                                         // light along the edges
+  detail: 1.0,                                       // strength of fur / scale / feather / stone lines
+  outline: 0.02,                                     // outline thickness
+  fit: {                                             // big reach: how far wings and tails may go before the whole Uni is shown smaller (never below min)
+    battle: { reach: 1.6, wide: 2.1, min: .6 },
+    catch: { reach: 9, wide: 1.75, min: .7 },
+  },
+  outlineTint: 0.34,                                 // 0 = plain ink, 1 = the Uni's own colour
+};
+let URAMP = null, UMAT = null, UINK = null;
+function uniRamp() {
+  if (URAMP) return URAMP;
+  const n = 64, d = new Uint8Array(n * 4), c = UNI_LOOK.shade.map((h) => [(h >> 16) & 255, (h >> 8) & 255, h & 255]), st = UNI_LOOK.steps, w = UNI_LOOK.soft;
+  for (let i = 0; i < n; i++) {
+    const t = i / (n - 1); let v = c[0];
+    st.forEach((x, k) => { const m = Math.max(0, Math.min(1, (t - x + w) / (2 * w))), s = m * m * (3 - 2 * m); v = v.map((a, j) => a + (c[k + 1][j] - a) * s); });
+    d.set([Math.round(v[0]), Math.round(v[1]), Math.round(v[2]), 255], i * 4);
+  }
+  URAMP = new THREE.DataTexture(d, n, 1, THREE.RGBAFormat); URAMP.minFilter = URAMP.magFilter = THREE.LinearFilter; URAMP.colorSpace = THREE.SRGBColorSpace; URAMP.needsUpdate = true; URAMP.userData.keep = true; return URAMP;
+}
+const UNI_VERT_HEAD = 'attribute vec4 aC2; attribute vec3 aSurf; varying vec4 vC2; varying vec3 vSurf; varying vec3 vRest; varying vec3 vRestN;\n';
+const UNI_FRAG_HEAD = `varying vec4 vC2; varying vec3 vSurf; varying vec3 vRest; varying vec3 vRestN;
+float uH(vec2 p) { p = fract(p * vec2(123.34, 345.45)); p += dot(p, p + 34.345); return fract(p.x * p.y); }
+float uN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(uH(i), uH(i + vec2(1., 0.)), f.x), mix(uH(i + vec2(0., 1.)), uH(i + vec2(1., 1.)), f.x), f.y); }
+/* the surface laid flat, seen from its strongest side: x across, y down the body */
+vec2 uUV() { vec3 a = abs(vRestN); return a.y > max(a.x, a.z) * 1.35 ? vRest.xz : a.x > a.z ? vec2(vRest.z + 7., vRest.y) : vec2(vRest.x, vRest.y); }
+float uScale(vec2 p, float s) { p *= s; float row = floor(p.y); p.x += mod(row, 2.) * .5; vec2 f = fract(p) - vec2(.5, 1.); float d = length(f * vec2(1., .92)); return smoothstep(.62, .5, d) * (.55 + .45 * smoothstep(0., .55, d)) + smoothstep(.62, .8, d) * .1; }
+float uDetail(float m) {
+  vec2 p = uUV();
+  if (m < .5) return 0.;
+  if (m < 1.5) { float a = uN(vec2(p.x * 26. + uN(p * 5.) * 3., p.y * 6.)); return smoothstep(.62, .82, a) * -.13 + smoothstep(.36, .16, a) * .09; }              // fur strokes
+  if (m < 2.5) return uScale(p, 8.5) * .2 - .1;                                                                                                                      // scales
+  if (m < 3.5) { float a = uScale(p, 5.5) * .17 - .085; return a + (uN(vec2(p.x * 40., p.y * 8.)) - .5) * .08; }                                                     // feathers
+  if (m < 4.5) { float a = uN(p * 5.), b = abs(uN(p * 3.1 + 9.) - .5); return (a - .5) * .2 - smoothstep(.035, .0, b) * .28; }                                       // stone, with cracks
+  if (m < 5.5) { float a = uN(vec2(p.x * 13. + uN(p * 2.) * 4., p.y * 1.6)); return smoothstep(.55, .75, a) * -.2 + (a - .5) * .1; }                                 // wood grain
+  if (m > 7.5 && m < 8.5) { vec2 g = floor(p * 7.); return (uH(g) - .5) * .2; }                                                                                      // pixels
+  if (m > 8.5 && m < 9.5) return (sin(p.x * 70.) * sin(p.y * 70.)) * .035;                                                                                           // cloth
+  if (m > 9.5 && m < 10.5) return (uN(p * 9.) - .5) * .16;                                                                                                           // leaf
+  if (m > 10.5) return (uN(vec2(p.x * 9., p.y * 22.)) - .5) * .12;                                                                                                   // bone and horn
+  return 0.;
+}
+`;
+export function uniMat() {
+  if (UMAT) return UMAT;
+  const L = UNI_LOOK, f = (x) => (+x).toFixed(3), m = new THREE.MeshToonMaterial({ gradientMap: uniRamp(), vertexColors: true }); m.userData.keep = true;
+  m.extensions = { derivatives: true };
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = UNI_VERT_HEAD + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vC2 = aC2; vSurf = aSurf; vRest = position; vRestN = normal;');
+    sh.fragmentShader = UNI_FRAG_HEAD + sh.fragmentShader
+      .replace('#include <color_fragment>', `float uw = max(fwidth(vSurf.x) * .8, .0005), uk = smoothstep(-uw, uw, vSurf.x), uM = uk > .5 ? vSurf.z : vC2.a;
+ vec3 uC = mix(vC2.rgb, vColor, uk); uC *= 1. + uDetail(floor(uM + .5)) * ${f(L.detail)}; diffuseColor.rgb *= uC;`)
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+ float uAO = smoothstep(0., 1., vSurf.y); vec3 uCr = mix(vec3(${L.crease.map(f).join(',')}), vec3(1.), uAO); reflectedLight.directDiffuse *= uCr; reflectedLight.indirectDiffuse *= uCr;`)
+      .replace('#include <opaque_fragment>', `{ vec3 uV = normalize(vViewPosition); float uF = 1. - clamp(dot(normal, uV), 0., 1.);
+ float uR = smoothstep(.55, .95, uF) * (.45 + .55 * smoothstep(-.3, .6, normal.y)) * uAO; outgoingLight += (diffuseColor.rgb * .75 + .12) * uR * ${f(L.rim)};
+ vec3 uHv = normalize(uV + normalize(vec3(-.35, .8, .5))); float uS = pow(clamp(dot(normal, uHv), 0., 1.), 60.);
+ float uG = (uM > 6.5 && uM < 7.5) ? 1. : (uM > 5.5 && uM < 6.5) ? .8 : (uM > 1.5 && uM < 2.5) ? .22 : (uM > 7.5 && uM < 8.5) ? .3 : uM > 10.5 ? .25 : 0.;
+ outgoingLight += smoothstep(.35, .6, uS) * uG * .75;
+ if (uM > 5.5 && uM < 6.5) outgoingLight *= .82 + .4 * smoothstep(.1, .9, uN(vec2(normal.y * 4. + normal.x * 2., 3.)));
+ if (uM > 6.5 && uM < 7.5) outgoingLight += diffuseColor.rgb * uF * uF * .5; }
+ #include <opaque_fragment>`);
+  };
+  m.customProgramCacheKey = () => 'uni-look-1';
+  UMAT = m; return m;
+}
+/* the thin outline of a sculpted Uni: ink tinted with the colour it runs along */
+export function uniOutline() {
+  if (UINK) return UINK;
+  const m = registerInk(new THREE.MeshBasicMaterial({ color: 0x1e1a24, side: THREE.BackSide })); m.userData.keep = true;
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = 'attribute vec3 color; attribute vec4 aC2; attribute vec3 aSurf; varying vec3 vInk;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n transformed += normalize(normal) * ${UNI_LOOK.outline.toFixed(4)}; vInk = aSurf.x > 0. ? color : aC2.rgb;`);
+    sh.fragmentShader = 'varying vec3 vInk;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>\n diffuseColor.rgb = mix(diffuseColor.rgb, vInk * .3, ${UNI_LOOK.outlineTint.toFixed(3)});`);
+  };
+  m.customProgramCacheKey = () => 'uni-ink-1';
+  UINK = m; return m;
 }
 
 /* ---------- freeing GPU memory ----------
@@ -361,7 +449,7 @@ export function textSprite(text, { font = "bold 44px 'Fredoka', sans-serif", fg 
 }
 
 /* ---------- glTF models (models/*.glb, see docs/MODELS.md) ----------
-   tools/blender/make_models.py writes one .glb per Uni plus the player and
+   tools/unis/make_unis.py (tools/blender for the rest) writes one .glb per Uni plus the player and
    the land chests, and lists them in js/model-manifest.js. Files load lazily
    the first time a model is needed (the procedural model shows meanwhile and
    stays if the file fails). Loaded models get the same toon material + ink
@@ -403,10 +491,15 @@ export async function loadModelFile(url) { const e = await fetchGLTF(url).p; con
 
 const RECOLOURED = new Map();      // url|mesh|palette -> BufferGeometry with our colours
 function paletteColours(slots, colours) {
-  return slots.map(([src, shade, fb]) => { const base = src[0] === '#' ? src : (colours[src] || fb || '#ff00ff'); return new THREE.Color(shade ? shadeHex(base, shade) : base); });
+  const one = (src, fb) => src[0] === '#' ? src : (colours[src] || fb || '#ff00ff');
+  return slots.map(([src, shade, fb]) => {
+    const mixd = /^(.+)>(.+):([\d.]+)$/.exec(src);   // 'body_c>accent:0.4' = 40% of the way from one colour to the other
+    const base = mixd ? mixHex(one(mixd[1], fb), one(mixd[2], fb), +mixd[3]) : one(src, fb); return new THREE.Color(shade ? shadeHex(base, shade) : base);
+  });
 }
 export function recolour(url, mesh, colours, tag) {
-  const g = mesh.geometry, slotAttr = g.attributes._slot; let slots = mesh.userData.unis_slots;
+  const g = mesh.geometry, slotAttr = g.attributes._slot, surf = g.attributes._surf; let slots = mesh.userData.unis_slots;
+  if (surf && slots) return recolourSurf(url, mesh, surf, slots, colours, tag);
   if (!slotAttr || !slots) return g;
   if (typeof slots === 'string') { try { slots = JSON.parse(slots); } catch (e) { return g; } }
   const key = url + '|' + mesh.name + '|' + tag;
@@ -414,6 +507,19 @@ export function recolour(url, mesh, colours, tag) {
   const pal = paletteColours(slots, colours), n = slotAttr.count, a = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) { const c = pal[Math.round(slotAttr.getX(i))] || pal[0]; a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; }
   const ng = g.clone(); ng.setAttribute('color', new THREE.BufferAttribute(a, 3)); ng.userData.keep = true; RECOLOURED.set(key, ng); return ng;
+}
+/* sculpted Unis: _surf = (colour slot, second slot, distance to the border, light), slot = [source, shade, fallback, surface feel] */
+function recolourSurf(url, mesh, surf, slots, colours, tag) {
+  if (typeof slots === 'string') { try { slots = JSON.parse(slots); } catch (e) { return mesh.geometry; } }
+  const key = url + '|' + mesh.name + '|' + tag; if (RECOLOURED.has(key)) return RECOLOURED.get(key);
+  const pal = paletteColours(slots, colours), n = surf.count, a = new Float32Array(n * 3), b = new Float32Array(n * 4), c = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const A = surf.getX(i), B = surf.getY(i), p = pal[A] || pal[0], q = pal[B] || p;
+    a[i * 3] = p.r; a[i * 3 + 1] = p.g; a[i * 3 + 2] = p.b; b[i * 4] = q.r; b[i * 4 + 1] = q.g; b[i * 4 + 2] = q.b; b[i * 4 + 3] = slots[B]?.[3] || 0;
+    c[i * 3] = (surf.getZ(i) - 127.5) / 127.5 * .16; c[i * 3 + 1] = surf.getW(i) / 255; c[i * 3 + 2] = slots[A]?.[3] || 0;
+  }
+  const g = mesh.geometry.clone(); g.deleteAttribute('_surf'); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.setAttribute('aC2', new THREE.BufferAttribute(b, 4)); g.setAttribute('aSurf', new THREE.BufferAttribute(c, 3));
+  g.userData.keep = true; g.userData.sculpted = true; RECOLOURED.set(key, g); return g;
 }
 /* clone a loaded file into a ready-to-use toon model with a mixer */
 function instantiate(url, e, colours, tag, hueShift) {
@@ -427,11 +533,12 @@ function instantiate(url, e, colours, tag, hueShift) {
     if (!vc && old?.color) opts.color = old.color.clone();
     if (old?.map) opts.map = old.map;
     if (hueShift && opts.color) opts.color.offsetHSL(hueShift, 0, 0);
-    o.material = glow ? new THREE.MeshBasicMaterial(opts) : toonMat(opts);
+    const sculpted = !!o.geometry.userData.sculpted;
+    o.material = glow ? new THREE.MeshBasicMaterial(opts) : sculpted ? uniMat() : toonMat(opts);
     if (sheer) { o.material.transparent = true; o.material.opacity = .62; o.material.depthWrite = false; o.material.side = THREE.DoubleSide; o.renderOrder = 2; }   // see-through cloth (a veil): no outline
     o.frustumCulled = false; o.castShadow = false;
     if (!glow && !sheer) {
-      const ol = o.isSkinnedMesh ? new THREE.SkinnedMesh(o.geometry, outlineMat()) : new THREE.Mesh(o.geometry, outlineMat());
+      const ink = sculpted ? uniOutline() : outlineMat(), ol = o.isSkinnedMesh ? new THREE.SkinnedMesh(o.geometry, ink) : new THREE.Mesh(o.geometry, ink);
       if (o.isSkinnedMesh) ol.bind(o.skeleton, o.bindMatrix);
       ol.frustumCulled = false; ol.position.copy(o.position); ol.quaternion.copy(o.quaternion); ol.scale.copy(o.scale);
       o.parent.add(ol);

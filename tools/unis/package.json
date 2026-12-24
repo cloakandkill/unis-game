@@ -1,0 +1,1 @@
+{ "name": "unis-look", "private": true, "description": "headless pictures of the Unis, see look.mjs", "dependencies": { "gl": "^8.1.6", "pngjs": "^7.0.0", "three": "0.162.0" } }

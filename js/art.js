@@ -215,7 +215,14 @@ const ART = (() => {
   /* ---------- the Uni builder ----------
      sp    : species entry from UNIS
      opts  : { shiny, back, size, noMarker } */
+  /* address of a Uni's menu picture, or null when it has none (js/uni-pics.js lists them) */
+  function picUrl(sp, shiny) { const P = typeof UNI_PICS !== 'undefined' && UNI_PICS; if (!P || !sp || sp.model) return null; P.set ||= new Set(P.ids.split(' ')); return P.set.has(sp.id) ? P.dir + sp.id + (shiny ? '-s' : '') + '.webp?v=' + P.v : null; }
+  /* a picture that would not load: draw the Uni instead */
+  function noPic(img, id, shiny) { const sp = (typeof ALL_UNIS !== 'undefined' ? ALL_UNIS : UNIS).find((u) => u.id === id), svg = img.closest('svg'); if (sp && svg) svg.outerHTML = uni(sp, { shiny: !!shiny, drawn: true }); }
   function uni(sp, opts = {}) {
+    // the small picture of the real 3D model (tools/unis/look.mjs --pics); the drawing below stands in where there is none
+    const pic = !opts.drawn && picUrl(sp, opts.shiny);
+    if (pic) return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" ${opts.size ? `width="${opts.size}" height="${opts.size}"` : ''}><image href="${pic}" width="100" height="100" ${opts.back ? 'transform="matrix(-1 0 0 1 100 0)"' : ''} onerror="ART.noPic(this,'${sp.id}',${opts.shiny ? 1 : 0})"/>${opts.shiny && !opts.noMarker ? sparkle(90, 10, 0.9, SHINY.marker) : ''}</svg>`;
     const look = sp.look;
     const c = Object.assign({ eye: '#1e1a24' }, look, opts.shiny ? sp.shiny : {});
     const S = SHAPES[look.body] || SHAPES.round;
@@ -394,7 +401,7 @@ const ART = (() => {
     constellation(p, c, x, y, s, f, st) { const pts = [[x - 20, y - 30], [x - 6, y - 40], [x + 8, y - 26], [x + 22, y - 36]]; p.poly(pts, null, false, 1); pts.forEach(([a, b]) => p.circle(a, b, 2.6, st.night ? '#f6e3a1' : '#e8c35a', 1)); },
   };
 
-  return { uni, coin, item, chest, shinyBadge, drawPlayer, makePen, DECOR, shade, mix, sparkle };
+  return { uni, picUrl, noPic, coin, item, chest, shinyBadge, drawPlayer, makePen, DECOR, shade, mix, sparkle };
 })();
 
 /* ---------- eggs & incubators (used by the Eggs sheet and the hatch) ----------

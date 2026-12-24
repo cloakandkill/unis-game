@@ -124,19 +124,16 @@ levels, items and times need no new models.
 
 ## Models
 
-Each form has its own `models/<id>.glb`, made by the same generator as the
-base Unis from the form's look (see docs/MODELS.md, "Evolved forms").
+Each form has its own `models/unis/<id>.glb`. What an evolution **adds** (horns, armour, a lighthouse)
+is the `grow` list of its line in `js/uni-shapes.js`; its colours and size come from the table above.
+The full guide is docs/MODELS.md.
 
 ```sh
-npm install --prefix tools/blender                       # once: the compressor
-python3 tools/blender/make_models.py --lines vamplet     # one line (base + 3 forms)
-python3 tools/blender/make_models.py --evolved           # all 453 forms (~4 min)
-python3 tools/blender/make_models.py --lines vamplet --previews /tmp/p --views 1 --preview-height 2.9
+python3 tools/unis/make_unis.py --lines vamplet          # one line (base and 3 forms)
+xvfb-run -a node tools/unis/look.mjs --lines=vamplet --pics     # its menu pictures
 ```
 
-The files are compressed (meshopt): 56–99 KB each, ~65 KB on average, ~29 MB
-for all 453. A phone only downloads the forms it shows, like the base models.
-If a file is missing, the game draws the form with the procedural model.
+A phone only downloads the forms it shows. If a file is missing, the game draws a simple stand-in.
 
 ## Dev tools
 

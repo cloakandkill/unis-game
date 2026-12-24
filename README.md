@@ -32,7 +32,7 @@ Nearly everything a designer would tune lives in **`js/data.js`**, with notes be
 | [docs/EGGS.md](docs/EGGS.md) | Breeding, egg sizes, incubators, walking |
 | [docs/EVOLUTIONS.md](docs/EVOLUTIONS.md) | Evolution lines, levels, items, time of day, the full table |
 | [docs/OUTFITS.md](docs/OUTFITS.md) | Adding clothes, accessories and challenges |
-| [docs/MODELS.md](docs/MODELS.md) | Regenerating the 3D models or swapping in your own .glb |
+| [docs/MODELS.md](docs/MODELS.md) | How every Uni looks (`js/uni-shapes.js`), building the 3D models, or using your own .glb |
 | [docs/LANDMARKS.md](docs/LANDMARKS.md) | Moving or adding park landmarks |
 | [docs/WORLDMAP.md](docs/WORLDMAP.md) | The real-world map: map data and its licence, biomes (which Unis live where), colours, performance |
 | [docs/EVENTS.md](docs/EVENTS.md) | Limited-time land events: the schedule, adding an event, tuning |

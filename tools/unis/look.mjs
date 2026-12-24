@@ -1,0 +1,103 @@
+// Pictures of the Unis, drawn by the game's own js/models.js without a browser.
+//
+//   npm install --prefix tools/unis                                  (once; Linux also needs xvfb: sudo apt install xvfb)
+//   xvfb-run -a node tools/unis/look.mjs --lines=howlpup --views=0.6,2.5 --out=/tmp/howlpup.png
+//   xvfb-run -a node tools/unis/look.mjs --land=gloom --models=/tmp/try     look at models made with --out /tmp/try
+//   xvfb-run -a node tools/unis/look.mjs --ids=howlpup --anim=Idle:0,Walk:.3,Attack:.5
+//   xvfb-run -a node tools/unis/look.mjs --pics                      the small menu pictures (models/unis/pics), all or --ids / --lines
+//
+// Options: --ids --lines --land  which ones · --views  camera angles in radians (0 = front) · --anim clip:part (0..1)
+//   --shiny · --tile picture size · --cols per row · --h how much height fits · --el camera height · --bg colour
+import fs from 'node:fs'; import crypto from 'node:crypto'; import path from 'node:path'; import http from 'node:http'; import vm from 'node:vm';
+import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url'; import { execFileSync } from 'node:child_process';
+const require = createRequire(import.meta.url); const createGL = require('gl'); const { PNG } = require('pngjs');
+const args = Object.fromEntries(process.argv.slice(2).map((a) => { const [k, ...v] = a.replace(/^--/, '').split('='); return [k, v.length ? v.join('=') : '1']; }));
+const root = path.resolve(args.root || path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..')), TS = +(args.tile || 200), cols = +(args.cols || 12), out = args.out || '/tmp/unis.png';
+globalThis.ProgressEvent ??= class ProgressEvent extends Event { constructor(t, o = {}) { super(t); Object.assign(this, o); } };
+globalThis.requestAnimationFrame = () => 0;
+const fakeCtx = new Proxy({}, { get: (t, p) => p === 'measureText' ? () => ({ width: 10 }) : p === 'createRadialGradient' || p === 'createLinearGradient' ? () => ({ addColorStop() {} }) : (typeof p === 'string' ? () => {} : undefined), set: () => true });
+globalThis.document = { createElement: () => ({ width: 1, height: 1, getContext: () => fakeCtx, style: {}, addEventListener() {} }), createElementNS: () => ({ width: 1, height: 1, getContext: () => fakeCtx, style: {}, addEventListener() {} }) };
+const srv = http.createServer((q, r) => { const f = path.join(root, decodeURIComponent(q.url.split('?')[0])); if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200); fs.createReadStream(f).pipe(r); });
+await new Promise((res) => srv.listen(0, '127.0.0.1', res)); const base = `http://127.0.0.1:${srv.address().port}/`;
+const THREE = await import('three'); const M = await import(path.join(root, 'js/models.js')); const { MODEL_MANIFEST } = await import(path.join(root, 'js/model-manifest.js'));
+const ctx = {}; vm.createContext(ctx); vm.runInContext(fs.readFileSync(path.join(root, 'js/data.js'), 'utf8') + ";globalThis.__o={ALL:[...(typeof ALL_UNIS!=='undefined'?ALL_UNIS:UNIS),...(typeof MYTHICALS!=='undefined'?MYTHICALS:[]),...(typeof LEADER_UNIS!=='undefined'?LEADER_UNIS:[]),...(typeof RAID_UNIS!=='undefined'?RAID_UNIS:[])]}", ctx);
+const seen = new Set(); const all = ctx.__o.ALL.filter((u) => !seen.has(u.id) && seen.add(u.id)), by = Object.fromEntries(all.map((u) => [u.id, u]));
+let ids; if (args.ids) ids = args.ids.split(','); else if (args.lines) ids = args.lines.split(',').flatMap((i) => [i, i + '_1', i + '_2', i + '_3']); else ids = all.filter((u) => (args.pics || !u.evo?.stage) && (!args.land || u.land === args.land)).map((u) => u.id);
+ids = ids.filter((i) => by[i]);
+const views = (args.views || '0.6').split(',').map(Number);           // yaw in radians of the camera round the model
+const anims = (args.anim || 'Idle:0').split(',').map((s) => s.split(':'));   // clip:time list
+const shots = ids.flatMap((id) => anims.flatMap((an) => views.map((v) => ({ id, v, an }))));
+const rows = Math.ceil(shots.length / cols), W = cols * TS, H = rows * TS;
+const gl = createGL(W > 4096 ? 4096 : TS * 2, TS * 2, { antialias: false, preserveDrawingBuffer: true });
+const cv = { width: TS * 2, height: TS * 2, style: {}, addEventListener() {}, removeEventListener() {}, getContext: () => gl };
+const R = new THREE.WebGLRenderer({ canvas: cv, context: gl, antialias: false, alpha: true }); R.setSize(TS * 2, TS * 2, false); R.setPixelRatio(1);
+const RT = new THREE.WebGLRenderTarget(TS * 2, TS * 2); RT.texture.colorSpace = THREE.SRGBColorSpace;
+for (const id of ids) { const f = args.models ? args.models + '/' + id + '.glb' : null; M.MODEL_FILES[id] = f && fs.existsSync(f) ? null : base + MODEL_MANIFEST[id].file; }
+if (args.models) { const srv2 = http.createServer((q, r) => { const f = path.join(args.models, q.url); if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200); fs.createReadStream(f).pipe(r); }); await new Promise((res) => srv2.listen(0, '127.0.0.1', res)); srv2.unref(); for (const id of ids) if (M.MODEL_FILES[id] === null) M.MODEL_FILES[id] = `http://127.0.0.1:${srv2.address().port}/${id}.glb`; }
+await M.preloadModels(ids);
+if (args.pics) { await pictures(); process.exit(0); }
+const sheet = new PNG({ width: W, height: H }); const buf = new Uint8Array(TS * 2 * TS * 2 * 4);
+const bg = args.bg ? new THREE.Color(args.bg) : new THREE.Color('#b9d6ea');
+const bgs = [Math.round(bg.clone().convertLinearToSRGB().r * 255), Math.round(bg.clone().convertLinearToSRGB().g * 255), Math.round(bg.clone().convertLinearToSRGB().b * 255)];
+let k = 0; const cache = new Map();
+for (const { id, v, an } of shots) {
+  const scene = new THREE.Scene(); scene.background = bg;
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8890a0, 1.6)); const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(3, 6, 4); scene.add(sun);
+  let model = cache.get(id); if (!model) { model = M.uniModel(by[id], { shiny: !!args.shiny }); cache.set(id, model); }
+  scene.add(model); const g = model.userData.gl;
+  if (g) { g.mixer.stopAllAction(); const a = g.actions[an[0]]; if (a) { a.reset(); a.play(); a.setLoop(THREE.LoopRepeat, Infinity); g.mixer.setTime(+an[1] * a.getClip().duration); } }
+  model.updateMatrixWorld(true); const baked = [];
+  model.traverse((o) => { if (o.isSkinnedMesh) baked.push(o); });
+  const bakeG = new Map(), tmp = [];
+  for (const o of baked) { o.skeleton.update(); let g3 = bakeG.get(o.geometry); if (!g3) { g3 = bakeSkin(o); bakeG.set(o.geometry, g3); }
+    const mm = new THREE.Mesh(g3, o.material); mm.renderOrder = o.renderOrder; mm.frustumCulled = false; scene.add(mm); tmp.push(mm); o.visible = false; }
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(1.7, 40), new THREE.MeshBasicMaterial({ color: '#8fbf7a' })); disc.rotation.x = -Math.PI / 2; disc.position.y = -.01; scene.add(disc);
+  const h = +(args.h || 3.0), cam = new THREE.PerspectiveCamera(30, 1, .1, 100); const d = h * 2.1, el = +(args.el || .3);
+  cam.position.set(Math.sin(v) * d * Math.cos(el), h * .42 + d * Math.sin(el), Math.cos(v) * d * Math.cos(el)); cam.lookAt(0, h * .42, 0);
+  R.setRenderTarget(null); R.render(scene, cam); gl.readPixels(0, 0, TS * 2, TS * 2, gl.RGBA, gl.UNSIGNED_BYTE, buf);
+  const cx = (k % cols) * TS, cy = Math.floor(k / cols) * TS;
+  for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) for (let c = 0; c < 4; c++) {
+    let s = 0; for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) s += buf[(((TS - 1 - y) * 2 + b) * TS * 2 + x * 2 + a) * 4 + c];
+    sheet.data[((cy + y) * W + cx + x) * 4 + c] = c === 3 ? 255 : s >> 2;
+  }
+  scene.remove(model); for (const b of baked) b.visible = true; for (const g2 of bakeG.values()) g2.dispose(); k++;
+}
+fs.writeFileSync(out, PNG.sync.write(sheet)); fs.writeFileSync(out + '.txt', shots.map((s, i) => `${i} r${Math.floor(i / cols)}c${i % cols} ${s.id}`).join('\n'));
+console.log(out, W + 'x' + H, shots.length); process.exit(0);
+
+/* small see-through pictures for the menus: one .webp per form, and one more for its shiny */
+async function pictures() {
+  const S = +(args.size || 176), big = S * 2, dir = path.resolve(args.out ? args.out : path.join(root, 'models/unis/pics')), tmpd = fs.mkdtempSync('/tmp/unipics-'); fs.mkdirSync(dir, { recursive: true });
+  const rt = createGL(big, big, { antialias: true, preserveDrawingBuffer: true, alpha: true }), c2 = { width: big, height: big, style: {}, addEventListener() {}, removeEventListener() {}, getContext: () => rt };
+  const R2 = new THREE.WebGLRenderer({ canvas: c2, context: rt, alpha: true, premultipliedAlpha: false }); R2.setSize(big, big, false); R2.setClearColor(0x000000, 0); const px = new Uint8Array(big * big * 4);
+  for (const id of ids) for (const shiny of [false, true]) {
+    const scene = new THREE.Scene(); scene.add(new THREE.HemisphereLight(0xffffff, 0x8890a0, 1.6)); const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(3, 6, 4); scene.add(sun);
+    const model = M.uniModel(by[id], { shiny }), g = model.userData.gl; if (g) { g.mixer.stopAllAction(); const a = g.actions.Idle; a.reset(); a.play(); g.mixer.setTime(0); } model.updateMatrixWorld(true);
+    const yaw = .5, el = .16, cam = new THREE.OrthographicCamera(-1, 1, 1, -1, .1, 60); cam.position.set(Math.sin(yaw) * Math.cos(el) * 20, 1 + Math.sin(el) * 20, Math.cos(yaw) * Math.cos(el) * 20); cam.lookAt(0, 1, 0); cam.updateMatrixWorld(true);
+    const lo = [9, 9], hi = [-9, -9], v = new THREE.Vector3(), core = [];
+    model.traverse((o) => { if (!o.isSkinnedMesh || o.material.side === THREE.BackSide) return; o.skeleton.update(); const m = bakeSkin(o); o.userData.baked = m; for (let i = 0; i < m.attributes.position.count; i++) { v.fromBufferAttribute(m.attributes.position, i).applyMatrix4(cam.matrixWorldInverse); core.push([v.x, v.y]); } });
+    const xs = core.map((q) => q[0]).sort((a, b) => a - b), ys = core.map((q) => q[1]).sort((a, b) => a - b), at = (l, t) => l[Math.min(l.length - 1, Math.floor(l.length * t))]; lo[0] = at(xs, .004); hi[0] = at(xs, .996); lo[1] = at(ys, .001); hi[1] = at(ys, .999);
+    const half = Math.max(hi[0] - lo[0], hi[1] - lo[1]) / 2 * 1.07, mx = (lo[0] + hi[0]) / 2, my = (hi[1] - lo[1] < half * 1.8) ? lo[1] - half * .07 + half : (lo[1] + hi[1]) / 2; cam.left = mx - half; cam.right = mx + half; cam.bottom = my - half; cam.top = my + half; cam.updateProjectionMatrix();
+    const bg = new Map(); model.traverse((o) => { if (o.isSkinnedMesh && o.userData.baked) bg.set(o.geometry, o.userData.baked); });
+    model.traverse((o) => { if (!o.isSkinnedMesh) return; const m = new THREE.Mesh(bg.get(o.geometry) || bakeSkin(o), o.material); m.frustumCulled = false; scene.add(m); });
+    R2.render(scene, cam); rt.readPixels(0, 0, big, big, rt.RGBA, rt.UNSIGNED_BYTE, px); const out = new PNG({ width: big, height: big }); for (let y = 0; y < big; y++) out.data.set(px.subarray((big - 1 - y) * big * 4, (big - y) * big * 4), y * big * 4);
+    fs.writeFileSync(path.join(tmpd, id + (shiny ? '-s' : '') + '.png'), PNG.sync.write(out)); for (const m of bg.values()) m.dispose();
+  }
+  execFileSync('python3', ['-c', `import sys,glob,os
+from PIL import Image
+for f in glob.glob(sys.argv[1]+'/*.png'): Image.open(f).resize((${S},${S}),Image.LANCZOS).save(os.path.join(sys.argv[2],os.path.basename(f)[:-4]+'.webp'),quality=78,alpha_quality=70,method=6)`, tmpd, dir]);
+  fs.rmSync(tmpd, { recursive: true });
+  if (!args.out) {   // tell the game which pictures there are
+    const have = fs.readdirSync(dir).filter((f) => f.endsWith('.webp') && !f.endsWith('-s.webp')).map((f) => f.slice(0, -5)).sort(), v = crypto.createHash('md5'); for (const f of fs.readdirSync(dir).sort()) v.update(fs.readFileSync(path.join(dir, f)));
+    fs.writeFileSync(path.join(root, 'js/uni-pics.js'), `/* Made by tools/unis/look.mjs --pics: the Unis that have a menu picture (id.webp, and id-s.webp for the shiny).\n   To use a picture of your own, put it in models/unis/pics under the same name. */\nconst UNI_PICS = { dir: 'models/unis/pics/', v: '${v.digest('hex').slice(0, 6)}', ids: '${have.join(' ')}' };\n`);
+  }
+  console.log(ids.length * 2 + ' pictures in ' + dir);
+}
+
+/* the pose worked out on the processor (headless WebGL has no texture skinning) */
+function bakeSkin(o) {
+  const g = o.geometry.clone(), P = o.geometry.attributes.position, N = o.geometry.attributes.normal, si = o.geometry.attributes.skinIndex, sw = o.geometry.attributes.skinWeight, np = new Float32Array(P.count * 3), nn = new Float32Array(P.count * 3), sum = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Vector3();
+  const bm = o.skeleton.bones.map((b, i) => new THREE.Matrix4().multiplyMatrices(b.matrixWorld, o.skeleton.boneInverses[i]).multiply(o.bindMatrix));
+  for (let i = 0; i < P.count; i++) { const e = sum.elements.fill(0); for (let j = 0; j < 4; j++) { const w = sw.getComponent(i, j); if (!w) continue; const be = bm[si.getComponent(i, j)].elements; for (let z = 0; z < 16; z++) e[z] += be[z] * w; } p.fromBufferAttribute(P, i).applyMatrix4(sum); q.fromBufferAttribute(N, i).transformDirection(sum); np.set([p.x, p.y, p.z], i * 3); nn.set([q.x, q.y, q.z], i * 3); }
+  g.setAttribute('restPos', P); g.setAttribute('position', new THREE.BufferAttribute(np, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nn, 3)); return g;
+}

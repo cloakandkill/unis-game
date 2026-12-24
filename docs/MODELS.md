@@ -1,124 +1,155 @@
 # Unis 3D models
 
-Every Uni, the player explorer and the five land chests have a real 3D model
-in `models/*.glb`. They are **generated** from the game data by a Blender
-script, so a new Uni added to `js/data.js` gets a model by re-running it.
-If a file is missing or fails to load, the game falls back to the old
-procedural model built in `js/models.js`, so nothing ever breaks.
+Every Uni, every evolution, the explorer and the five land chests have a real 3D model.
 
-| file | what |
-| --- | --- |
-| `tools/blender/make_models.py` | the generator (Blender as a Python module) |
-| `tools/blender/dump_data.mjs` | reads `js/data.js` and prints the species/land data as JSON for the generator |
-| `tools/blender/check_glb.mjs` | parses .glb files with three.js' GLTFLoader and prints size, triangles, clips |
-| `tools/blender/test_runtime.mjs` | loads every model through `js/models.js` the way the game does (recolour, outline, clips) |
-| `models/<id>.glb` | one per Uni (`<id>` = species id), `player.glb`, `chest_<land>.glb` |
-| `tools/blender/make_outfits.py` | the explorer: `player.glb` (body + default outfit) and every outfit piece in `models/outfit/` — see docs/OUTFITS.md |
-| `js/model-manifest.js` | generated list: key -> file + clip names (the game reads this) |
+| what | made by | files |
+| --- | --- | --- |
+| **Unis and evolutions** (619) | `tools/unis/make_unis.py` from **`js/uni-shapes.js`** | `models/unis/<id>.glb` |
+| Unis' menu pictures | `tools/unis/look.mjs --pics` | `models/unis/pics/<id>.webp`, `<id>-s.webp` (shiny) |
+| the five chests | `tools/blender/make_models.py` | `models/chest_<land>.glb` |
+| the explorer and outfits | `tools/blender/make_outfits.py` | `models/player.glb`, `models/outfit/` (docs/OUTFITS.md) |
 
-## Regenerating
+`js/model-manifest.js` lists every file (written by the tools; don't edit it). If a file is
+missing or fails to load, the game draws a simple stand-in, so nothing breaks.
+The five land leaders' own figures are separate: `js/leader-figures.js`.
 
-You need Blender's Python module (`pip install bpy`, Python 3.13 for bpy 5.x)
-or a Blender install, plus Node (to read `data.js`).
+**Look at any Uni in the real game renderer:** open `viewer.html` next to the game, for
+example `viewer.html?ids=howlpup,howlpup_3&clip=Walk&shiny=1`. Add `&fps=1` to see speed.
 
-```sh
-python3 tools/blender/make_models.py                      # everything (151 Unis + 453 evolved forms + player + 5 chests, ~4 min)
-python3 tools/blender/make_models.py --base               # without the evolved forms (151 Unis + player + chests)
-python3 tools/blender/make_models.py --evolved            # only the 453 evolved forms
-python3 tools/blender/make_models.py --lines vamplet,emberwing   # those Unis and their evolved forms
-python3 tools/blender/make_models.py --only vamplet,player  # just some
-python3 tools/blender/make_models.py --starters           # 15 starters + player + chests
-python3 tools/blender/make_models.py --only vamplet --previews /tmp/previews   # also render PNGs
-# or inside Blender:
-blender -b -P tools/blender/make_models.py -- --only vamplet
-node tools/blender/check_glb.mjs models/*.glb
-node tools/blender/test_runtime.mjs
-```
+## Change how a Uni looks
 
-Previews are rendered with EEVEE using a toon ramp + ink outline that mimics the
-game's `MeshToonMaterial` (`--views 1-4`: three-quarter, back, front, side; ~10 s per view with software EEVEE). On a
-headless Linux box EEVEE needs `libegl1` + Mesa (`apt install libegl1 libgl1-mesa-dri`).
-
-`--only` keeps the other entries already in `js/model-manifest.js`.
-
-### How the generator turns data into a model
-
-Everything is built in three.js space (y up, facing +z, feet at y = 0) with the
-same proportions as the procedural models, from the Uni's `look`:
-
-* **body** (`round | egg | blob | square | tall`): a smooth cube-sphere (rounded
-  box for `square`) with a flatter bottom and a slight pear shape.
-* **decals** hug the body: eyes (`normal` glossy chibi eyes with highlights,
-  `sleepy`, `pixel`, `star`, `glow`, `one`), cheeks, mouth (`smile fang grin cat o`;
-  `beak` is a little cone), belly, and the patterns `spots stars scales stitches`.
-  `stripes pixels bandages` are painted per vertex.
-* **ears / horns / wings / tail / top / extras**: lofts, swept tubes and "pillow"
-  shapes (soft inflated outlines) for every part in the PARTS LIST of `data.js`.
-* **colours**: each vertex stores a palette *slot* (`_slot` attribute). The slot
-  table (`unis_slots` in the mesh extras) says which colour of the look it uses,
-  e.g. `["accent", -0.2, null]` = accent darkened by 20 %. The game rebuilds the
-  vertex colours from `data.js` at load time, so shinies (and colour edits in
-  `data.js`) need no new file. Glowing parts (glow eyes, flames, halos) are a
-  second mesh with `unis_glow: true` and render unlit.
-* **rig**: `root > move > body > (eye.L/R, ear.L/R, arm.L/R, wing.L/R, tail, top)`
-  and `move > foot.L/R`. Each part is bound to one bone. All bones point up with
-  no roll, so a bone's local axes are the model's axes.
-* **clips** (30 fps, linear keys): Uni `Idle` (breathe + blink, loops), `Walk`
-  (hop cycle), `Attack` (wind-up + lunge), `Hit` (recoil), `Happy` (jumps);
-  player `Idle`, `Walk`, `Throw`; chest `Idle`, `Open` (lid swings open).
-
-To change how a part looks, edit its block in `build_uni()` (search for the part
-name, e.g. `topk == 'wizard'`). New part names in `data.js` simply produce nothing
-until a block is added for them.
-
-### Evolved forms and compressed files
-
-Every evolved form (`<baseId>_1/_2/_3`, made from EVOLUTIONS in `data.js`) gets
-its own file, built by the same generator from the form's `look`. A form's look
-is the base look plus `stage` (1-3), `size`, `brows` and a few extra parts
-(`claws`, `dorsal`, `armor`, `aura`, plus bigger/new horns, wings, tails,
-patterns): see docs/EVOLUTIONS.md for the rules. In the generator, `stage`
-makes the body taller, the eyes a little smaller, the feet and arms bigger, and
-scales ears/horns/wings/tails up about where they attach (`grow_since`); `size`
-scales the whole model, capped at `MAX_EVOLVED_H` (3.6) so the battle camera
-still frames the tallest forms.
-
-### Mythicals (look.mythic)
-
-The five mythical Unis (MYTHICALS in `data.js`, docs/MYTHICALS.md) use a mythic mode of the same generator. It gives them:
-
-- grown-up proportions, as at evolution stage 2
-- bigger wings (×1.4), horns, ears, tails and hats
-- grand five-feather wings
-- a glowing nimbus behind the head and a chest sigil
-- these extra parts: `crescent`, `starcrown`, `plume`, `crystals`, `starmane`, `storm` and `runes`
-
-All mythicals are made `MYTHIC_H` (2.65) tall. The game makes them bigger per view with `RARITY.mythical.scale`. Build them with `--squash`, for example:
+1. Open `js/uni-shapes.js` and find the Uni by id. One entry is the whole design.
+2. Change a word or a number.
+3. Build just that Uni and its evolutions, and look at it:
 
 ```sh
-python3 tools/blender/make_models.py --only nyxmoor,tempestrix,pyrelume,bitnova,astraeon --squash
+python3 tools/unis/make_unis.py --lines howlpup --out /tmp/try      # a try-out, the game is untouched
+xvfb-run -a node tools/unis/look.mjs --lines=howlpup --models=/tmp/try --views=0.4,1.6,3.1 --out=/tmp/howlpup.png
 ```
 
-All Uni, chest and landmark files are **compressed** by `tools/blender/squash_glb.mjs`
-(meshopt + quantized positions/normals): ~55-65 KB a Uni instead of ~200-250 KB
-(the 162 base Unis, mythicals and chests went from 34 MB to 9 MB with the landmarks,
-so a new player downloads about a quarter as much). `js/models.js` and
-`js/landmarks.js` give GLTFLoader a `MeshoptDecoder`, so compressed and plain files
-both load. `models/player.glb` and `models/outfit/` are kept plain. After you
-regenerate a model, compress it again (the tool skips files that are already
-compressed): `node tools/blender/squash_glb.mjs models/<id>.glb`. Check with
-`node tools/blender/test_runtime.mjs` and `node tools/blender/test_landmarks.mjs`. It needs the glTF-Transform tools once:
+4. Happy with it? Build it for real, then redo its menu pictures:
 
 ```sh
-npm install --prefix tools/blender          # @gltf-transform/* + meshoptimizer
-python3 tools/blender/make_models.py --squash   # compress the base Unis and chests as they're written
+python3 tools/unis/make_unis.py --lines howlpup
+xvfb-run -a node tools/unis/look.mjs --lines=howlpup --pics
 ```
 
-Without them the generator still writes plain files (and says so). For a
-faster full rebuild, run several processes on parts of the list with
-`--only ... --no-manifest --entries-out part1.json`, then
-`--merge-entries part1.json,part2.json` writes the manifest. Previews with
-`--preview-height 2.9` use one camera for every model, so a line's growth shows.
+Colours are **not** in this file: they are the Uni's `look` and `shiny` in `js/data.js`.
+Changing a colour there needs no new model, only new menu pictures.
+
+One-time setup: Python 3 with `numpy` and `scikit-image`, Node, then
+`npm install --prefix tools/unis` and `npm install --prefix tools/blender`.
+Pictures on Linux also need `xvfb`. Blender is not needed for Unis.
+
+Build everything: `python3 tools/unis/make_unis.py` (about 3 minutes on 4 cores), then
+`xvfb-run -a node tools/unis/look.mjs --pics`. Other filters: `--only id,id_3`, `--land gloom`, `--stage 0`.
+
+## Add a new Uni
+
+1. Add it to `js/data.js` (docs/DESIGNER-GUIDE.md).
+2. Add an entry with the same id to `js/uni-shapes.js`. Copying the closest one is the quickest start.
+3. Give it `grow` with three lists, one for each evolution (leave it out for Unis that don't evolve).
+4. Build it and its pictures as above, run `node tools/blender/test_runtime.mjs <id>`.
+
+**The outline test:** cover the colours in your mind. If the outline alone could be another
+Uni, change its `plan`, its proportions, or give it one big part nobody else has.
+
+## What goes in an entry
+
+```js
+howlpup: { plan: "quad", skin: "fur",
+  body: { head: [.44, .4, .4], leg: .36 },
+  eyes: { style: "open", w: .12, iris: "#ffb02a" }, nose: "tri", mouth: "open+fangs",
+  parts: ["ears:wolf*1.2", "tail:bushy", "ruff@body_c"], marks: ["belly", "socks@belly"],
+  grow: [["claws"], ["ruff*1.3@body_c"], ["horns:crownlet@#e8e0d0", "aura@accent"]] },
+```
+
+**How to write a part:** `kind:type*size@colour@second colour`. Everything after the first word
+is optional: `"horns:ram*1.3@#c8b8e8"`. Marks are written the same way.
+
+**Colours:** `body_c`, `belly`, `accent`, `extra`, `eye` follow the Uni's look (and its shiny);
+`#hex` stays fixed; `"body_c>accent:0.4"` mixes 40 % accent in.
+
+### plan: the body
+
+| plan | what it is | useful `body` numbers |
+| --- | --- | --- |
+| `quad` | four legs | `len r leg legr neck nang` (neck angle) `head snout foot legs hump` |
+| `drake` | dragon on two legs | `h r neck lean leg arm head snout foot` |
+| `biped` | little people and upright beasts | `head headShape h w leg arm hand foot pose stance shoulders hunch robe belly` |
+| `bird` | bird | `r leg neck head lean owl toe` |
+| `serpent` | coiled snake | `r coil rise turns heads hood arms` |
+| `ghost` | floating sheet or wisp | `head body style hem arms` |
+| `blob` | slime, cloud, puff | `r drips feet arms puddle flat lump` |
+| `spider`, `bug` | eight legs / flying insect | `r abd legs reach knee` / `th abd up hover shell` |
+| `octo`, `fish`, `mer` | octopus, fish, fish-tailed person | `arms reach` / `r tail hover finr` / `w h tail arm pose` |
+| `tree` | trunk with roots | `w h shape roots arms face` |
+| `block` | living objects | `size rnd shape legs arms wheels hover face taper` |
+| `frog` | frog | `r head eyeb` (eye bulges) `legr foot` |
+
+Every number has a default at the top of its plan in `tools/unis/plans.py` (the line starting
+`o = O(u.rec, ...)`), so write only the ones you want to change. Sizes are in game units: a Uni is about 2 tall.
+
+Other settings: `size` (height, normally 2.15), `maxWide` and `maxDeep` (how far it may stretch),
+`skinCol`, `tailCol`, `mouthP` (mouth height), `earTip`.
+
+### skin: what it feels like
+
+`skin fur scales feather stone wood metal gloss pixel cloth leaf bone`. Any clothing colour can take
+one too: `wear: { top: "accent cloth", shoes: "#3a3444 gloss" }` with `top bottom shoes sleeves gloves`.
+
+### eyes, nose, mouth
+
+- `eyes.style`: `cute open slit glow hollow pixel star button closed bead none`, with `w h yaw` (apart) `pitch` (up)
+  `iris lid` (0 to 1) `tilt one` (a single eye) `brow lash`.
+- `nose`: `button tri holes big pig long tengu`.
+- `mouth`: `smile wide fangs frown stitched cat open grin o jagged`, plus teeth: `"open+fangs"`, `"grin+one"`.
+
+### parts
+
+- **ears** `cat wolf fox bat jackal horse goat cow tuft elf round mouse long floppy fin frill leaf feathercollar`
+- **horns** `small imp crownlet dragon goat bull ram curl antler uni nose crystal bolt rhino cubes antlerneon`
+- **wings** `bat dragon bone feather angel small fairy bug moth butterfly leaf luna fin crystal pixel brick pages`
+- **tail** `bushy fluff fox cat lion cow rat devil dragon lizard croc club fluke flame bolt horse fan plume snake stub scorpion quill pig stinger cloudtail pixeltail brickfan featherfan` and `tails:x3` (that many fox tails)
+- **hat** `wizard witch crown halo saturn sundisc viking helm spartan winged knight cap tophat flame sprout flower laurel cloud nightcap crest mohawk mushroom snakes crescent starcrown antenna feelers bulb propeller hood cowl nemes gnome lantern shellcrown` and more (`hat_...` in `special.py`)
+- **hair** `slick bob mop spikyhair bun longhair beehive wild braids curls leafhair`
+- **clothes and bits** `scarf cape collar:egypt bowtie gem:brow glasses:goggles beard:full armour mane ruff claws cheeks whiskers mask`
+- **held** `hold:...` and `hold2:...` (other hand): the list is in `p_hold` in `tools/unis/props.py`
+- **around it** `aura sparkles orbits runes snow bubbles notes coins wispflames stormbolts constellation windrings`
+
+There are about 250 more special ones (a kart, a throne, a volcano, a nest with an owl).
+List them all with `grep -o "def p_[a-z0-9]*" tools/unis/*.py`.
+
+### marks
+
+`belly bib stripes bands spots freckles patches socks gloves mask bandit muzzle face blaze eyepatch cap saddle half lower cracks rows checks eyering chestplate shirt apron sash starsdress halfface`
+
+### grow: the evolutions
+
+Each list says what that evolution **adds**; everything before it stays.
+
+- Same kind of part again: it replaces the earlier one (`"horns:goat"` replaces `"horns:small"`).
+- `"-hat"` takes a part off. `"+hat:crown"` adds a second one.
+- A list entry can also be an object, `{ parts: [...], eyes: {...}, body: {...} }`, to change the face or body.
+
+On its own, every evolution also gets longer limbs, a smaller head and a sterner look, and it is
+bigger (`size` in EVOLUTIONS, `js/data.js`). Wings never dwarf the body: `wing_size()` in `parts.py`.
+
+## Make a brand new part, mark or body
+
+- **Part:** add `def p_mything(u, kind, s, col, col2):` to `tools/unis/growths.py` and write `"mything"` in an entry. `s` is the size, `col` the colours. `u` knows the body: `u.head_c` and `u.hr` (head middle and size), `u.chest`, `u.handL`, `u.back`. Short ones to copy: `p_jellycap`, `p_bunnyhat`.
+- **Mark:** add a function to `tools/unis/marks.py` and its name to `MARKS`.
+- **Body:** add a class of numbers and shapes to `tools/unis/plans.py`, copying the closest plan.
+- **Movement:** `tools/unis/anim.py` makes `Idle Walk Attack Hit Happy` from the body's `gait`, so new Unis move by themselves.
+
+The clay kit is `tools/unis/sculpt.py`: `ball`, `limb` and `cyl` melt together like clay; `m.mesh(...)` adds
+a hard piece such as a crown.
+
+## The surface look
+
+`UNI_LOOK` at the top of `js/models.js` changes every Uni at once, with no rebuild: shadow and light
+tints, how soft the steps are, dark creases, light edges, strength of fur and scale lines, outline thickness and tint.
+`UNI_LOOK.fit` makes Unis with long tails or wide wings a little smaller on the battle and catch screens, so they never hide the other Uni.
 
 ## How the game uses the files
 
@@ -129,8 +160,10 @@ faster full rebuild, run several processes on parts of the list with
   procedural model shows and is swapped for the file when it arrives. Files are
   fetched **lazily** the first time a model is needed (`preloadModels([...keys])`
   can warm the cache, e.g. for the player's party).
-* Loaded meshes get the game's toon material and the ink outline (skinned outline
-  meshes share the skeleton), and are recoloured from the palette slots.
+* Loaded meshes get the Uni surface shader (`uniMat()`: soft shading, fur, scales,
+  feathers and so on drawn in the shader, light edges, dark creases) and an ink outline
+  tinted with the Uni's own colour. Colours come from the palette slots, so shinies and
+  colour edits in `data.js` need no new file. All the look numbers are in `UNI_LOOK`.
 * `playAnim(model, 'Walk')` loops a clip; `playAnim(model, 'Attack', { once: true })`
   plays once and returns to `Idle`. A shared ticker updates every mixer that is in a
   scene, so views need no per-frame code. The game's main loop drives it
@@ -169,20 +202,15 @@ Both win over the generated file. Requirements:
   object (export with *Include > Custom Properties*).
 * An object with custom property `unis_glow = true` renders unlit (for glowing bits).
 
-## File size tips (target < 300 KB, ~3-6k triangles)
+## Size and speed
 
-* Generated files are 127-285 KB (average ~205 KB) at 2.5-6.9k triangles
-  (average ~4.5k). All 157 together are ~32 MB on disk, but a phone only
-  downloads the ones it actually shows. Most of the size is
-  vertex data (position, normal, weights): fewer vertices is the main lever.
-  In the generator: `RES` (body/feet/arm subdivision), `segs`/`rings` on decals,
-  and `step` on pillow shapes.
-* Smooth shading shares vertices; flat-shaded faces, UV seams and hard edges split
-  them and grow the file.
-* Use one or two meshes per model (one draw call each, plus the outline).
-* Bake animations with linear keys every 2-4 frames and let the exporter drop
-  constant channels (*Optimize Animation Size*). Cubic (Bezier) keys triple the
-  animation data.
-* Files are meshopt-compressed (see above); the page already has the decoder.
-* Textures: avoid them for creatures (vertex colours are free); if you must, use a
-  small (256-512 px) WebP/PNG atlas.
+- A Uni is about 95 KB and 9,500 triangles, with one or two meshes and an outline. A phone only downloads the Unis it shows.
+- Menu pictures are about 5 KB each and load as they scroll into view.
+- Heavier than 200 KB? Use fewer hard pieces, or a smaller number of repeated bits.
+- Every file has a code after its name in the manifest (`?v=...`). It changes with the file, so phones never show an old model.
+
+## The chests and the old generator
+
+`tools/blender/make_models.py` (Blender) made the first Unis and still makes the five chests:
+`python3 tools/blender/make_models.py --only chest_gloom --squash`. Don't use it for Unis any more; it would put the old look back.
+`tools/blender/squash_glb.mjs` compresses files and `node tools/blender/test_runtime.mjs` checks that every model loads, recolours and moves.

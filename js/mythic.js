@@ -12,7 +12,8 @@
      cur  : the one on the map right now (it comes back after a reload)
    ===================================================================== */
 import * as THREE from 'three';
-import { glowSprite, sparkTexture, ringMesh, textSprite } from './models.js?v=20261224.0801';
+import { MODEL_MANIFEST } from './model-manifest.js?v=20261224.0813';
+import { UNI_LOOK, glowSprite, sparkTexture, ringMesh, textSprite } from './models.js?v=20261224.0813';
 
 const M = () => (typeof MYTHIC !== 'undefined' ? MYTHIC : {});
 const LIST = () => (typeof MYTHICALS !== 'undefined' ? MYTHICALS : []);
@@ -34,6 +35,14 @@ export function isMythic(x) {
    gives one number per view. Any species or tier can use it. */
 export function sizeOf(sp, view) {
   if (!sp) return 1;
+  return tierSize(sp, view) * fitOf(sp, view);
+}
+/* wide wings and long tails: a model that reaches farther than UNI_LOOK.fit allows is made a little smaller on that screen */
+function fitOf(sp, view) {
+  const F = UNI_LOOK.fit?.[view], m = MODEL_MANIFEST[sp.id]; if (!F || !m?.r || sp.model) return 1;
+  return Math.max(F.min, Math.min(1, F.reach / m.r, F.wide / m.w));
+}
+function tierSize(sp, view) {
   const s = sp.scale ?? R()[sp.rarity]?.scale;
   if (typeof s === 'number') return s;
   return (s && s[view]) || 1;

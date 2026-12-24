@@ -939,7 +939,7 @@ const MORE_UNIS = [
   ["crystowl", "Crystowl", "arcane", "arcane earth", "rare", "58 64 62 56", "round cat - feather - - - beak star gem", "#b8e8f8 #ffffff #5ab0d8 #3a5ab0 #ff7ab0", "An owl carved from living crystal. Sees the future, but only Tuesdays."],
   ["hydrakin", "Hydrakin", "arcane", "water shadow", "rare", "66 68 60 52", "tall - spikes - serpent - scales fang glow -", "#3a8a7a #a8e0c8 #1a4a3a #ffe14a", "Grows an extra bow tie every time it gets a compliment."],
   ["manticub", "Manticub", "arcane", "beast shadow", "rare", "62 72 54 60", "round wolf - bat dragon - - fang normal mane", "#e8a85a #fff0d0 #8a3a2a", "A lion cub with bat wings and a very unbothered attitude."],
-  ["wyvernette", "Wyvernette", "arcane", "fire wind", "epic", "64 80 56 76", "egg - dragon dragon dragon - scales fang glow -", "#5a3a8a #c8a8e8 #ff6a3a #ffe14a", "A two-legged dragon that guards the old castle library."],
+  ["wyvernette", "Wyvernette", "arcane", "fire wind", "epic", "64 80 56 76", "egg - dragon dragon dragon - scales fang glow -", "#356450 #d8d8a8 #ff7a3a #ffe14a", "A two-legged dragon that guards the old castle library."],
   ["thunderowl", "Stormowl", "arcane", "wind arcane", "epic", "62 82 56 80", "round cat - feather bolt - stripes beak glow -", "#2a3a6a #8aa8e8 #ffe14a #ffe14a", "Its feathers crackle before every storm."],
   ["sphynxa", "Sphynxa", "arcane", "divine arcane", "legendary", "88 84 80 70", "round cat - feather - sundisc - cat glow collar", "#e8c88a #fff0d0 #2b8ad9 #2b8ad9", "Asks a riddle to everyone who passes. Gives the answer if you look sad."],
 
@@ -2551,7 +2551,7 @@ const SOCIAL = {
    Add a mythical: copy an entry in MYTHICALS below (new unique id; land;
    types; base stats around 100-125; a learnset with a signature move you
    add to MYTHIC_MOVES; a look; shiny colours; aura colours), then run
-   python3 tools/blender/make_models.py --only <id> to make its model.
+   python3 tools/unis/make_unis.py --only <id> to make its model.
    ===================================================================== */
 RARITY.mythical = {
   label: "Mythical", weight: 0.1, catch: 0.015, flee: 0.15, run: 0.30, lvlBump: 5, xp: 6.0, colour: "#ff4fd8",
