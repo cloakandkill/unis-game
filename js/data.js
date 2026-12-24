@@ -1249,6 +1249,10 @@ const OUTFITS = {
     arcadehero: { name: "Arcade hero", land: "pixel" },
     spellwright: { name: "Spellwright", land: "arcane" },
     dragonrider: { name: "Dragonrider", land: "dragon" },
+    count: { name: "The Count", land: "gloom" },
+    hunter: { name: "Monster hunter", land: "gloom" },
+    creature: { name: "Stitched creature", land: "gloom" },
+    bride: { name: "The bride", land: "gloom" },
   },
   chestFindChance: 0.10,
   chestPity: 20,
@@ -1283,9 +1287,32 @@ const OUTFITS = {
     hat_startiara: { slot: "hat", hair: "keep" }, hat_dragonhood: { slot: "hat", hair: "hide" },
     neck_highcollar: { slot: "neck" },
     back_orbit: { slot: "back" }, back_lantern: { slot: "back" }, back_pixelsword: { slot: "back" }, back_spellbook: { slot: "back" },
+    // classic monsters (Dec 24, Dark Universe)
+    back_highcape: { slot: "back" }, hat_widebrim: { slot: "hat", hair: "cap" }, top_longcoat: { slot: "top" }, back_crossbow: { slot: "back" },
+    top_patchcoat: { slot: "top" }, face_stitches: { slot: "face" }, top_gown: { slot: "top" }, hat_veil: { slot: "hat", hair: "keep" },
   },
 
   items: [
+    /* ---------- classic monsters (Dec 24): Dark Universe outfits from the public-domain novels and
+       folklore, our own designs. set: names OUTFITS.sets. Earned from Dark Universe chests, Count Dracula
+       (leader vesper) and the mon_* challenges; the rarest pieces make the strongest looks. ---------- */
+    { id: "mon_count_back", name: "Count's high-collared cape", slot: "back", part: "back_highcape", rarity: "legendary", set: "count", unlock: { leader: "vesper" }, desc: "Floor-length, lined in red, with a collar that stands up on its own.", colours: { main: "#16121c", trim: "#9b1a2a", detail: "#d4a520" } },
+    { id: "mon_count_top", name: "Count's evening coat", slot: "top", part: "top_tailcoat", rarity: "epic", set: "count", unlock: { chest: "gloom", weight: 2 }, desc: "Black velvet tails for a very late dinner.", colours: { main: "#1e1a24", trim: "#2b2233", detail: "#f4efe6" } },
+    { id: "mon_count_neck", name: "Count's medallion", slot: "neck", part: "neck_amulet", rarity: "rare", set: "count", unlock: { challenge: "mon_count" }, desc: "An old family crest with a deep red stone.", colours: { main: "#d4a520", trim: "#d4a520", detail: "#c8102e" } },
+    { id: "mon_count_bottoms", name: "Evening trousers", slot: "bottoms", part: "bottoms_trousers", rarity: "uncommon", set: "count", unlock: { chest: "gloom", weight: 4 }, desc: "Pressed sharp enough to cut a cobweb.", colours: { main: "#16121c", trim: "#2b2233", detail: "#d4a520" } },
+    { id: "mon_count_shoes", name: "Polished shoes", slot: "shoes", part: "shoes_pointy", rarity: "uncommon", set: "count", unlock: { chest: "gloom", weight: 4 }, desc: "Silent on the castle stairs.", colours: { main: "#16121c", trim: "#9aa0a8", detail: "#c8102e" } },
+    { id: "mon_hunter_hat", name: "Hunter's wide hat", slot: "hat", part: "hat_widebrim", rarity: "rare", set: "hunter", unlock: { chest: "gloom", weight: 3 }, desc: "Keeps off the rain and anything dripping from the rafters.", colours: { main: "#3a2a1e", trim: "#1e1a18", detail: "#c9a24a" } },
+    { id: "mon_hunter_top", name: "Hunter's long coat", slot: "top", part: "top_longcoat", rarity: "epic", set: "hunter", unlock: { challenge: "mon_hunter_coat" }, desc: "Scuffed leather, deep pockets, a belt for every tool.", colours: { main: "#5a3a24", trim: "#2a1d18", detail: "#c9a24a" } },
+    { id: "mon_hunter_back", name: "Crossbow and stakes", slot: "back", part: "back_crossbow", rarity: "epic", set: "hunter", unlock: { challenge: "mon_hunter" }, desc: "A trusty crossbow and a quiver of sharpened stakes.", colours: { main: "#6a4a2a", trim: "#8a5a32", detail: "#c9a24a" } },
+    { id: "mon_hunter_bottoms", name: "Riding trousers", slot: "bottoms", part: "bottoms_trousers", rarity: "uncommon", set: "hunter", unlock: { chest: "gloom", weight: 4 }, desc: "Patched at the knees from kneeling at crypt doors.", colours: { main: "#4a3a2a", trim: "#2a1d18", detail: "#c9a24a" } },
+    { id: "mon_hunter_shoes", name: "Hunter's tall boots", slot: "shoes", part: "shoes_boots", rarity: "uncommon", set: "hunter", unlock: { chest: "gloom", weight: 4 }, desc: "Laced tight for long nights.", colours: { main: "#2a1d18", trim: "#4a3a2a", detail: "#c9a24a" } },
+    { id: "mon_creature_top", name: "Patched greatcoat", slot: "top", part: "top_patchcoat", rarity: "epic", set: "creature", unlock: { chest: "gloom", weight: 2 }, desc: "Too big, sewn from a dozen coats, and somehow very warm.", colours: { main: "#4a5244", trim: "#6a5a4a", detail: "#3a4a5a" } },
+    { id: "mon_creature_face", name: "Stitches", slot: "face", part: "face_stitches", rarity: "rare", set: "creature", unlock: { challenge: "mon_creature" }, desc: "Neat stitches across the brow and one cheek. Painted on, promise.", colours: { main: "#2a1d18", trim: "#3a2a22", detail: "#3a2a22" } },
+    { id: "mon_creature_bottoms", name: "Ragged trousers", slot: "bottoms", part: "bottoms_trousers", rarity: "uncommon", set: "creature", unlock: { chest: "gloom", weight: 4 }, desc: "A little short in the leg.", colours: { main: "#3a4038", trim: "#2a2a22", detail: "#6a5a4a" } },
+    { id: "mon_creature_shoes", name: "Heavy boots", slot: "shoes", part: "shoes_furboots", rarity: "uncommon", set: "creature", unlock: { chest: "gloom", weight: 4 }, desc: "Big, clumpy and very sure-footed.", colours: { main: "#2a2420", trim: "#3a3430", detail: "#1e1a18" } },
+    { id: "mon_bride_top", name: "Tattered wedding gown", slot: "top", part: "top_gown", rarity: "legendary", set: "bride", unlock: { challenge: "mon_bride" }, desc: "Lace, ribbon, and a hem torn on the way out of the laboratory.", colours: { main: "#efe8dc", trim: "#cfc4b0", detail: "#f4efe6" } },
+    { id: "mon_bride_hat", name: "Torn veil", slot: "hat", part: "hat_veil", rarity: "epic", set: "bride", unlock: { chest: "gloom", weight: 1 }, desc: "A long veil and a crown of pale flowers.", colours: { main: "#f4f1ea", trim: "#e8e0d0", detail: "#c9a8d8" } },
+    { id: "mon_bride_shoes", name: "Bride's slippers", slot: "shoes", part: "shoes_pointy", rarity: "uncommon", set: "bride", unlock: { chest: "gloom", weight: 4 }, desc: "Satin, a little scuffed.", colours: { main: "#f4efe6", trim: "#cfc4b0", detail: "#c9a8d8" } },
     /* ---------- land sets (Dec 24): six themed pieces per land, set: names OUTFITS.sets.
        Earned from that land: chests (chest + weight), its leader (leader), and two land
        challenges (CHALLENGES "set_<land>_chests" / "set_<land>_dex"). docs/OUTFITS.md "Land sets". ---------- */
@@ -1471,6 +1498,11 @@ const CHALLENGES = [
   { id: "set_pixel_dex", name: "Arcade hero scholar", desc: "Catch 12 different kinds of Uni from Super Nintendo World.", stat: "dexLand:pixel", goal: 12 },
   { id: "set_arcane_chests", name: "Spellwright hunter", desc: "Open 8 chests in Wizarding World.", stat: "chestsLand:arcane", goal: 8 },
   { id: "set_arcane_dex", name: "Spellwright scholar", desc: "Catch 12 different kinds of Uni from Wizarding World.", stat: "dexLand:arcane", goal: 12 },
+  { id: "mon_count",       name: "Night at the castle", desc: "Catch 15 different kinds of Uni from Dark Universe.", stat: "dexLand:gloom", goal: 15 },
+  { id: "mon_hunter",      name: "Monster hunter",    desc: "Catch 25 Shadow-type Unis.",              stat: "caughtType:shadow", goal: 25 },
+  { id: "mon_hunter_coat", name: "Night patrol",      desc: "Open 15 chests in Dark Universe.",        stat: "chestsLand:gloom", goal: 15 },
+  { id: "mon_creature",    name: "It's alive!",       desc: "Catch 20 different kinds of Uni from Dark Universe.", stat: "dexLand:gloom", goal: 20 },
+  { id: "mon_bride",       name: "The bride",         desc: "Open 25 chests in Dark Universe.",        stat: "chestsLand:gloom", goal: 25 },
   { id: "set_dragon_chests", name: "Dragonrider hunter", desc: "Open 8 chests in the Isle of Berk.", stat: "chestsLand:dragon", goal: 8 },
   { id: "set_dragon_dex", name: "Dragonrider scholar", desc: "Catch 12 different kinds of Uni from the Isle of Berk.", stat: "dexLand:dragon", goal: 12 },
 ];

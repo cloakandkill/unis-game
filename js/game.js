@@ -6,26 +6,26 @@
    battle · catching · team/bag/dex sheets · friends & trading · boot
    ===================================================================== */
 import * as THREE from 'three';
-import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261224.0237';
-import { connect } from './net.js?v=20261224.0237';
-import { tickAnims } from './models.js?v=20261224.0237';
-import { FIREBASE, DEV } from './config.js?v=20261224.0237';
-import { DEV_TOOLS } from './dev-tools.js?v=20261224.0237';
-import * as DIAG from './diag.js?v=20261224.0237';
-import * as PERM from './perms.js?v=20261224.0237';
-import { resolveLandmarks } from './landmarks.js?v=20261224.0237';
-import * as OUT from './outfits.js?v=20261224.0237';
-import * as LEAD from './leaders.js?v=20261224.0237';   // land leaders (LEADERS in data.js)
-import * as RAID from './raids.js?v=20261224.0237';   // ritual bosses (RAIDS in data.js)
-import { WM } from './worldmap.js?v=20261224.0237';
-import { paintParkMap, themeOf } from './themes.js?v=20261224.0237';
-import * as EV from './events.js?v=20261224.0237';
-import * as EVO from './evolve.js?v=20261224.0237';
-import * as UB from './unibox.js?v=20261224.0237';
-import * as SOC from './social.js?v=20261224.0237';
-import * as AUTH from './auth.js?v=20261224.0237';
-import * as MY from './mythic.js?v=20261224.0237';
-import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261224.0237';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
+import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261224.0247';
+import { connect } from './net.js?v=20261224.0247';
+import { tickAnims } from './models.js?v=20261224.0247';
+import { FIREBASE, DEV } from './config.js?v=20261224.0247';
+import { DEV_TOOLS } from './dev-tools.js?v=20261224.0247';
+import * as DIAG from './diag.js?v=20261224.0247';
+import * as PERM from './perms.js?v=20261224.0247';
+import { resolveLandmarks } from './landmarks.js?v=20261224.0247';
+import * as OUT from './outfits.js?v=20261224.0247';
+import * as LEAD from './leaders.js?v=20261224.0247';   // land leaders (LEADERS in data.js)
+import * as RAID from './raids.js?v=20261224.0247';   // ritual bosses (RAIDS in data.js)
+import { WM } from './worldmap.js?v=20261224.0247';
+import { paintParkMap, themeOf } from './themes.js?v=20261224.0247';
+import * as EV from './events.js?v=20261224.0247';
+import * as EVO from './evolve.js?v=20261224.0247';
+import * as UB from './unibox.js?v=20261224.0247';
+import * as SOC from './social.js?v=20261224.0247';
+import * as AUTH from './auth.js?v=20261224.0247';
+import * as MY from './mythic.js?v=20261224.0247';
+import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261224.0247';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
 {
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

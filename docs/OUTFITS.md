@@ -139,6 +139,19 @@ The two challenges per land are `set_<land>_chests` (stat `chestsLand:<land>`) a
 
 Saves are untouched: new items start locked, nothing owned is removed, and a look still has the same fields.
 
+## Classic monsters (Dark Universe)
+
+Eight monster outfits for Dark Universe, our own designs from the public-domain novels and folklore (not from films or comics). Item ids start with `mon_<set>_`, each names its set (`OUTFITS.sets`, land `gloom`), and pieces mix with everything else. All are earned in Dark Universe: its chests, Count Dracula (leader `vesper`), and the `mon_*` challenges. The rarest pieces make the strongest looks.
+
+| Outfit | Pieces (new shapes in bold) | How each is earned |
+|---|---|---|
+| The Count | **High-collared cape** (legendary), evening coat (epic), medallion, evening trousers, polished shoes | cape: a chance after each fight with Count Dracula · coat, trousers, shoes: Dark Universe chests · medallion: catch 15 kinds of Uni from Dark Universe |
+| Monster hunter | **Wide hat**, **long coat** (epic), **crossbow and stakes** (epic), riding trousers, tall boots | hat, trousers, boots: chests · coat: open 15 chests in Dark Universe · crossbow: catch 25 Shadow-type Unis |
+| Stitched creature | **Patched greatcoat** (epic), **stitches** (face), ragged trousers, heavy boots | coat, trousers, boots: chests · stitches: catch 20 kinds of Uni from Dark Universe. Pair with long dark hair, as in the book |
+| The bride | **Tattered wedding gown** with bandaged arms (legendary), **torn veil** with a flower crown (epic), slippers | gown: open 25 chests in Dark Universe · veil, slippers: chests |
+
+The shapes are in `tools/blender/make_outfits.py` under "CLASSIC MONSTERS"; sample looks `mon_count`, `mon_hunter`, `mon_creature`, `mon_bride` render with `--previews`. Pictures: `/mnt/project-files/epic-screens/dark-universe-outfits/`. The Nightwatch set and everything players own are unchanged.
+
 ## Add a slot
 
 1. Add it to `OUTFITS.slots` (`{ id: "hand", label: "Hand", none: true }`) and
