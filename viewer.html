@@ -5,6 +5,7 @@
 <script type="importmap">{ "imports": { "three": "https://unpkg.com/three@0.164.1/build/three.module.min.js", "three/addons/": "https://unpkg.com/three@0.164.1/examples/jsm/" } }</script></head><body>
 <canvas id="c"></canvas><div id="info">Loading...</div><div id="bar"><select id="who" aria-label="Uni"></select><select id="clip" aria-label="Move"></select><button id="shiny">Shiny</button><button id="spin">Stop turning</button></div>
 <script src="js-next/data.js"></script>
+<script>const oops = (m) => { document.getElementById('info').textContent = 'Could not start: ' + m; }; addEventListener('error', (e) => oops(e.message)); addEventListener('unhandledrejection', (e) => oops(e.reason?.message || e.reason));</script>
 <script type="module">
 const v = await fetch('version.json', { cache: 'no-store' }).then((r) => r.json()).then((j) => j.build).catch(() => '1');
 const THREE = await import('three'), M = await import('./js-next/models.js?v=' + v);
