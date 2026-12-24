@@ -253,6 +253,51 @@ The dev tools' **AR, camera and GPS check** shows a "Real map" line: frame
 (park or roaming), tiles loaded / loading / failed, draw calls and triangles
 in view, and the last error.
 
+## Healing spots and bosses outside the park
+
+Outside the park the whole game works on the real map (Dec 24). Settings: `REAL_PLACES` and
+`PARK_EXCLUSIVE` in `js/data.js`; code: `js/places.js` (where the places go), drawn by
+`js/scenes.js` (`makeSpring`) and used by `js/game.js` and `js/raids.js`.
+
+**What's where**
+
+| | In the park (park map) | Outside (real map) |
+|---|---|---|
+| Healing | the Constellation Carousel | **healing springs** about every 320 m (`REAL_PLACES.heal`), plus resting and the emergency revive |
+| Group bosses | the five ritual platforms | **boss platforms** about every 650 m (`REAL_PLACES.raids`); every 3 x 3 block of squares (about 2 km) has all five lands' bosses |
+| Land leaders | yes | no: leaders, their badges, Unis and outfit pieces are park-only (Jaden, Dec 24) |
+| Mythicals, the five signature Legendaries (`PARK_EXCLUSIVE.unis`) | yes | no (not wild, not from chest eggs, can't breed there; trades still work; marked "Only at Epic") |
+| Everything else (wild Unis, chests, eggs, events, challenges, auto battle, friends, trades, AR) | yes | yes; walking into a biome counts for "Visit all five lands" (`WORLD_MAP.biomeCountsAsVisit`) |
+
+**How a place is chosen.** The world is cut into squares (`cellMetres`, one grid per kind, on
+latitude/longitude so every phone uses the same squares). In each square `tryPoints` spots are drawn
+in a fixed order from the square's seed (`SHARED_WORLD.seed`), each is read from the map data
+(`WM.probeGeo`), and the first spot of the best tier wins:
+
+0. in a park, near its footpath · 1. in a park · 2. on a footpath, away from traffic ·
+3. open grass or woods well away from roads (not gardens) · 4. the pavement or verge beside a small street.
+
+Never: in a building or water, on or near a road (`safe.roadMetres` etc., measured from the road's
+middle), near a main road or railway, in an industrial yard, farm, school ground or cemetery
+(`safe.never`), or near a map tile's edge. A square is only decided once all its spots' map tiles
+have loaded, and the answer is kept on the phone, so places never move and everyone sees the same
+ones. Squares with no safe spot simply have no place. The tap reach is generous
+(`REAL_PLACES.reachMetres`, 45 m) so nobody has to cross a road; walking right up to a spring heals
+without a tap. The first time places show each day, a short "stay aware" line appears
+(`REAL_PLACES.stayAware`).
+
+**Raid ids** look like `rit_w<land><square code>-<window>` (letters, a dash, digits), which fits the
+published Firebase rules, so no rules change is needed.
+
+**No map data?** If the map can't load for `fallback.afterSeconds`, a spring and a platform appear
+12 m beside you (`REAL_PLACES.fallback`).
+
+**To change things:** more springs = smaller `heal.cellMetres`; only parks = `heal.maxTier: 1`;
+rename the spring = `heal.name`; add a park-only Uni = add its id to `PARK_EXCLUSIVE.unis` (its whole
+evolution line counts). Typical walks measured on stand-in maps: nearest spring about 130-200 m,
+nearest platform about 270 m, each land's nearest boss about 500-850 m. In open farmland with no
+woods, parks or footpaths there may be no springs nearby; resting and the revive still work.
+
 ## Known limits
 
 - Needs a network connection the first time in each area (then a week offline).

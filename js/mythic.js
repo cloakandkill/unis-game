@@ -12,7 +12,7 @@
      cur  : the one on the map right now (it comes back after a reload)
    ===================================================================== */
 import * as THREE from 'three';
-import { glowSprite, sparkTexture, ringMesh, textSprite } from './models.js?v=20261224.0328';
+import { glowSprite, sparkTexture, ringMesh, textSprite } from './models.js?v=20261224.0341';
 
 const M = () => (typeof MYTHIC !== 'undefined' ? MYTHIC : {});
 const LIST = () => (typeof MYTHICALS !== 'undefined' ? MYTHICALS : []);
@@ -159,7 +159,7 @@ export function battleEnd(B) {
 export function dexHtml(S, rarityTag, ART, esc) {
   const L = LIST(); if (!L.length) return '';
   const got = L.filter((m) => S.caught?.[m.id]).length;
-  return `<h4 class="mythH">✦ Mythicals · ${got}/${L.length} ✦</h4><p class="note">Five legends, one in each land. They appear very rarely, and only inside the park.</p><div class="grid">${L.map((sp) => {
+  return `<h4 class="mythH">✦ Mythicals · ${got}/${L.length} ✦</h4><p class="note">Five legends, one in each land. They appear very rarely, and only inside the park (Only at Epic).</p><div class="grid">${L.map((sp) => {
     const seen = S.seen?.[sp.id] || S.caught?.[sp.id];
     return `<button class="card mythCard ${seen ? '' : 'unseen'}" data-sid="${sp.id}" style="--ma:${(sp.aura || [])[0] || '#ff4fd8'}">${S.caught?.[sp.id] ? `<span class="cnt">×${S.caught[sp.id]}</span>` : ''}${ART.uni(sp, { shiny: !!S.shinies?.[sp.id] })}<div style="font-weight:600">${seen ? esc(sp.name) : '???'}</div>${rarityTag(sp)}</button>`;
   }).join('')}</div>`;

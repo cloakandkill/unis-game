@@ -70,10 +70,13 @@ export function spots() {
   if (!SPOTS) SPOTS = D().platforms.map((p) => ({ p, id: p.id, x: p.at[0], y: p.at[1], hover: D().hover ?? 9, colour: X.LANDS[p.land]?.colour || '#7af0a0', platform: true }));
   return SPOTS;
 }
-export function mapSpots() {
+export function mapSpots() { return decorate(spots()); }
+/* fill in what the map shows (boss up? how many fighting? beaten by you?) for any list of platforms:
+   the park's, or those on the real map (js/places.js) */
+export function decorate(list) {
   const t = X.now();
-  for (const s of spots()) { const r = activeAt(s.p, t); s.active = !!r; s.boss = r ? r.boss : null; s.count = r && G_[r.rid] ? playersIn(G_[r.rid]) : 0; s.done = !!(r && state().done[r.rid]); }
-  return SPOTS;
+  for (const s of list) { const r = activeAt(s.p, t); s.active = !!r; s.boss = r ? r.boss : null; s.count = r && G_[r.rid] ? playersIn(G_[r.rid]) : 0; s.done = !!(r && state().done[r.rid]); }
+  return list;
 }
 
 /* ---------------------------------------------------------------- save */
@@ -174,7 +177,7 @@ let resumedAt = 0;
 export function resume() {
   if (Date.now() - resumedAt < 10000 || !X.db() || !X.uid()) return; resumedAt = Date.now();
   const st = state();
-  for (const s of spots()) {
+  for (const s of [...spots(), ...(X.extraSpots?.() || [])]) {   // extraSpots: platforms on the real map
     const r = activeAt(s.p); if (!r || r.dev || !(st.dmg[r.rid] > 0) || st.done[r.rid]) continue;
     const g = G_[r.rid]; if (g && g.joined) { flush(g); continue; }
     join(r).then((gg) => flush(gg)).catch(() => {});
@@ -183,7 +186,7 @@ export function resume() {
 
 /* ---------------------------------------------------------------- the card */
 export function openCard(s) {
-  const raid = activeAt(s.p), near = X.dist(s.x, s.y, X.G.px, X.G.py) <= (D().reach ?? 140);
+  const raid = activeAt(s.p), near = X.dist(s.x, s.y, X.G.px, X.G.py) <= (s.reach ?? D().reach ?? 140);   // s.reach: platforms on the real map (js/places.js)
   if (!raid) {
     const n = nextAt(s.p);
     X.openSheet(s.p.name, `<p class="note">The ${esc(s.p.name.toLowerCase())} is quiet. A boss rises here now and then, and everyone nearby can fight it together.</p>${n ? `<p class="note">Next boss: about ${Math.max(1, Math.round((n - X.now()) / 60000))} min from now.</p>` : ''}`);

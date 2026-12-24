@@ -72,6 +72,8 @@ Dev tools > Show FPS shows frames per second, the slowest frame in the last 2 se
 ## GPS smoothing
 `TUNING.gpsSmooth` in js/data.js: while you stand still, GPS wobbles smaller than a dead zone (60% of the fix's accuracy, 2-10 m) are ignored; when you walk, the explorer glides toward each new fix (`follow`), turns gently, and only switches between Walk and Idle when the speed clearly changes.
 ## Ritual bosses (multiplayer boss fights)
+
+Outside the park, boss platforms also appear on the real map around players (REAL_PLACES.raids, see docs/WORLDMAP.md, "Healing spots and bosses outside the park"). They use the same bosses and schedule.
 Settings: `RAIDS` in js/data.js. The bosses' Unis: `RAID_UNIS`. Their outfit pieces: `OUTFITS.items` with `unlock: { raid: true }`. Code: js/raids.js, the battle parts in js/game.js (`startRaid`, `raidSync`, `raidWin`, `B.raid`), and the platforms on the map in js/scenes.js with the stones from js/leader-figures.js (`ritualPlatform`).
 
 Five ritual platforms stand on the park map, one per land (the stone circles with glowing runes):
@@ -105,6 +107,8 @@ Dev tools > Ritual bosses: raise any boss at its platform right now and fight it
 Database rules: ritual bosses need the `raids` part of firestore.rules. After any change to firestore.rules, run `node tools/short_rules.mjs` to remake **firestore.short.rules**, the same rules without comments, which is the version to paste into Firebase on a phone.
 
 ## Land leaders (badges, exclusive Unis, leader outfits)
+
+Land leaders are only in the park (on the park map), not on the real-world map (Jaden, Dec 24), so their badges, Unis and outfit pieces are park-only. Nothing else (evolutions, levels, other challenges) needs a badge.
 Settings and leaders: `LEADERS` in js/data.js. Their Unis: `LEADER_UNIS`. Their outfit pieces: `OUTFITS.items` with `unlock: { leader: "<id>" }`. Code: js/leaders.js, plus the battle parts in js/game.js (`startLeader`, `B.boss`, `startBonusCatch`) and the floating figures in js/scenes.js (`makeLeader`).
 
 The five leaders (original characters; Count Dracula comes from Stoker's 1897 novel, which is public domain, not from any film):

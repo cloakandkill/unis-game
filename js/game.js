@@ -6,26 +6,27 @@
    battle · catching · team/bag/dex sheets · friends & trading · boot
    ===================================================================== */
 import * as THREE from 'three';
-import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261224.0328';
-import { connect } from './net.js?v=20261224.0328';
-import { tickAnims } from './models.js?v=20261224.0328';
-import { FIREBASE, DEV } from './config.js?v=20261224.0328';
-import { DEV_TOOLS } from './dev-tools.js?v=20261224.0328';
-import * as DIAG from './diag.js?v=20261224.0328';
-import * as PERM from './perms.js?v=20261224.0328';
-import { resolveLandmarks } from './landmarks.js?v=20261224.0328';
-import * as OUT from './outfits.js?v=20261224.0328';
-import * as LEAD from './leaders.js?v=20261224.0328';   // land leaders (LEADERS in data.js)
-import * as RAID from './raids.js?v=20261224.0328';   // ritual bosses (RAIDS in data.js)
-import { WM } from './worldmap.js?v=20261224.0328';
-import { paintParkMap, themeOf } from './themes.js?v=20261224.0328';
-import * as EV from './events.js?v=20261224.0328';
-import * as EVO from './evolve.js?v=20261224.0328';
-import * as UB from './unibox.js?v=20261224.0328';
-import * as SOC from './social.js?v=20261224.0328';
-import * as AUTH from './auth.js?v=20261224.0328';
-import * as MY from './mythic.js?v=20261224.0328';
-import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261224.0328';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
+import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261224.0341';
+import { connect } from './net.js?v=20261224.0341';
+import { tickAnims } from './models.js?v=20261224.0341';
+import { FIREBASE, DEV } from './config.js?v=20261224.0341';
+import { DEV_TOOLS } from './dev-tools.js?v=20261224.0341';
+import * as DIAG from './diag.js?v=20261224.0341';
+import * as PERM from './perms.js?v=20261224.0341';
+import { resolveLandmarks } from './landmarks.js?v=20261224.0341';
+import * as OUT from './outfits.js?v=20261224.0341';
+import * as LEAD from './leaders.js?v=20261224.0341';   // land leaders (LEADERS in data.js)
+import * as PL from './places.js?v=20261224.0341';   // healing springs and boss platforms on the real map (REAL_PLACES in data.js)
+import * as RAID from './raids.js?v=20261224.0341';   // ritual bosses (RAIDS in data.js)
+import { WM } from './worldmap.js?v=20261224.0341';
+import { paintParkMap, themeOf } from './themes.js?v=20261224.0341';
+import * as EV from './events.js?v=20261224.0341';
+import * as EVO from './evolve.js?v=20261224.0341';
+import * as UB from './unibox.js?v=20261224.0341';
+import * as SOC from './social.js?v=20261224.0341';
+import * as AUTH from './auth.js?v=20261224.0341';
+import * as MY from './mythic.js?v=20261224.0341';
+import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261224.0341';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
 {
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -321,6 +322,7 @@ function onTap(x0, y0) {
   if (hit.obj) {
     if (hit.obj.leader) { LEAD.openCard(hit.obj); return; }   // a land leader (js/leaders.js)
     if (hit.obj.platform) { RAID.openCard(hit.obj); return; }   // a ritual platform (js/raids.js)
+    if (hit.obj.heal) { healAtSpring(hit.obj); return; }   // a healing spring on the real map (js/places.js)
     if (hit.obj.friend) { SOC.openFriend(hit.obj.fid); return; }   // a nearby friend (js/social.js)
     const o = hit.obj, kind = G.wild.includes(o) ? 'wild' : G.chests.includes(o) ? 'chest' : null; if (!kind) return;
     const d = dist(G.px, G.py, o.x, o.y);
@@ -547,7 +549,7 @@ function frame(now) {
 }
 function worldState() {
   const b = byUid(S.buddy);
-  return { clash: AUTO.on || AUTO.back ? clashState() : null, friends: friendsOnMap(), leaders: G.real ? [] : LEAD.mapSpots(), raids: G.real ? [] : RAID.mapSpots(), px: G.px, py: G.py, dir: G.dir, moving: G.moving, bx: G.bx, by: G.by, buddy: b ? { sid: b.sid, shiny: b.shiny } : null, wild: G.wild, chests: G.chests, dest: G.route && !G.goal ? G.dest : null, colour: LANDS[S.faction].colour, reach: TUNING.reach };
+  return { clash: AUTO.on || AUTO.back ? clashState() : null, friends: friendsOnMap(), leaders: G.real ? [] : LEAD.mapSpots(), raids: G.real ? RAID.decorate(PL.raids()) : RAID.mapSpots(), heals: G.real ? PL.heals() : [], px: G.px, py: G.py, dir: G.dir, moving: G.moving, bx: G.bx, by: G.by, buddy: b ? { sid: b.sid, shiny: b.shiny } : null, wild: G.wild, chests: G.chests, dest: G.route && !G.goal ? G.dest : null, colour: LANDS[S.faction].colour, reach: TUNING.reach };
 }
 function update(dt) {
   G.t += dt;
@@ -609,7 +611,8 @@ function update(dt) {
   restTick(); if (G.t - (G.guideAt || 0) > .25) { G.guideAt = G.t; updateHealGuide(); }
   if (G.t - (G.locAt || 0) > 1.5) { G.locAt = G.t; updateLocHelp(); updateBuildBar(); }
   // spawns
-  if (!G.real) { LEAD.poll(); RAID.resume(); }   // leader fight effects; ritual boss hits that didn't send before a reload   // effects where other players are fighting a leader
+  if (!G.real) LEAD.poll(); RAID.resume();   // land leaders are in the park only (Jaden, Dec 24)
+  if (G.real && G.t - (G.placesAt || 0) > 1) { G.placesAt = G.t; springTick(); }   // leader fight effects; ritual boss hits that didn't send before a reload   // effects where other players are fighting a leader
   if (shared()) { if (G.t - (G.gridAt || 0) > 1) { G.gridAt = G.t; worldGridTick(); } localExtrasTick(); }   // the shared world (SHARED_WORLD in data.js)
   else { if (located() && G.t - G.lastSpawn > tune('spawnEvery') / DEVSTATE.spawnBoost / EV.spawnRate(G.land)) { G.lastSpawn = G.t; if (G.wild.length < tune('maxWild') + EV.extraWild(G.land)) spawnWild(); }   // EV: limited-time events (js/events.js)
     chestsTick(); }
@@ -639,6 +642,25 @@ function healAtCarousel() {
   if (GFX_OK) { VIEWS.world.burstAt(PARK.heal[0], PARK.heal[1], '#ffe9a0', 90); VIEWS.world.spinCarousel?.(); setTimeout(() => VIEWS.world.burstAt(PARK.heal[0], PARK.heal[1], '#9ad0ff', 70), 450); setTimeout(() => VIEWS.world.burstAt(PARK.heal[0], PARK.heal[1], '#ff9ad6', 70), 900); }
   toast('The carousel spins and its lights glow... your team is fully healed!', 3200);
 }
+/* ---------- healing springs on the real map (js/places.js, REAL_PLACES.heal): tap one in reach, or walk onto it ---------- */
+function healAtSpring(h) {
+  const reach = h.reach || 90, d = dist(G.px, G.py, h.x, h.y);
+  if (d > reach) {
+    if (!tapMode()) return toast(`Walk closer to the ${h.name.toLowerCase()}: about ${Math.round(d / GEO.unitsPerMetre)} m away`, 2000);
+    setDest(h.x, h.y); return toast(`Walking to the ${h.name.toLowerCase()}...`, 1500);
+  }
+  if (!partyUnis().some((u) => u.hp < stats(u).hp)) { if (GFX_OK) VIEWS.world.burstAt(h.x, h.y, '#9ad0ff', 30); return toast('Your team is already at full health.', 2000); }
+  partyUnis().forEach((u) => u.hp = stats(u).hp); S.wipedAt = 0; save(); updateHealGuide(); G.healedAt = G.t;
+  if (GFX_OK) { VIEWS.world.burstAt(h.x, h.y, '#ffe9a0', 70); setTimeout(() => VIEWS.world.burstAt(h.x, h.y, h.colour, 60), 450); }
+  toast(`The ${h.name.toLowerCase()} sparkles... your team is fully healed!`, 3000);
+}
+function springTick() {
+  const hs = PL.heals(), rs = PL.raids();
+  if (hs.length || rs.length) PL.maybeWarn(toast);   // a short "stay aware" line, once a day
+  const h = PL.nearestHeal(); if (!h || REAL_PLACES.heal?.walkOnto === false) return;
+  if (dist(G.px, G.py, h.x, h.y) <= h.reach * .6 && partyUnis().some((u) => u.hp < stats(u).hp) && G.t - (G.healedAt || 0) > 20) healAtSpring(h);
+}
+const healHint = () => carouselReachable() ? 'Tap the Constellation Carousel to heal them for free.' : G.real && PL.nearestHeal() ? `Visit a ${REAL_PLACES.heal.name.toLowerCase()} to heal them, or let them rest.` : 'They\'ll be ready soon.';
 /* resting away from the carousel */
 function restTick() {
   if (S && !S.wipedAt && allFainted() && !G.busy) { S.wipedAt = Date.now(); save(); }   // fainted some other way: the clock starts now
@@ -704,14 +726,17 @@ function updateHealGuide() {
   const E = TUNING.emergencyRevive, rl = reviveLeft(), on = !!(E?.on && S.wipedAt);
   btn.classList.toggle('hidden', !on); btn.disabled = rl > 0; btn.classList.toggle('ready', rl <= 0);
   const bt = rl > 0 ? `Revive ${reviveCount()} in ${Math.ceil(rl / 1000)}s` : `Revive ${reviveCount()} now`; if (on && btn.textContent !== bt) btn.textContent = bt;
-  if (!carouselReachable()) {
+  const spring = !carouselReachable() && G.real ? PL.nearestHeal() : null;
+  if (!carouselReachable() && !spring) {
     const left = Math.max(0, (S.wipedAt || Date.now()) + (TUNING.carousel?.restMinutes ?? 5) * 60000 - Date.now());
     arr.classList.add('hidden'); txt.textContent = `Team resting · ${Math.ceil(left / 60000)} min`; return;
   }
-  const dx = PARK.heal[0] - G.px, dy = PARK.heal[1] - G.py, m = Math.round(Math.hypot(dx, dy) / GEO.unitsPerMetre);
+  const hx = spring ? spring.x : PARK.heal[0], hy = spring ? spring.y : PARK.heal[1];
+  const dx = hx - G.px, dy = hy - G.py, m = Math.round(Math.hypot(dx, dy) / GEO.unitsPerMetre);
   const yaw = GFX_OK ? VIEWS.world.yaw : 0, fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
   const ang = Math.atan2(dx * rx + dy * rz, dx * fx + dy * fz) * 180 / Math.PI;
   arr.classList.remove('hidden'); arr.style.transform = `rotate(${ang.toFixed(0)}deg)`;
+  if (spring) { const left = Math.max(0, (S.wipedAt || Date.now()) + (TUNING.carousel?.restMinutes ?? 5) * 60000 - Date.now()); txt.textContent = `${spring.name} · ${m * GEO.unitsPerMetre <= spring.reach ? 'in reach: tap it' : m + ' m'} · resting ${Math.ceil(left / 60000)} min`; return; }
   txt.textContent = `Carousel heal · ${m * GEO.unitsPerMetre <= (TUNING.carousel?.reach ?? 280) ? 'in reach: tap it' : m + ' m'}`;
 }
 /* =============================== spawns & chests =============================== */
@@ -777,7 +802,7 @@ function cellRoll(kind, C, fr, cx, cy, slot) {
     if (kind === 'c') return EV.markChest(o);
     if (kind === 'f') o.boost = true;
     const noT = (G.real && WORLD_MAP.outsideSpawns?.noTiers) || [];
-    const pool = UNIS.filter((u) => u.land === land && !noT.includes(u.rarity) && u.rarity !== 'mythical' && !MY.isMythic(u.id)); if (!pool.length) return null;
+    const pool = UNIS.filter((u) => u.land === land && !noT.includes(u.rarity) && u.rarity !== 'mythical' && !MY.isMythic(u.id) && (atPark() || !parkOnlyUni(u.id))); if (!pool.length) return null;   // park exclusives only on the park map
     const ev = EV.spawnMods(land, pool);
     o.tier = pickWeighted(Object.keys(RARITY).filter((r) => pool.some((u) => u.rarity === r)), (r) => MY.tierWeight(r, ev.tier));
     o.sp = pickWeighted(pool.filter((u) => u.rarity === o.tier), (u) => (u.spawnWeight ?? 1) * ev.species(u)).id;
@@ -844,6 +869,10 @@ async function syncClock() {
     if (Math.abs(off) > 20000) { EV.setClockOffset(off); G.gridCache?.clear(); DIAG.logEvent?.('clock', `phone clock off by ${Math.round(off / 1000)} s: corrected`); }
   } catch (e) { }
 }
+/* park exclusives (PARK_EXCLUSIVE in data.js): caught only on the park map; never in the wild, chest eggs or breeding outside it */
+const atPark = () => !G.real && !WORLD.on;
+const parkOnlyUni = (sid) => { const b = EVO.baseOf(sid) || sid; return (typeof PARK_EXCLUSIVE !== 'undefined' && (PARK_EXCLUSIVE.unis || []).includes(b)) || !!SPECIES[b]?.leader; };   // + land leaders' Unis (leaders are in the park only)
+const parkOnlyTag = (sp) => parkOnlyUni(sp.id) ? ` <span class="tag" style="background:#3a2a6a">${esc(PARK_EXCLUSIVE.label || 'Only at Epic')}</span>` : '';
 function rollShiny(boost = 1) { if (DEVSTATE.forceShiny) { DEVSTATE.forceShiny = false; return true; } return Math.random() < boost / SHINY.odds; }   // boost: event shiny factor
 function spawnWild(near = true, landOnly = null, mythicOnly = false) {
   const [r0, r1] = near ? tune('spawnRing') : TUNING.lureRing;
@@ -855,7 +884,7 @@ function spawnWild(near = true, landOnly = null, mythicOnly = false) {
     if (G.real && !WM.spotOk(x, y, land)) continue;   // not inside a building or (unless it's a water land) in a lake
     if (G.wild.some((w) => dist(w.x, w.y, x, y) < TUNING.spawnSpacing)) continue;
     const noT = (G.real && WORLD_MAP.outsideSpawns?.noTiers) || [];   // outside the park some tiers (mythicals) never spawn
-    let pool = MY.pool(land, UNIS.filter((u) => u.land === land && !noT.includes(u.rarity)), noT); if (mythicOnly) pool = pool.filter((u) => u.rarity === 'mythical'); if (!pool.length) continue;   // land-exclusive spawns (+ the land's mythical when one may appear: js/mythic.js)
+    let pool = MY.pool(land, UNIS.filter((u) => u.land === land && !noT.includes(u.rarity) && (atPark() || !parkOnlyUni(u.id))), noT); if (mythicOnly) pool = pool.filter((u) => u.rarity === 'mythical'); if (!pool.length) continue;   // land-exclusive spawns (+ the land's mythical when one may appear: js/mythic.js)
     // pick the rarity tier first (RARITY weights are true percentages), then a Uni of that tier
     const ev = EV.spawnMods(land, pool);   // limited-time event boosts (all 1 when no event is on)
     const tier = pickWeighted(Object.keys(RARITY).filter((r) => pool.some((u) => u.rarity === r)), (r) => MY.tierWeight(r, ev.tier));   // events don't boost tiers marked events:false (mythical)
@@ -926,7 +955,7 @@ let B = null;
 const STAGE = (s) => s >= 0 ? (2 + s) / 2 : 2 / (2 - s);
 function startBattle(w) {
   if (B || G.hatching) return;
-  if (allFainted()) { toast(carouselReachable() ? 'Your team has fainted. Tap the Constellation Carousel to heal them for free.' : 'Your team is resting. They\'ll be ready soon.', 2600); return; }
+  if (allFainted()) { toast(`Your team has fainted. ${healHint()}`, 2600); return; }
   if (!$('#sheet').classList.contains('hidden')) closeSheet();
   G.wild = G.wild.filter((x) => x !== w); G.busy = true; G.route = null; if (w.gid) markGone(w.gid, w.dieMs);   // shared world: gone for you after a catch or a run
   const foe = makeUni(w.sid, w.lvl, w.shiny);
@@ -944,7 +973,7 @@ const foeName = (cap = false) => { if (!B) return ''; const n = SPECIES[B.foe.si
 /* ---------- land leaders: a team battle (js/leaders.js) ---------- */
 function startLeader(p, team) {
   if (B || G.hatching || !team.length) return;
-  if (allFainted()) { toast(carouselReachable() ? 'Your team has fainted. Tap the Constellation Carousel to heal them first.' : 'Your team is resting.', 2600); return; }
+  if (allFainted()) { toast(`Your team has fainted. ${healHint()}`, 2600); return; }
   const lead = partyUnis().find((u) => u.hp > 0); if (!lead) return;
   if (!$('#sheet').classList.contains('hidden')) closeSheet();
   G.busy = true; G.route = null; S.stats.battles++;
@@ -958,7 +987,7 @@ function startLeader(p, team) {
 /* ---------- ritual bosses: one boss, shared HP, everyone in the group hits it (js/raids.js) ---------- */
 function startRaid(s, raid, g) {
   if (B || G.hatching) return;
-  if (allFainted()) { toast(carouselReachable() ? 'Your team has fainted. Tap the Constellation Carousel to heal them first.' : 'Your team is resting.', 2600); return; }
+  if (allFainted()) { toast(`Your team has fainted. ${healHint()}`, 2600); return; }
   const lead = partyUnis().find((u) => u.hp > 0); if (!lead) return;
   if (RAID.left(g) <= 0) { toast('That boss has already been beaten.'); return; }
   if (!$('#sheet').classList.contains('hidden')) closeSheet();
@@ -1168,7 +1197,7 @@ async function checkFaint() {
       if (B.boss) await LEAD.onLoss(B.boss.L, say);
       if (B.raid) { RAID.flush(B.raid.g); await say('Your damage stays with the group. Heal up and come back while the boss is still here.'); }
       S.wipedAt = Date.now(); save();
-      await say(carouselReachable() ? 'Head to the Constellation Carousel and tap it to heal your team for free.' : `Your team needs to rest. They'll be back up in ${TUNING.carousel?.restMinutes ?? 5} minutes.`);
+      await say(carouselReachable() ? 'Head to the Constellation Carousel and tap it to heal your team for free.' : G.real && PL.nearestHeal() ? `Visit a ${REAL_PLACES.heal.name.toLowerCase()} to heal your team, or rest: they'll be back up in ${TUNING.carousel?.restMinutes ?? 5} minutes.` : `Your team needs to rest. They'll be back up in ${TUNING.carousel?.restMinutes ?? 5} minutes.`);
       await endBattle(); return true;
     }
     const next = await switchPicker(true); B.me = next; B.st.me = { atk: 0, def: 0, spd: 0 }; await say(`Go, ${nameOf(B.me)}!`); renderBattle(); await sayOrder(); menu('main'); return true;
@@ -1574,11 +1603,11 @@ function showDex() {
   const total = UNIS.length, got = UNIS.filter((u) => S.caught[u.id]).length;
   const body = openSheet(`Unidex · ${got}/${total} caught`, LAND_ORDER.map((lid) => `<h4 style="color:${LANDS[lid].colour}">${esc(LANDS[lid].name)}</h4><div class="grid">${UNIS.filter((u) => u.land === lid).map((sp) => {
     const seen = S.seen[sp.id] || S.caught[sp.id];
-    return `<button class="card ${seen ? '' : 'unseen'}" data-sid="${sp.id}">${S.caught[sp.id] ? `<span class="cnt">×${S.caught[sp.id]}</span>` : ''}${ART.uni(sp, { shiny: !!S.shinies[sp.id] })}<div style="font-weight:600">${seen ? esc(sp.name) : '???'}</div>${rarityTag(sp)}</button>`;
+    return `<button class="card ${seen ? '' : 'unseen'}" data-sid="${sp.id}">${S.caught[sp.id] ? `<span class="cnt">×${S.caught[sp.id]}</span>` : ''}${ART.uni(sp, { shiny: !!S.shinies[sp.id] })}<div style="font-weight:600">${seen ? esc(sp.name) : '???'}</div>${rarityTag(sp)}${parkOnlyTag(sp)}</button>`;
   }).join('')}</div>`).join('') + MY.dexHtml(S, rarityTag, ART, esc) + `<p class="note">${ART.shinyBadge(14)} marks a species you've caught a shiny of.</p>`);
   body.querySelectorAll('[data-sid]').forEach((el) => el.onclick = () => {
-    const sp = SPECIES[el.dataset.sid]; if (!S.seen[sp.id] && !S.caught[sp.id]) return toast('Find it in ' + LANDS[sp.land].name);
-    modal(sp.name, sp.dex, [{ label: 'Close', value: 0 }], `<div>${ART.uni(sp, { size: 140 })}</div><div>${typeTags(sp)} ${rarityTag(sp)}</div><div class="sub">Lives in ${esc(LANDS[sp.land].name)}</div>${EVO.lineHtml(sp)}<div style="margin-top:8px">${ART.uni(sp, { shiny: true, size: 70 })}<div class="sub">Shiny colours</div></div>`);
+    const sp = SPECIES[el.dataset.sid]; if (!S.seen[sp.id] && !S.caught[sp.id]) return toast(parkOnlyUni(sp.id) ? `Find it in ${LANDS[sp.land].name}, only at Epic Universe` : 'Find it in ' + LANDS[sp.land].name);
+    modal(sp.name, sp.dex, [{ label: 'Close', value: 0 }], `<div>${ART.uni(sp, { size: 140 })}</div><div>${typeTags(sp)} ${rarityTag(sp)}</div><div class="sub">Lives in ${esc(LANDS[sp.land].name)}${parkOnlyUni(sp.id) ? ` · ${esc(PARK_EXCLUSIVE.label || 'Only at Epic')}: caught only in the park` : ''}</div>${EVO.lineHtml(sp)}<div style="margin-top:8px">${ART.uni(sp, { shiny: true, size: 70 })}<div class="sub">Shiny colours</div></div>`);
   });
 }
 /* ---------- Settings (Menu > Settings) ----------
@@ -1759,7 +1788,7 @@ function makeEgg(o) {
 /* a chest's rare wild egg: rarity by EGGS.chestRarityWeights, then any Uni of that rarity from the land */
 function chestEgg(land) {
   if (!(Math.random() < EGGS.chestEggChance) || S.eggs.length >= EGGS.maxEggs) return null;
-  const pool = UNIS.filter((u) => u.land === land); if (!pool.length) return null;
+  const pool = UNIS.filter((u) => u.land === land && (atPark() || !parkOnlyUni(u.id))); if (!pool.length) return null;   // park exclusives hatch only from chests in the park
   const r = pickWeighted([...new Set(pool.map((u) => u.rarity))], (x) => EGGS.chestRarityWeights[x] ?? 1), list = pool.filter((u) => u.rarity === r);
   const sp = list[randi(0, list.length - 1)];
   return makeEgg({ sid: sp.id, tier: tierFor(sp.rarity), shiny: rollEggShiny(0), from: 'chest', land });
@@ -1780,6 +1809,7 @@ const restText = () => (EGGS.breedCooldownHours || 0) > 0 ? `each one rests ${EG
 function breedBlock(u) {   // why this Uni can't breed right now ('' = it can)
   if (u.lock) return 'In a trade';
   if (MY.breedBlock(u)) return MY.breedBlock(u);   // mythicals never breed
+  if (!atPark() && parkOnlyUni(u.sid)) return 'Breeds only at Epic';   // park exclusives (PARK_EXCLUSIVE)
   if (u.lvl < EGGS.minBreedLevel) return `Needs Lv ${EGGS.minBreedLevel}`;
   const left = (EGGS.breedCooldownHours || 0) > 0 ? (u.bredAt || 0) + EGGS.breedCooldownHours * 3600e3 - Date.now() : 0;   // 0 hours: no rest at all
   const min = Math.ceil(left / 60e3);
@@ -1954,7 +1984,9 @@ async function startGame() {
     walkTo: (x, y) => setDest(x, y), startLeader, rollShiny: () => rollShiny(1),
     resolveLandmarks: () => (typeof LANDMARK_MODELS === 'undefined' ? [] : resolveLandmarks(LANDMARK_MODELS, { toMap: geoToMap, portals: PORTALS, hub: [LANDS.hub.x, LANDS.hub.y] })),
     db: () => (dbReady && DB && UID ? DB : null), uid: () => UID });
-  RAID.init({ S: () => S, save, toast, openSheet, closeSheet, makeUni, SPECIES, ITEMS, LANDS, GEO, G, partyUnis, dist, uniSvg, OUT, tapMode,
+  PL.init({ WM, G, hash32: EV.hash32, prng: EV.prng, located: () => located(), real: () => !!G.real, inParkSquare: (x, y) => WM.inParkSquare(x, y, 0),
+    toMap: (lat, lon) => WM.geoToMapNow(lat, lon), fromMap: (x, y) => WM.mapToGeo(x, y), upm: () => GEO.unitsPerMetre, landColour: (l) => LANDS[l]?.colour || '#7af0a0' });
+  RAID.init({ S: () => S, save, toast, openSheet, closeSheet, makeUni, SPECIES, ITEMS, LANDS, GEO, G, partyUnis, dist, uniSvg, OUT, tapMode, extraSpots: () => (G.real ? PL.raids() : []),
     walkTo: (x, y) => setDest(x, y), startRaid, claimRaid, rollShiny: () => rollShiny(1), now: () => EV.now(), hash32: EV.hash32, prng: EV.prng,
     db: () => (dbReady && DB && UID ? DB : null), uid: () => UID });
   MY.init({ S: () => S, G, SPECIES, save, toast, avgLevel, inPark: () => !G.real && !WORLD.on && located(), landHere: () => landHere(G.px, G.py), view: () => (GFX_OK && VIEW === 'map' ? VIEWS.world : null) });

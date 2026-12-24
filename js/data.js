@@ -1662,7 +1662,7 @@ const WORLD_MAP = {
 
   /* spawns and chests on the real map (instead of the TUNING numbers) */
   spawns: { maxWild: 8, spawnEvery: 4, spawnRing: [70, 380], maxChests: 10, chestEvery: [30, 60], chestLife: [600, 1200], chestNear: [140, 520], chestFar: [520, 900] },   // chests: rarer, random, come and go (like the park; see TUNING)
-  biomeCountsAsVisit: false,   // true: walking into a biome counts for "Visit all five lands"
+  biomeCountsAsVisit: true,    // true: walking into a biome counts for "Visit all five lands" (Dec 24: on, so it can be done outside the park too)
 
   /* ---------- colours, per map style (MAP_STYLES ids) ----------
      "auto" ground = the colour the park map uses outside its paths, so the
@@ -2316,6 +2316,66 @@ const SHARED_WORLD = {
     life: [0.45, 0.75],   // share of slotMinutes (so about 13-22 minutes; was 10-20)
     radiusMetres: 300,
   },
+};
+
+/* ---------------- outside the park: healing springs and group boss platforms on the real map ----------------
+   (js/places.js; guide: docs/WORLDMAP.md, "Healing spots and bosses outside the park")
+   The world is cut into squares, one grid per kind. Each square gets at most one place, put on the
+   safest spot the map data shows in it (in a park near a footpath first, then a park, a footpath,
+   open grass away from roads, and last the pavement beside a small street; never on a road, rail,
+   in water, a building, a yard, farm, school ground or cemetery). Every phone works it out the
+   same way from the same map, so everyone nearby sees the same places and a reload keeps them.
+   Land leaders stay in the park (Jaden, Dec 24). Inside the park nothing changes: the carousel
+   and the five platforms are where they always were. */
+const REAL_PLACES = {
+  on: true,
+  reachMetres: 45,          // tap a spring or platform from this far (generous, so nobody has to cross a road)
+  stayAware: "Healing springs and boss platforms are now on your map. Keep an eye on traffic and your surroundings, and stay on paths and public places.",
+  heal: {
+    on: true,
+    name: "Healing spring",
+    colour: "#7dffd0",
+    cellMetres: 320,        // one spring per square this big (usually 100-250 m from you)
+    radiusMetres: 900,      // springs shown this far around you
+    tryPoints: 40,          // spots tried in each square (more = a better spot, a little more work)
+    maxTier: 4,             // 0 park + footpath, 1 park, 2 footpath, 3 open grass, 4 beside a small street
+    walkOnto: true,         // walking right up to one heals without a tap (a tap from reachMetres also works)
+    look: { stone: "#c9c3b6", signHeight: 4.2 },
+  },
+  raids: {
+    on: true,
+    cellMetres: 650,        // one platform per square this big; each square's land follows a pattern,
+                            // so every 3 x 3 block of squares (about 2 km) has all five lands' bosses
+    radiusMetres: 1300,
+    tryPoints: 48,
+    maxTier: 4,
+    lands: ["gloom", "pixel", "dragon", "arcane", "hub"],   // the boss, name and look come from that land's park platform (RAIDS.platforms)
+  },
+  safe: {                   // what counts as a safe spot (metres; road = distance from the road's middle)
+    roadMetres: 12,         // parks: at least this far from any street
+    pathRoadMetres: 10,     // footpaths: at least this far from any street
+    openRoadMetres: 25,     // open grass or woods: at least this far from any street
+    vergeMin: 9, vergeMax: 16,   // last choice: on the pavement or verge beside a small street, never on it
+    bigRoadMetres: 25,      // never closer than this to a main road or motorway
+    railMetres: 20,         // or a railway
+    edgeMetres: 30,         // keep off map tile edges (a road just over the edge isn't seen)
+    parkPathMetres: 20, onPathMetres: 5,
+    parkAreas: ["park"], openAreas: ["grass", "wood"],
+    never: ["industrial", "farm", "institution", "cemetery"],
+  },
+  fallback: { on: true, afterSeconds: 25, metres: 12 },   // the map can't load: a spring and a platform appear right beside you
+  keepSquares: 400,         // decided squares remembered on the phone
+};
+
+/* ---------------- park exclusives ----------------
+   These Unis are only caught at Epic Universe (the park map): never in the wild, from chest eggs or
+   from breeding outside it. The Unidex marks them "Only at Epic". Anyone who already has one keeps
+   it, and they can still be traded. Mythicals are always park-only (MYTHICAL.parkOnly). Each land's
+   wild Legendary is listed (its whole evolution line counts). Land leaders' and their Unis and
+   outfit pieces are park-only too, because the leaders are only in the park. */
+const PARK_EXCLUSIVE = {
+  unis: ["grimlord", "skyking", "basiliss", "hiscore", "fenrikin"],   // Count Grimdusk, Frostcrown, Basiliss, Champion Blip, Fenrikin
+  label: "Only at Epic",
 };
 
 const PLAYER_PERKS = {

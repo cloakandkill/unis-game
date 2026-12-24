@@ -16,7 +16,7 @@
        skipped quietly: the fights themselves never need the database.
    Your wins are saved in your own game only (S.leaders).
    ===================================================================== */
-import { damageRange, rulesFrom, typeChips } from './pvp.js?v=20261224.0328';
+import { damageRange, rulesFrom, typeChips } from './pvp.js?v=20261224.0341';
 
 let X = null;   // context from game.js (see init)
 const D = () => (typeof LEADERS !== 'undefined' ? LEADERS : { list: [] });
@@ -150,7 +150,7 @@ async function givePiece(L, say) {
 export function menuRow() {
   const list = D().list;
   return `<div class="row" style="display:block"><div class="badgeRow">${list.map((L) => `<span class="badgeDot ${hasBadge(L.id) ? 'got' : ''}" title="${esc(L.badge.name)}" style="--c:${esc(L.badge.colour)}">${hasBadge(L.id) ? '🏅' : L.final ? '★' : '·'}</span>`).join('')}</div>
-    <div class="sub">${list.filter((L) => hasBadge(L.id)).length} of ${list.length} badges. Leaders float above a landmark in each land: tap one when you're close.</div></div>`;
+    <div class="sub">${list.filter((L) => hasBadge(L.id)).length} of ${list.length} badges. Leaders float above a landmark in each land of Epic Universe (only in the park, not on the real-world map): tap one when you're close.</div></div>`;
 }
 
 /* ---------------------------------------------------------------- someone is fighting here */

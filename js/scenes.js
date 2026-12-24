@@ -8,11 +8,11 @@
    Map units (2000 x 2000) become 3D units at 1/10 scale.
    ===================================================================== */
 import * as THREE from 'three';
-import { sizeOf, aura as mythicAura } from './mythic.js?v=20261224.0328';   // per-species / per-tier model size (RARITY[tier].scale) and the mythical glow
-import { uniModel, playerModel, chestModel, playAnim, hasAnims, buildCoin, blobShadow, glowSprite, sparkTexture, ringMesh, textSprite, buildScenery, mixHex, shadeHex, disposeTree } from './models.js?v=20261224.0328';
-import { leaderFigure, ritualPlatform } from './leader-figures.js?v=20261224.0328';
-import { buildLandmarks } from './landmarks.js?v=20261224.0328';
-import { applySceneTheme, themeFrame, attachOverlay, labelStyle, fogMul, disableThemeShaders } from './themes.js?v=20261224.0328';
+import { sizeOf, aura as mythicAura } from './mythic.js?v=20261224.0341';   // per-species / per-tier model size (RARITY[tier].scale) and the mythical glow
+import { uniModel, playerModel, chestModel, playAnim, hasAnims, buildCoin, blobShadow, glowSprite, sparkTexture, ringMesh, textSprite, buildScenery, mixHex, shadeHex, disposeTree, toonMat } from './models.js?v=20261224.0341';
+import { leaderFigure, ritualPlatform } from './leader-figures.js?v=20261224.0341';
+import { buildLandmarks } from './landmarks.js?v=20261224.0341';
+import { applySceneTheme, themeFrame, attachOverlay, labelStyle, fogMul, disableThemeShaders } from './themes.js?v=20261224.0341';
 
 const K = 0.1;   // map units -> 3D units
 
@@ -168,6 +168,21 @@ export class WorldView {
     if (!E || !H) return;
     this.beacon = healBeacon(E); this.beacon.position.set(H[0] * K, E.height, H[1] * K); this.scene.add(this.beacon);
   }
+  /* a healing spring (real map): a round stone basin of glowing water, the heal sign floating above, a soft ring */
+  makeSpring(H) {
+    const E = (typeof TUNING !== 'undefined' && TUNING.carousel?.effect) || { colour: '#7dffb0', glow: '#9ad0ff', size: 2.2, stars: 24, starColours: ['#fff'] };
+    const R = (typeof REAL_PLACES !== 'undefined' && REAL_PLACES.heal?.look) || {};
+    const root = new THREE.Group(), stone = R.stone || '#c9c3b6', col = H.colour;
+    const basin = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.95, .7, 18), toonMat({ color: stone })); basin.position.y = .35;
+    const water = new THREE.Mesh(new THREE.CylinderGeometry(1.45, 1.45, .08, 18), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: .7 })); water.position.y = .72;
+    const spout = new THREE.Mesh(new THREE.CylinderGeometry(.22, .32, 1.5, 10), toonMat({ color: stone })); spout.position.y = 1.1;
+    const glow = glowSprite(col, 5); glow.position.y = 1.2;
+    const ring = ringMesh(col, 2.6, .1); ring.position.y = .03;
+    const sign = healBeacon({ ...E, size: (E.size || 2.2) * .7, stars: Math.min(18, E.stars || 18) }), h = R.signHeight ?? 4.2; sign.position.y = h;
+    root.add(basin, water, spout, glow, ring, sign, blobShadow(2.2));
+    const label = textSprite(H.name, { scale: .65 }); label.position.y = h + 2.1; root.add(label);
+    return { root, sign, ring, water, h, size: 2, pickY: 1.4, pickR: 3.2 };
+  }
   attach(host) { Gfx.attach(host, this.scene, this.cam); host.style.background = this.skyCss || ''; attachOverlay(this, host); }
   reset() { for (const o of this.objs.values()) { this.scene.remove(o.root); disposeTree(o.root); } this.objs.clear(); }
   /* keep 3D objects in step with the game state */
@@ -222,6 +237,14 @@ export class WorldView {
       const tag = L.locked ? 'locked' : L.beaten ? 'beaten' : 'open';
       if (M.tag !== tag) { M.tag = tag; if (M.label) { M.root.remove(M.label); disposeTree(M.label); } M.label = textSprite(`${L.beaten ? '🏅 ' : L.locked ? '🔒 ' : ''}${L.L.name}`, { scale: .9 }); M.root.add(M.label); }
       M.label.position.y = L.hover + M.labelY + bob;
+    }
+    // healing springs on the real map (js/places.js, REAL_PLACES.heal)
+    for (const H of state.heals || []) {
+      const M = want(H, () => this.makeSpring(H));
+      M.root.position.set(H.x * K, 0, H.y * K);
+      M.sign.position.y = M.h + Math.sin(this.t * 1.6 + H.x) * .25; M.sign.rotation.y = this.t * .6;
+      M.ring.scale.setScalar(1 + (this.t * .8 % 1) * .35); M.ring.material.opacity = .55 * (1 - this.t * .8 % 1);
+      M.water.material.opacity = .65 + Math.sin(this.t * 2.4 + H.y) * .12;
     }
     // ritual platforms and their bosses (js/raids.js)
     for (const R of state.raids || []) {

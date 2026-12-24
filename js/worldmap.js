@@ -30,12 +30,15 @@
      WM.spawnLand(x, y)         a land picked for a new spawn (biome weighted)
      WM.spotOk(x, y, land)      not inside a building, not in water (unless
                                 that land's Unis like water)
+     WM.probeGeo(lat, lon)      what's at a spot from the map data (for js/places.js:
+                                safe spots for healing, leaders and bosses); asks
+                                for that tile to load when it isn't here yet
    ===================================================================== */
 import * as THREE from 'three';
-import { toonMat, mixHex, shadeHex } from './models.js?v=20261224.0328';
-import { prepareTile, AREA_KINDS, LINE_KINDS, tileLat, tileLon, tileMetres, pip, buffersOf } from './worldtile.js?v=20261224.0328';
-import { isGzip } from './mvt.js?v=20261224.0328';
-import { themeMaterial, setWorldStyle, themeGround, roadLook, fogMul } from './themes.js?v=20261224.0328';
+import { toonMat, mixHex, shadeHex } from './models.js?v=20261224.0341';
+import { prepareTile, AREA_KINDS, LINE_KINDS, tileLat, tileLon, tileMetres, pip, buffersOf } from './worldtile.js?v=20261224.0341';
+import { isGzip } from './mvt.js?v=20261224.0341';
+import { themeMaterial, setWorldStyle, themeGround, roadLook, fogMul } from './themes.js?v=20261224.0341';
 
 const K = 0.1;                                   // map units -> 3D units (same as scenes.js)
 const DEG = Math.PI / 180;
@@ -204,6 +207,7 @@ export const WM = {
   view: null, hooks: {}, F: null, root: null, styleId: null, pal: null,
   tiles: new Map(),      // "z/x/y" -> { state, data, group, chunks: Map, used, tries, retryAt }
   queue: [], fetching: 0, active: false, parkShown: true, overlay: false, stickyLand: null,
+  extra: new Map(),      // tile key -> when js/places.js last asked for it (loaded even if a bit outside the ring)
   loader: null,          // tests: async (z, x, y) => Uint8Array | null
   last: { at: -1, lat: null, lon: null }, t: 0, attrib: null, tj: null,
   counters: { fetched: 0, cacheHits: 0, failed: 0, built: 0, disposed: 0 },
@@ -289,6 +293,7 @@ export const WM = {
       const dx = Math.max(tx - fx, 0, fx - (tx + 1)), dy = Math.max(ty - fy, 0, fy - (ty + 1));
       if (Math.hypot(dx, dy) * tm <= R) need.add(`${z}/${wx}/${ty}`);
     }
+    for (const [key, at] of this.extra) { if (this.t - at > 90) this.extra.delete(key); else if (key.startsWith(z + '/')) need.add(key); }   // tiles js/places.js is looking at
     for (const key of need) { let t = this.tiles.get(key); if (!t) { const [, x, y] = key.split('/').map(Number); t = { key, z, x, y, state: 'new', chunks: new Map(), tries: 0, retryAt: 0 }; this.tiles.set(key, t); } t.used = this.t; t.wanted = true; if (t.state === 'new' || (t.state === 'error' && this.t >= t.retryAt)) this.load(t); }
     // chunks to build (nearest first) and chunks to drop
     const n = c.chunksPerTile, want = [];
@@ -706,6 +711,36 @@ export const WM = {
     if (hit(d.bldIndex, d.bld)) return false;
     if (!(cfg().waterLands || []).includes(land) && hit(d.waterIndex, d.areas)) return false;
     return true;
+  },
+
+  /* what's at a spot, from the map data (js/places.js decides from this where healing spots,
+     leaders and bosses can safely stand). null: the tile isn't here yet (it's asked for);
+     { failed: true }: the tile can't be loaded. Distances are metres to the nearest line of
+     each kind within about 40 m (Infinity: none that close). edge: metres to the tile's edge
+     (roads just across it aren't seen, so js/places.js keeps away from edges). */
+  probeGeo(lat, lon) {
+    const z = Z(), [fx, fy] = tileXY(lat, lon, z), tx = Math.floor(fx), ty = Math.floor(fy), key = `${z}/${tx}/${ty}`, t = this.tiles.get(key);
+    this.extra.set(key, this.t);
+    if (!t || t.state !== 'ready') { if (this.active) this.last.at = Math.min(this.last.at, this.t - .3); return t && t.state === 'error' && t.tries >= 3 ? { failed: true } : null; }
+    const d = t.data, x = (fx - tx) * d.tileM, y = (fy - ty) * d.tileM, N = d.cells;
+    const cell = Math.min(N - 1, Math.floor(y / d.tileM * N)) * N + Math.min(N - 1, Math.floor(x / d.tileM * N));
+    const hit = (idx, P) => { for (let k = idx.start[cell]; k < idx.start[cell + 1]; k++) if (pip(P, idx.items[k], x, y)) return true; return false; };
+    const A = d.areas, areas = new Set();
+    for (let f = 0; f < A.n; f++) { const b = f * 4; if (x < A.bb[b] || y < A.bb[b + 1] || x > A.bb[b + 2] || y > A.bb[b + 3]) continue; if (pip(A, f, x, y)) areas.add(AREA_KINDS[A.kind[f]]); }
+    const out = { building: hit(d.bldIndex, d.bld), water: hit(d.waterIndex, A), areas, rail: Infinity, path: Infinity, track: Infinity, road: Infinity, big: Infinity, edge: Math.min(x, y, d.tileM - x, d.tileM - y), empty: !A.n && !d.lines.n && !d.bld.n };
+    const L = d.lines, grid = this.roadGrid(t), cs = grid.cell, gx = Math.floor(x / cs), gy = Math.floor(y / cs), seen = new Set();
+    for (let j = gy - 1; j <= gy + 1; j++) for (let i = gx - 1; i <= gx + 1; i++) {
+      if (i < 0 || j < 0) continue;
+      for (const [li, sg] of grid.cells.get(j * grid.n + i) || []) {
+        const sk = li * 1e6 + sg; if (seen.has(sk)) continue; seen.add(sk);
+        const ax = L.pts[sg * 2], ay = L.pts[sg * 2 + 1], bx = L.pts[sg * 2 + 2], by = L.pts[sg * 2 + 3], vx = bx - ax, vy = by - ay, l2 = vx * vx + vy * vy || 1;
+        const u = Math.max(0, Math.min(1, ((x - ax) * vx + (y - ay) * vy) / l2)), dd = Math.hypot(x - ax - vx * u, y - ay - vy * u), kind = LINE_KINDS[L.kind[li]];
+        const k = kind === 'rail' ? 'rail' : kind === 'path' ? 'path' : kind === 'track' ? 'track' : 'road';   // path: footways and cycleways; track: farm and forest tracks
+        if (dd < out[k]) out[k] = dd;
+        if (['primary', 'trunk', 'motorway'].includes(kind) && dd < out.big) out.big = dd;
+      }
+    }
+    return out;
   },
 
   /* ---------- attribution (required by OpenStreetMap's licence and the tile provider) ---------- */
