@@ -14,9 +14,9 @@
    game.js calls: init(ctx), start(db, uid), publish(), open(tab),
    onGps(lat, lon), chestGift(land), busy(), stop()
    ===================================================================== */
-import * as OUT from './outfits.js?v=20261224.2330';
-import * as PVP from './pvp.js?v=20261224.2330';
-import * as EVO from './evolve.js?v=20261224.2330';   // the classic first form in trades and player cards
+import * as OUT from './outfits.js?v=20261224.2334';
+import * as PVP from './pvp.js?v=20261224.2334';
+import * as EVO from './evolve.js?v=20261224.2334';   // the classic first form in trades and player cards
 
 const D = typeof SOCIAL !== 'undefined' ? SOCIAL : null;
 const $ = (s, el = document) => el.querySelector(s);
@@ -43,6 +43,7 @@ function soc() {
   o.caps = o.caps || {}; o.gifts = o.gifts || { boxes: 0 }; o.tradeLog = o.tradeLog || []; o.battleLog = o.battleLog || []; o.rec = o.rec || {}; o.tAt = o.tAt || {}; o.tradeCost = o.tradeCost || {};
   return o;
 }
+const bump = (k) => { const s = S(); if (s) { s.stats = s.stats || {}; s.stats[k] = (s.stats[k] || 0) + 1; } };   // counters that faction points and missions watch
 const toast = (t, ms) => X?.toast?.(t, ms);
 const warn = (what, e) => console.warn('[social]', what, e?.code || e);
 
@@ -358,7 +359,7 @@ async function sendMsg(kind, text) {
   const gap = (D.chat.minGapSeconds || 1.5) * 1000;
   if (Date.now() - F.lastSend < gap) { toast('Slow down a little'); return false; }
   const p = pairOf(c.fid); if (!p || p.st !== 'friends') { toast("You're not friends any more"); return false; }
-  if (kind === 's' && !stickersFor(c.fid).some((s) => s.id === text)) { toast('Unlock that sticker with a higher friendship level'); return false; }
+  if (kind === 's' && !stickersFor(c.fid).some((s) => s.id === text)) { toast('That sticker is still locked'); return false; }
   F.lastSend = Date.now();
   const id = DB.newId(msgsPath(c.pid));
   const b = DB.batch();
@@ -397,7 +398,7 @@ async function sendGift(fid) {
     const g = soc().gifts, left = giftsLeft();
     if (left.free > 0) g.freeDay = today(); else g.boxes = Math.max(0, (g.boxes || 0) - 1);
     g.sent = Object.fromEntries(Object.entries({ ...(g.sent || {}), [fid]: today() }).filter(([, d]) => d === today()));
-    X.save(); award(fid, 'gift'); toast(`Gift sent to ${nameOf(fid)}!`); refresh();
+    bump('giftsSent'); X.save(); award(fid, 'gift'); toast(`Gift sent to ${nameOf(fid)}!`); refresh();
   } catch (e) { warn('gift', e); toast("Couldn't send the gift right now"); }
 }
 async function openGift(fid) {
@@ -537,6 +538,7 @@ const tradeCost = (fid) => Math.max(0, perksOf(fid).tradeCost | 0);
 const costLabel = (n) => (n ? `${n} ${ITEMS[costItem()]?.name || 'coins'}${n > 1 ? 's' : ''}` : 'free');
 function pay(n) { const s = S(), k = costItem(); if ((s.items[k] || 0) < n) return false; s.items[k] -= n; return true; }
 function logTrade(fid, gave, got) {
+  bump('trades');
   const so = soc(); const lite = (u) => (u ? { sid: EVO.sidOf(u), lvl: u.lvl, shiny: !!u.shiny, nick: u.nick || '' } : null);
   so.tradeLog = [{ at: Date.now(), fid, who: nameOf(fid), gave: lite(gave), got: lite(got) }, ...so.tradeLog].slice(0, D.trade?.historyKeep || 40);
 }
@@ -603,7 +605,7 @@ async function processTrades() {
 
 /* =============================== stickers (original art) =============================== */
 const stickerById = (id) => (D?.stickers || []).find((s) => s.id === id);
-function stickersFor(fid) { const sets = new Set(perksOf(fid).stickers || ['basic']); return (D.stickers || []).filter((s) => sets.has(s.set)); }
+function stickersFor(fid) { const sets = new Set(perksOf(fid).stickers || ['basic']); return (D.stickers || []).filter((s) => sets.has(s.set) || (s.faction && X.factionSticker?.(s))); }   // faction stickers: js/factions.js
 const shade = (hex, f) => (ART.shade ? ART.shade(hex, f) : hex);
 export function stickerSvg(st, size = 96) {
   if (!st) return '';
@@ -841,9 +843,9 @@ function drawTray(kind) {
   const tray = document.getElementById('socTray'), c = F.chat; if (!tray || !c) return;
   if (!kind) { tray.classList.add('hidden'); c.tray = null; return; }
   c.tray = kind; tray.classList.remove('hidden');
-  const mine = stickersFor(c.fid), locked = (D.stickers || []).filter((s) => !mine.includes(s));
+  const mine = stickersFor(c.fid), locked = (D.stickers || []).filter((s) => !mine.includes(s) && (!s.faction || s.faction === S()?.faction));
   tray.innerHTML = `<div class="socTrayTabs"><button type="button" class="socTab ${kind === 's' ? 'sel' : ''}" data-tray="s">Stickers</button><button type="button" class="socTab ${kind === 'e' ? 'sel' : ''}" data-tray="e">Emotes</button></div>
-    ${kind === 's' ? `<div class="socStkGrid">${mine.map((s) => `<button type="button" class="socStkBtn" data-stk="${esc(s.id)}" aria-label="${esc(s.label)}">${stickerSvg(s, 64)}</button>`).join('')}${locked.map((s) => `<span class="socStkBtn locked" title="Unlocks at a higher friendship level">${stickerSvg(s, 64)}</span>`).join('')}</div>${locked.length ? '<p class="note">Grey stickers unlock as your friendship grows.</p>' : ''}`
+    ${kind === 's' ? `<div class="socStkGrid">${mine.map((s) => `<button type="button" class="socStkBtn" data-stk="${esc(s.id)}" aria-label="${esc(s.label)}">${stickerSvg(s, 64)}</button>`).join('')}${locked.map((s) => `<span class="socStkBtn locked" title="Unlocks at a higher friendship level">${stickerSvg(s, 64)}</span>`).join('')}</div>${locked.length ? '<p class="note">Grey stickers unlock as your friendship grows, or with faction ranks (Menu > Faction).</p>' : ''}`
       : `<div class="socEmoGrid">${(D.chat.emotes || []).map((e) => `<button type="button" class="socEmoBtn" data-emo="${esc(e)}">${esc(e)}</button>`).join('')}</div>`}`;
   tray.querySelectorAll('[data-tray]').forEach((b) => b.onclick = () => drawTray(b.dataset.tray));
   tray.querySelectorAll('[data-stk]').forEach((b) => b.onclick = async () => { if (await sendMsg('s', b.dataset.stk)) drawTray(null); });

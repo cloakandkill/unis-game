@@ -42,6 +42,9 @@ const PATCH_NOTES = [];
 const patchNote = (n) => { PATCH_NOTES.push(n); };
 
 /* ---------- NEWEST NOTES GO HERE (one line each, newest at the top) ---------- */
+patchNote({ id: "factions", day: "2026-12-24", kind: "new", title: "Faction points and missions", text: "Almost everything you do now scores points for your faction. Do 3 daily and 3 weekly missions too, and raise your faction rank for outfits, stickers and more that only your faction can get. Look in Menu > Faction." });
+patchNote({ id: "best_faction", day: "2026-12-24", kind: "new", title: "The best faction wins", text: "Every day and every week the faction with the best score is crowned. Its players get prizes and more Unis of their own land, and the week's winners get a banner to wear." });
+patchNote({ id: "leaderboards", day: "2026-12-24", kind: "new", title: "Leaderboards", text: "See who's on top in Menu > Leaderboards: everyone, your faction, or just this week." });
 patchNote({ id: "winterlight", day: "2026-12-24", kind: "new", title: "Winterlight Festival", text: "Until December 30: five winter Unis that only appear now, Festive Gifts on the map, and 17 winter outfit pieces from gifts and tasks. It works anywhere, not just in the park. Tap the event button for details." });
 patchNote({ id: "left_park_msg", day: "2026-12-24", kind: "fix", title: "No more park message every time you open EPIC", text: "The 'left the park' message now shows only when you walk out of the park, not each time you open the game somewhere else." });
 patchNote({ id: "amulets", day: "2026-12-24", kind: "new", title: "Amulets that call Unis", text: "Use an amulet and extra Unis of one land or one type come to you for 30 to 45 minutes, wherever you play. Everyone gets one free. Find more in chests, daily quests and boss fights." });

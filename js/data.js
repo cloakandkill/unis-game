@@ -1397,10 +1397,42 @@ const OUTFITS = {
     top_patchcoat: { slot: "top" }, face_stitches: { slot: "face" }, top_gown: { slot: "top" }, hat_veil: { slot: "hat", hair: "keep" },
     face_operamask: { slot: "face" }, back_operacloak: { slot: "back" }, top_labcoat: { slot: "top" }, face_goggles: { slot: "face" }, back_sparkjar: { slot: "back" },
     hat_wolfears: { slot: "hat", hair: "keep" }, face_wolfmuzzle: { slot: "face" }, top_tornshirt: { slot: "top" }, back_wolftail: { slot: "back" }, shoes_wolfpaws: { slot: "shoes" },
+    // faction pieces (Dec 24): docs/FACTIONS.md
+    neck_facmedal: { slot: "neck" }, top_varsity: { slot: "top" }, back_facbanner: { slot: "back" },
+    hat_candlecrown: { slot: "hat", hair: "keep" }, back_coffinpack: { slot: "back" }, hat_cauldron: { slot: "hat", hair: "cap" }, back_wandquiver: { slot: "back" },
+    hat_dragonet: { slot: "hat", hair: "keep" }, back_eggsling: { slot: "back" }, hat_joystick: { slot: "hat", hair: "cap" }, back_arcade: { slot: "back" },
+    hat_armillary: { slot: "hat", hair: "keep" }, back_portal: { slot: "back" },
     hat_swampcrown: { slot: "hat", hair: "hide" }, face_gills: { slot: "face" }, top_mossy: { slot: "top" }, shoes_webbed: { slot: "shoes" },
   },
 
   items: [
+    /* ---------- faction pieces (Dec 24): unlocked with faction points. unlock { faction, rank } = that
+       faction's rank (js/factions-data.js); { champion } = being in the best faction of a week. docs/FACTIONS.md ---------- */
+    { id: "fac_gloom_neck", name: "Bone medal", slot: "neck", part: "neck_facmedal", rarity: "uncommon", unlock: { faction: "gloom", rank: 2 }, desc: "A little skull on a ribbon. It grins when you win.", colours: { main: "#4a2f78", trim: "#8fe07a", detail: "#d8c8ff" } },
+    { id: "fac_gloom_top", name: "Midnight howlers jacket", slot: "top", part: "top_varsity", rarity: "rare", unlock: { faction: "gloom", rank: 4 }, desc: "Monster colours, for the team that plays after dark.", colours: { main: "#4a2f78", trim: "#8fe07a", detail: "#d8c8ff" } },
+    { id: "fac_gloom_hat", name: "Candle crown", slot: "hat", part: "hat_candlecrown", rarity: "epic", unlock: { faction: "gloom", rank: 6 }, desc: "Six candles that never burn down and never drip on the carpet.", colours: { main: "#e8e0cc", trim: "#5a4a3a", detail: "#8fe07a" } },
+    { id: "fac_gloom_back", name: "Coffin pack", slot: "back", part: "back_coffinpack", rarity: "legendary", unlock: { faction: "gloom", rank: 8 }, desc: "Roomy, velvet lined, and something inside is looking back.", colours: { main: "#3a2a22", trim: "#9b7bd0", detail: "#8fe07a" } },
+    { id: "fac_gloom_banner", name: "Monster champion banner", slot: "back", part: "back_facbanner", rarity: "legendary", unlock: { champion: "gloom" }, desc: "Carried by the best faction of the week.", colours: { main: "#4a2f78", trim: "#8fe07a", detail: "#d8c8ff" } },
+    { id: "fac_arcane_neck", name: "Rune medal", slot: "neck", part: "neck_facmedal", rarity: "uncommon", unlock: { faction: "arcane", rank: 2 }, desc: "Warm to the touch when magic is near.", colours: { main: "#7a3a92", trim: "#e2c262", detail: "#f2a8ff" } },
+    { id: "fac_arcane_top", name: "Spell team jacket", slot: "top", part: "top_varsity", rarity: "rare", unlock: { faction: "arcane", rank: 4 }, desc: "Wizard colours, with a sleeve for each kind of magic.", colours: { main: "#7a3a92", trim: "#e2c262", detail: "#f2a8ff" } },
+    { id: "fac_arcane_hat", name: "Bubbling cauldron", slot: "hat", part: "hat_cauldron", rarity: "epic", unlock: { faction: "arcane", rank: 6 }, desc: "Tonight's potion is simmering. Do not tip your head.", colours: { main: "#3a3a46", trim: "#e2c262", detail: "#9fffd0" } },
+    { id: "fac_arcane_back", name: "Wand quiver", slot: "back", part: "back_wandquiver", rarity: "legendary", unlock: { faction: "arcane", rank: 8 }, desc: "Seven wands, one for every day of the week.", colours: { main: "#5a2f3e", trim: "#e2c262", detail: "#f2a8ff" } },
+    { id: "fac_arcane_banner", name: "Wizard champion banner", slot: "back", part: "back_facbanner", rarity: "legendary", unlock: { champion: "arcane" }, desc: "Carried by the best faction of the week.", colours: { main: "#7a3a92", trim: "#e2c262", detail: "#f2a8ff" } },
+    { id: "fac_dragon_neck", name: "Dragon-scale medal", slot: "neck", part: "neck_facmedal", rarity: "uncommon", unlock: { faction: "dragon", rank: 2 }, desc: "A shed scale, polished every morning.", colours: { main: "#a8431c", trim: "#f4e4c8", detail: "#7fd8ff" } },
+    { id: "fac_dragon_top", name: "Sky riders jacket", slot: "top", part: "top_varsity", rarity: "rare", unlock: { faction: "dragon", rank: 4 }, desc: "Dragon Tamer colours, tested in a real headwind.", colours: { main: "#a8431c", trim: "#f4e4c8", detail: "#7fd8ff" } },
+    { id: "fac_dragon_hat", name: "Sleepy hatchling", slot: "hat", part: "hat_dragonet", rarity: "epic", unlock: { faction: "dragon", rank: 6 }, desc: "It fell asleep up there and nobody dares to move it.", colours: { main: "#2f9a8a", trim: "#f4e4c8", detail: "#ffb347" } },
+    { id: "fac_dragon_back", name: "Egg sling", slot: "back", part: "back_eggsling", rarity: "legendary", unlock: { faction: "dragon", rank: 8 }, desc: "Keep it warm. It is nearly time.", colours: { main: "#7a4a2a", trim: "#d8c8a8", detail: "#ff8a3a" } },
+    { id: "fac_dragon_banner", name: "Dragon Tamer champion banner", slot: "back", part: "back_facbanner", rarity: "legendary", unlock: { champion: "dragon" }, desc: "Carried by the best faction of the week.", colours: { main: "#a8431c", trim: "#f4e4c8", detail: "#7fd8ff" } },
+    { id: "fac_pixel_neck", name: "Coin-op medal", slot: "neck", part: "neck_facmedal", rarity: "uncommon", unlock: { faction: "pixel", rank: 2 }, desc: "Good for one more try.", colours: { main: "#d83a26", trim: "#ffd84a", detail: "#3ad0f6" } },
+    { id: "fac_pixel_top", name: "Player one jacket", slot: "top", part: "top_varsity", rarity: "rare", unlock: { faction: "pixel", rank: 4 }, desc: "Gamer colours. Tag your high score on the back.", colours: { main: "#d83a26", trim: "#ffd84a", detail: "#3ad0f6" } },
+    { id: "fac_pixel_hat", name: "Joystick cap", slot: "hat", part: "hat_joystick", rarity: "epic", unlock: { faction: "pixel", rank: 6 }, desc: "Up, up, down, down. You know the rest.", colours: { main: "#2a2f45", trim: "#e8402a", detail: "#ffd84a" } },
+    { id: "fac_pixel_back", name: "Arcade backpack", slot: "back", part: "back_arcade", rarity: "legendary", unlock: { faction: "pixel", rank: 8 }, desc: "A whole arcade cabinet, still humming.", colours: { main: "#e8402a", trim: "#ffd84a", detail: "#3ad0f6" } },
+    { id: "fac_pixel_banner", name: "Gamer champion banner", slot: "back", part: "back_facbanner", rarity: "legendary", unlock: { champion: "pixel" }, desc: "Carried by the best faction of the week.", colours: { main: "#d83a26", trim: "#ffd84a", detail: "#3ad0f6" } },
+    { id: "fac_hub_neck", name: "Compass-star medal", slot: "neck", part: "neck_facmedal", rarity: "uncommon", unlock: { faction: "hub", rank: 2 }, desc: "Always points to the next world.", colours: { main: "#2b2f6e", trim: "#e8c35a", detail: "#9ad8ff" } },
+    { id: "fac_hub_top", name: "Star travellers jacket", slot: "top", part: "top_varsity", rarity: "rare", unlock: { faction: "hub", rank: 4 }, desc: "World Hopper colours, stamped at every gate.", colours: { main: "#2b2f6e", trim: "#e8c35a", detail: "#9ad8ff" } },
+    { id: "fac_hub_hat", name: "Armillary crown", slot: "hat", part: "hat_armillary", rarity: "epic", unlock: { faction: "hub", rank: 6 }, desc: "Three rings, one tiny sun, all of them spinning.", colours: { main: "#e8c35a", trim: "#9ad8ff", detail: "#fff2b0" } },
+    { id: "fac_hub_back", name: "Pocket portal", slot: "back", part: "back_portal", rarity: "legendary", unlock: { faction: "hub", rank: 8 }, desc: "Step through and you are already there.", colours: { main: "#e8c35a", trim: "#2b2f6e", detail: "#9ad8ff" } },
+    { id: "fac_hub_banner", name: "World Hopper champion banner", slot: "back", part: "back_facbanner", rarity: "legendary", unlock: { champion: "hub" }, desc: "Carried by the best faction of the week.", colours: { main: "#2b2f6e", trim: "#e8c35a", detail: "#9ad8ff" } },
     /* ---------- classic monsters (Dec 24): Dark Universe outfits from the public-domain novels and
        folklore, our own designs. set: names OUTFITS.sets. Earned from Dark Universe chests, Count Dracula
        (leader vesper) and the mon_* challenges; the rarest pieces make the strongest looks. ---------- */
@@ -2613,6 +2645,17 @@ const SOCIAL = {
     { id: "hub",     set: "lands",  label: "Stellar",     face: "happy", colour: "#2a3766", prop: "star" },
     { id: "crown",   set: "legend", label: "Champion",    face: "proud", colour: "#f0a020", prop: "crown" },
     { id: "bff",     set: "legend", label: "Best friends",face: "happy", colour: "#ff6f9a", prop: "hearts" },
+    // faction stickers: open at that faction rank instead of a friendship level (js/factions-data.js, docs/FACTIONS.md)
+    { id: "f_gloom",   faction: "gloom",  rank: 2, label: "Boo crew",     face: "fang",   colour: "#8fe07a", prop: "moon" },
+    { id: "f_gloom2",  faction: "gloom",  rank: 5, label: "Fear us!",     face: "fierce", colour: "#6b4a9b", prop: "bolt" },
+    { id: "f_arcane",  faction: "arcane", rank: 2, label: "Abraca-yes!",  face: "wink",   colour: "#b04fc8", prop: "wand" },
+    { id: "f_arcane2", faction: "arcane", rank: 5, label: "Spellbound",   face: "wow",    colour: "#e2c262", prop: "spark" },
+    { id: "f_dragon",  faction: "dragon", rank: 2, label: "Saddle up!",   face: "grin",   colour: "#d5672b", prop: "wing" },
+    { id: "f_dragon2", faction: "dragon", rank: 5, label: "Hear us roar", face: "fierce", colour: "#7fd8ff", prop: "bolt" },
+    { id: "f_pixel",   faction: "pixel",  rank: 2, label: "Ready, go!",   face: "happy",  colour: "#3ad0f6", prop: "block" },
+    { id: "f_pixel2",  faction: "pixel",  rank: 5, label: "New record!",  face: "proud",  colour: "#ffd84a", prop: "star" },
+    { id: "f_hub",     faction: "hub",    rank: 2, label: "To the stars", face: "happy",  colour: "#2b2f6e", prop: "star" },
+    { id: "f_hub2",    faction: "hub",    rank: 5, label: "World tour",   face: "proud",  colour: "#e8c35a", prop: "spark" },
   ],
 
   /* nearby: opt-in. Only a coarse map square (a geohash cell) is shared, and only with mutual

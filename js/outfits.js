@@ -13,11 +13,11 @@
    game.js only calls: init, repairOutfit, check, chestFind, chestFindRow,
    visit, publicLook, avatarSvg, openCustomize, devUnlockAll, menuRow.
    ===================================================================== */
-import * as HOL from './holidays.js?v=20261224.2330';   // holiday pieces: how to get them (docs/HOLIDAYS.md)
-import * as EVO from './evolve.js?v=20261224.2330';
+import * as HOL from './holidays.js?v=20261224.2334';   // holiday pieces: how to get them (docs/HOLIDAYS.md)
+import * as EVO from './evolve.js?v=20261224.2334';
 import * as THREE from 'three';
-import { setTrainerHooks, playerModel, dressPlayer, fetchGLTF, recolour, toonMat, outlineMat, blobShadow, disposeTree } from './models.js?v=20261224.2330';
-import { OUTFIT_MANIFEST, OUTFIT_ICONS } from './outfit-manifest.js?v=20261224.2330';
+import { setTrainerHooks, playerModel, dressPlayer, fetchGLTF, recolour, toonMat, outlineMat, blobShadow, disposeTree } from './models.js?v=20261224.2334';
+import { OUTFIT_MANIFEST, OUTFIT_ICONS } from './outfit-manifest.js?v=20261224.2334';
 
 const D = typeof OUTFITS !== 'undefined' ? OUTFITS : { slots: [], items: [], parts: {}, skinTones: [], hairColours: [], eyeColours: [], defaultLook: {} };
 const CH = typeof CHALLENGES !== 'undefined' ? CHALLENGES : [];
@@ -278,6 +278,7 @@ function equip(id, variant) {
   delete s.wardrobe.fresh[id];
   X?.save?.(); redressSelf(); return true;
 }
+export const wear = (id) => equip(id);   // the faction screen's Wear buttons
 function setLook(patch) { const s = S(); if (!s) return; Object.assign(s.look, patch); s.look = sanitizeLook(s.look, (id) => ownedIn(s, id)); X?.save?.(); redressSelf(); }
 
 /* =============================== 2D art =============================== */
@@ -350,6 +351,8 @@ function unlockText(it) {
   if (u?.challenge) { const c = CH.find((x) => x.id === u.challenge); return c ? `Challenge: ${c.name} — ${c.desc}` : 'Challenge reward'; }
   if (u?.holiday) return HOL.unlockText(it, Date.now());
   if (u?.raid) return 'A chance after beating a ritual boss';
+  if (u?.faction) return `${typeof LANDS !== 'undefined' ? LANDS[u.faction]?.faction : u.faction} rank ${u.rank} (Menu > Faction)`;
+  if (u?.champion) return `For ${typeof LANDS !== 'undefined' ? LANDS[u.champion]?.faction : u.champion} players when their faction is the best of the week (Menu > Faction)`;
   if (u?.leader) { const L = typeof LEADERS !== 'undefined' && LEADERS.list.find((x) => x.id === u.leader); return L ? `A chance after each fight with ${L.name} (only at Epic Universe: land leaders are in the park)` : 'Land leader reward (only at Epic Universe)'; }
   if (u?.chest) return u.chest === 'any' ? 'Rare find in any chest' : `Rare find in ${landName(u.chest)} chests (${(typeof LANDS !== 'undefined' && LANDS[u.chest]?.chest?.name) || 'chests'})`;
   return '';

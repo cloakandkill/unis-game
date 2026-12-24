@@ -219,6 +219,7 @@ export async function onWin(g, say) {
   st.done[g.raid.rid] = Date.now(); X.save();
   if (!(g.me > 0)) { await say('The boss was beaten before you landed a hit.'); return null; }
   const sp = X.SPECIES[g.raid.boss];
+  const rs = X.S().stats; if (rs) rs.raidWins = (rs.raidWins || 0) + 1;   // faction points count this
   await say(`The group beat ${sp.name}!`);
   for (const [k, a, b] of D().items || []) { if (!X.ITEMS[k]) continue; const n = rndi(a, b); if (n <= 0) continue; X.S().items[k] = (X.S().items[k] || 0) + n; await say(`You got ${n} ${X.ITEMS[k].name}${n > 1 ? 's' : ''}.`); }
   await X.amulet?.('boss', g.raid.p?.land || sp.land, say);   // AMULETS.bossChance

@@ -16,7 +16,7 @@
        skipped quietly: the fights themselves never need the database.
    Your wins are saved in your own game only (S.leaders).
    ===================================================================== */
-import { damageRange, rulesFrom, typeChips } from './pvp.js?v=20261224.2330';
+import { damageRange, rulesFrom, typeChips } from './pvp.js?v=20261224.2334';
 
 let X = null;   // context from game.js (see init)
 const D = () => (typeof LEADERS !== 'undefined' ? LEADERS : { list: [] });
@@ -126,6 +126,7 @@ function pickPiece(L) {
 export async function onWin(L, say) {
   const st = state(), first = !hasBadge(L.id);
   st.wins[L.id] = (st.wins[L.id] || 0) + 1; st.fights[L.id] = (st.fights[L.id] || 0) + 1;
+  const ls = X.S().stats; if (ls) ls.leaderWins = (ls.leaderWins || 0) + 1;   // faction points count this
   await say(`${L.name}: “${L.winLine}”`);
   if (first) { st.badges[L.id] = Date.now(); X.save(); await say(`You got the ${L.badge.name}!`); if (L.final) await say('You are now a Champion of Celestial Park!'); }
   for (const [k, a, b] of D().winCoins || []) { if (!X.ITEMS[k]) continue; const n = rndi(a, b); X.S().items[k] = (X.S().items[k] || 0) + n; await say(`You got ${n} ${X.ITEMS[k].name}${n > 1 ? 's' : ''}.`); }

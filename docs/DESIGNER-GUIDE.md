@@ -22,6 +22,7 @@ Most changes are edits to **`js/data.js`**. It's a plain list of tables; each ha
 | Unibox: sort buttons and their first direction, Unis per page, hold time | `UNIBOX.sorts`, `pageSize`, `longPressMs`, `defaultSort` |
 | What releasing a Uni gives back | `UNIBOX.release` |
 | Turn-order messages and the FIRST tag in battles; the "can evolve" prompt after battles | `UNIBOX.turnOrder`, `UNIBOX.evolvePrompt` |
+| Faction points, missions, ranks, best faction and leaderboards | `js/factions-data.js` (docs/FACTIONS.md), then `node tools/check_factions.mjs` |
 | Add clothing or a challenge | `OUTFITS` and `CHALLENGES` (docs/OUTFITS.md) |
 | Move a landmark on the map | `LANDMARK_MODELS` (docs/LANDMARKS.md) |
 | Map camera zoom and tilt limits | `TUNING.camera` |

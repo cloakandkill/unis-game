@@ -60,7 +60,7 @@ export function tick() {
   let changed = false;
   for (const it of q.list) {
     if (it.done) continue;
-    if (value(it) >= it.n) { it.done = true; changed = true; give(it.reward); X.sfx?.('item'); X.toast(`Quest done: ${it.label}! ${rewardText(it.reward)}`, 3400); }
+    if (value(it) >= it.n) { it.done = true; changed = true; s.stats.questsDone = (s.stats.questsDone || 0) + 1; give(it.reward); X.sfx?.('item'); X.toast(`Quest done: ${it.label}! ${rewardText(it.reward)}`, 3400); }
   }
   if (changed && q.list.length && q.list.every((it) => it.done) && q.lastDay !== day) {
     q.streak = q.lastDay === dayBefore(day) ? q.streak + 1 : 1; q.lastDay = day; q.best = Math.max(q.best, q.streak); q.total++;

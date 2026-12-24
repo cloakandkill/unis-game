@@ -61,7 +61,7 @@ export function wrap(F, fs) {
     const parts = [];
     for (const [f, op, v] of o.where || []) parts.push(F.where(fieldOf(f), op, v));
     for (const [f, dir] of o.orderBy || []) parts.push(F.orderBy(fieldOf(f), dir || 'asc'));
-    if (o.startAfter !== undefined) parts.push(F.startAfter(o.startAfter));
+    if (o.startAfter !== undefined) parts.push(Array.isArray(o.startAfter) ? F.startAfter(...o.startAfter) : F.startAfter(o.startAfter));   // a list: one value per orderBy
     if (o.limit) parts.push(F.limit(o.limit));
     return F.query(F.collection(fs, path), ...parts);
   };

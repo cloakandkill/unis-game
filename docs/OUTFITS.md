@@ -58,6 +58,8 @@ Copy a line in `OUTFITS.items` and change it:
   * `{ challenge: "walk_5" }` — reward of that challenge (see below).
   * `{ chest: "gloom", weight: 3 }` — rare find in that land's chests
     (`"any"` = every land). `weight` is relative to the other finds of the same land.
+  * `{ faction: "gloom", rank: 4 }` — unlocked by that faction's players at that rank;
+    `{ champion: "gloom" }` — for players of the week's best faction (docs/FACTIONS.md).
 
 Reload the page — done. A new item shows a drawn icon until you render icons
 (`--icons`, below).

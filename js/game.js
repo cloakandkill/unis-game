@@ -6,35 +6,36 @@
    battle · catching · team/bag/dex sheets · friends & trading · boot
    ===================================================================== */
 import * as THREE from 'three';
-import * as AMU from './amulets.js?v=20261224.2330';   // amulets that call Unis of a kind (AMULETS in data.js)
-import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261224.2330';
-import { connect } from './net.js?v=20261224.2330';
-import { tickAnims } from './models.js?v=20261224.2330';
-import { FIREBASE, DEV } from './config.js?v=20261224.2330';
-import { DEV_TOOLS } from './dev-tools.js?v=20261224.2330';
-import * as DIAG from './diag.js?v=20261224.2330';
-import * as PERM from './perms.js?v=20261224.2330';
-import { resolveLandmarks } from './landmarks.js?v=20261224.2330';
-import * as OUT from './outfits.js?v=20261224.2330';
-import * as LEAD from './leaders.js?v=20261224.2330';   // land leaders (LEADERS in data.js)
-import * as AU from './audio.js?v=20261224.2330';   // music, Uni cries and sound effects, made in code (SOUND in data.js)
-import * as TU from './tutorial.js?v=20261224.2330';   // the short tutorial for new players (TUTORIAL in data.js)
-import * as PH from './photo.js?v=20261224.2330';   // AR photo mode (PHOTO in data.js)
-import * as NW from './news.js?v=20261224.2330';   // News: patch notes and the "What's new" pop-up after an update (js/patch-notes.js)
-import * as QU from './quests.js?v=20261224.2330';   // daily quests (QUESTS in data.js)
-import * as STA from './status.js?v=20261224.2330';   // battle status effects: burn, poison, sleep, paralysis, freeze (STATUS in data.js)
-import * as PL from './places.js?v=20261224.2330';   // healing springs and boss platforms on the real map (REAL_PLACES in data.js)
-import * as RAID from './raids.js?v=20261224.2330';   // ritual bosses (RAIDS in data.js)
-import { WM } from './worldmap.js?v=20261224.2330';
-import { paintParkMap, themeOf } from './themes.js?v=20261224.2330';
-import * as EV from './events.js?v=20261224.2330';
-import * as EVO from './evolve.js?v=20261224.2330';
-import * as UB from './unibox.js?v=20261224.2330';
-import * as DEX from './unidex.js?v=20261224.2330';
-import * as SOC from './social.js?v=20261224.2330';
-import * as AUTH from './auth.js?v=20261224.2330';
-import * as MY from './mythic.js?v=20261224.2330';
-import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261224.2330';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
+import * as AMU from './amulets.js?v=20261224.2334';   // amulets that call Unis of a kind (AMULETS in data.js)
+import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261224.2334';
+import { connect } from './net.js?v=20261224.2334';
+import { tickAnims } from './models.js?v=20261224.2334';
+import { FIREBASE, DEV } from './config.js?v=20261224.2334';
+import { DEV_TOOLS } from './dev-tools.js?v=20261224.2334';
+import * as DIAG from './diag.js?v=20261224.2334';
+import * as PERM from './perms.js?v=20261224.2334';
+import { resolveLandmarks } from './landmarks.js?v=20261224.2334';
+import * as OUT from './outfits.js?v=20261224.2334';
+import * as LEAD from './leaders.js?v=20261224.2334';   // land leaders (LEADERS in data.js)
+import * as AU from './audio.js?v=20261224.2334';   // music, Uni cries and sound effects, made in code (SOUND in data.js)
+import * as TU from './tutorial.js?v=20261224.2334';   // the short tutorial for new players (TUTORIAL in data.js)
+import * as PH from './photo.js?v=20261224.2334';   // AR photo mode (PHOTO in data.js)
+import * as NW from './news.js?v=20261224.2334';   // News: patch notes and the "What's new" pop-up after an update (js/patch-notes.js)
+import * as QU from './quests.js?v=20261224.2334';   // daily quests (QUESTS in data.js)
+import * as STA from './status.js?v=20261224.2334';   // battle status effects: burn, poison, sleep, paralysis, freeze (STATUS in data.js)
+import * as PL from './places.js?v=20261224.2334';   // healing springs and boss platforms on the real map (REAL_PLACES in data.js)
+import * as RAID from './raids.js?v=20261224.2334';   // ritual bosses (RAIDS in data.js)
+import { WM } from './worldmap.js?v=20261224.2334';
+import { paintParkMap, themeOf } from './themes.js?v=20261224.2334';
+import * as EV from './events.js?v=20261224.2334';
+import * as EVO from './evolve.js?v=20261224.2334';
+import * as UB from './unibox.js?v=20261224.2334';
+import * as DEX from './unidex.js?v=20261224.2334';
+import * as SOC from './social.js?v=20261224.2334';
+import * as AUTH from './auth.js?v=20261224.2334';
+import * as MY from './mythic.js?v=20261224.2334';
+import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261224.2334';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
+import * as FAC from './factions.js?v=20261224.2334';   // faction points, missions, ranks, best faction and leaderboards (js/factions-data.js)
 {
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -662,6 +663,7 @@ function update(dt) {
   regen(dt);
   G.wild = G.wild.filter((w) => w.keep || w.auto || w.gid || (G.t - w.born < (w.life || TUNING.wildLife) && dist(w.x, w.y, G.px, G.py) < TUNING.despawnDist));
   // save position every few seconds of walking
+  if (GFX_OK && VIEW === 'map') { const tc = FAC.trail(G.t, G.moving); if (tc) VIEWS.world.burstAt(G.px, G.py, tc, 2); }   // faction rank 7: a trail in your faction's colours
   if (G.moving && G.t - (G.lastPosSave || 0) > 6) { G.lastPosSave = G.t; try { S.pos = [Math.round(G.px), Math.round(G.py)]; localStorage.setItem(SAVE_KEY, saveJson()); } catch (e) { } }
 }
 /* ---------- the Constellation Carousel: free team healing ----------
@@ -855,7 +857,7 @@ function cellRoll(kind, C, fr, cx, cy, slot) {
     const land = amu ? amu.land || S.faction : kind === 'f' ? (S.faction in LANDS ? S.faction : null) : spawnLandAt(x, y); if (!land) return null;
     if ((kind === 'f' || amu) && fr.mode === 'p' && !landAt(x, y)) return null;   // park map: only on walkable ground
     const rate = amu ? 1 : kind !== 'c' ? EV.spawnRate(land) * (1 + EV.extraWild(land) / Math.max(1, tune('maxWild'))) : EV.chestRate(land);
-    if (r1 >= (fr.mode === 'r' ? C.realChance ?? C.chance : C.chance) * rate) return null;
+    if (r1 >= (fr.mode === 'r' ? C.realChance ?? C.chance : C.chance) * rate * (kind === 'f' ? FAC.boost() : 1)) return null;   // faction ranks and wins make your own boost stronger
     if (fr.mode === 'r' && !amu && !WM.spotOk(x, y, land)) return null;
     const o = { id, land, start, die: start + life, x, y, lat, lon };
     if (kind === 'c') return EV.markChest(o);
@@ -1749,6 +1751,7 @@ function showMenu() {
     ${NW.menuRow()}
     <div class="btns"><button class="btn" id="goSettings">⚙ Settings</button></div>
     <h4>Today</h4>${QU.menuRow()}${typeof PHOTO !== 'undefined' && PHOTO.on !== false && GFX_OK ? `<div class="row" id="goPhoto" style="cursor:pointer"><div class="info"><div class="name">📷 AR photo</div><div class="sub">Pose your team in the real world and save or share the picture</div></div></div>` : ''}
+    ${FAC.menuRow()}
     <h4>Explorer</h4>${OUT.menuRow()}
     <h4>Leader badges</h4>${LEAD.menuRow()}
     <h4>Eggs</h4>${eggsButton()}
@@ -1760,7 +1763,7 @@ function showMenu() {
     <h4>About</h4><p class="note">All Unis, moves, items, lands, chests, rarities and shiny odds live in js/data.js, with notes at the top on how to add more.</p>
     <p class="note" id="ver" style="user-select:none">EPIC web build ${esc(window.EPIC_BUILD || 'dev')}</p>
     <div class="btns" style="margin-top:12px"><button class="btn danger" id="reset">Start a new game</button></div>`);
-  body.querySelector('#goSettings').onclick = showSettings; NW.wireMenu(body); QU.wireMenu(body); body.querySelector('#goPhoto')?.addEventListener('click', () => { closeSheet(); openPhoto(); });
+  body.querySelector('#goSettings').onclick = showSettings; NW.wireMenu(body); QU.wireMenu(body); FAC.wireMenu(body); body.querySelector('#goPhoto')?.addEventListener('click', () => { closeSheet(); openPhoto(); });
   body.querySelector('#goEggs').onclick = showEggs; body.querySelector('#goLook').onclick = () => OUT.openCustomize(); body.querySelector('#goEvents').onclick = () => EV.openEvents();
   AUTH.wireMenu(body);
   body.querySelector('#mGps')?.addEventListener('click', () => { setLocClosed(false); startGps(); closeSheet(); });
@@ -1770,7 +1773,7 @@ function showMenu() {
   body.querySelector('#reset').onclick = async () => {
     const ok = await modal('Start over?', 'This erases your Unis and items.', [{ label: 'Erase and restart', value: 1, cls: 'danger' }, { label: 'Cancel', value: 0 }]);
     if (!ok) return; try { localStorage.removeItem(SAVE_KEY); } catch (e) { }
-    if (DB && UID && dbReady) { try { await DB.doc(`saves/${UID}`).delete(); } catch (e) { } }
+    if (DB && UID && dbReady) { try { await DB.doc(`saves/${UID}`).delete(); } catch (e) { } await FAC.reset(); }
     location.reload();
   };
 }
@@ -2105,6 +2108,8 @@ async function startGame() {
     canCome: (a) => UNIS.some((u) => amuletCalls(a, u)), idle: () => !G.busy && !B && !G.hatching && !TU.active() && VIEW === 'map' && uiIdle(),
     burst: (colour) => { G.gridAt = 0; if (GFX_OK && VIEW === 'map') { VIEWS.world.burstAt(G.px, G.py, colour, 90); setTimeout(() => VIEWS.world.burstAt(G.px, G.py, '#ffffff', 40), 350); } } });
   QU.init({ S: () => S, save, toast, openSheet, closeSheet, stat: (k) => OUT.statOf(k), sfx: (n) => AU.sfx(n), reward: (items, r) => AMU.resolve(items, r) });
+  FAC.init({ S: () => S, save, toast, modal, openSheet, closeSheet, sfx: (n) => AU.sfx(n), idle: () => !B && !G.busy && !G.hatching && VIEW === 'map' && uiIdle(),
+    db: () => (dbReady && DB && UID ? DB : null), uid: () => UID, local: () => (NET === null && onlineConfigured() ? "You're offline right now." : '') });
   OUT.init({ S: () => S, save, toast, modal, openSheet, closeSheet, faction: () => LANDS[S.faction].colour,
     idle: () => !G.busy && VIEW === 'map' && uiIdle() });
   EV.init({ S: () => S, save, toast, modal, openSheet, closeSheet, land: () => G.land, burst: (colour) => { if (GFX_OK && VIEW === 'map') VIEWS.world.burstAt(G.px, G.py, colour, 60); },
@@ -2140,7 +2145,7 @@ async function startGame() {
    distance and friend battles live in js/social.js and js/pvp.js (docs/SOCIAL.md).
    This is the only place they get things from the game. */
 const tradeSnap = (u) => EVO.pack({ sid: u.sid, types: u.types || null, lvl: u.lvl, xp: u.xp, moves: u.moves, shiny: !!u.shiny, nick: u.nick || '', ot: u.ot || S.name, uid: u.uid, caughtLand: u.caughtLand || SPECIES[u.sid].land });   // 10 keys, 11 for a classic (firestore.rules allows 12)
-SOC.init({ onTrade: () => { if (AUTO.on) { AUTO.trade = true; pauseAuto(); } }, S: () => S, save, toast, modal, openSheet, closeSheet, setSheetCancel: (cb) => { G.sheetCancel = cb; }, pickUni,
+SOC.init({ factionSticker: (s) => FAC.stickerOpen(s), onTrade: () => { if (AUTO.on) { AUTO.trade = true; pauseAuto(); } }, S: () => S, save, toast, modal, openSheet, closeSheet, setSheetCancel: (cb) => { G.sheetCancel = cb; }, pickUni,
   fromSnap, tradeSnap, adopt, repair, showReveal, nameOf, stats, typesOf, cleanTypes, power: UB.power,
   giveXP: (u, amt) => giveXP(u, amt, async (t) => toast(t)).then(() => save()),
   inBattle: () => !!B || !!G.hatching, canShowBattle: () => !B && !G.hatching && !G.busy && VIEW === 'map' && uiIdle(),
@@ -2595,7 +2600,7 @@ function musicTick() {
 function boot() {
   window.__epicBooted = true;
   document.addEventListener('pointerdown', () => AU.unlock(), { passive: true });   // phones only allow sound after a tap
-  setInterval(musicTick, 700); setInterval(() => { if (S) TU.tick(); }, 500); setInterval(() => { if (S) QU.tick(); }, 2000); setInterval(() => { if (S) NW.tick(); }, 500);
+  setInterval(musicTick, 700); setInterval(() => { if (S) TU.tick(); }, 500); setInterval(() => { if (S) QU.tick(); }, 2000); setInterval(() => { if (S) FAC.tick(); }, 2000); setInterval(() => { if (S) NW.tick(); }, 500);
   initGfx(); watchHud();   // keeps the map's top and bottom pieces from overlapping
   S = loadLocal();
   if (S) { $('#boot')?.remove(); startGame(); }

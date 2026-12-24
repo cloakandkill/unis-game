@@ -16,6 +16,9 @@ rules_version = '2';
 //                                so other players see effects at the leader. Anyone signed in reads.
 //   raids/{raid}/p/{uid}         ritual bosses: each player's running damage total on one boss
 //                                (d, server time, name). Anyone signed in reads; you write only yours.
+//   scores/{uid}                 leaderboards + best faction (js/factions.js): name, faction, look and
+//                                faction points (today, yesterday, this week, last week, all time).
+//                                Anyone signed in reads; you write only yours, and points go up slowly.
 //   links/{uid}                  OLD friend lists (before friend requests). Kept only so
 //                                old friendships move over to friends/ once.
 //
@@ -30,6 +33,7 @@ rules_version = '2';
 //
 // Numbers that must match data.js SOCIAL (change both together):
 //   300 chat length, 1 s between messages, 60 points per write, 300 points a day,
+//   (js/factions-data.js FACTIONS.rules: 700 points a day, day starts 05:00 UTC, 20 s between writes)
 //   10 s between point writes, 20 min nearby expiry (5 min for an exact spot), 120 s battle turn timeout,
 //   30 min battle invite.
 service cloud.firestore {
@@ -304,6 +308,60 @@ service cloud.firestore {
         && request.resource.data.at == request.time
         && request.time > resource.data.at + duration.value(1, 's');
       allow delete: if false;
+    }
+
+    /* ---------------- leaderboards and best faction (js/factions.js, docs/FACTIONS.md) ----------------
+       scores/{uid} = one small public doc per player:
+         n name · f faction (a land id) · look · at server time
+         dk = day * 10000 + points today          dp = the same for the last day you played before today
+         wk = week * 100000 + points this week    wp = the same for the last week before this one
+         t  = all-time points
+         by = { <faction>: { d: dk, w: wk, t: t } }   the same numbers again, so one faction's board can
+              be sorted without a hand-made index
+       The day starts at 05:00 UTC (midnight Eastern, winter time) and the week on Monday.
+       What the rules hold everyone to: only your own doc; at most 700 points a day; points never go
+       down; today, this week and all time move together; yesterday and last week can't be edited once
+       they're over; you stay in one faction for the whole week; one write per 20 seconds. */
+    match /scores/{uid} {
+      function dayNow() { return math.floor((request.time.toMillis() - 18000000) / 86400000); }
+      function weekOf(d) { return math.floor((d + 3) / 7); }          // day 0 was a Thursday; weeks start on Monday
+      function dowOf(d) { return (d + 3) % 7; }                        // 0 = Monday
+      function dOf(k) { return math.floor(k / 10000); }
+      function wOf(k) { return math.floor(k / 100000); }
+      function least(a, b) { return a < b ? a : b; }
+
+      allow get: if signedIn();
+      allow list: if signedIn() && request.query.limit != null && request.query.limit <= 30;
+      allow delete: if isMe(uid);
+      allow create: if isMe(uid) && shape(request.resource.data, dayNow())
+        && request.resource.data.dp == 0 && request.resource.data.wp == 0
+        && request.resource.data.t <= 4900;                            // points earned before the first write (7 days' worth)
+      allow update: if isMe(uid) && shape(request.resource.data, dayNow())
+        && request.time > resource.data.at + duration.value(20, 's')
+        && step(resource.data, request.resource.data, dOf(resource.data.dk), dayNow());
+
+      function shape(d, day) {
+        return d.keys().hasOnly(['n', 'f', 'look', 'dk', 'dp', 'wk', 'wp', 't', 'by', 'at'])
+          && d.n is string && d.n.size() >= 1 && d.n.size() <= 14
+          && d.f in ['hub', 'gloom', 'dragon', 'arcane', 'pixel']
+          && (d.get('look', null) == null || (d.look is map && d.look.size() <= 20))
+          && d.at == request.time
+          && d.dk is int && d.dp is int && d.wk is int && d.wp is int && d.t is int
+          && dOf(d.dk) == day && d.dk % 10000 <= 700
+          && wOf(d.wk) == weekOf(day) && d.wk % 100000 <= 700 * (dowOf(day) + 1)
+          && d.t >= 0
+          && d.by.keys().hasOnly([d.f]) && d.by[d.f] == { 'd': d.dk, 'w': d.wk, 't': d.t };
+      }
+      // o = the doc before, n = after, od = the day it was last written, day = today
+      function step(o, n, od, day) {
+        return n.t >= o.t
+          && ( od == day
+             ? (n.dk >= o.dk && n.dp == o.dp && n.t - o.t <= n.dk - o.dk && n.wk - o.wk <= n.dk - o.dk)
+             : (n.dp == o.dk && n.t - o.t <= 700 * least(7, day - od)))
+          && ( wOf(o.wk) == weekOf(day)
+             ? (n.wk >= o.wk && n.wp == o.wp && n.f == o.f && n.wk - o.wk <= 700 * (day - od + 1))
+             : n.wp == o.wk);
+      }
     }
 
     /* ---------------- friend battles ----------------

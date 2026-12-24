@@ -216,6 +216,44 @@ service cloud.firestore {
     && request.time > resource.data.at + duration.value(1, 's');
    allow delete: if false;
   }
+  match /scores/{uid} {
+   function dayNow() { return math.floor((request.time.toMillis() - 18000000) / 86400000); }
+   function weekOf(d) { return math.floor((d + 3) / 7); }
+   function dowOf(d) { return (d + 3) % 7; }
+   function dOf(k) { return math.floor(k / 10000); }
+   function wOf(k) { return math.floor(k / 100000); }
+   function least(a, b) { return a < b ? a : b; }
+   allow get: if signedIn();
+   allow list: if signedIn() && request.query.limit != null && request.query.limit <= 30;
+   allow delete: if isMe(uid);
+   allow create: if isMe(uid) && shape(request.resource.data, dayNow())
+    && request.resource.data.dp == 0 && request.resource.data.wp == 0
+    && request.resource.data.t <= 4900;
+   allow update: if isMe(uid) && shape(request.resource.data, dayNow())
+    && request.time > resource.data.at + duration.value(20, 's')
+    && step(resource.data, request.resource.data, dOf(resource.data.dk), dayNow());
+   function shape(d, day) {
+    return d.keys().hasOnly(['n', 'f', 'look', 'dk', 'dp', 'wk', 'wp', 't', 'by', 'at'])
+     && d.n is string && d.n.size() >= 1 && d.n.size() <= 14
+     && d.f in ['hub', 'gloom', 'dragon', 'arcane', 'pixel']
+     && (d.get('look', null) == null || (d.look is map && d.look.size() <= 20))
+     && d.at == request.time
+     && d.dk is int && d.dp is int && d.wk is int && d.wp is int && d.t is int
+     && dOf(d.dk) == day && d.dk % 10000 <= 700
+     && wOf(d.wk) == weekOf(day) && d.wk % 100000 <= 700 * (dowOf(day) + 1)
+     && d.t >= 0
+     && d.by.keys().hasOnly([d.f]) && d.by[d.f] == { 'd': d.dk, 'w': d.wk, 't': d.t };
+   }
+   function step(o, n, od, day) {
+    return n.t >= o.t
+     && ( od == day
+      ? (n.dk >= o.dk && n.dp == o.dp && n.t - o.t <= n.dk - o.dk && n.wk - o.wk <= n.dk - o.dk)
+      : (n.dp == o.dk && n.t - o.t <= 700 * least(7, day - od)))
+     && ( wOf(o.wk) == weekOf(day)
+      ? (n.wk >= o.wk && n.wp == o.wp && n.f == o.f && n.wk - o.wk <= 700 * (day - od + 1))
+      : n.wp == o.wk);
+   }
+  }
   match /battles/{id} {
    function hist(s) { return resource.data.get('h' + s, []); }
    function commitN(s) { return resource.data.get('c' + s, {'n': 0}).n; }
