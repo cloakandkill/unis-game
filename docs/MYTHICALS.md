@@ -77,7 +77,7 @@ The base stats are about 108-122 each. Legendaries are 66-92 and final-form lege
   - An owned mythical can't breed (`breedBlock`).
   - Mythicals have no `evo` and no `EVOLUTIONS` line. The registration code removes `evo` even if someone adds one.
 - **Trading and friend battles** work like any other Uni. They are not blocked.
-- **Unidex.** A "✦ Mythicals ✦" section sits after the five lands, with glowing cards. They don't count toward a land's "catch them all" goal. The rarity label "Mythical" shows as a shimmering rainbow everywhere (`.rar[data-r="mythical"]`).
+- **Unidex.** Each land's Mythical sits at the end of that land, under "Don't evolve". They don't count toward a land's "catch them all" goal. The rarity label "Mythical" shows as a shimmering rainbow everywhere (`.rar[data-r="mythical"]`).
 - **Rewards.** Beating or catching one gives ×6 XP (`RARITY.mythical.xp`).
 
 ## Dev tools

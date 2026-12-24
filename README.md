@@ -32,6 +32,8 @@ Nearly everything a designer would tune lives in **`js/data.js`**, with notes be
 | [docs/EGGS.md](docs/EGGS.md) | Breeding, egg sizes, incubators, walking |
 | [docs/EVOLUTIONS.md](docs/EVOLUTIONS.md) | Evolution lines, levels, items, time of day, the full table |
 | [docs/OUTFITS.md](docs/OUTFITS.md) | Adding clothes, accessories and challenges |
+| [docs/UNIDEX.md](docs/UNIDEX.md) | The Unidex: every form's entry, order and what counts as caught |
+| [docs/UNI-NAMES.md](docs/UNI-NAMES.md) | Every line's names in one list |
 | [docs/ICONS.md](docs/ICONS.md) | The 2D icons, using your own drawings, and shiny colours |
 | [docs/MODELS.md](docs/MODELS.md) | How every Uni looks (`js/uni-shapes.js`), building the 3D models, or using your own .glb |
 | [docs/LANDMARKS.md](docs/LANDMARKS.md) | Moving or adding park landmarks |

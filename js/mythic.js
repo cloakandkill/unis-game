@@ -3,7 +3,7 @@
    The five mythical Unis: spawning (park only, one at a time, cooldown,
    saved across reloads), their arrival banner + effect, the glow they
    wear on the map / in battle / when catching, the flee grace, going
-   back to their spot when you run or lose, the dex section and the dev
+   back to their spot when you run or lose, and the dev
    tools. All numbers live in data.js (RARITY.mythical, MYTHIC,
    MYTHICALS, MYTHIC_MOVES); game.js only calls the hooks below.
 
@@ -12,8 +12,8 @@
      cur  : the one on the map right now (it comes back after a reload)
    ===================================================================== */
 import * as THREE from 'three';
-import { MODEL_MANIFEST } from './model-manifest.js?v=20261224.1813';
-import { UNI_LOOK, glowSprite, sparkTexture, ringMesh, textSprite } from './models.js?v=20261224.1813';
+import { MODEL_MANIFEST } from './model-manifest.js?v=20261224.1835';
+import { UNI_LOOK, glowSprite, sparkTexture, ringMesh, textSprite } from './models.js?v=20261224.1835';
 
 const M = () => (typeof MYTHIC !== 'undefined' ? MYTHIC : {});
 const LIST = () => (typeof MYTHICALS !== 'undefined' ? MYTHICALS : []);
@@ -166,16 +166,6 @@ export function battleEnd(B) {
   setTimeout(() => X.toast?.(`The mythical ${X.SPECIES[w.sid].name} is still nearby, fully rested. Come back with a strong team!`, 3400), 400);
 }
 
-/* ---------------------------------------------------------------- dex */
-export function dexHtml(S, rarityTag, ART, esc) {
-  const L = LIST(); if (!L.length) return '';
-  const got = L.filter((m) => S.caught?.[m.id]).length;
-  return `<h4 class="mythH">✦ Mythicals · ${got}/${L.length} ✦</h4><p class="note">Five legends, one in each land. They appear very rarely, and only inside the park (Only at Epic).</p><div class="grid">${L.map((sp) => {
-    const seen = S.seen?.[sp.id] || S.caught?.[sp.id];
-    return `<button class="card mythCard ${seen ? '' : 'unseen'}" data-sid="${sp.id}" style="--ma:${(sp.aura || [])[0] || '#ff4fd8'}">${S.caught?.[sp.id] ? `<span class="cnt">×${S.caught[sp.id]}</span>` : ''}${ART.uni(sp, { shiny: !!S.shinies?.[sp.id] })}<div style="font-weight:600">${seen ? esc(sp.name) : '???'}</div>${rarityTag(sp)}</button>`;
-  }).join('')}</div>`;
-}
-
 /* ---------------------------------------------------------------- 3D glow (scenes.js) */
 /* an aura group for a mythical (or null): a ground ring, a soft glow, orbiting
    sparkles and a column of light; view 'map' | 'battle' | 'catch'.
@@ -233,8 +223,6 @@ function ensureCss() {
 @keyframes mbSpin{to{transform:rotate(360deg)}}
 .rar[data-r="mythical"]{background:linear-gradient(90deg,#ff4fd8,#ffb84a,#7fd8ff,#ff4fd8);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent!important;font-weight:800;animation:mythShine 3s linear infinite}
 @keyframes mythShine{to{background-position:200% 0}}
-.mythH{background:linear-gradient(90deg,#ff4fd8,#ffb84a,#7fd8ff);-webkit-background-clip:text;background-clip:text;color:transparent}
-.card.mythCard{box-shadow:0 0 0 2px var(--ma,#ff4fd8) inset,0 0 14px color-mix(in srgb,var(--ma,#ff4fd8) 45%,transparent)}
-.card.mythCard.unseen svg{filter:brightness(0) opacity(.55)}`;
+.mythH{background:linear-gradient(90deg,#ff4fd8,#ffb84a,#7fd8ff);-webkit-background-clip:text;background-clip:text;color:transparent}`;
   document.head.appendChild(st);
 }

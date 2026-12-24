@@ -5,14 +5,14 @@ Code: `js/unibox.js`. Numbers: `UNIBOX` at the end of `js/data.js`. Everything b
 ## The Unibox
 Open it from **Team → Unibox**. It lists every Uni you own, team included.
 
-- Each card has a dot in its rarity's colour (`RARITY[tier].colour`).
+- Each card has a dot in its rarity's colour (`RARITY[tier].colour`), and small bars under the level that show which form of its line it is (2 of 5 lit = the base Uni).
 - **Team Unis** have a coloured border and a TEAM tag (LEAD for the first one). Favourites show ★, shinies show the sparkle.
-- **Sort buttons:** Recent, Power, Level, Name, Species, Type, Rarity, Land. Tap one to sort by it; tap it again to flip the direction (▲ low/A first, ▼ high/Z first). Each button's first direction is in `UNIBOX.sorts` (`dir`). The choice is remembered on the phone.
-  - *Species* = Unidex order (a line's base form, then its evolutions).
+- **Sort buttons:** Unidex, Recent, Power, Level, Name, Type, Rarity, Land. Tap one to sort by it; tap it again to flip the direction (▲ low/A first, ▼ high/Z first). Each button's first direction is in `UNIBOX.sorts` (`dir`). The choice is remembered on the phone.
+  - *Unidex* (id `species`, the default) = Unidex order: a line's forms sit together, first form to final form. Flipping it turns the lines around, not the forms inside them.
   - *Type* = first type in the order of `TYPES`, then second type.
   - *Rarity* = the order of `RARITY` (so a new tier sorts where it sits in that table; Mythical is added last, so it is the top tier: first when sorting high-first).
   - *Land* = the land it was caught in, in `LAND_ORDER`.
-  - Ties always fall back to species, then level (high first), then the order you got them, so the list never jumps around.
+  - Ties always fall back to Unidex order, then level (high first), then the order you got them, so the list never jumps around.
 - **Search and filters:** name search (nickname or species), a type and a land picker, and toggles for Team, ★ Favourites, ✦ Shiny and Can evolve.
 - **Fast with big boxes:** only `UNIBOX.pageSize` Unis are drawn at first (60); more load as you scroll (or tap Show more). Pictures are plain images made once per species (and once for its shiny) and reused, so there is no 3D in the list. Sorting 500 Unis takes a few milliseconds.
 - **Tap** a Uni for its stats page. **Hold** one (`UNIBOX.longPressMs`) for a quick menu: Stats, Add to / Remove from team, Make buddy, Favourite, Release.
@@ -23,7 +23,7 @@ Opened from the Unibox or the Team list. It shows:
 - **Uni Power**, big, with its rank in your Unibox (#3 of 120);
 - **HP, Attack, Defence, Agility** with bars (Agility is the old "speed" stat; there is still only one such stat, `spd` in code);
 - every move with its type, power, accuracy and what it does (goes first, heals, drains, raises or lowers a stat);
-- **Evolution:** (mythicals say they don't evolve, and have no Breed button) the whole line, what the next form needs with ✔/✘ (level, item, time of day, km walked as buddy, from `EVOLUTIONS`), where a missing item is found, and the button:
+- **Evolution:** (mythicals say they don't evolve, and have no Breed button) the whole chain in order, first form to final form (caught in colour, seen in grey, not met as a dark shape and ???; tap one for its Unidex entry), what the next form needs with ✔/✘ (level, item, time of day, km walked as buddy, from `EVOLUTIONS`), where a missing item is found, and the button:
   - **Evolve** when everything is met;
   - **Use <item> to evolve** when the next form needs an item and you have it (it uses one);
   - otherwise a greyed Evolve button and a "Still needed" line;

@@ -14,9 +14,9 @@
    game.js calls: init(ctx), start(db, uid), publish(), open(tab),
    onGps(lat, lon), chestGift(land), busy(), stop()
    ===================================================================== */
-import * as OUT from './outfits.js?v=20261224.1813';
-import * as PVP from './pvp.js?v=20261224.1813';
-import * as EVO from './evolve.js?v=20261224.1813';   // the classic first form in trades and player cards
+import * as OUT from './outfits.js?v=20261224.1835';
+import * as PVP from './pvp.js?v=20261224.1835';
+import * as EVO from './evolve.js?v=20261224.1835';   // the classic first form in trades and player cards
 
 const D = typeof SOCIAL !== 'undefined' ? SOCIAL : null;
 const $ = (s, el = document) => el.querySelector(s);
@@ -89,7 +89,7 @@ export function publish(force = false) {
   const b = s.unis.find((u) => u.uid === s.buddy);
   const name = String(s.name || 'Explorer').slice(0, 14);
   const card = { name, nl: name.toLowerCase(), faction: String(s.faction).slice(0, 12), code: String(s.code || '').slice(0, 6), level: clamp(Math.max(1, ...s.unis.map((u) => u.lvl | 0)), 1, 100),
-    caught: Math.max(0, s.stats?.caught | 0), dex: Object.keys(s.caught || {}).length, pvp: Math.max(0, soc().pvpWins | 0),
+    caught: Math.max(0, s.stats?.caught | 0), dex: EVO.foundCount(s), pvp: Math.max(0, soc().pvpWins | 0),
     buddy: b ? EVO.pack({ sid: b.sid, shiny: !!b.shiny, lvl: b.lvl }) : null, look: OUT.publicLook(), v: 2 };
   if (card.code.length !== 6) return;
   const key = JSON.stringify(card), due = Date.now() - F.lastCardAt > (D.heartbeatMinutes || 4) * 60000 - 5000;

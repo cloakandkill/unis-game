@@ -14,8 +14,8 @@
    visit, publicLook, avatarSvg, openCustomize, devUnlockAll, menuRow.
    ===================================================================== */
 import * as THREE from 'three';
-import { setTrainerHooks, playerModel, dressPlayer, fetchGLTF, recolour, toonMat, outlineMat, blobShadow, disposeTree } from './models.js?v=20261224.1813';
-import { OUTFIT_MANIFEST, OUTFIT_ICONS } from './outfit-manifest.js?v=20261224.1813';
+import { setTrainerHooks, playerModel, dressPlayer, fetchGLTF, recolour, toonMat, outlineMat, blobShadow, disposeTree } from './models.js?v=20261224.1835';
+import { OUTFIT_MANIFEST, OUTFIT_ICONS } from './outfit-manifest.js?v=20261224.1835';
 
 const D = typeof OUTFITS !== 'undefined' ? OUTFITS : { slots: [], items: [], parts: {}, skinTones: [], hairColours: [], eyeColours: [], defaultLook: {} };
 const CH = typeof CHALLENGES !== 'undefined' ? CHALLENGES : [];
@@ -169,11 +169,12 @@ export function preloadLook(look = myLook()) {
 
 /* =============================== challenges =============================== */
 const SPECIES_LIST = () => (typeof UNIS !== 'undefined' ? UNIS : []);
+let FORMS = null; const formsOf = () => FORMS || (FORMS = Object.fromEntries((typeof ALL_UNIS !== 'undefined' ? ALL_UNIS : SPECIES_LIST()).map((u) => [u.id, u.evo?.line || u.id])));
 function statValue(stat, s = S()) {
   if (!s) return 0;
   const [k, arg] = String(stat).split(':'), st = s.stats || {}, caught = s.caught || {}, sp = Object.fromEntries(SPECIES_LIST().map((u) => [u.id, u]));
   const sumCaught = (f) => Object.entries(caught).reduce((n, [sid, c]) => n + (sp[sid] && f(sp[sid]) ? (+c || 0) : 0), 0);
-  const kinds = (f) => Object.entries(caught).filter(([sid, c]) => c > 0 && sp[sid] && f(sp[sid])).length;
+  const kinds = (f) => { const m = formsOf(), got = new Set(); for (const [sid, c] of Object.entries(caught)) if (c > 0 && m[sid]) got.add(m[sid]); return [...got].filter((id) => sp[id] && f(sp[id])).length; };   // different Unis: all forms of a line count as one
   switch (k) {
     case 'dex': return kinds(() => true);
     case 'level': return Math.max(0, ...(s.unis || []).map((u) => u.lvl || 0));

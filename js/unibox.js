@@ -99,11 +99,9 @@ let ORDER = null;
 function orders() {
   if (ORDER) return ORDER;
   const types = Object.keys(TYPES), rar = Object.keys(RARITY), lands = typeof LAND_ORDER !== 'undefined' ? [...LAND_ORDER, ...Object.keys(LANDS).filter((l) => !LAND_ORDER.includes(l))] : Object.keys(LANDS);
-  const base = new Map(); UNIS.forEach((u, i) => base.set(u.id, i));
-  const all = typeof ALL_UNIS !== 'undefined' ? ALL_UNIS : UNIS;
-  const dex = new Map();
-  all.forEach((sp, i) => { const b = base.get(sp.evo?.line || sp.id); dex.set(sp.id, (b != null ? b : UNIS.length + i) * 10 + (sp.evo?.classic ? -.5 : sp.evo?.stage || 0)); });
-  ORDER = { type: (t) => { const i = types.indexOf(t); return i < 0 ? 99 : i; }, rar: (r) => { const i = rar.indexOf(r); return i < 0 ? 99 : i; }, land: (l) => { const i = lands.indexOf(l); return i < 0 ? 99 : i; }, dex: (sid) => dex.get(sid) ?? 1e7 };
+  const dex = new Map(), lines = new Map();   // the Unidex order; every form of a line shares a line number
+  for (const L of X.EVO.dexLands()) for (const l of [...L.lines, ...L.singles.map((u) => [u])]) for (const f of l) { dex.set(f.id, X.EVO.dexNo(f.id)); lines.set(f.id, X.EVO.dexNo(l[0].id)); }
+  ORDER = { type: (t) => { const i = types.indexOf(t); return i < 0 ? 99 : i; }, rar: (r) => { const i = rar.indexOf(r); return i < 0 ? 99 : i; }, land: (l) => { const i = lands.indexOf(l); return i < 0 ? 99 : i; }, dex: (sid) => dex.get(sid) ?? 1e7, line: (sid) => lines.get(sid) ?? 1e7 };
   return ORDER;
 }
 const uidNum = (u) => +String(u.uid || '').replace(/\D/g, '') || 0;
@@ -114,7 +112,7 @@ export function sortKey(u, id) {
     case 'name': return X.nameOf(u);
     case 'type': { const t = X.typesOf(u); return O.type(t[0]) * 100 + (t[1] ? O.type(t[1]) + 1 : 0); }
     case 'rarity': return O.rar(sp.rarity);
-    case 'species': return O.dex(u.sid);
+    case 'species': return O.line(u.sid);   // the forms inside a line stay first to final either way (the tie-break below)
     case 'land': return O.land(u.caughtLand || sp.land);
     case 'power': return power(u);
     case 'level': return u.lvl * 1e7 + (u.xp || 0);
@@ -172,7 +170,9 @@ const CSS = `
 .ubCard{position:relative;border:2px solid color-mix(in srgb,var(--txt) 15%,transparent);background:var(--panel2);border-radius:14px;padding:6px 4px;text-align:center;font-size:12px;line-height:1.25;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation;color:var(--txt)}
 .ubCard img{width:68px;height:68px;display:block;margin:0 auto;pointer-events:none}
 .ubCard .n{font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ubCard .n.long{font-size:11px;letter-spacing:-.2px}
 .ubCard .s{color:var(--mute)}
+.ubCard .pips{display:flex;gap:3px;justify-content:center;margin-top:3px}.ubCard .pips i{width:7px;height:4px;border-radius:2px;background:color-mix(in srgb,var(--txt) 22%,transparent)}.ubCard .pips i.on{background:#e0a81a}
 .ubCard .rd{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:3px;vertical-align:1px;border:1px solid rgba(0,0,0,.35)}
 .ubCard.team{border-color:var(--fc);box-shadow:0 0 0 2px var(--fc) inset}
 .ubCard .tl{position:absolute;top:3px;left:5px;font-size:11px;font-weight:800;color:var(--fc)}
@@ -199,9 +199,10 @@ function ensureCss() { if (typeof document === 'undefined' || document.getElemen
 /* =============================== the Unibox list =============================== */
 const UI_KEY = 'epic-unibox-ui';
 const UI = (() => { try { return JSON.parse(localStorage.getItem(UI_KEY)) || {}; } catch (e) { return {}; } })();
-const saveUi = () => { try { localStorage.setItem(UI_KEY, JSON.stringify({ sort: UI.sort, dir: UI.dir, f: UI.f })); } catch (e) { } };
+const saveUi = () => { try { localStorage.setItem(UI_KEY, JSON.stringify({ v: 2, sort: UI.sort, dir: UI.dir, f: UI.f })); } catch (e) { } };
 const sortDef = (id) => cfg('sorts').find((s) => s.id === id) || { id, dir: 'asc', label: id };
 function uiState() {
+  if (UI.v !== 2) { UI.v = 2; if (UI.sort === 'recent') { UI.sort = cfg('defaultSort'); UI.dir = sortDef(UI.sort).dir; } }   // Dec 24: the default became Unidex order; other choices stay
   if (!UI.sort || !cfg('sorts').some((s) => s.id === UI.sort)) { UI.sort = cfg('defaultSort'); UI.dir = sortDef(UI.sort).dir; }
   if (UI.dir !== 'asc' && UI.dir !== 'desc') UI.dir = sortDef(UI.sort).dir;
   UI.f = UI.f && typeof UI.f === 'object' ? UI.f : {};
@@ -210,10 +211,12 @@ function uiState() {
 }
 /* tap a sort button: a new sort starts in its own direction, the same one flips */
 export function tapSort(id) { uiState(); if (UI.sort === id) UI.dir = UI.dir === 'asc' ? 'desc' : 'asc'; else { UI.sort = id; UI.dir = sortDef(id).dir; } saveUi(); }
+/* small dots: which form of its line this is */
+const pips = (sid) => { const l = X.EVO.lineOf(sid); if (l.length < 2) return ''; const n = l.findIndex((f) => f.id === sid); return `<div class="pips" title="Form ${n + 1} of ${l.length}">${l.map((f, i) => `<i${i <= n ? ' class="on"' : ''}></i>`).join('')}</div>`; };
 const cardHtml = (u, S) => {
   const inTeam = S.party.includes(u.uid), lead = S.party[0] === u.uid;
   return `<button class="ubCard${inTeam ? ' team' : ''}${u.hp <= 0 ? ' faint' : ''}" data-uid="${esc(u.uid)}">${inTeam ? `<span class="tl">${lead ? 'LEAD' : 'TEAM'}</span>` : ''}<span class="tr">${u.fav ? '<span class="fav">★</span>' : ''}${u.shiny ? ART.shinyBadge(13) : ''}</span>
-    <img alt="" loading="lazy" decoding="async" src="${thumb(u.sid, u.shiny)}"><div class="n"><i class="rd" style="background:${RARITY[X.SPECIES[u.sid].rarity]?.colour || '#999'}" title="${esc(RARITY[X.SPECIES[u.sid].rarity]?.label || '')}"></i>${esc(X.nameOf(u))}</div><div class="s">Lv ${u.lvl} · ${powerHtml(u)}</div>${X.EVO.canEvolve(u) ? '<div class="s" style="color:#2e9e4a;font-weight:700">Can evolve</div>' : ''}</button>`;
+    <img alt="" loading="lazy" decoding="async" src="${thumb(u.sid, u.shiny)}"><div class="n${X.nameOf(u).length > 10 ? ' long' : ''}"><i class="rd" style="background:${RARITY[X.SPECIES[u.sid].rarity]?.colour || '#999'}" title="${esc(RARITY[X.SPECIES[u.sid].rarity]?.label || '')}"></i>${esc(X.nameOf(u))}</div><div class="s">Lv ${u.lvl} · ${powerHtml(u)}</div>${pips(u.sid)}${X.EVO.canEvolve(u) ? '<div class="s" style="color:#2e9e4a;font-weight:700">Can evolve</div>' : ''}</button>`;
 };
 let BOX = null;   // the open list: { list, shown, body }
 let KEEP = null;  // where you were in the list when you opened a stats page: { shown, top }
@@ -407,6 +410,7 @@ export function showUni(u, back = LAST_BACK) {
   on('backTeam', () => (back === 'box' ? showUnibox(true) : X.showTeam()));
   on('breedMe', () => X.startBreed(u));
   on('evoBtn', () => X.EVO.evolve(u));
+  X.bindLine?.(body);   // tap a form in the chain for its Unidex entry
   X.setSheetRefresh(again);
   return body;
 }

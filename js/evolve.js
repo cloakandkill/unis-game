@@ -12,17 +12,17 @@
      - queues an "X is ready to evolve" prompt after level-ups, item
        finds and time-of-day changes, shown only when nothing else is
        on screen
-     - draws the Evolution block on a Uni's page, the line in the dex,
+     - draws the evolution chain (lineHtml), keeps the Unidex counts and order,
        and handles the evolution items in the bag
      - picks evolved forms for wild spawns (EVOLUTIONS.wild) and gives
        breeding the base form of a line (baseOf)
    game.js calls: init(ctx), afterLevel(u), wildForm(sid, lvl), baseOf(sid),
    uniBlock(u) + bindUni(body, u), lineHtml(sp), badge(u), useItem(id),
    onWalk(km), repair(save). Saves gain only optional fields:
-   u.buddyKm, u.evoSnooze, S.stats.evolved, S.stats.finalForms.
+   u.buddyKm, u.evoSnooze, S.dex, S.stats.evolved, S.stats.finalForms.
    ===================================================================== */
-import * as AU from './audio.js?v=20261224.1813';   // sounds (SOUND in data.js)
-import { DEV_TOOLS } from './dev-tools.js?v=20261224.1813';
+import * as AU from './audio.js?v=20261224.1835';   // sounds (SOUND in data.js)
+import { DEV_TOOLS } from './dev-tools.js?v=20261224.1835';
 
 const E = typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : { lines: [], times: {}, items: {}, wild: [1, 0, 0, 0] };
 const FORMS = typeof EVO_FORMS !== 'undefined' ? EVO_FORMS : [];
@@ -67,15 +67,38 @@ export const packSave = (s) => ({ ...s, unis: (s.unis || []).map(pack), eggs: (s
    land and type totals, which are kept under the base id. */
 export function gained(s, u) {
   for (const id of isClassic(u.sid) ? [u.sid, baseOf(u.sid)] : [u.sid]) s.caught[id] = (s.caught[id] || 0) + 1;
+  addDex(s, u.sid);
   s.seen[u.sid] = 1; if (u.shiny) s.shinies[u.sid] = 1;
 }
-/* which form stands for a line in the dex: the base Uni once you've met it, its classic until then; null = nothing met yet */
-export function dexFace(s, base) {
-  const c = classicOf(base); if (s.seen?.[base] || !c) return s.seen?.[base] || s.caught?.[base] ? SP(base) : null;
-  return s.seen?.[c] || s.caught?.[c] ? SP(c) : s.caught?.[base] ? SP(base) : null;
+/* ---- the Unidex (js/unidex.js): every form has its own entry ----
+   s.dex = { formId: how many you've had }. Older saves get it from what they already show (repairDex). */
+function addDex(s, id, n = 1) { s.dex = s.dex && typeof s.dex === 'object' ? s.dex : {}; s.dex[id] = (+s.dex[id] || 0) + n; }
+export const owned = (s, id) => +s?.dex?.[id] || 0;
+/* has this exact form been met (seen or caught)? */
+export const known = (s, id) => !!(s?.seen?.[id] || owned(s, id));
+export const foundCount = (s) => Object.keys(s?.dex || {}).filter((id) => s.dex[id] > 0 && SP(id)).length;
+function repairDex(s) {
+  s.caught = s.caught || {}; s.dex = s.dex && typeof s.dex === 'object' ? s.dex : {};
+  const atLeast = (id, n) => { if (n > 0 && !(s.dex[id] >= n)) s.dex[id] = n; };
+  for (const [id, n] of Object.entries(s.caught)) if (SP(id)) atLeast(id, (+n || 0) - (+s.caught[classicOf(id)] || 0));   // a base id also counts its classic
+  for (const u of s.unis || []) { atLeast(u.sid, 1); if (u.evolvedAt) for (let p = SP(SP(u.sid)?.evo?.prev), i = 0; p; p = SP(p.evo?.prev), i++) if (!i || s.caught[p.id] > 0) atLeast(p.id, 1); }   // what you own now, and the forms it evolved through
 }
-/* has this exact form been met? (a base id can be in `caught` because of its classic) */
-export const known = (s, id) => !!(s?.seen?.[id] || (s?.caught?.[id] && !s?.caught?.[id + '_0']));
+/* Unidex order: land by land, each line first form to final form, then the land's Unis that don't evolve.
+   -> [{ id: land, lines: [[form, ...], ...], singles: [Uni, ...] }] */
+let LANDS_ = null, NO = null;
+export function dexLands() {
+  if (LANDS_) return LANDS_;
+  const all = typeof ALL_UNIS !== 'undefined' ? ALL_UNIS : UNIS, extra = [...all, ...(typeof MYTHICALS !== 'undefined' ? MYTHICALS : [])].filter((u, i, a) => !u.evo && a.indexOf(u) === i);
+  LANDS_ = LAND_ORDER.map((id) => ({ id, lines: UNIS.filter((u) => u.land === id && u.evo?.next).map((u) => lineOf(u.id)), singles: extra.filter((u) => u.land === id).sort((a, b) => (b.rarity === 'mythical') - (a.rarity === 'mythical')) }));
+  NO = new Map(); for (const L of LANDS_) for (const sp of [...L.lines.flat(), ...L.singles]) NO.set(sp.id, NO.size + 1);
+  return LANDS_;
+}
+export const dexNo = (id) => { dexLands(); return NO.get(id) ?? 9999; };
+/* a form's name that can wrap where it stops being like the others: Phantasm-eclipse */
+export function nameHtml(sp) {
+  const line = lineOf(sp.id), same = (o) => { let i = 0; while (i < sp.name.length && sp.name[i] === o.name[i]) i++; return i; }, all = line.filter((f) => f !== sp).map(same), i = Math.min(...all) >= 3 ? Math.min(...all) : Math.max(0, ...all);
+  return i >= 3 && sp.name.length - i >= 2 && !/[ -]/.test(sp.name) ? esc(sp.name.slice(0, i)) + '&shy;' + esc(sp.name.slice(i)) : esc(sp.name);
+}
 export const stageOf = (sid) => SP(sid)?.evo?.stage || 0;
 export const nextOf = (sid) => { const n = SP(sid)?.evo?.next; return n ? SP(n) : null; };
 export const isFinal = (sid) => !!SP(sid)?.evo && !SP(sid).evo.next;
@@ -135,7 +158,7 @@ export async function evolve(u, opts = {}) {
     if (c.item && !opts.force) s.items[c.item] = Math.max(0, (s.items[c.item] || 0) - 1);
     u.sid = to.id; delete u.evoSnooze; u.buddyKm = 0; u.evolvedAt = Date.now();
     u.hp = Math.max(u.hp > 0 ? 1 : 0, u.hp + X.stats(u).hp - before);
-    s.caught[to.id] = isClassic(from.id) ? Math.max(1, s.caught[to.id] || 0) : (s.caught[to.id] || 0) + 1; s.seen[to.id] = 1;   // a classic was already counted under its base id
+    s.caught[to.id] = isClassic(from.id) ? Math.max(1, s.caught[to.id] || 0) : (s.caught[to.id] || 0) + 1; s.seen[to.id] = 1; addDex(s, to.id);   // a classic was already counted under its base id
     if (u.shiny) s.shinies[to.id] = 1;
     s.stats = s.stats || {}; s.stats.evolved = (s.stats.evolved || 0) + 1; if (!to.evo?.next) s.stats.finalForms = (s.stats.finalForms || 0) + 1;
     X.save(); done = true;
@@ -279,18 +302,21 @@ export async function useItem(id) {
 export function onItems() { const s = S(); if (!s) return; for (const uid of s.party || []) { const u = X.byUid(uid), st = u && status(u); if (st?.ok && st.needs.some((n) => n.kind === 'item')) afterLevel(u); } }
 
 /* ------------------------------ UI pieces ------------------------------ */
-const mini = (sp, shiny, size, known) => `<div class="evoMini" style="width:${size}px;height:${size}px;${known ? '' : 'filter:brightness(0) opacity(.55)'}">${ART.uni(sp, { shiny, noMarker: true })}</div>`;
-/* the line as a strip: forms you haven't seen are silhouettes */
+/* the whole line in order, one column per form: caught = in colour, seen = grey, not met = a dark shape and ???.
+   opts: current (form id to mark), shiny. js/unidex.js bindLine makes the forms tappable. */
 export function lineHtml(sp, opts = {}) {
-  const s = S(), line = lineOf(sp.id); if (line.length < 2) return '';
-  const cur = opts.current;
-  const cells = line.map((f, i) => {
-    const met = known(s, f.id);
-    return `${i ? `<div class="evoArrow"><span>➜</span><small>${esc(ruleText(f))}</small></div>` : ''}<div class="evoCell${f.id === cur ? ' cur' : ''}">${mini(f, opts.shiny, opts.size || 54, met || f.id === cur)}<small>${met || f.id === cur ? esc(f.name) : '???'}</small></div>`;
-  }).join('');
-  return `<div class="evoLine">${cells}</div>`;
+  const s = S(), line = lineOf(sp.id); if (line.length < 2) return ''; ensureUiCss();
+  return `<div class="evoLine" style="--n:${line.length}">${line.map((f, i) => {
+    const cur = f.id === opts.current, met = cur || known(s, f.id), st = cur || owned(s, f.id) ? '' : met ? ' seen' : ' un';
+    return `<button type="button" class="evoCell${cur ? ' cur' : ''}${st}" data-form="${f.id}">${ART.uni(f, { shiny: opts.shiny, noMarker: true })}<b>${met ? nameHtml(f) : '???'}</b><small>${i ? esc(ruleText(f)) : 'First form'}</small></button>`;
+  }).join('')}</div>`;
 }
-const UI_CSS = `.evoLine{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:2px;margin:8px 0}.evoCell{display:flex;flex-direction:column;align-items:center;font-size:11px;line-height:1.2;max-width:74px;padding:3px;border-radius:10px}.evoCell.cur{background:rgba(127,224,208,.25);box-shadow:0 0 0 2px #7fe0d0 inset}.evoMini svg{width:100%;height:100%}.evoArrow{display:flex;flex-direction:column;align-items:center;font-size:14px;opacity:.8;max-width:58px;text-align:center}.evoArrow small{font-size:9.5px;line-height:1.15}.evoNeeds{list-style:none;padding:0;margin:6px 0;text-align:left;font-size:14px}.evoNeeds li{margin:3px 0}.evoNeeds .ok{color:#2e9e4a}.evoNeeds .no{color:#c0503a}`;
+const UI_CSS = `.evoLine{display:grid;grid-template-columns:repeat(var(--n,5),minmax(0,1fr));gap:7px;margin:8px 0;padding:0 2px}
+.evoCell{position:relative;min-width:0;display:flex;flex-direction:column;align-items:center;padding:4px 1px;border:0;border-radius:10px;background:none;color:inherit;font-size:11px;line-height:1.15;touch-action:manipulation}
+.evoCell+.evoCell::before{content:"\\203A";position:absolute;left:-7px;top:16px;font-size:18px;font-weight:700;opacity:.6}
+.evoCell svg{width:100%;height:auto;max-width:64px;aspect-ratio:1}.evoCell b{overflow-wrap:anywhere}.evoCell small{font-size:9.5px;line-height:1.15;opacity:.75;margin-top:2px;overflow-wrap:anywhere}
+.evoCell.cur{background:rgba(127,224,208,.25);box-shadow:0 0 0 2px #7fe0d0 inset}.evoCell.seen svg{filter:grayscale(1) opacity(.55)}.evoCell.un svg{filter:brightness(0) opacity(.4)}
+.evoNeeds{list-style:none;padding:0;margin:6px 0;text-align:left;font-size:14px}.evoNeeds li{margin:3px 0}.evoNeeds .ok{color:#2e9e4a}.evoNeeds .no{color:#c0503a}`;
 function ensureUiCss() { if (typeof document === 'undefined' || document.getElementById('evoUiCss')) return; const st = document.createElement('style'); st.id = 'evoUiCss'; st.textContent = UI_CSS; document.head.appendChild(st); }
 /* the Evolution block on a Uni's page */
 export function uniBlock(u) {
@@ -310,6 +336,7 @@ export const badge = (u) => (canEvolve(u) ? 'Can evolve!' : '');
 
 /* ------------------------------ saves ------------------------------ */
 export function repair(s) {
+  repairDex(s);
   s.stats = s.stats || {}; s.stats.evolved = +s.stats.evolved || 0; s.stats.finalForms = +s.stats.finalForms || 0;
   for (const u of s.unis || []) { if (u.buddyKm != null && !(u.buddyKm >= 0)) delete u.buddyKm; }
 }

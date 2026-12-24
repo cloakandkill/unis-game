@@ -10,6 +10,13 @@ All of it comes from `EVOLUTIONS` at the end of `js/data.js`: one row per line.
 The other forms are built from the base Uni by code in the same section, so
 adding or changing a line is a one-line edit.
 
+## Names
+
+Every form's name builds off the base Uni's: Vampip, **Vamplet**, Vampdusk, Vampwraith, Vampnoctis. Classic names are in
+`EVOLUTIONS.classic.names`, evolution names in `EVOLUTIONS.lines`, base names in `UNIS` and `MORE_UNIS`. After a change run
+`node tools/check_names.mjs`: it finds doubles and names that stray, and rewrites the full list, docs/UNI-NAMES.md.
+Change names only, never ids: saves and trades use the ids.
+
 ## The classic first form
 
 All of it is `EVOLUTIONS.classic` in `js/data.js`:
@@ -17,7 +24,8 @@ All of it is `EVOLUTIONS.classic` in `js/data.js`:
 | setting | now | what it does |
 | --- | --- | --- |
 | `on` | `true` | `false`: no new classics appear. The ones players own stay and still evolve |
-| `prefix`, `names` | `"Classic"` | "Classic Vamplet", or your own: `names: { vamplet: "Vampbun" }` |
+| `names` | 151 names | each classic's name, by base id: `vamplet: "Vampip"` |
+| `prefix` | `"Classic"` | only for a classic missing from `names`: "Classic Vamplet" |
 | `stats` | 0.88 | base stats, compared with the base Uni |
 | `size` | 0.85 | height, compared with the base Uni |
 | `level`, `minLevel`, `levels` | 0.5, 6 | evolves at half the level the base Uni evolves at (Lv 14 to 32 gives Lv 7 to 16), or an exact one: `levels: { vamplet: 10 }` |
@@ -30,8 +38,7 @@ Ids are `<baseId>_0`. In a save, a trade and a player card a classic is stored a
 plus `cl: 1`, so a phone that still has an older build open shows the base Uni and never loses it
 (`pack` / `unpack` in `js/evolve.js`).
 
-**Unidex:** a classic counts for its line's entry, and for land, type and "species caught" challenges.
-Until you meet the base Uni, the classic stands for the line. **Auto battle** fights classics of any line you've caught.
+**Unidex:** a classic has its own entry (docs/UNIDEX.md). It also counts for its line in land, type and "different Unis" challenges. **Auto battle** fights classics of any line you've caught.
 
 After changing a classic's look: `python3 tools/blender/make_models.py --only howlpup` and `node tools/blender/fit_classics.mjs` (docs/MODELS.md), then its icons (docs/ICONS.md).
 
@@ -73,9 +80,8 @@ After changing a classic's look: `python3 tools/blender/make_models.py --only ho
   the new form's move.
 - **What carries over:** level, XP, moves, nickname, OT, shiny, bred types,
   HP (damage taken stays). The new form's stats apply at once.
-- **Dex:** the Unidex still counts the 151 base Unis. Tapping one shows its
-  whole line with each form's rule; forms you've seen or owned are named.
-  Evolving marks the new form as seen and owned.
+- **Unidex:** every form has its own entry, next to the rest of its line, and the stats page shows the whole
+  chain (docs/UNIDEX.md).
 
 ## Wild evolved forms
 
@@ -188,23 +194,23 @@ also has every evolved form, so you can spawn, battle or give any form.
 | Ravenwick (Common) | Ravenflit — Lv 18 | Ravengale — Lv 34 + dawn | Ravenstorm — Lv 50 | Wind/Shadow |
 | Cryptmouse (Common) | Cryptrat — Lv 15 | Cryptclaw — Lv 31 | Cryptrex — Lv 47 | Beast/Shadow |
 | Lanternling (Common) | Lanternglow — Lv 15 | Lanternblaze — Lv 31 | Lanternpyre — Lv 47 | Fire/Shadow |
-| Cobwebber (Common) | Webweaver — Lv 16 | Webfang — Lv 32 | Webtyrant — Lv 48 | Beast/Shadow |
+| Cobwebber (Common) | Cobweaver — Lv 16 | Cobfang — Lv 32 | Cobtyrant — Lv 48 | Beast/Shadow |
 | Candlewick (Common) | Candleflick — Lv 18 + walk 3 km as buddy | Candleblaze — Lv 34 | Candlepyre — Lv 50 | Fire/Shadow |
 | Bonebun (Uncommon) | Bonehare — Lv 17 | Bonejack — Lv 33 | Bonereaper — Lv 49 + night | Shadow/Beast |
 | Bogling (Uncommon) | Bogslosh — Lv 18 | Bogsurge — Lv 30 + Moonshard | Boghemoth — Lv 50 | Water/Shadow |
 | Hollowcloak (Uncommon) | Hollowshade — Lv 19 | Hollowshroud — Lv 35 | Hollowumbra — Lv 47 + Moonshard | Shadow/Arcane |
-| Stitchbelle (Uncommon) | Spoolbelle — Lv 17 | Velvetbelle — Lv 29 + Moonshard | Stormbelle — Lv 49 | Earth/Shadow |
+| Stitchbelle (Uncommon) | Stitchbellise — Lv 17 | Stitchbellora — Lv 29 + Moonshard | Stitchbellune — Lv 49 | Earth/Shadow |
 | Hunchling (Uncommon) | Hunchbell — Lv 18 + walk 3 km as buddy | Hunchbelfry — Lv 34 | Hunchtitan — Lv 50 | Earth/Beast |
 | Banshling (Uncommon) | Banshee — Lv 16 | Banshriek — Lv 32 | Banshnoctis — Lv 48 | Shadow/Wind |
 | Mothmire (Uncommon) | Mothglow — Lv 19 | Mothsquall — Lv 35 | Mothtempest — Lv 51 | Wind/Shadow |
 | Igorlet (Uncommon) | Igorclod — Lv 16 | Igorcrag — Lv 32 | Igormonolith — Lv 44 + Moonshard | Earth/Shadow |
 | Phantomime (Rare) | Phantenor — Lv 22 | Phantaria — Lv 38 | Phantopera — Lv 54 + night | Shadow/Arcane |
-| Jekkle (Rare) | Jekhyde — Lv 21 | Hydefang — Lv 33 + Moonshard | Hydelord — Lv 53 | Shadow/Beast |
+| Jekkle (Rare) | Jekhyde — Lv 21 | Jekfang — Lv 33 + Moonshard | Jeklord — Lv 53 | Shadow/Beast |
 | Mummikin (Rare) | Mummidust — Lv 20 | Mummitomb — Lv 36 | Mummiregent — Lv 52 | Earth/Shadow |
-| Wolfmoor (Rare) | Moorprowl — Lv 19 | Moorstalker — Lv 35 | Moorlycan — Lv 51 + night | Beast/Shadow |
+| Wolfmoor (Rare) | Wolfprowl — Lv 19 | Wolfstalker — Lv 35 | Wolflycan — Lv 51 + night | Beast/Shadow |
 | Moonhowl (Epic) | Moonmane — Lv 23 | Moonfang — Lv 35 + Moonshard | Moonrex — Lv 51 + Apex Relic | Beast/Divine |
 | Pharaun (Epic) | Pharadune — Lv 25 | Pharascarab — Lv 37 + Moonshard | Pharasolis — Lv 53 + Apex Relic | Earth/Divine |
-| Phantasm (Epic) | Phasmist — Lv 25 | Phasmora — Lv 37 + Moonshard | Phasmeclipse — Lv 53 + Apex Relic | Shadow/Arcane |
+| Phantasm (Epic) | Phantasmist — Lv 25 | Phantasmora — Lv 37 + Moonshard | Phantasmeclipse — Lv 53 + Apex Relic | Shadow/Arcane |
 | Titanstitch (Legendary) | Titanbolt — Lv 29 + walk 3 km as buddy | Titanquake — Lv 47 | Titanmount — Lv 61 + Apex Relic | Earth/Shadow |
 
 ### Isle of Berk
@@ -236,11 +242,11 @@ also has every evolved form, so you can spawn, battle or give any form.
 | Gemscale (Rare) | Gemshard — Lv 18 | Gemprism — Lv 34 | Gemdiadem — Lv 50 + daytime | Earth/Arcane |
 | Stormtalon (Rare) | Stormrake — Lv 22 | Stormrend — Lv 34 + Dragon Ember | Stormwrath — Lv 54 | Wind/Fire |
 | Lavaback (Rare) | Lavacrust — Lv 19 + walk 3 km as buddy | Lavaflow — Lv 35 | Lavamagnus — Lv 51 | Fire/Earth |
-| Bogwing (Rare) | Marshreed — Lv 19 + walk 3 km as buddy | Marshglide — Lv 35 | Marshdrake — Lv 51 | Water/Nature |
-| Seastack (Rare) | Seacliff — Lv 19 | Seamount — Lv 35 + night | Seatitan — Lv 51 | Water/Earth |
-| Skyreaver (Epic) | Skyrender — Lv 25 | Skyravager — Lv 41 | Skyscourge — Lv 53 + Apex Relic | Wind/Fire |
-| Tidewyrm (Epic) | Deepwyrm — Lv 26 | Abysswyrm — Lv 42 | Maelwyrm — Lv 54 + Apex Relic | Water/Shadow |
-| Volcanorr (Legendary) | Magmanorr — Lv 30 | Infernorr — Lv 48 | Cataclorr — Lv 62 + Apex Relic | Fire/Earth |
+| Bogwing (Rare) | Bogwhir — Lv 19 + walk 3 km as buddy | Bogwyvern — Lv 35 | Bogwyrm — Lv 51 | Water/Nature |
+| Seastack (Rare) | Seastone — Lv 19 | Seastorm — Lv 35 + night | Seastitan — Lv 51 | Water/Earth |
+| Skyreaver (Epic) | Skyrender — Lv 25 | Skyravager — Lv 41 | Skyreign — Lv 53 + Apex Relic | Wind/Fire |
+| Tidewyrm (Epic) | Tidewyrl — Lv 26 | Tidewyrath — Lv 42 | Tidewyrlord — Lv 54 + Apex Relic | Water/Shadow |
+| Volcanorr (Legendary) | Volcanoth — Lv 30 | Volcanorage — Lv 48 | Volcanotitan — Lv 62 + Apex Relic | Fire/Earth |
 
 ### Wizarding World
 
@@ -255,7 +261,7 @@ also has every evolved form, so you can spawn, battle or give any form.
 | Gnomish (Common) | Gnomebeard — Lv 14 | Gnomesmith — Lv 30 | Gnomekeeper — Lv 46 | Earth/Arcane |
 | Pixwick (Common) | Pixglint — Lv 16 | Pixprank — Lv 32 | Pixarchon — Lv 48 | Arcane/Wind |
 | Sprigsprite (Common) | Sprigbloom — Lv 17 | Sprigsylph — Lv 33 | Sprigelder — Lv 49 | Nature/Arcane |
-| Boggle (Common) | Boggart — Lv 17 | Bogshade — Lv 33 + night | Bogphantom — Lv 49 | Shadow/Arcane |
+| Boggle (Common) | Boggart — Lv 17 | Bogglurk — Lv 33 + night | Boggloom — Lv 49 | Shadow/Arcane |
 | Leprechling (Common) | Leprechaun — Lv 17 | Lepregold — Lv 33 | Leprefortune — Lv 45 + Elder Rune | Arcane/Earth |
 | Cauldrabbit (Common) | Cauldhare — Lv 14 | Cauldbubble — Lv 30 | Cauldmagus — Lv 46 + dusk | Arcane/Divine |
 | Spellcat (Common) | Spellpaw — Lv 17 | Spellcoven — Lv 33 | Spellwarlock — Lv 49 + night | Shadow/Arcane |
@@ -263,9 +269,9 @@ also has every evolved form, so you can spawn, battle or give any form.
 | Inkimp (Common) | Inkblot — Lv 15 | Inkscrawl — Lv 27 + Elder Rune | Inkcodex — Lv 47 | Shadow/Arcane |
 | Kelplet (Uncommon) | Kelpie — Lv 18 | Kelpmane — Lv 34 | Kelpstallion — Lv 50 | Water/Arcane |
 | Salamandle (Uncommon) | Salamander — Lv 18 | Salamagma — Lv 34 | Salamancer — Lv 50 | Fire/Arcane |
-| Cockatrix (Uncommon) | Roostrix — Lv 19 | Roostcrest — Lv 35 | Roostreign — Lv 51 | Shadow/Wind |
+| Cockatrix (Uncommon) | Cockatrice — Lv 19 | Cockatreign — Lv 35 | Cockatyrant — Lv 51 | Shadow/Wind |
 | Dryadling (Uncommon) | Dryad — Lv 19 | Dryadbloom — Lv 35 | Dryadelder — Lv 51 | Nature/Divine |
-| Mermidge (Uncommon) | Merrow — Lv 16 + walk 3 km as buddy | Mersong — Lv 32 | Mermajesty — Lv 48 | Water/Arcane |
+| Mermidge (Uncommon) | Mermist — Lv 16 + walk 3 km as buddy | Mermelody — Lv 32 | Mermajesty — Lv 48 | Water/Arcane |
 | Hobgob (Uncommon) | Hobgoblin — Lv 18 | Hobbrute — Lv 34 + daytime | Hobwarlord — Lv 50 | Earth/Shadow |
 | Quillfox (Uncommon) | Quilltail — Lv 20 | Quillscribe — Lv 36 | Quillsage — Lv 52 | Beast/Arcane |
 | Moonmoth (Uncommon) | Moonwing — Lv 19 | Moonveil — Lv 35 | Moonmonarch — Lv 51 | Arcane/Wind |
@@ -274,22 +280,22 @@ also has every evolved form, so you can spawn, battle or give any form.
 | Hydrakin (Rare) | Hydratwin — Lv 19 + walk 3 km as buddy | Hydratrio — Lv 35 | Hydralegion — Lv 51 | Water/Shadow |
 | Manticub (Rare) | Manticore — Lv 22 | Mantistinger — Lv 38 | Mantiprime — Lv 54 | Beast/Shadow |
 | Wyvernette (Epic) | Wyvern — Lv 24 | Wyvernblaze — Lv 40 | Wyvernpyre — Lv 52 + Apex Relic | Fire/Wind |
-| Stormowl (Epic) | Stormstrix — Lv 26 | Thunderstrix — Lv 42 + dawn | Tempeststrix — Lv 54 + Apex Relic | Wind/Arcane |
-| Sphynxa (Legendary) | Sphinx — Lv 30 + walk 3 km as buddy | Sphinxsage — Lv 48 | Sphinxzenith — Lv 62 + Apex Relic | Divine/Arcane |
+| Stormowl (Epic) | Stormhoot — Lv 26 | Stormstrix — Lv 42 + dawn | Stormstrigon — Lv 54 + Apex Relic | Wind/Arcane |
+| Sphynxa (Legendary) | Sphynx — Lv 30 + walk 3 km as buddy | Sphynxsage — Lv 48 | Sphynxzenith — Lv 62 + Apex Relic | Divine/Arcane |
 
 ### Super Nintendo World
 
 | Base | Stage 1 | Stage 2 | Final form | Final types |
 | --- | --- | --- | --- | --- |
 | Hopspring (Common) | Hopleaf — Lv 16 | Hopbloom — Lv 32 | Hopgrove — Lv 48 | Nature/Pixel |
-| Bitknight (Common) | Byteknight — Lv 16 | Bytepaladin — Lv 32 | Bytechampion — Lv 48 | Pixel/Earth |
-| Jumpjelly (Common) | Jellyhop — Lv 16 | Jellybounce — Lv 32 | Gigajelly — Lv 48 | Water/Pixel |
+| Bitknight (Common) | Bitlancer — Lv 16 | Bitpaladin — Lv 32 | Bitchampion — Lv 48 | Pixel/Earth |
+| Jumpjelly (Common) | Jumpjellop — Lv 16 | Jumpjellurge — Lv 32 | Jumpjellion — Lv 48 | Water/Pixel |
 | Cloudrush (Uncommon) | Clouddash — Lv 17 | Cloudblitz — Lv 29 + Turbo Chip | Cloudturbo — Lv 49 | Wind/Pixel |
 | Blockbo (Rare) | Blockstack — Lv 18 | Blocktower — Lv 34 + daytime | Blockcastle — Lv 50 | Earth/Pixel |
 | Champion Blip (Legendary) | Master Blip — Lv 31 | Legend Blip — Lv 49 | Ultimate Blip — Lv 63 + Apex Relic | Pixel/Divine |
 | Shroomkin (Common) | Shroomcap — Lv 14 | Shroomspore — Lv 30 | Shroomsage — Lv 42 + Turbo Chip | Nature/Pixel |
 | Shellbo (Common) | Shellspin — Lv 14 | Shelltank — Lv 26 + Turbo Chip | Shellmegaton — Lv 46 | Water/Pixel |
-| Spinyball (Common) | Spikeroll — Lv 15 | Spikewheel — Lv 31 + daytime | Spikecrusher — Lv 47 | Earth/Pixel |
+| Spinyball (Common) | Spinyroll — Lv 15 | Spinywheel — Lv 31 + daytime | Spinycrusher — Lv 47 | Earth/Pixel |
 | Coinbug (Common) | Coinbeetle — Lv 18 | Coinhoard — Lv 34 + night | Coinjackpot — Lv 50 | Pixel/Divine |
 | Blazebloom (Common) | Blazepetal — Lv 17 | Blazeblossom — Lv 33 | Blazeflora — Lv 49 | Fire/Nature |
 | Jumpfrog (Common) | Jumptoad — Lv 18 | Jumpbullfrog — Lv 34 | Jumpgoliath — Lv 50 + night | Water/Pixel |
@@ -300,15 +306,15 @@ also has every evolved form, so you can spawn, battle or give any form.
 | Kartlet (Uncommon) | Kartdrift — Lv 16 | Kartboost — Lv 32 + night | Kartnitro — Lv 48 | Pixel/Earth |
 | Bubblop (Uncommon) | Bubblepop — Lv 19 | Bubblefoam — Lv 35 + night | Bubbleflood — Lv 51 | Water/Pixel |
 | Gearling (Uncommon) | Gearspring — Lv 19 | Gearclock — Lv 31 + Turbo Chip | Gearcolossus — Lv 51 | Earth/Pixel |
-| Lavablob (Uncommon) | Magmaglob — Lv 20 | Magmaooze — Lv 36 | Magmatitan — Lv 48 + Turbo Chip | Fire/Pixel |
+| Lavablob (Uncommon) | Lavaglob — Lv 20 | Lavabloop — Lv 36 | Lavablobius — Lv 48 + Turbo Chip | Fire/Pixel |
 | Iceblock (Uncommon) | Icefloe — Lv 17 | Iceberg — Lv 33 | Iceglacier — Lv 49 | Water/Earth |
 | Rocketbolt (Uncommon) | Rocketjet — Lv 20 | Rocketcomet — Lv 36 | Rocketnova — Lv 52 | Fire/Pixel |
 | Tilebug (Rare) | Tilebeetle — Lv 20 | Tilemosaic — Lv 36 | Tilearchitect — Lv 48 + Turbo Chip | Earth/Pixel |
 | Cartrikin (Rare) | Cartridge — Lv 19 | Cartrimega — Lv 35 | Cartrigiga — Lv 51 | Pixel/Arcane |
 | Boomerling (Rare) | Boomerang — Lv 20 | Boomerwhirl — Lv 36 + dawn | Boomercyclone — Lv 52 | Wind/Beast |
 | Bitechomp (Rare) | Bitecrunch — Lv 20 | Bitegnash — Lv 36 | Bitegorge — Lv 52 | Beast/Shadow |
-| Turbolt (Epic) | Machbolt — Lv 24 | Hyperbolt — Lv 40 | Warpbolt — Lv 52 + Apex Relic | Pixel/Wind |
-| Bosskin (Epic) | Bossbrute — Lv 22 | Megaboss — Lv 38 + daytime | Overboss — Lv 50 + Apex Relic | Fire/Earth |
+| Turbolt (Epic) | Turbomach — Lv 24 | Turbohype — Lv 40 | Turbowarp — Lv 52 + Apex Relic | Pixel/Wind |
+| Bosskin (Epic) | Bossbrute — Lv 22 | Bosstitan — Lv 38 + daytime | Bosslord — Lv 50 + Apex Relic | Fire/Earth |
 | Neonix (Epic) | Neonflash — Lv 22 + walk 3 km as buddy | Neonprism — Lv 38 | Neonzenith — Lv 50 + Apex Relic | Pixel/Divine |
 | Grand Glitch (Legendary) | Prime Glitch — Lv 32 | Omega Glitch — Lv 46 + Turbo Chip | Null Glitch — Lv 64 + Apex Relic | Pixel/Shadow |
 
@@ -340,7 +346,7 @@ also has every evolved form, so you can spawn, battle or give any form.
 | Chimerkit (Uncommon) | Chimerclaw — Lv 19 | Chimerbeast — Lv 35 + daytime | Chimera — Lv 51 | Fire/Beast |
 | Hadeskid (Uncommon) | Hadesflame — Lv 18 | Hadesgate — Lv 34 + night | Hadesthrone — Lv 50 | Shadow/Divine |
 | Valkyrlet (Rare) | Valkyrie — Lv 22 + walk 3 km as buddy | Valkyrspear — Lv 38 | Valkyrsaga — Lv 54 | Divine/Wind |
-| Tridento (Rare) | Triton — Lv 18 | Tritontide — Lv 34 + night | Tritonreign — Lv 50 | Water/Divine |
+| Tridento (Rare) | Trident — Lv 18 | Tridentide — Lv 34 + night | Tridentitan — Lv 50 | Water/Divine |
 | Sleipkin (Rare) | Sleipstride — Lv 22 + walk 3 km as buddy | Sleipgallop — Lv 38 | Sleipnir — Lv 54 | Wind/Beast |
 | Krakenkin (Rare) | Kraken — Lv 21 | Krakengrip — Lv 37 + night | Krakentitan — Lv 53 | Water/Shadow |
 | Jormy (Epic) | Jormcoil — Lv 22 + walk 3 km as buddy | Jormserpent — Lv 38 | Jormungandr — Lv 50 + Apex Relic | Water/Earth |

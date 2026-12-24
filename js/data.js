@@ -1614,25 +1614,25 @@ const CHALLENGES = [
   { id: "wins_100",        name: "Champion",          desc: "Win 100 battles.",                    stat: "wins",             goal: 100 },
   { id: "chests_50",       name: "Treasure hunter",   desc: "Open 25 chests.",                     stat: "chests",           goal: 25 },   // id kept from when it was 50 (saves use it)
   { id: "lands_all",       name: "World hopper",      desc: "Visit all five lands.",               stat: "lands",            goal: 5 },
-  { id: "dex_50",          name: "Scholar",           desc: "Catch 50 different kinds of Uni.",    stat: "dex",              goal: 50 },
+  { id: "dex_50",          name: "Scholar",           desc: "Catch 50 different Unis. All forms of one Uni count as one.",    stat: "dex",              goal: 50 },
   { id: "level_30",        name: "Strong bond",       desc: "Raise a Uni to level 30.",            stat: "level",            goal: 30 },
-  { id: "dex_gloom",       name: "Monster hunter",    desc: "Catch every Uni in Dark Universe.",   stat: "dexLand:gloom",    goal: "all" },
-  { id: "dex_dragon",      name: "Dragon master",     desc: "Catch every Uni on the Isle of Berk.", stat: "dexLand:dragon",  goal: "all" },
-  { id: "dex_arcane",      name: "Archmage",          desc: "Catch every Uni in the Wizarding World.", stat: "dexLand:arcane", goal: "all" },
-  { id: "dex_pixel",       name: "Completionist",     desc: "Catch every Uni in Super Nintendo World.", stat: "dexLand:pixel", goal: "all" },
-  { id: "dex_hub",         name: "Myth keeper",       desc: "Catch every Uni in Celestial Park.",  stat: "dexLand:hub",      goal: "all" },
+  { id: "dex_gloom",       name: "Monster hunter",    desc: "Catch every Uni in Dark Universe, in any form.",   stat: "dexLand:gloom",    goal: "all" },
+  { id: "dex_dragon",      name: "Dragon master",     desc: "Catch every Uni on the Isle of Berk, in any form.", stat: "dexLand:dragon",  goal: "all" },
+  { id: "dex_arcane",      name: "Archmage",          desc: "Catch every Uni in the Wizarding World, in any form.", stat: "dexLand:arcane", goal: "all" },
+  { id: "dex_pixel",       name: "Completionist",     desc: "Catch every Uni in Super Nintendo World, in any form.", stat: "dexLand:pixel", goal: "all" },
+  { id: "dex_hub",         name: "Myth keeper",       desc: "Catch every Uni in Celestial Park, in any form.",  stat: "dexLand:hub",      goal: "all" },
   { id: "set_hub_chests", name: "Starfarer hunter", desc: "Open 8 chests in Celestial Park.", stat: "chestsLand:hub", goal: 8 },
-  { id: "set_hub_dex", name: "Starfarer scholar", desc: "Catch 12 different kinds of Uni from Celestial Park.", stat: "dexLand:hub", goal: 12 },
+  { id: "set_hub_dex", name: "Starfarer scholar", desc: "Catch 12 different Unis from Celestial Park. All forms of one Uni count as one.", stat: "dexLand:hub", goal: 12 },
   { id: "set_gloom_chests", name: "Nightwatch hunter", desc: "Open 8 chests in Dark Universe.", stat: "chestsLand:gloom", goal: 8 },
-  { id: "set_gloom_dex", name: "Nightwatch scholar", desc: "Catch 12 different kinds of Uni from Dark Universe.", stat: "dexLand:gloom", goal: 12 },
+  { id: "set_gloom_dex", name: "Nightwatch scholar", desc: "Catch 12 different Unis from Dark Universe. All forms of one Uni count as one.", stat: "dexLand:gloom", goal: 12 },
   { id: "set_pixel_chests", name: "Arcade hero hunter", desc: "Open 8 chests in Super Nintendo World.", stat: "chestsLand:pixel", goal: 8 },
-  { id: "set_pixel_dex", name: "Arcade hero scholar", desc: "Catch 12 different kinds of Uni from Super Nintendo World.", stat: "dexLand:pixel", goal: 12 },
+  { id: "set_pixel_dex", name: "Arcade hero scholar", desc: "Catch 12 different Unis from Super Nintendo World. All forms of one Uni count as one.", stat: "dexLand:pixel", goal: 12 },
   { id: "set_arcane_chests", name: "Spellwright hunter", desc: "Open 8 chests in Wizarding World.", stat: "chestsLand:arcane", goal: 8 },
-  { id: "set_arcane_dex", name: "Spellwright scholar", desc: "Catch 12 different kinds of Uni from Wizarding World.", stat: "dexLand:arcane", goal: 12 },
-  { id: "mon_count",       name: "Night at the castle", desc: "Catch 15 different kinds of Uni from Dark Universe.", stat: "dexLand:gloom", goal: 15 },
+  { id: "set_arcane_dex", name: "Spellwright scholar", desc: "Catch 12 different Unis from Wizarding World. All forms of one Uni count as one.", stat: "dexLand:arcane", goal: 12 },
+  { id: "mon_count",       name: "Night at the castle", desc: "Catch 15 different Unis from Dark Universe. All forms of one Uni count as one.", stat: "dexLand:gloom", goal: 15 },
   { id: "mon_hunter",      name: "Monster hunter",    desc: "Catch 25 Shadow-type Unis.",              stat: "caughtType:shadow", goal: 25 },
   { id: "mon_hunter_coat", name: "Night patrol",      desc: "Open 15 chests in Dark Universe.",        stat: "chestsLand:gloom", goal: 15 },
-  { id: "mon_creature",    name: "It's alive!",       desc: "Catch 20 different kinds of Uni from Dark Universe.", stat: "dexLand:gloom", goal: 20 },
+  { id: "mon_creature",    name: "It's alive!",       desc: "Catch 20 different Unis from Dark Universe. All forms of one Uni count as one.", stat: "dexLand:gloom", goal: 20 },
   { id: "mon_bride",       name: "The bride",         desc: "Open 25 chests in Dark Universe.",        stat: "chestsLand:gloom", goal: 25 },
   { id: "mon_phantom",     name: "The opera ghost",   desc: "Catch 40 Unis in Dark Universe.",         stat: "caughtLand:gloom", goal: 40 },
   { id: "mon_assistant",   name: "Mad science",       desc: "Evolve Unis 15 times.",                   stat: "evolved",          goal: 15 },
@@ -1642,7 +1642,7 @@ const CHALLENGES = [
   { id: "mon_swamp",       name: "Out of the bog",    desc: "Catch 30 Water-type Unis.",               stat: "caughtType:water", goal: 30 },
   { id: "mon_swamp_top",   name: "Deep in the marsh", desc: "Open 35 chests in Dark Universe.",        stat: "chestsLand:gloom", goal: 35 },
   { id: "set_dragon_chests", name: "Dragonrider hunter", desc: "Open 8 chests in the Isle of Berk.", stat: "chestsLand:dragon", goal: 8 },
-  { id: "set_dragon_dex", name: "Dragonrider scholar", desc: "Catch 12 different kinds of Uni from the Isle of Berk.", stat: "dexLand:dragon", goal: 12 },
+  { id: "set_dragon_dex", name: "Dragonrider scholar", desc: "Catch 12 different Unis from the Isle of Berk. All forms of one Uni count as one.", stat: "dexLand:dragon", goal: 12 },
 ];
 
 /* ---------- WORLD_MAP: the real-world map outside the park -----------------
@@ -2021,8 +2021,44 @@ const EVOLUTIONS = {
      Everything here is optional to change; docs/EVOLUTIONS.md explains it. */
   classic: {
     on: true,             // false = no new classic Unis appear (the ones players own stay)
-    prefix: "Classic",    // its name is "Classic Vamplet" ...
-    names: {},            // ... unless you give it its own: { vamplet: "Vampbun" }
+    prefix: "Classic",    // the name of a classic that isn't in the list below: "Classic Vamplet"
+    /* their names, by base id. Build them off the base Uni's name (Vamplet -> Vampip), then run
+       node tools/check_names.mjs: it finds doubles and names that stray, and writes docs/UNI-NAMES.md */
+    names: {
+      // Dark Universe
+      vamplet: "Vampip", stitchkin: "Stitchit", howlpup: "Howlpip", wrapsy: "Wrapling", wailwisp: "Wailet", grimlord: "Squire Grimdusk",
+      batling: "Batbit", gargoylet: "Gargnub", ghoulie: "Ghoulet", pumpkid: "Pumpseed", ravenwick: "Ravenpip", cryptmouse: "Cryptsqueak",
+      lanternling: "Lanternwick", cobwebber: "Cobweblet", candlewick: "Candlestub", bonebun: "Bonebit", bogling: "Boglet", hollowcloak: "Hollowboo",
+      stitchbelle: "Stitchbell", hunchling: "Hunchlet", banshling: "Banshpeep", mothmire: "Mothpuff", igorlet: "Igorb", phantomime: "Phantomini",
+      jekkle: "Jekklet", mummikin: "Mummibean", wolfmoor: "Wolfpuff", moonhowl: "Moonpup", pharaun: "Pharabun", phantasm: "Phantaswee",
+      titanstitch: "Titanbutton",
+      // Isle of Berk
+      emberwing: "Emberbit", tidefang: "Tidebub", gustail: "Gustpuff", boulderback: "Bouldernub", voltwing: "Voltpip", skyking: "Frostbud",
+      sparkwhelp: "Sparkwink", mudsnout: "Mudpie", fjordfin: "Fjordfry", puffsnap: "Puffpeep", woolhorn: "Wooltuft", yakbun: "Yakbean",
+      thornscale: "Thornbud", pinewhisk: "Pinekit", hearthling: "Hearthcoal", cinderhorn: "Cinderspeck", reefrunner: "Reefbub",
+      cliffclaw: "Cliffchick", smokesnout: "Smokepuff", runeshield: "Runepebble", mossmaw: "Mosstuft", shellwing: "Shellegg", gemscale: "Gemspeck",
+      stormtalon: "Stormchick", lavaback: "Lavadrop", bogwing: "Bogmite", seastack: "Seastump", skyreaver: "Skyrunt", tidewyrm: "Tidewiggle",
+      volcanorr: "Volcanub",
+      // Wizarding World
+      hootome: "Hootlet", mandrook: "Mandsprout", griffling: "Griffluff", glimmerhoof: "Glimmerfoal", flarefeather: "Flarechick",
+      basiliss: "Basilbean", gnomish: "Gnomebud", pixwick: "Pixmote", sprigsprite: "Sprigseed", boggle: "Boggleboo", leprechling: "Leprebean",
+      cauldrabbit: "Cauldbun", spellcat: "Spellkit", broomkin: "Broomtwig", inkimp: "Inkdrop", kelplet: "Kelpbud", salamandle: "Salamini",
+      cockatrix: "Cockatwee", dryadling: "Dryadseed", mermidge: "Mermite", hobgob: "Hobnub", quillfox: "Quillkit", moonmoth: "Moonmote",
+      hipkin: "Hipfoal", crystowl: "Crystchick", hydrakin: "Hydralet", manticub: "Mantikit", wyvernette: "Wyvernub", thunderowl: "Stormowlet",
+      sphynxa: "Sphynxkit",
+      // Super Nintendo World
+      hopspring: "Hopseed", bitknight: "Bitsquire", jumpjelly: "Jumpjellet", cloudrush: "Cloudpuff", blockbo: "Blockbit", hiscore: "Rookie Blip",
+      shroomkin: "Shroombutton", shellbo: "Shellbean", spinyball: "Spinybean", coinbug: "Coinmite", blazebloom: "Blazebud", jumpfrog: "Jumptad",
+      brickbird: "Brickchick", pixelpup: "Pixelpip", joybit: "Joybutton", glitchling: "Glitchdot", kartlet: "Kartpedal", bubblop: "Bubblet",
+      gearling: "Gearcog", lavablob: "Lavablip", iceblock: "Icecube", rocketbolt: "Rocketspark", tilebug: "Tilechip", cartrikin: "Cartrichip",
+      boomerling: "Boomertwig", chompling: "Bitenibble", turbolt: "Turbobit", bosskin: "Bosslet", neonix: "Neonwink", grandglitch: "Mini Glitch",
+      // Celestial Park
+      anubun: "Anupup", rakit: "Ra-cub", boltlet: "Boltspark", kitsuko: "Kitsubi", gorgie: "Gorglet", quetzi: "Quetzip", fenrikin: "Fenripup",
+      bastykit: "Bastypurr", horlet: "Horpeep", thothy: "Thothlet", pegasi: "Pegapony", minotot: "Minocalf", cyclopip: "Cyclodot", muninn: "Munini",
+      goatling: "Goatkid", yggling: "Yggseed", hermey: "Hermlet", athenowl: "Athenpeep", selenette: "Seleglow", cerbipup: "Cerbitot",
+      tengulet: "Tenguchick", chimerkit: "Chimercub", hadeskid: "Hadestot", valkyrlet: "Valkyrpip", tridento: "Tridentot", sleipkin: "Sleipfoal",
+      krakenkin: "Krakenink", jormy: "Jormlet", sekhmara: "Sekhcub", olympa: "Olympip",
+    },
     stats: 0.88,          // base stats, compared with the base Uni
     size: 0.85,           // height, compared with the base Uni
     level: 0.5,           // it evolves at this share of the level the base Uni evolves at (Lv 16 -> Lv 8) ...
@@ -2095,23 +2131,23 @@ const EVOLUTIONS = {
   ["ravenwick",    "Ravenflit",       "Ravengale",       "Ravenstorm", "18 34+dawn 50"],
   ["cryptmouse",   "Cryptrat",        "Cryptclaw",       "Cryptrex", "15 31 47"],
   ["lanternling",  "Lanternglow",     "Lanternblaze",    "Lanternpyre", "15 31 47"],
-  ["cobwebber",    "Webweaver",       "Webfang",         "Webtyrant", "16 32 48"],
+  ["cobwebber",     "Cobweaver",       "Cobfang",         "Cobtyrant", "16 32 48"],
   ["candlewick",   "Candleflick",     "Candleblaze",     "Candlepyre", "18+walk:3 34 50"],
   ["bonebun",      "Bonehare",        "Bonejack",        "Bonereaper", "17 33 49+night"],
   ["bogling",      "Bogslosh",        "Bogsurge",        "Boghemoth", "18 30+evo_moon 50"],
   ["hollowcloak",  "Hollowshade",     "Hollowshroud",    "Hollowumbra", "19 35 47+evo_moon"],
-  ["stitchbelle",  "Spoolbelle",      "Velvetbelle",     "Stormbelle", "17 29+evo_moon 49"],
+  ["stitchbelle",   "Stitchbellise",   "Stitchbellora",   "Stitchbellune", "17 29+evo_moon 49"],
   ["hunchling",    "Hunchbell",       "Hunchbelfry",     "Hunchtitan", "18+walk:3 34 50"],
   ["banshling",    "Banshee",         "Banshriek",       "Banshnoctis", "16 32 48"],
   ["mothmire",     "Mothglow",        "Mothsquall",      "Mothtempest", "19 35 51"],
   ["igorlet",      "Igorclod",        "Igorcrag",        "Igormonolith", "16 32 44+evo_moon"],
   ["phantomime",   "Phantenor",       "Phantaria",       "Phantopera", "22 38 54+night"],
-  ["jekkle",       "Jekhyde",         "Hydefang",        "Hydelord", "21 33+evo_moon 53"],
+  ["jekkle",        "Jekhyde",         "Jekfang",         "Jeklord", "21 33+evo_moon 53"],
   ["mummikin",     "Mummidust",       "Mummitomb",       "Mummiregent", "20 36 52"],
-  ["wolfmoor",     "Moorprowl",       "Moorstalker",     "Moorlycan", "19 35 51+night"],
+  ["wolfmoor",      "Wolfprowl",       "Wolfstalker",     "Wolflycan", "19 35 51+night"],
   ["moonhowl",     "Moonmane",        "Moonfang",        "Moonrex", "23 35+evo_moon 51+evo_relic"],
   ["pharaun",      "Pharadune",       "Pharascarab",     "Pharasolis", "25 37+evo_moon 53+evo_relic"],
-  ["phantasm",     "Phasmist",        "Phasmora",        "Phasmeclipse", "25 37+evo_moon 53+evo_relic"],
+  ["phantasm",      "Phantasmist",     "Phantasmora",     "Phantasmeclipse", "25 37+evo_moon 53+evo_relic"],
   ["titanstitch",  "Titanbolt",       "Titanquake",      "Titanmount", "29+walk:3 47 61+evo_relic"],
   /* ---------------- Isle of Berk ---------------- */
   ["emberwing",    "Emberscale",      "Emberdrake",      "Emberwyrm", "16 32 48"],
@@ -2139,11 +2175,11 @@ const EVOLUTIONS = {
   ["gemscale",     "Gemshard",        "Gemprism",        "Gemdiadem", "18 34 50+day"],
   ["stormtalon",   "Stormrake",       "Stormrend",       "Stormwrath", "22 34+evo_ember 54"],
   ["lavaback",     "Lavacrust",       "Lavaflow",        "Lavamagnus", "19+walk:3 35 51"],
-  ["bogwing",      "Marshreed",       "Marshglide",      "Marshdrake", "19+walk:3 35 51"],
-  ["seastack",     "Seacliff",        "Seamount",        "Seatitan", "19 35+night 51"],
-  ["skyreaver",    "Skyrender",       "Skyravager",      "Skyscourge", "25 41 53+evo_relic"],
-  ["tidewyrm",     "Deepwyrm",        "Abysswyrm",       "Maelwyrm", "26 42 54+evo_relic"],
-  ["volcanorr",    "Magmanorr",       "Infernorr",       "Cataclorr", "30 48 62+evo_relic"],
+  ["bogwing",       "Bogwhir",         "Bogwyvern",       "Bogwyrm", "19+walk:3 35 51"],
+  ["seastack",      "Seastone",        "Seastorm",        "Seastitan", "19 35+night 51"],
+  ["skyreaver",     "Skyrender",       "Skyravager",      "Skyreign", "25 41 53+evo_relic"],
+  ["tidewyrm",      "Tidewyrl",        "Tidewyrath",      "Tidewyrlord", "26 42 54+evo_relic"],
+  ["volcanorr",     "Volcanoth",       "Volcanorage",     "Volcanotitan", "30 48 62+evo_relic"],
   /* ---------------- Wizarding World ---------------- */
   ["hootome",      "Hootscroll",      "Hootlibram",      "Hootgrimoire", "16 32 48"],
   ["mandrook",     "Mandroot",        "Mandrashriek",    "Mandragora", "16 32 48"],
@@ -2154,7 +2190,7 @@ const EVOLUTIONS = {
   ["gnomish",      "Gnomebeard",      "Gnomesmith",      "Gnomekeeper", "14 30 46"],
   ["pixwick",      "Pixglint",        "Pixprank",        "Pixarchon", "16 32 48"],
   ["sprigsprite",  "Sprigbloom",      "Sprigsylph",      "Sprigelder", "17 33 49"],
-  ["boggle",       "Boggart",         "Bogshade",        "Bogphantom", "17 33+night 49"],
+  ["boggle",        "Boggart",         "Bogglurk",        "Boggloom", "17 33+night 49"],
   ["leprechling",  "Leprechaun",      "Lepregold",       "Leprefortune", "17 33 45+evo_rune"],
   ["cauldrabbit",  "Cauldhare",       "Cauldbubble",     "Cauldmagus", "14 30 46+dusk"],
   ["spellcat",     "Spellpaw",        "Spellcoven",      "Spellwarlock", "17 33 49+night"],
@@ -2162,9 +2198,9 @@ const EVOLUTIONS = {
   ["inkimp",       "Inkblot",         "Inkscrawl",       "Inkcodex", "15 27+evo_rune 47"],
   ["kelplet",      "Kelpie",          "Kelpmane",        "Kelpstallion", "18 34 50"],
   ["salamandle",   "Salamander",      "Salamagma",       "Salamancer", "18 34 50"],
-  ["cockatrix",    "Roostrix",        "Roostcrest",      "Roostreign", "19 35 51"],
+  ["cockatrix",     "Cockatrice",      "Cockatreign",     "Cockatyrant", "19 35 51"],
   ["dryadling",    "Dryad",           "Dryadbloom",      "Dryadelder", "19 35 51"],
-  ["mermidge",     "Merrow",          "Mersong",         "Mermajesty", "16+walk:3 32 48"],
+  ["mermidge",      "Mermist",         "Mermelody",       "Mermajesty", "16+walk:3 32 48"],
   ["hobgob",       "Hobgoblin",       "Hobbrute",        "Hobwarlord", "18 34+day 50"],
   ["quillfox",     "Quilltail",       "Quillscribe",     "Quillsage", "20 36 52"],
   ["moonmoth",     "Moonwing",        "Moonveil",        "Moonmonarch", "19 35 51"],
@@ -2173,18 +2209,18 @@ const EVOLUTIONS = {
   ["hydrakin",     "Hydratwin",       "Hydratrio",       "Hydralegion", "19+walk:3 35 51"],
   ["manticub",     "Manticore",       "Mantistinger",    "Mantiprime", "22 38 54"],
   ["wyvernette",   "Wyvern",          "Wyvernblaze",     "Wyvernpyre", "24 40 52+evo_relic"],
-  ["thunderowl",   "Stormstrix",      "Thunderstrix",    "Tempeststrix", "26 42+dawn 54+evo_relic"],
-  ["sphynxa",      "Sphinx",          "Sphinxsage",      "Sphinxzenith", "30+walk:3 48 62+evo_relic"],
+  ["thunderowl",    "Stormhoot",       "Stormstrix",      "Stormstrigon", "26 42+dawn 54+evo_relic"],
+  ["sphynxa",       "Sphynx",          "Sphynxsage",      "Sphynxzenith", "30+walk:3 48 62+evo_relic"],
   /* ---------------- Super Nintendo World ---------------- */
   ["hopspring",    "Hopleaf",         "Hopbloom",        "Hopgrove", "16 32 48"],
-  ["bitknight",    "Byteknight",      "Bytepaladin",     "Bytechampion", "16 32 48"],
-  ["jumpjelly",    "Jellyhop",        "Jellybounce",     "Gigajelly", "16 32 48"],
+  ["bitknight",     "Bitlancer",       "Bitpaladin",      "Bitchampion", "16 32 48"],
+  ["jumpjelly",     "Jumpjellop",      "Jumpjellurge",    "Jumpjellion", "16 32 48"],
   ["cloudrush",    "Clouddash",       "Cloudblitz",      "Cloudturbo", "17 29+evo_chip 49"],
   ["blockbo",      "Blockstack",      "Blocktower",      "Blockcastle", "18 34+day 50"],
   ["hiscore",      "Master Blip",     "Legend Blip",     "Ultimate Blip", "31 49 63+evo_relic"],
   ["shroomkin",    "Shroomcap",       "Shroomspore",     "Shroomsage", "14 30 42+evo_chip"],
   ["shellbo",      "Shellspin",       "Shelltank",       "Shellmegaton", "14 26+evo_chip 46"],
-  ["spinyball",    "Spikeroll",       "Spikewheel",      "Spikecrusher", "15 31+day 47"],
+  ["spinyball",     "Spinyroll",       "Spinywheel",      "Spinycrusher", "15 31+day 47"],
   ["coinbug",      "Coinbeetle",      "Coinhoard",       "Coinjackpot", "18 34+night 50"],
   ["blazebloom",   "Blazepetal",      "Blazeblossom",    "Blazeflora", "17 33 49"],
   ["jumpfrog",     "Jumptoad",        "Jumpbullfrog",    "Jumpgoliath", "18 34 50+night"],
@@ -2195,15 +2231,15 @@ const EVOLUTIONS = {
   ["kartlet",      "Kartdrift",       "Kartboost",       "Kartnitro", "16 32+night 48"],
   ["bubblop",      "Bubblepop",       "Bubblefoam",      "Bubbleflood", "19 35+night 51"],
   ["gearling",     "Gearspring",      "Gearclock",       "Gearcolossus", "19 31+evo_chip 51"],
-  ["lavablob",     "Magmaglob",       "Magmaooze",       "Magmatitan", "20 36 48+evo_chip"],
+  ["lavablob",      "Lavaglob",        "Lavabloop",       "Lavablobius", "20 36 48+evo_chip"],
   ["iceblock",     "Icefloe",         "Iceberg",         "Iceglacier", "17 33 49"],
   ["rocketbolt",   "Rocketjet",       "Rocketcomet",     "Rocketnova", "20 36 52"],
   ["tilebug",      "Tilebeetle",      "Tilemosaic",      "Tilearchitect", "20 36 48+evo_chip"],
   ["cartrikin",    "Cartridge",       "Cartrimega",      "Cartrigiga", "19 35 51"],
   ["boomerling",   "Boomerang",       "Boomerwhirl",     "Boomercyclone", "20 36+dawn 52"],
   ["chompling",    "Bitecrunch",      "Bitegnash",       "Bitegorge", "20 36 52"],
-  ["turbolt",      "Machbolt",        "Hyperbolt",       "Warpbolt", "24 40 52+evo_relic"],
-  ["bosskin",      "Bossbrute",       "Megaboss",        "Overboss", "22 38+day 50+evo_relic"],
+  ["turbolt",       "Turbomach",       "Turbohype",       "Turbowarp", "24 40 52+evo_relic"],
+  ["bosskin",       "Bossbrute",       "Bosstitan",       "Bosslord", "22 38+day 50+evo_relic"],
   ["neonix",       "Neonflash",       "Neonprism",       "Neonzenith", "22+walk:3 38 50+evo_relic"],
   ["grandglitch",  "Prime Glitch",    "Omega Glitch",    "Null Glitch", "32 46+evo_chip 64+evo_relic"],
   /* ---------------- Celestial Park ---------------- */
@@ -2231,7 +2267,7 @@ const EVOLUTIONS = {
   ["chimerkit",    "Chimerclaw",      "Chimerbeast",     "Chimera", "19 35+day 51"],
   ["hadeskid",     "Hadesflame",      "Hadesgate",       "Hadesthrone", "18 34+night 50"],
   ["valkyrlet",    "Valkyrie",        "Valkyrspear",     "Valkyrsaga", "22+walk:3 38 54"],
-  ["tridento",     "Triton",          "Tritontide",      "Tritonreign", "18 34+night 50"],
+  ["tridento",      "Trident",         "Tridentide",      "Tridentitan", "18 34+night 50"],
   ["sleipkin",     "Sleipstride",     "Sleipgallop",     "Sleipnir", "22+walk:3 38 54"],
   ["krakenkin",    "Kraken",          "Krakengrip",      "Krakentitan", "21 37+night 53"],
   ["jormy",        "Jormcoil",        "Jormserpent",     "Jormungandr", "22+walk:3 38 50+evo_relic"],
@@ -2934,6 +2970,13 @@ const RAID_UNIS = [
   }
 })();
 
+/* ---------- UNIDEX: every form of every Uni, in order (js/unidex.js, docs/UNIDEX.md) ---------- */
+const UNIDEX = {
+  numbers: true,             // show each form's number
+  unknown: "???",            // the name of a form you haven't met
+  singles: "Don't evolve",    // the heading above each land's Mythical, leader Uni and group boss
+};
+
 /* =====================================================================
    UNIBOX — the list of every Uni you own, each Uni's stats page,
    Uni Power and battle turn order (js/unibox.js; guide: docs/UNIBOX.md)
@@ -2990,14 +3033,14 @@ const UNIBOX = {
                     ("asc" = A-Z / low first, "desc" = high first). Tap again to flip. */
   pageSize: 60,
   longPressMs: 500,
-  defaultSort: "recent",
+  defaultSort: "species",
   sorts: [
+    { id: "species", label: "Unidex",  dir: "asc" },   // evolution lines together, first form to final form
     { id: "recent",  label: "Recent",  dir: "desc" },
     { id: "power",   label: "Power",   dir: "desc" },
     { id: "level",   label: "Level",   dir: "desc" },
     { id: "name",    label: "Name",    dir: "asc" },
-    { id: "species", label: "Species", dir: "asc" },
-    { id: "type",    label: "Type",    dir: "asc" },
+        { id: "type",    label: "Type",    dir: "asc" },
     { id: "rarity",  label: "Rarity",  dir: "desc" },
     { id: "land",    label: "Land",    dir: "asc" },
   ],

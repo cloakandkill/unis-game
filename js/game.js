@@ -6,32 +6,33 @@
    battle · catching · team/bag/dex sheets · friends & trading · boot
    ===================================================================== */
 import * as THREE from 'three';
-import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261224.1813';
-import { connect } from './net.js?v=20261224.1813';
-import { tickAnims } from './models.js?v=20261224.1813';
-import { FIREBASE, DEV } from './config.js?v=20261224.1813';
-import { DEV_TOOLS } from './dev-tools.js?v=20261224.1813';
-import * as DIAG from './diag.js?v=20261224.1813';
-import * as PERM from './perms.js?v=20261224.1813';
-import { resolveLandmarks } from './landmarks.js?v=20261224.1813';
-import * as OUT from './outfits.js?v=20261224.1813';
-import * as LEAD from './leaders.js?v=20261224.1813';   // land leaders (LEADERS in data.js)
-import * as AU from './audio.js?v=20261224.1813';   // music, Uni cries and sound effects, made in code (SOUND in data.js)
-import * as TU from './tutorial.js?v=20261224.1813';   // the short tutorial for new players (TUTORIAL in data.js)
-import * as PH from './photo.js?v=20261224.1813';   // AR photo mode (PHOTO in data.js)
-import * as QU from './quests.js?v=20261224.1813';   // daily quests (QUESTS in data.js)
-import * as STA from './status.js?v=20261224.1813';   // battle status effects: burn, poison, sleep, paralysis, freeze (STATUS in data.js)
-import * as PL from './places.js?v=20261224.1813';   // healing springs and boss platforms on the real map (REAL_PLACES in data.js)
-import * as RAID from './raids.js?v=20261224.1813';   // ritual bosses (RAIDS in data.js)
-import { WM } from './worldmap.js?v=20261224.1813';
-import { paintParkMap, themeOf } from './themes.js?v=20261224.1813';
-import * as EV from './events.js?v=20261224.1813';
-import * as EVO from './evolve.js?v=20261224.1813';
-import * as UB from './unibox.js?v=20261224.1813';
-import * as SOC from './social.js?v=20261224.1813';
-import * as AUTH from './auth.js?v=20261224.1813';
-import * as MY from './mythic.js?v=20261224.1813';
-import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261224.1813';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
+import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261224.1835';
+import { connect } from './net.js?v=20261224.1835';
+import { tickAnims } from './models.js?v=20261224.1835';
+import { FIREBASE, DEV } from './config.js?v=20261224.1835';
+import { DEV_TOOLS } from './dev-tools.js?v=20261224.1835';
+import * as DIAG from './diag.js?v=20261224.1835';
+import * as PERM from './perms.js?v=20261224.1835';
+import { resolveLandmarks } from './landmarks.js?v=20261224.1835';
+import * as OUT from './outfits.js?v=20261224.1835';
+import * as LEAD from './leaders.js?v=20261224.1835';   // land leaders (LEADERS in data.js)
+import * as AU from './audio.js?v=20261224.1835';   // music, Uni cries and sound effects, made in code (SOUND in data.js)
+import * as TU from './tutorial.js?v=20261224.1835';   // the short tutorial for new players (TUTORIAL in data.js)
+import * as PH from './photo.js?v=20261224.1835';   // AR photo mode (PHOTO in data.js)
+import * as QU from './quests.js?v=20261224.1835';   // daily quests (QUESTS in data.js)
+import * as STA from './status.js?v=20261224.1835';   // battle status effects: burn, poison, sleep, paralysis, freeze (STATUS in data.js)
+import * as PL from './places.js?v=20261224.1835';   // healing springs and boss platforms on the real map (REAL_PLACES in data.js)
+import * as RAID from './raids.js?v=20261224.1835';   // ritual bosses (RAIDS in data.js)
+import { WM } from './worldmap.js?v=20261224.1835';
+import { paintParkMap, themeOf } from './themes.js?v=20261224.1835';
+import * as EV from './events.js?v=20261224.1835';
+import * as EVO from './evolve.js?v=20261224.1835';
+import * as UB from './unibox.js?v=20261224.1835';
+import * as DEX from './unidex.js?v=20261224.1835';
+import * as SOC from './social.js?v=20261224.1835';
+import * as AUTH from './auth.js?v=20261224.1835';
+import * as MY from './mythic.js?v=20261224.1835';
+import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261224.1835';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
 {
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1665,17 +1666,7 @@ function showBag() {
   const body = openSheet('Bag', groups.map(([t, kinds]) => { const ks = keys.filter((k) => kinds.includes(ITEMS[k].kind)); return ks.length ? `<h4>${t}</h4>${ks.map((k) => itemRow(k, false)).join('')}` : ''; }).join('') || '<p class="note">Your bag is empty. Open chests on the map to fill it.</p>');
   body.querySelectorAll('[data-use]').forEach((b) => b.onclick = () => useFromBag(b.dataset.use));
 }
-function showDex() {
-  const total = UNIS.length, got = UNIS.filter((u) => S.caught[u.id]).length;
-  const body = openSheet(`Unidex · ${got}/${total} caught`, LAND_ORDER.map((lid) => `<h4 style="color:${LANDS[lid].colour}">${esc(LANDS[lid].name)}</h4><div class="grid">${UNIS.filter((u) => u.land === lid).map((sp) => {
-    const face = EVO.dexFace(S, sp.id), seen = !!face, art = face || sp;   // only the classic met so far: it stands for the line
-    return `<button class="card ${seen ? '' : 'unseen'}" data-sid="${sp.id}">${S.caught[sp.id] ? `<span class="cnt">×${S.caught[sp.id]}</span>` : ''}${ART.uni(art, { shiny: !!S.shinies[art.id] })}<div style="font-weight:600">${seen ? esc(art.name) : '???'}</div>${rarityTag(sp)}${parkOnlyTag(sp)}</button>`;
-  }).join('')}</div>`).join('') + MY.dexHtml(S, rarityTag, ART, esc) + `<p class="note">${ART.shinyBadge(14)} marks a species you've caught a shiny of.</p>`);
-  body.querySelectorAll('[data-sid]').forEach((el) => el.onclick = () => {
-    const base = SPECIES[el.dataset.sid], sp = EVO.dexFace(S, base.id) || base; if (sp === base && !S.seen[sp.id] && !S.caught[sp.id]) return toast(parkOnlyUni(sp.id) ? `Find it in ${LANDS[sp.land].name}, only at Epic Universe` : 'Find it in ' + LANDS[sp.land].name);
-    modal(sp.name, sp.dex, [{ label: 'Close', value: 0 }], `<div>${ART.uni(sp, { size: 140 })}</div><div>${typeTags(sp)} ${rarityTag(sp)}</div><div class="sub">Lives in ${esc(LANDS[sp.land].name)}${parkOnlyUni(sp.id) ? ` · ${esc(PARK_EXCLUSIVE.label || 'Only at Epic')}: caught only in the park` : ''}</div>${EVO.lineHtml(sp)}<div style="margin-top:8px">${ART.uni(sp, { shiny: true, size: 70 })}<div class="sub">Shiny colours</div></div>`);
-  });
-}
+const showDex = () => DEX.show();   // js/unidex.js
 /* ---------- Settings (Menu > Settings) ----------
    Each entry is one section of the Settings sheet, in order. To add a setting, add an entry:
      { title: 'Sound', html: () => '<p>...</p><button class="btn" id="setSound">...</button>', wire: (body) => { ... } }
@@ -2047,7 +2038,7 @@ function showOnboard() {
 
 /* =============================== start =============================== */
 async function startGame() {
-  UB.init({ photo: (u) => openPhoto(u), S: () => S, SPECIES, TUNING, EVO, save, toast, modal, openSheet, closeSheet, stats, typesOf, nameOf, nameHtml, typeTags, rarityTag, uniSvg, byUid, repair, startBreed, showTeam,
+  UB.init({ bindLine: (el) => DEX.bindLine(el), photo: (u) => openPhoto(u), S: () => S, SPECIES, TUNING, EVO, save, toast, modal, openSheet, closeSheet, stats, typesOf, nameOf, nameHtml, typeTags, rarityTag, uniSvg, byUid, repair, startBreed, showTeam,
     setSheetCancel: (cb) => { G.sheetCancel = cb; }, setSheetRefresh: (f) => { G.sheetRefresh = f; } });
   repair(S);
   G.px = S.pos?.[0] ?? PARK.start[0]; G.py = S.pos?.[1] ?? PARK.start[1];
@@ -2065,6 +2056,7 @@ async function startGame() {
     idle: () => !G.busy && VIEW === 'map' && uiIdle() });
   EV.init({ S: () => S, save, toast, modal, openSheet, closeSheet, land: () => G.land, burst: (colour) => { if (GFX_OK && VIEW === 'map') VIEWS.world.burstAt(G.px, G.py, colour, 60); },
     idle: () => !G.busy && VIEW === 'map' && uiIdle() });
+  DEX.init({ S: () => S, SPECIES, toast, modal, openSheet, typeTags, rarityTag, parkOnly: parkOnlyUni });
   EVO.init({ S: () => S, SPECIES, save, toast, modal, learnMove, stats, nameOf, byUid, pickUni,
     idle: () => UB.settled(!B && !G.busy && !G.hatching && VIEW === 'map' && uiIdle()),   // free for UNIBOX.evolvePrompt.settleMs
     setBusy: (b) => { if (b) { G.evoWasBusy = G.busy; G.busy = true; G.route = null; } else { G.busy = !!G.evoWasBusy; } },

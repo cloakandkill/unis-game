@@ -15,6 +15,8 @@ Most changes are edits to **`js/data.js`**. It's a plain list of tables; each ha
 | Tune eggs and breeding | `EGGS` (docs/EGGS.md) |
 | Evolutions: names, levels, items, time of day | `EVOLUTIONS` at the end of `js/data.js` (docs/EVOLUTIONS.md) |
 | Uni Power (the strength number): weights for level, stats, best move, Agility, rarity | `UNIBOX.power` (docs/UNIBOX.md; check with `node tools/balance-sim.mjs`, section 9) |
+| Unidex: numbers and words | `UNIDEX` (docs/UNIDEX.md) |
+| Names of every form | `EVOLUTIONS.classic.names`, `EVOLUTIONS.lines`, then `node tools/check_names.mjs` |
 | Unibox: sort buttons and their first direction, Unis per page, hold time | `UNIBOX.sorts`, `pageSize`, `longPressMs`, `defaultSort` |
 | What releasing a Uni gives back | `UNIBOX.release` |
 | Turn-order messages and the FIRST tag in battles; the "can evolve" prompt after battles | `UNIBOX.turnOrder`, `UNIBOX.evolvePrompt` |
