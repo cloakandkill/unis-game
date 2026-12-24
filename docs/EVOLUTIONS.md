@@ -38,7 +38,7 @@ Ids are `<baseId>_0`. In a save, a trade and a player card a classic is stored a
 plus `cl: 1`, so a phone that still has an older build open shows the base Uni and never loses it
 (`pack` / `unpack` in `js/evolve.js`).
 
-**Unidex:** a classic has its own entry (docs/UNIDEX.md). It also counts for its line in land, type and "different Unis" challenges. **Auto battle** fights classics of any line you've caught.
+**Unidex:** a classic has its own entry and counts as its own Uni, like every form (docs/UNIDEX.md). **Auto battle** leaves forms you haven't had yet.
 
 After changing a classic's look: `python3 tools/blender/make_models.py --only howlpup` and `node tools/blender/fit_classics.mjs` (docs/MODELS.md), then its icons (docs/ICONS.md).
 

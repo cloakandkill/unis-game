@@ -15,6 +15,7 @@ Most changes are edits to **`js/data.js`**. It's a plain list of tables; each ha
 | Tune eggs and breeding | `EGGS` (docs/EGGS.md) |
 | Evolutions: names, levels, items, time of day | `EVOLUTIONS` at the end of `js/data.js` (docs/EVOLUTIONS.md) |
 | Uni Power (the strength number): weights for level, stats, best move, Agility, rarity | `UNIBOX.power` (docs/UNIBOX.md; check with `node tools/balance-sim.mjs`, section 9) |
+| Does evolving count as a new Uni, or as a catch? | `UNI_COUNTS` (docs/UNIDEX.md) |
 | Unidex: numbers and words | `UNIDEX` (docs/UNIDEX.md) |
 | Names of every form | `EVOLUTIONS.classic.names`, `EVOLUTIONS.lines`, then `node tools/check_names.mjs` |
 | Unibox: sort buttons and their first direction, Unis per page, hold time | `UNIBOX.sorts`, `pageSize`, `longPressMs`, `defaultSort` |
@@ -149,7 +150,7 @@ What a leader looks like over their landmark:
 
 A round ⚔ button sits on the map's bottom right, above any card at the bottom. Tapping it turns auto battle on (gold, "On"); tapping again turns it off.
 
-- While on, the nearest wild Uni within `AUTO_BATTLE.rangeMetres` (40 m) is fought in the background, one at a time, with no battle screen. It leaves shinies (`skipShiny`), mythicals (`skipRarities`) and Unis you have never caught (`skipNew`), so nothing special is lost.
+- While on, the nearest wild Uni within `AUTO_BATTLE.rangeMetres` (40 m) is fought in the background, one at a time, with no battle screen. It leaves shinies (`skipShiny`), mythicals (`skipRarities`) and forms you have never had (`skipNew`), so nothing special is lost.
 - The fight uses the real damage formula: your first standing Uni uses its strongest move, the wild one a random attack, the faster one goes first, and the next team Uni steps in if one faints. The result is decided when the fight starts and shows when it ends, `turns x secondsPerTurn` later but never under `minFightSeconds` (10 s), then a `restSeconds` (6 s) pause. That keeps it no faster than playing by hand.
 - On a win, **every team Uni that is still standing** gets the bench share of the XP (`TUNING.teamXpShare`, 0.5, of a normal win); there is no full-XP lead. Level-ups and new moves still pop up. Coins drop with the usual chance (`winCoins`). HP losses are real.
 - The beaten Uni disappears for you only (other players still see it), the same as after a normal battle.

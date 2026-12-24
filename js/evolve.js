@@ -21,8 +21,8 @@
    onWalk(km), repair(save). Saves gain only optional fields:
    u.buddyKm, u.evoSnooze, S.dex, S.stats.evolved, S.stats.finalForms.
    ===================================================================== */
-import * as AU from './audio.js?v=20261224.1841';   // sounds (SOUND in data.js)
-import { DEV_TOOLS } from './dev-tools.js?v=20261224.1841';
+import * as AU from './audio.js?v=20261224.1920';   // sounds (SOUND in data.js)
+import { DEV_TOOLS } from './dev-tools.js?v=20261224.1920';
 
 const E = typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : { lines: [], times: {}, items: {}, wild: [1, 0, 0, 0] };
 const FORMS = typeof EVO_FORMS !== 'undefined' ? EVO_FORMS : [];
@@ -63,8 +63,8 @@ export const pack = (o) => (o && isClassic(o.sid) ? { ...o, sid: baseOf(o.sid), 
 export function unpack(o) { if (o && o.cl) { delete o.cl; const c = SP(o.sid)?.evo?.line === o.sid && classicOf(o.sid); if (c) o.sid = c; } return o; }
 export const sidOf = (o) => (o?.cl && SP(o.sid)?.evo?.line === o.sid && classicOf(o.sid)) || o?.sid;
 export const packSave = (s) => ({ ...s, unis: (s.unis || []).map(pack), eggs: (s.eggs || []).map(pack) });
-/* a Uni joins you (caught, hatched, traded, starter): dex counts. A classic also counts for its line's dex entry,
-   land and type totals, which are kept under the base id. */
+/* a Uni joins you (caught, hatched, traded, starter): counts for exactly its own form (s.dex). s.caught is the older
+   counter, by base id for classics; it stays so that phones with an older build open keep working. */
 export function gained(s, u) {
   for (const id of isClassic(u.sid) ? [u.sid, baseOf(u.sid)] : [u.sid]) s.caught[id] = (s.caught[id] || 0) + 1;
   addDex(s, u.sid);
@@ -73,6 +73,27 @@ export function gained(s, u) {
 /* ---- the Unidex (js/unidex.js): every form has its own entry ----
    s.dex = { formId: how many you've had }. Older saves get it from what they already show (repairDex). */
 function addDex(s, id, n = 1) { s.dex = s.dex && typeof s.dex === 'object' ? s.dex : {}; s.dex[id] = (+s.dex[id] || 0) + n; }
+/* ---- counting: every form is its own Uni (UNI_COUNTS in data.js) ----
+   s.dexEvolved = { formId: how many of those came from evolving }. */
+const CNT = typeof UNI_COUNTS !== 'undefined' ? UNI_COUNTS : {};
+const notEvolved = (s, id) => { const c = classicOf(id); return Math.max(0, owned(s, id) - (+s.dexEvolved?.[id] || 0), c ? (+s.caught?.[id] || 0) - (+s.caught?.[c] || 0) : 0); };
+/* how many different forms match f (all forms when left out) */
+export const differentForms = (s, f = () => true) => Object.keys(s?.dex || {}).filter((id) => SP(id) && f(SP(id)) && (CNT.evolvingCountsAsNew === false ? notEvolved(s, id) : owned(s, id)) > 0).length;
+/* how many Unis in all that match f, each form by its own land, types and rarity ("Catch 10 Fire Unis") */
+export const caughtTotal = (s, f = () => true) => Object.keys(s?.dex || {}).reduce((n, id) => n + (SP(id) && f(SP(id)) ? (CNT.evolvingCountsAsCatch ? owned(s, id) : notEvolved(s, id)) : 0), 0);
+/* every form a land has (its evolution lines, Mythical, leader Uni and group boss) */
+export const formsIn = (land) => { const L = dexLands().find((l) => l.id === land); return L ? L.lines.flat().length + L.singles.length : 0; };
+/* once per save (Dec 24: until then only base Unis counted): notes which Unis you own have evolved, and moves the start
+   of running quests and event tasks along, so they keep the progress they had */
+function repairCounts(s) {
+  s.dexEvolved = s.dexEvolved && typeof s.dexEvolved === 'object' ? s.dexEvolved : {};
+  if (s.countV === 2) return; s.countV = 2;
+  for (const u of s.unis || []) if (u.evolvedAt) s.dexEvolved[u.sid] = (+s.dexEvolved[u.sid] || 0) + 1;
+  const shift = (stat) => { const [k, arg = ''] = String(stat).split(':'), ts = arg.split('|'), f = k === 'caughtType' ? (u) => (u.types || []).some((t) => ts.includes(t)) : k === 'caughtLand' ? (u) => u.land === arg : null;
+    return f ? caughtTotal(s, f) - UNIS.reduce((n, u) => n + (f(u) ? +s.caught[u.id] || 0 : 0), 0) : 0; };
+  for (const q of Array.isArray(s.quests?.list) ? s.quests.list : []) if (q && !q.done) q.base = (+q.base || 0) + shift(q.stat);
+  for (const r of Object.values(s.events?.runs || {})) for (const k of Object.keys(r?.base || {})) r.base[k] = (+r.base[k] || 0) + shift(k);
+}
 export const owned = (s, id) => +s?.dex?.[id] || 0;
 /* has this exact form been met (seen or caught)? */
 export const known = (s, id) => !!(s?.seen?.[id] || owned(s, id));
@@ -158,7 +179,7 @@ export async function evolve(u, opts = {}) {
     if (c.item && !opts.force) s.items[c.item] = Math.max(0, (s.items[c.item] || 0) - 1);
     u.sid = to.id; delete u.evoSnooze; u.buddyKm = 0; u.evolvedAt = Date.now();
     u.hp = Math.max(u.hp > 0 ? 1 : 0, u.hp + X.stats(u).hp - before);
-    s.caught[to.id] = isClassic(from.id) ? Math.max(1, s.caught[to.id] || 0) : (s.caught[to.id] || 0) + 1; s.seen[to.id] = 1; addDex(s, to.id);   // a classic was already counted under its base id
+    s.caught[to.id] = isClassic(from.id) ? Math.max(1, s.caught[to.id] || 0) : (s.caught[to.id] || 0) + 1; s.seen[to.id] = 1; addDex(s, to.id); s.dexEvolved = s.dexEvolved || {}; s.dexEvolved[to.id] = (+s.dexEvolved[to.id] || 0) + 1;   // a classic was already counted under its base id
     if (u.shiny) s.shinies[to.id] = 1;
     s.stats = s.stats || {}; s.stats.evolved = (s.stats.evolved || 0) + 1; if (!to.evo?.next) s.stats.finalForms = (s.stats.finalForms || 0) + 1;
     X.save(); done = true;
@@ -336,7 +357,7 @@ export const badge = (u) => (canEvolve(u) ? 'Can evolve!' : '');
 
 /* ------------------------------ saves ------------------------------ */
 export function repair(s) {
-  repairDex(s);
+  repairDex(s); repairCounts(s);
   s.stats = s.stats || {}; s.stats.evolved = +s.stats.evolved || 0; s.stats.finalForms = +s.stats.finalForms || 0;
   for (const u of s.unis || []) { if (u.buddyKm != null && !(u.buddyKm >= 0)) delete u.buddyKm; }
 }

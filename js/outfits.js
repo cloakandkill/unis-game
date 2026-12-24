@@ -13,9 +13,10 @@
    game.js only calls: init, repairOutfit, check, chestFind, chestFindRow,
    visit, publicLook, avatarSvg, openCustomize, devUnlockAll, menuRow.
    ===================================================================== */
+import * as EVO from './evolve.js?v=20261224.1920';
 import * as THREE from 'three';
-import { setTrainerHooks, playerModel, dressPlayer, fetchGLTF, recolour, toonMat, outlineMat, blobShadow, disposeTree } from './models.js?v=20261224.1841';
-import { OUTFIT_MANIFEST, OUTFIT_ICONS } from './outfit-manifest.js?v=20261224.1841';
+import { setTrainerHooks, playerModel, dressPlayer, fetchGLTF, recolour, toonMat, outlineMat, blobShadow, disposeTree } from './models.js?v=20261224.1920';
+import { OUTFIT_MANIFEST, OUTFIT_ICONS } from './outfit-manifest.js?v=20261224.1920';
 
 const D = typeof OUTFITS !== 'undefined' ? OUTFITS : { slots: [], items: [], parts: {}, skinTones: [], hairColours: [], eyeColours: [], defaultLook: {} };
 const CH = typeof CHALLENGES !== 'undefined' ? CHALLENGES : [];
@@ -168,26 +169,23 @@ export function preloadLook(look = myLook()) {
 }
 
 /* =============================== challenges =============================== */
-const SPECIES_LIST = () => (typeof UNIS !== 'undefined' ? UNIS : []);
-let FORMS = null; const formsOf = () => FORMS || (FORMS = Object.fromEntries((typeof ALL_UNIS !== 'undefined' ? ALL_UNIS : SPECIES_LIST()).map((u) => [u.id, u.evo?.line || u.id])));
 function statValue(stat, s = S()) {
   if (!s) return 0;
-  const [k, arg] = String(stat).split(':'), st = s.stats || {}, caught = s.caught || {}, sp = Object.fromEntries(SPECIES_LIST().map((u) => [u.id, u]));
-  const sumCaught = (f) => Object.entries(caught).reduce((n, [sid, c]) => n + (sp[sid] && f(sp[sid]) ? (+c || 0) : 0), 0);
-  const kinds = (f) => { const m = formsOf(), got = new Set(); for (const [sid, c] of Object.entries(caught)) if (c > 0 && m[sid]) got.add(m[sid]); return [...got].filter((id) => sp[id] && f(sp[id])).length; };   // different Unis: all forms of a line count as one
+  const [k, arg] = String(stat).split(':'), st = s.stats || {};   // every form counts as its own Uni (UNI_COUNTS in data.js)
   switch (k) {
-    case 'dex': return kinds(() => true);
+    case 'dex': return EVO.differentForms(s);
     case 'level': return Math.max(0, ...(s.unis || []).map((u) => u.lvl || 0));
     case 'lands': return Object.keys(st.lands || {}).length;
-    case 'caughtType': return sumCaught((u) => (u.types || []).includes(arg));
-    case 'caughtRarity': return sumCaught((u) => u.rarity === arg);
-    case 'dexLand': return kinds((u) => u.land === arg);
+    case 'caughtType': return EVO.caughtTotal(s, (u) => (u.types || []).includes(arg));
+    case 'caughtLand': return EVO.caughtTotal(s, (u) => u.land === arg);
+    case 'caughtRarity': return EVO.caughtTotal(s, (u) => u.rarity === arg);
+    case 'dexLand': return EVO.differentForms(s, (u) => u.land === arg);
     case 'chestsLand': return (st.chestsBy || {})[arg] || 0;
     default: return +st[k] || 0;
   }
 }
 function goalOf(c) {
-  if (c.goal === 'all') { const [, arg] = String(c.stat).split(':'); return SPECIES_LIST().filter((u) => u.land === arg).length || 1; }
+  if (c.goal === 'all') { const [, arg] = String(c.stat).split(':'); return EVO.formsIn(arg) || 1; }
   return +c.goal || 1;
 }
 export const statOf = (stat) => statValue(stat);   // also used by daily quests (js/quests.js)

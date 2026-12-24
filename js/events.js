@@ -14,8 +14,9 @@
    game.js only calls: init, repair, the boost functions above,
    worldFrame, menuRow, openEvents, devHtml, devWire, diagRows.
    ===================================================================== */
+import * as EVO from './evolve.js?v=20261224.1920';
 import * as THREE from 'three';
-import { glowSprite, sparkTexture, chestModel, disposeTree, ringMesh } from './models.js?v=20261224.1841';
+import { glowSprite, sparkTexture, chestModel, disposeTree, ringMesh } from './models.js?v=20261224.1920';
 
 const SET = Object.assign({ seed: 'epic-events-1', windowUTC: [12, 4], perDay: [3, 5], minGapMinutes: 20, stepMinutes: 5, enabled: true },
   typeof EVENT_SETTINGS !== 'undefined' ? EVENT_SETTINGS : {});
@@ -211,8 +212,7 @@ export function repair(s, t = now()) {
   return s;
 }
 export function statNow(stat, s) {
-  const st = s.stats || {}, [k, arg = ''] = String(stat).split(':'), caught = s.caught || {}, SP = species();
-  const sumCaught = (ok) => Object.entries(caught).reduce((n, [id, c]) => n + (SP[id] && ok(SP[id]) ? +c || 0 : 0), 0);
+  const st = s.stats || {}, [k, arg = ''] = String(stat).split(':'), sumCaught = (ok) => EVO.caughtTotal(s, ok);   // every form counts, by its own land and types
   switch (k) {
     case 'caught': case 'wins': case 'chests': case 'km': case 'shinies': case 'hatched': case 'battles': return +st[k] || 0;
     case 'caughtLand': return sumCaught((u) => u.land === arg);

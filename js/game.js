@@ -6,33 +6,33 @@
    battle · catching · team/bag/dex sheets · friends & trading · boot
    ===================================================================== */
 import * as THREE from 'three';
-import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261224.1841';
-import { connect } from './net.js?v=20261224.1841';
-import { tickAnims } from './models.js?v=20261224.1841';
-import { FIREBASE, DEV } from './config.js?v=20261224.1841';
-import { DEV_TOOLS } from './dev-tools.js?v=20261224.1841';
-import * as DIAG from './diag.js?v=20261224.1841';
-import * as PERM from './perms.js?v=20261224.1841';
-import { resolveLandmarks } from './landmarks.js?v=20261224.1841';
-import * as OUT from './outfits.js?v=20261224.1841';
-import * as LEAD from './leaders.js?v=20261224.1841';   // land leaders (LEADERS in data.js)
-import * as AU from './audio.js?v=20261224.1841';   // music, Uni cries and sound effects, made in code (SOUND in data.js)
-import * as TU from './tutorial.js?v=20261224.1841';   // the short tutorial for new players (TUTORIAL in data.js)
-import * as PH from './photo.js?v=20261224.1841';   // AR photo mode (PHOTO in data.js)
-import * as QU from './quests.js?v=20261224.1841';   // daily quests (QUESTS in data.js)
-import * as STA from './status.js?v=20261224.1841';   // battle status effects: burn, poison, sleep, paralysis, freeze (STATUS in data.js)
-import * as PL from './places.js?v=20261224.1841';   // healing springs and boss platforms on the real map (REAL_PLACES in data.js)
-import * as RAID from './raids.js?v=20261224.1841';   // ritual bosses (RAIDS in data.js)
-import { WM } from './worldmap.js?v=20261224.1841';
-import { paintParkMap, themeOf } from './themes.js?v=20261224.1841';
-import * as EV from './events.js?v=20261224.1841';
-import * as EVO from './evolve.js?v=20261224.1841';
-import * as UB from './unibox.js?v=20261224.1841';
-import * as DEX from './unidex.js?v=20261224.1841';
-import * as SOC from './social.js?v=20261224.1841';
-import * as AUTH from './auth.js?v=20261224.1841';
-import * as MY from './mythic.js?v=20261224.1841';
-import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261224.1841';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
+import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261224.1920';
+import { connect } from './net.js?v=20261224.1920';
+import { tickAnims } from './models.js?v=20261224.1920';
+import { FIREBASE, DEV } from './config.js?v=20261224.1920';
+import { DEV_TOOLS } from './dev-tools.js?v=20261224.1920';
+import * as DIAG from './diag.js?v=20261224.1920';
+import * as PERM from './perms.js?v=20261224.1920';
+import { resolveLandmarks } from './landmarks.js?v=20261224.1920';
+import * as OUT from './outfits.js?v=20261224.1920';
+import * as LEAD from './leaders.js?v=20261224.1920';   // land leaders (LEADERS in data.js)
+import * as AU from './audio.js?v=20261224.1920';   // music, Uni cries and sound effects, made in code (SOUND in data.js)
+import * as TU from './tutorial.js?v=20261224.1920';   // the short tutorial for new players (TUTORIAL in data.js)
+import * as PH from './photo.js?v=20261224.1920';   // AR photo mode (PHOTO in data.js)
+import * as QU from './quests.js?v=20261224.1920';   // daily quests (QUESTS in data.js)
+import * as STA from './status.js?v=20261224.1920';   // battle status effects: burn, poison, sleep, paralysis, freeze (STATUS in data.js)
+import * as PL from './places.js?v=20261224.1920';   // healing springs and boss platforms on the real map (REAL_PLACES in data.js)
+import * as RAID from './raids.js?v=20261224.1920';   // ritual bosses (RAIDS in data.js)
+import { WM } from './worldmap.js?v=20261224.1920';
+import { paintParkMap, themeOf } from './themes.js?v=20261224.1920';
+import * as EV from './events.js?v=20261224.1920';
+import * as EVO from './evolve.js?v=20261224.1920';
+import * as UB from './unibox.js?v=20261224.1920';
+import * as DEX from './unidex.js?v=20261224.1920';
+import * as SOC from './social.js?v=20261224.1920';
+import * as AUTH from './auth.js?v=20261224.1920';
+import * as MY from './mythic.js?v=20261224.1920';
+import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261224.1920';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
 {
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -59,7 +59,7 @@ const G = {            // things that don't get saved
 function newSave(name, faction) {
   return { v: 1, name, faction, code: makeCode(), items: { ...START_ITEMS }, unis: [], party: [], buddy: null,
     pos: [...PARK.start], seen: {}, caught: {}, shinies: {}, stats: { caught: 0, battles: 0, chests: 0, shinies: 0 },
-    nextUid: 1, trades: [], arPref: false, tutorial: { step: 'welcome' }, savedAt: Date.now() };
+    nextUid: 1, trades: [], arPref: false, countV: 2, tutorial: { step: 'welcome' }, savedAt: Date.now() };
 }
 function makeCode() { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; for (let i = 0; i < 6; i++) s += A[randi(0, A.length - 1)]; return s; }
 
@@ -370,7 +370,7 @@ const AUTO = { on: false, fight: null, restUntil: 0, back: null, n: 0 };
 const ABset = () => (typeof AUTO_BATTLE !== 'undefined' && AUTO_BATTLE) || { on: false };
 function autoOk(w) {
   const sp = SPECIES[w.sid], A = ABset();
-  return !!sp && !w.auto && !w.tut && !(A.skipShiny !== false && w.shiny) && !(A.skipRarities || ['mythical']).includes(sp.rarity) && !(A.skipNew !== false && !S.caught[EVO.isClassic(w.sid) ? EVO.baseOf(w.sid) : w.sid]);   // a classic counts as caught when you have its line
+  return !!sp && !w.auto && !w.tut && !(A.skipShiny !== false && w.shiny) && !(A.skipRarities || ['mythical']).includes(sp.rarity) && !(A.skipNew !== false && !EVO.owned(S, w.sid));   // every form is its own Uni: a new form of a Uni you have is left for you
 }
 function updateAutoBtn() {
   const b = $('#autoBtn'); if (!b) return;
@@ -2515,7 +2515,7 @@ function openPhoto(u) {
 function ensureTut(kind) {
   let w = G.wild.find((x) => x.tut === kind); if (w) return w;
   const T = TUTORIAL, U = GEO.unitsPerMetre, land = S.faction;
-  const pool = UNIS.filter((u) => u.land === land && u.rarity === 'common' && !parkOnlyUni(u.id) && !S.unis.some((m) => EVO.baseOf(m.sid) === u.id)); if (!pool.length) return null;
+  const pool = UNIS.filter((u) => u.land === land && u.rarity === 'common' && !parkOnlyUni(u.id) && !S.unis.some((m) => m.sid === EVO.wildForm(u.id, T.wildLevel ?? 3))); if (!pool.length) return null;
   const sp = pool[EV.hash32(S.code + kind) % pool.length];
   for (let i = 0; i < 24; i++) {
     const a = i * 2.4, d = (T.spawnMetres ?? 22) * U * (1 + (i % 4) * .15), x = G.px + Math.cos(a) * d, y = G.py + Math.sin(a) * d;

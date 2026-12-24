@@ -8,12 +8,12 @@
    An entry is: caught (picture, name, how many), seen (greyed, with its
    name) or unknown (a dark shape and ???).
    What was caught is S.dex: { formId: how many }, kept by js/evolve.js
-   (gained, evolve, repair). S.caught still counts by line for challenges.
+   (gained, evolve, repair). Challenges count forms the same way (UNI_COUNTS).
    game.js calls: init(ctx), show(); anything drawn by EVO.lineHtml becomes
    tappable with bindLine(element).
    ===================================================================== */
-import * as EVO from './evolve.js?v=20261224.1841';
-import * as UB from './unibox.js?v=20261224.1841';
+import * as EVO from './evolve.js?v=20261224.1920';
+import * as UB from './unibox.js?v=20261224.1920';
 
 const D = typeof UNIDEX !== 'undefined' ? UNIDEX : {};
 let X = null;

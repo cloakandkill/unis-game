@@ -15,7 +15,7 @@ hair colour**, and wear one item in each clothing **slot**:
 | `neck` | yes | Scarves, Bow tie, Amulets, Fur mantle |
 
 Items unlock three ways: **from the start**, as the reward of a **challenge**
-(walk 5 km, catch 10 Fire-type Unis, catch every Uni in a land…), or as a
+(walk 5 km, catch 10 Fire-type Unis, catch 60 different Unis in a land…), or as a
 **rare find in a land's chests** (each land has its own themed set). The
 explorer jacket and cap are in the player's faction colour.
 
@@ -82,12 +82,13 @@ Add a line to `CHALLENGES`, then point one or more items at it with
 | `wins` | battles won (the wild Uni fainted) |
 | `battles` | battles started |
 | `chests` | chests opened |
-| `dex` | different kinds of Uni caught |
+| `dex` | different Unis; every form is its own Uni (`UNI_COUNTS` in `js/data.js`) |
 | `level` | the level of your best Uni |
 | `lands` | lands visited (out of 5) |
 | `caughtType:<type>` | Unis of that type caught (e.g. `caughtType:fire`) |
 | `caughtRarity:<rarity>` | Unis of that rarity caught |
-| `dexLand:<land>` | different Unis of that land caught; use `goal: "all"` for "every Uni in the land" |
+| `caughtLand:<land>` | Unis of that land caught |
+| `dexLand:<land>` | different Unis of that land, every form counted; `goal: "all"` means every form in the land (about 155) |
 | `chestsLand:<land>` | chests of that land opened |
 | `evolved` | evolutions done (see docs/EVOLUTIONS.md) |
 | `finalForms` | Unis raised to a final form |
@@ -145,9 +146,9 @@ Eight monster outfits for Dark Universe, our own designs from the public-domain 
 
 | Outfit | Pieces (new shapes in bold) | How each is earned |
 |---|---|---|
-| The Count | **High-collared cape** (legendary), evening coat (epic), medallion, evening trousers, polished shoes | cape: a chance after each fight with Count Dracula · coat, trousers, shoes: Dark Universe chests · medallion: catch 15 kinds of Uni from Dark Universe |
+| The Count | **High-collared cape** (legendary), evening coat (epic), medallion, evening trousers, polished shoes | cape: a chance after each fight with Count Dracula · coat, trousers, shoes: Dark Universe chests · medallion: catch 15 different Unis from Dark Universe |
 | Monster hunter | **Wide hat**, **long coat** (epic), **crossbow and stakes** (epic), riding trousers, tall boots | hat, trousers, boots: chests · coat: open 15 chests in Dark Universe · crossbow: catch 25 Shadow-type Unis |
-| Stitched creature | **Patched greatcoat** (epic), **stitches** (face), ragged trousers, heavy boots | coat, trousers, boots: chests · stitches: catch 20 kinds of Uni from Dark Universe. Pair with long dark hair, as in the book |
+| Stitched creature | **Patched greatcoat** (epic), **stitches** (face), ragged trousers, heavy boots | coat, trousers, boots: chests · stitches: catch 20 different Unis from Dark Universe. Pair with long dark hair, as in the book |
 | The bride | **Tattered wedding gown** with bandaged arms (legendary), **torn veil** with a flower crown (epic), slippers | gown: open 25 chests in Dark Universe · veil, slippers: chests |
 | Opera ghost | **Opera mask** (legendary, our own design: a midnight domino edged in gold, not the stage musical's white half mask), **opera cloak** lined in red (epic), tailcoat, opera hat, white tie, evening trousers, patent shoes | mask: catch 40 Unis in Dark Universe · everything else: chests (cloak is the rarest) |
 | Lab assistant | **Mad science goggles** (legendary: mismatched glowing lenses you can see the eyes through, brass rims, dials, a flip-out loupe), **lab coat and apron** (epic), **spark jar** (rare), workshop trousers, workshop boots | goggles: evolve Unis 15 times · coat: hatch 5 eggs · jar, trousers, boots: chests |

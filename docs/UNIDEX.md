@@ -26,5 +26,18 @@ The save holds `S.dex = { formId: how many }`. Catching, hatching, trading in, s
 Older saves are filled in when they load (`repairDex` in `js/evolve.js`): every form already counted as caught, every form in the Unibox,
 and the forms those evolved through where the save shows it.
 
-Challenges ("Catch 12 different Unis from Dark Universe") count a whole line once, whichever forms you caught.
-The Unidex number on a player's public card counts forms.
+## Every form counts as its own Uni
+
+Howlpip, Howlpup and Howlhound are three different Unis everywhere something is counted: challenges, land goals, daily quests,
+event tasks, the number on a player's card, and what auto battle leaves alone as new. Two switches, `UNI_COUNTS` in `js/data.js`:
+
+| setting | now | what it does |
+| --- | --- | --- |
+| `evolvingCountsAsNew` | `true` | evolving into a form counts for "Catch 12 different Unis" goals |
+| `evolvingCountsAsCatch` | `false` | evolving also counts for "Catch 10 Fire Unis" goals |
+
+A form counts by its own land, types and rarity. Goals are in `CHALLENGES` (docs/OUTFITS.md). A challenge someone has finished stays finished, even if you change its goal.
+
+Things that need the whole line still use it: the evolution chain, breeding, eggs, wild spawns, park-only Unis and move checks in friend battles.
+
+For coders: `EVO.differentForms(save, filter)` and `EVO.caughtTotal(save, filter)`.

@@ -1314,10 +1314,10 @@ if (EGGS.incubatorChestWeight > 0) for (const L of Object.values(LANDS)) if (L.c
    CHALLENGES      { id, name, desc, stat, goal, reward? }
      stat  what is counted (see docs/OUTFITS.md for the full list):
            caught · km · hatched · bred · shinies · wins · battles ·
-           chests · dex (different Unis caught) · level (best Uni level) ·
+           chests · dex (different Unis, each form is one) · level (best Uni level) ·
            lands (lands visited) · caughtType:<type> ·
            caughtRarity:<rarity> · dexLand:<land> · chestsLand:<land>
-     goal  number to reach, or "all" with dexLand (every Uni of the land)
+     goal  number to reach, or "all" with dexLand (every form in the land, about 155)
      The item(s) a challenge gives are the items whose unlock names it.
    ===================================================================== */
 const OUTFITS = {
@@ -1522,7 +1522,7 @@ const OUTFITS = {
     { id: "hat_viking",    name: "Horned helmet", slot: "hat", part: "hat_viking", rarity: "rare", unlock: { chest: "dragon", weight: 3 }, desc: "Polished for the dragon races.", colours: { main: "#a8b0b8", trim: "#8a5a32", detail: "#fff6e0" } },
     { id: "hat_furhood",   name: "Fur hood",   slot: "hat", part: "hat_furhood", rarity: "uncommon", unlock: { chest: "dragon", weight: 5 }, desc: "For cold cliff-top mornings.", colours: { main: "#8a5a32", trim: "#e8dcc4", detail: "#5a3a22" } },
     { id: "hat_wizard",    name: "Wizard hat", slot: "hat", part: "hat_wizard", rarity: "rare", unlock: { chest: "arcane", weight: 4 }, desc: "A little bent from all the spells.", colours: { main: "#5a2f6e", trim: "#e2c262", detail: "#ffe14a" } },
-    { id: "hat_archmage",  name: "Archmage hat", slot: "hat", part: "hat_wizard", rarity: "epic", unlock: { challenge: "dex_arcane" }, desc: "For whoever met every beast of the Wizarding World.", colours: { main: "#1d2a5a", trim: "#ffd84a", detail: "#9ff0ff" } },
+    { id: "hat_archmage",  name: "Archmage hat", slot: "hat", part: "hat_wizard", rarity: "epic", unlock: { challenge: "dex_arcane" }, desc: "For whoever caught sixty beasts of the Wizarding World.", colours: { main: "#1d2a5a", trim: "#ffd84a", detail: "#9ff0ff" } },
     { id: "hat_propeller", name: "Propeller cap", slot: "hat", part: "hat_propeller", rarity: "uncommon", unlock: { chest: "pixel", weight: 5 }, desc: "Spins when you run. Doesn't fly. Yet.", colours: { main: "#3ad0f6", trim: "#ffd84a", detail: "#e8402a" } },
     { id: "hat_headphones",name: "Big headphones", slot: "hat", part: "hat_headphones", rarity: "uncommon", unlock: { chest: "pixel", weight: 5 }, desc: "Chiptune on repeat.", colours: { main: "#1e1a24", trim: "#e8402a", detail: "#ffd84a" } },
     { id: "hat_laurel",    name: "Laurel wreath", slot: "hat", part: "hat_laurel", rarity: "uncommon", unlock: { chest: "hub", weight: 5 }, desc: "Worn by heroes of old.", colours: { main: "#6cc84a", trim: "#d4a520", detail: "#d4a520" } },
@@ -1535,7 +1535,7 @@ const OUTFITS = {
     { id: "face_shades",   name: "Night shades", slot: "face", part: "face_shades", rarity: "uncommon", unlock: { challenge: "catch_shadow_10" }, desc: "For Shadow-type hunters.", colours: { main: "#1e1a24", trim: "#5b3a8c", detail: "#3a2a5a" } },
     { id: "face_starshades", name: "Star shades", slot: "face", part: "face_starshades", rarity: "epic", unlock: { challenge: "shiny_1" }, desc: "You found a shiny. Now you sparkle too.", colours: { main: "#ffd84a", trim: "#ff8ac0", detail: "#ff5aa8" } },
     { id: "face_pixelshades", name: "Pixel shades", slot: "face", part: "face_pixelshades", rarity: "rare", unlock: { chest: "pixel", weight: 3 }, desc: "Eight bits of cool.", colours: { main: "#1e1a24", trim: "#1e1a24", detail: "#ffffff" } },
-    { id: "face_monocle",  name: "Scholar's monocle", slot: "face", part: "face_monocle", rarity: "rare", unlock: { challenge: "dex_50" }, desc: "For someone who has studied fifty kinds of Uni.", colours: { main: "#d4a520", trim: "#d4a520", detail: "#d4a520" } },
+    { id: "face_monocle",  name: "Scholar's monocle", slot: "face", part: "face_monocle", rarity: "rare", unlock: { challenge: "dex_50" }, desc: "For someone who has studied fifty different Unis.", colours: { main: "#d4a520", trim: "#d4a520", detail: "#d4a520" } },
     { id: "face_eyepatch", name: "Eye patch",  slot: "face", part: "face_eyepatch", rarity: "uncommon", unlock: { chest: "dragon", weight: 4 }, desc: "A souvenir from a dragon with opinions.", colours: { main: "#2a1d18", trim: "#5a3a22", detail: "#2a1d18" } },
     { id: "face_stickers", name: "Star stickers", slot: "face", part: "face_stickers", rarity: "uncommon", unlock: { chest: "hub", weight: 5 }, desc: "Constellations on your cheeks.", colours: { main: "#ffd84a", trim: "#ffd84a", detail: "#9ff0ff" } },
 
@@ -1579,13 +1579,13 @@ const OUTFITS = {
     { id: "back_pack",     name: "Explorer pack", slot: "back", part: "back_pack", rarity: "common", unlock: "start", desc: "Holds every coin you find.", colours: { main: "#c98a4a", trim: "#8a5a2a", detail: "#e8c070" } },
     { id: "back_treasure", name: "Treasure hunter pack", slot: "back", part: "back_pack", rarity: "rare", unlock: { challenge: "chests_50" }, desc: "Twenty-five chests opened.", colours: { main: "#d4a520", trim: "#8a5a2a", detail: "#e8402a" } },
     { id: "back_cape",     name: "Traveller's cape", slot: "back", part: "back_cape", rarity: "uncommon", unlock: { challenge: "lands_all" }, desc: "You've set foot in every land.", colours: { main: "#3a6a4a", trim: "#d4a520", detail: "#d4a520" } },
-    { id: "back_countcape",name: "Count's cape", slot: "back", part: "back_cape", rarity: "epic", unlock: { challenge: "dex_gloom" }, desc: "Every monster of the Dark Universe, caught.", colours: { main: "#1e1a24", trim: "#b8202a", detail: "#c9a8ff" } },
+    { id: "back_countcape",name: "Count's cape", slot: "back", part: "back_cape", rarity: "epic", unlock: { challenge: "dex_gloom" }, desc: "Sixty monsters of the Dark Universe, caught.", colours: { main: "#1e1a24", trim: "#b8202a", detail: "#c9a8ff" } },
     { id: "back_batwings", name: "Bat wings",   slot: "back", part: "back_batwings", rarity: "rare", unlock: { chest: "gloom", weight: 3 }, desc: "Flap, flap.", colours: { main: "#3a2a4a", trim: "#9b7bd0", detail: "#1e1a24" } },
-    { id: "back_dragonwings", name: "Dragon wings", slot: "back", part: "back_dragonwings", rarity: "epic", unlock: { challenge: "dex_dragon" }, desc: "Every dragon of Berk, befriended.", colours: { main: "#d5672b", trim: "#ffd84a", detail: "#7a2a1a" } },
+    { id: "back_dragonwings", name: "Dragon wings", slot: "back", part: "back_dragonwings", rarity: "epic", unlock: { challenge: "dex_dragon" }, desc: "Sixty dragons of Berk, befriended.", colours: { main: "#d5672b", trim: "#ffd84a", detail: "#7a2a1a" } },
     { id: "back_shield",   name: "Round shield", slot: "back", part: "back_shield", rarity: "uncommon", unlock: { chest: "dragon", weight: 5 }, desc: "Painted with your clan's swirl.", colours: { main: "#b8442a", trim: "#a8b0b8", detail: "#f4e4b0" } },
     { id: "back_broom",    name: "Flying broom", slot: "back", part: "back_broom", rarity: "rare", unlock: { chest: "arcane", weight: 3 }, desc: "Strictly for decoration (it says).", colours: { main: "#8a5a32", trim: "#e8c070", detail: "#b8442a" } },
-    { id: "back_jetpack",  name: "Jetpack",     slot: "back", part: "back_jetpack", rarity: "epic", unlock: { challenge: "dex_pixel" }, desc: "Every critter of the game world, collected.", colours: { main: "#d8dde4", trim: "#e8402a", detail: "#ffb02a" } },
-    { id: "back_featherwings", name: "Celestial wings", slot: "back", part: "back_featherwings", rarity: "epic", unlock: { challenge: "dex_hub" }, desc: "Every myth of Celestial Park, met.", colours: { main: "#ffffff", trim: "#ffe8a0", detail: "#ffd84a" } },
+    { id: "back_jetpack",  name: "Jetpack",     slot: "back", part: "back_jetpack", rarity: "epic", unlock: { challenge: "dex_pixel" }, desc: "Sixty critters of the game world, collected.", colours: { main: "#d8dde4", trim: "#e8402a", detail: "#ffb02a" } },
+    { id: "back_featherwings", name: "Celestial wings", slot: "back", part: "back_featherwings", rarity: "epic", unlock: { challenge: "dex_hub" }, desc: "Sixty myths of Celestial Park, met.", colours: { main: "#ffffff", trim: "#ffe8a0", detail: "#ffd84a" } },
 
     /* ---------- neck ---------- */
     { id: "neck_scarf",    name: "Explorer scarf", slot: "neck", part: "neck_scarf", rarity: "common", unlock: "start", desc: "Cosy.", colours: { main: "#ffd84a", trim: "#e8a82a", detail: "#e8a82a" },
@@ -1596,6 +1596,14 @@ const OUTFITS = {
     { id: "neck_runeamulet", name: "Rune amulet", slot: "neck", part: "neck_amulet", rarity: "uncommon", unlock: { chest: "arcane", weight: 5 }, desc: "Hums very quietly.", colours: { main: "#a8b0b8", trim: "#a8b0b8", detail: "#f2a8ff" } },
     { id: "neck_furcollar",name: "Fur mantle",  slot: "neck", part: "neck_furcollar", rarity: "uncommon", unlock: { chest: "dragon", weight: 4 }, desc: "Like hugging a sheep.", colours: { main: "#e8dcc4", trim: "#c8b89a", detail: "#8a5a32" } },
   ],
+};
+
+/* ---------- UNI_COUNTS: every form counts as its own Uni ----------
+   In challenges, quests, event tasks, the Unidex, auto battle and player cards, Howlpip, Howlpup and Howlhound are
+   three different Unis. */
+const UNI_COUNTS = {
+  evolvingCountsAsNew: true,     // evolving into a form counts for "Catch 12 different Unis" goals and the like
+  evolvingCountsAsCatch: false,  // true: evolving also counts for "Catch 10 Fire Unis" (each Uni you catch, hatch or trade in counts once)
 };
 
 const CHALLENGES = [
@@ -1614,25 +1622,25 @@ const CHALLENGES = [
   { id: "wins_100",        name: "Champion",          desc: "Win 100 battles.",                    stat: "wins",             goal: 100 },
   { id: "chests_50",       name: "Treasure hunter",   desc: "Open 25 chests.",                     stat: "chests",           goal: 25 },   // id kept from when it was 50 (saves use it)
   { id: "lands_all",       name: "World hopper",      desc: "Visit all five lands.",               stat: "lands",            goal: 5 },
-  { id: "dex_50",          name: "Scholar",           desc: "Catch 50 different Unis. All forms of one Uni count as one.",    stat: "dex",              goal: 50 },
+  { id: "dex_50",          name: "Scholar",           desc: "Catch 50 different Unis. Every form counts.",    stat: "dex",              goal: 50 },
   { id: "level_30",        name: "Strong bond",       desc: "Raise a Uni to level 30.",            stat: "level",            goal: 30 },
-  { id: "dex_gloom",       name: "Monster hunter",    desc: "Catch every Uni in Dark Universe, in any form.",   stat: "dexLand:gloom",    goal: "all" },
-  { id: "dex_dragon",      name: "Dragon master",     desc: "Catch every Uni on the Isle of Berk, in any form.", stat: "dexLand:dragon",  goal: "all" },
-  { id: "dex_arcane",      name: "Archmage",          desc: "Catch every Uni in the Wizarding World, in any form.", stat: "dexLand:arcane", goal: "all" },
-  { id: "dex_pixel",       name: "Completionist",     desc: "Catch every Uni in Super Nintendo World, in any form.", stat: "dexLand:pixel", goal: "all" },
-  { id: "dex_hub",         name: "Myth keeper",       desc: "Catch every Uni in Celestial Park, in any form.",  stat: "dexLand:hub",      goal: "all" },
+  { id: "dex_gloom",       name: "Monster hunter",    desc: "Catch 60 different Unis from Dark Universe. Every form counts.",   stat: "dexLand:gloom",    goal: 60 },
+  { id: "dex_dragon",      name: "Dragon master",     desc: "Catch 60 different Unis from the Isle of Berk. Every form counts.", stat: "dexLand:dragon",  goal: 60 },
+  { id: "dex_arcane",      name: "Archmage",          desc: "Catch 60 different Unis from the Wizarding World. Every form counts.", stat: "dexLand:arcane", goal: 60 },
+  { id: "dex_pixel",       name: "Completionist",     desc: "Catch 60 different Unis from Super Nintendo World. Every form counts.", stat: "dexLand:pixel", goal: 60 },
+  { id: "dex_hub",         name: "Myth keeper",       desc: "Catch 60 different Unis from Celestial Park. Every form counts.",  stat: "dexLand:hub",      goal: 60 },
   { id: "set_hub_chests", name: "Starfarer hunter", desc: "Open 8 chests in Celestial Park.", stat: "chestsLand:hub", goal: 8 },
-  { id: "set_hub_dex", name: "Starfarer scholar", desc: "Catch 12 different Unis from Celestial Park. All forms of one Uni count as one.", stat: "dexLand:hub", goal: 12 },
+  { id: "set_hub_dex", name: "Starfarer scholar", desc: "Catch 12 different Unis from Celestial Park. Every form counts.", stat: "dexLand:hub", goal: 12 },
   { id: "set_gloom_chests", name: "Nightwatch hunter", desc: "Open 8 chests in Dark Universe.", stat: "chestsLand:gloom", goal: 8 },
-  { id: "set_gloom_dex", name: "Nightwatch scholar", desc: "Catch 12 different Unis from Dark Universe. All forms of one Uni count as one.", stat: "dexLand:gloom", goal: 12 },
+  { id: "set_gloom_dex", name: "Nightwatch scholar", desc: "Catch 12 different Unis from Dark Universe. Every form counts.", stat: "dexLand:gloom", goal: 12 },
   { id: "set_pixel_chests", name: "Arcade hero hunter", desc: "Open 8 chests in Super Nintendo World.", stat: "chestsLand:pixel", goal: 8 },
-  { id: "set_pixel_dex", name: "Arcade hero scholar", desc: "Catch 12 different Unis from Super Nintendo World. All forms of one Uni count as one.", stat: "dexLand:pixel", goal: 12 },
+  { id: "set_pixel_dex", name: "Arcade hero scholar", desc: "Catch 12 different Unis from Super Nintendo World. Every form counts.", stat: "dexLand:pixel", goal: 12 },
   { id: "set_arcane_chests", name: "Spellwright hunter", desc: "Open 8 chests in Wizarding World.", stat: "chestsLand:arcane", goal: 8 },
-  { id: "set_arcane_dex", name: "Spellwright scholar", desc: "Catch 12 different Unis from Wizarding World. All forms of one Uni count as one.", stat: "dexLand:arcane", goal: 12 },
-  { id: "mon_count",       name: "Night at the castle", desc: "Catch 15 different Unis from Dark Universe. All forms of one Uni count as one.", stat: "dexLand:gloom", goal: 15 },
+  { id: "set_arcane_dex", name: "Spellwright scholar", desc: "Catch 12 different Unis from Wizarding World. Every form counts.", stat: "dexLand:arcane", goal: 12 },
+  { id: "mon_count",       name: "Night at the castle", desc: "Catch 15 different Unis from Dark Universe. Every form counts.", stat: "dexLand:gloom", goal: 15 },
   { id: "mon_hunter",      name: "Monster hunter",    desc: "Catch 25 Shadow-type Unis.",              stat: "caughtType:shadow", goal: 25 },
   { id: "mon_hunter_coat", name: "Night patrol",      desc: "Open 15 chests in Dark Universe.",        stat: "chestsLand:gloom", goal: 15 },
-  { id: "mon_creature",    name: "It's alive!",       desc: "Catch 20 different Unis from Dark Universe. All forms of one Uni count as one.", stat: "dexLand:gloom", goal: 20 },
+  { id: "mon_creature",    name: "It's alive!",       desc: "Catch 20 different Unis from Dark Universe. Every form counts.", stat: "dexLand:gloom", goal: 20 },
   { id: "mon_bride",       name: "The bride",         desc: "Open 25 chests in Dark Universe.",        stat: "chestsLand:gloom", goal: 25 },
   { id: "mon_phantom",     name: "The opera ghost",   desc: "Catch 40 Unis in Dark Universe.",         stat: "caughtLand:gloom", goal: 40 },
   { id: "mon_assistant",   name: "Mad science",       desc: "Evolve Unis 15 times.",                   stat: "evolved",          goal: 15 },
@@ -1642,7 +1650,7 @@ const CHALLENGES = [
   { id: "mon_swamp",       name: "Out of the bog",    desc: "Catch 30 Water-type Unis.",               stat: "caughtType:water", goal: 30 },
   { id: "mon_swamp_top",   name: "Deep in the marsh", desc: "Open 35 chests in Dark Universe.",        stat: "chestsLand:gloom", goal: 35 },
   { id: "set_dragon_chests", name: "Dragonrider hunter", desc: "Open 8 chests in the Isle of Berk.", stat: "chestsLand:dragon", goal: 8 },
-  { id: "set_dragon_dex", name: "Dragonrider scholar", desc: "Catch 12 different Unis from the Isle of Berk. All forms of one Uni count as one.", stat: "dexLand:dragon", goal: 12 },
+  { id: "set_dragon_dex", name: "Dragonrider scholar", desc: "Catch 12 different Unis from the Isle of Berk. Every form counts.", stat: "dexLand:dragon", goal: 12 },
 ];
 
 /* ---------- WORLD_MAP: the real-world map outside the park -----------------
@@ -3088,7 +3096,7 @@ const AUTO_BATTLE = {
   maxTurns: 40,             // a fight that goes on longer ends with the wild Uni running off
   skipShiny: true,          // never fights shinies (catch those yourself)
   skipRarities: ["mythical"],   // rarities it leaves alone
-  skipNew: true,            // leaves Unis you haven't caught yet (so new ones aren't lost)
+  skipNew: true,            // leaves forms you haven't had yet, also of Unis you know (so new ones aren't lost)
   winCoins: true,           // the usual chance of Ancient Coins after a win (TUNING.winCoins)
   /* how a fight looks on the map: your buddy (or, without a healthy buddy in the team, your first
      healthy Uni) runs over, both leap at each other and clash mid-air with sparks in their types'
