@@ -13,7 +13,7 @@
    it to KINDS at the bottom.
    ===================================================================== */
 import * as THREE from 'three';
-import { toonMat, outlineMat } from './models.js?v=20261224.0046';
+import { toonMat, outlineMat } from './models.js?v=20261224.0103';
 
 const sph = (r, w = 20, h = 14) => new THREE.SphereGeometry(r, w, h);
 /* a toon-shaded part with an ink outline */

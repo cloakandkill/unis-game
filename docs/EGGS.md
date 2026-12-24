@@ -10,9 +10,12 @@ You never need to touch `game.js` to tune eggs.
   **Menu**. It opens the Eggs screen. Each Uni's own page also has a
   **Breed** button.
 - The Eggs screen shows the total distance walked, every incubator with its
-  egg and a progress bar (for example `1.2 / 5 km`), the eggs that are
-  waiting for an incubator, and a **Breed two Unis** button.
-- When an egg has been walked far enough it hatches by itself the next time
+  egg and a progress bar with what is left (for example `3 h 20 m or
+  0.6 km left`), the eggs that are waiting for an incubator, and a
+  **Breed two Unis** button.
+- An egg in an incubator hatches **over time** (even while the game is
+  closed), and **walking makes it faster**. See "How an egg fills up" below.
+- When an egg's bar is full it hatches by itself the next time
   the player is on the map with nothing else open. They can also press
   **Hatch!** on the Eggs screen. The egg wobbles, cracks and bursts in a
   flash of sparkles, then the usual "new Uni" card shows the baby.
@@ -22,7 +25,7 @@ You never need to touch `game.js` to tune eggs.
 1. Pick the first parent, then a partner. Unis that can't breed yet are
    listed under "Not ready" with the reason (level too low, resting, or
    held in a trade).
-2. A preview shows the egg size, the walking distance, the hatch level, and
+2. A preview shows the egg size, its hours and walking distance, the hatch level, and
    every possible baby with its chance: which species, and which mix of
    types.
 3. Confirm. The cost is paid, both parents start resting, and the egg drops
@@ -63,8 +66,9 @@ You never need to touch `game.js` to tune eggs.
 
 | Field | Meaning |
 |---|---|
-| `label` | Name shown to players, for example "5 km egg" |
-| `km` | Distance to walk before it hatches |
+| `label` | Name shown to players: "Small egg", "Big egg", "Giant egg" |
+| `km` | Walking that fills the whole bar on its own |
+| `hours` | Time in an incubator that fills the whole bar on its own |
 | `colour`, `spots` | The egg's shell and spot colours |
 | `hatchLevel` | Level of the baby |
 | `reward` | Extra items given on hatching, for example `{ stardust: 2, tonic: 1 }` |
@@ -72,12 +76,41 @@ You never need to touch `game.js` to tune eggs.
 `EGGS.tierByRarity` decides which size a rarity makes. A **bred** egg uses
 the rarer of the two parents. A **chest** egg uses the baby's own rarity.
 
-To add a new size, add an entry to `tiers` (for example `"7km": {...}`) and
+Current sizes: Small egg 1 km or 6 h, Big egg 2.5 km or 12 h, Giant egg
+5 km or 24 h. The ids (`"2km"`, `"5km"`, `"10km"`) are older names kept so
+saves keep working; players never see them. Don't rename an id, change its
+`label` instead.
+
+To add a new size, add an entry to `tiers` (for example `"huge": {...}`) and
 point one or more rarities at it in `tierByRarity`.
+
+## How an egg fills up
+
+Each egg has one bar. Time and walking both fill it, as shares:
+
+- an hour in an incubator fills `1 / hours` of the bar,
+- a km of walking fills `1 / km` of it (times the incubator's `speed`).
+
+Example: a Small egg (1 km or 6 h) after 3 hours is half full, and 500 m
+of walking then finishes it.
+
+- Only eggs **in an incubator** fill up, by time or walking. Eggs waiting
+  outside don't move. Players can run up to `maxIncubators` (4) at once:
+  the Forever Incubator plus Spare Incubators.
+- Time keeps counting while the game is closed: each incubator remembers
+  when it last counted, and the time in between is added when the game
+  opens again.
+- Bars never go backwards. If the phone's clock is set back, that stretch
+  simply doesn't count. (A clock set forward would hatch eggs early; that
+  isn't guarded against.)
+- If you change a size's `km` later, eggs already in progress keep the same
+  share of their bar.
+- `hatchOverTime: false` turns the time part off: eggs then hatch by walking
+  only, and the screens stop mentioning hours.
 
 ## Wild eggs from chests
 
-Each chest has a `chestEggChance` (default 0.06, so about 1 chest in 17)
+Each chest has a `chestEggChance` (default 0.12, so about 1 chest in 8)
 of also holding an egg. The egg's rarity is picked with
 `chestRarityWeights`, then a random Uni of that rarity from the chest's
 land is inside. No egg drops if the player already holds `maxEggs`.
@@ -88,7 +121,7 @@ land is inside. No egg drops if the player already holds `maxEggs`.
 - The **Spare Incubator** is a bag item, defined in `EGGS.incubatorItem`:
   - `uses`: how many eggs it hatches before it breaks (default 3)
   - `speed`: walking counts this many times over for its egg (1.5 would
-    hatch 50% faster)
+    make walking 50% stronger; time is not affected)
   - It is added to every land's chest loot with weight
     `incubatorChestWeight` (0 removes it from chests). Players use it by
     tapping a waiting egg on the Eggs screen, or from the bag.
@@ -109,7 +142,7 @@ in the save as `stats.km`.
 | `gpsMaxAccuracyMetres` | 40 | Fixes less accurate than this are skipped |
 | `maxSpeedKmh` | 10.5 | Faster than this (driving, trains) doesn't count |
 | `countExploreWalking` | true | Tap-to-walk in explore mode also counts, so eggs can be tested away from the park. Set to `false` for release if you want real walking only |
-| `exploreWalkingScale` | 0.04 | Tap-walking is far faster than feet, so it counts at this fraction (0.04 means a 2 km egg takes about 10 minutes of tapping) |
+| `exploreWalkingScale` | 0.04 | Tap-walking is far faster than feet, so it counts at this fraction (0.04 means a Small egg's 1 km takes about 5 minutes of tapping) |
 
 ## Shiny eggs
 
@@ -121,19 +154,22 @@ Change `SHINY.odds` in its own table, not here.
 
 ## Testing with developer tools
 
-The developer panel (see the dev tools notes) has two extra buttons:
-**Eggs: walk 1 km** and **Eggs: give a random egg**. Scripts in
-`js/dev-tools.js` can also call `api.walkKm(km)` and
+The developer panel (see the dev tools notes) has these extra buttons:
+**Eggs: walk 1 km**, **Eggs: skip 1 hour** (lets an hour pass for every
+incubator) and **Eggs: give a random egg**. Scripts in `js/dev-tools.js`
+can also call `api.walkKm(km)`, `api.eggHours(h)` and
 `api.giveEgg('5km', 'gloom')`.
 
 ## Save data
 
 Old saves keep working: when a save loads, any missing egg fields are filled
 in with safe defaults (no eggs, one Forever Incubator, 0 km walked). Eggs
-whose Uni or size no longer exists in `data.js` are removed, and walking
-progress is clamped to the current size's distance.
+whose Uni or size no longer exists in `data.js` are removed, and an egg's
+progress keeps its share of the bar if the size's distance changed.
 
 - `eggs`: `{ id, sid, types, tier, km, walked, shiny, from, parents, move }`
-- `incubators`: `{ id, uses, speed, egg }` (`uses: null` = never breaks)
+  (`walked` is the egg's progress in km of its size: time adds to it too)
+- `incubators`: `{ id, uses, speed, egg, t }` (`uses: null` = never breaks;
+  `t` = when it last counted time)
 - On a Uni: `types` (only when it differs from its species), `bredAt`
   (when it last bred), `hatchedAt`

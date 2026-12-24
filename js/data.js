@@ -1121,10 +1121,15 @@ const TUNING = {
    chestRarityWeights : how often each rarity is inside a chest egg.   */
 const EGGS = {
   tiers: {
-    "2km":  { label: "2 km egg",  km: 2,  colour: "#bfe8b0", spots: "#4fae5a", hatchLevel: 5,  reward: { stardust: 1 } },
-    "5km":  { label: "5 km egg",  km: 5,  colour: "#ffe2a0", spots: "#e8902a", hatchLevel: 8,  reward: { stardust: 2, tonic: 1 } },
-    "10km": { label: "10 km egg", km: 10, colour: "#e2ccff", spots: "#9a5ae0", hatchLevel: 12, reward: { stardust: 3, coin_gilded: 2 } },
+    /* ids ("2km"...) are kept from older builds so saves keep working; only labels and numbers changed.
+       km    = walking that hatches it on its own
+       hours = time in an incubator that hatches it on its own (counts while the game is closed)
+       Both add up as shares of one bar: walking half the km takes half the hours off.  (Dec 24: was 2/5/10 km, walking only) */
+    "2km":  { label: "Small egg", km: 1,   hours: 6,  colour: "#bfe8b0", spots: "#4fae5a", hatchLevel: 5,  reward: { stardust: 1 } },
+    "5km":  { label: "Big egg",   km: 2.5, hours: 12, colour: "#ffe2a0", spots: "#e8902a", hatchLevel: 8,  reward: { stardust: 2, tonic: 1 } },
+    "10km": { label: "Giant egg", km: 5,   hours: 24, colour: "#e2ccff", spots: "#9a5ae0", hatchLevel: 12, reward: { stardust: 3, coin_gilded: 2 } },
   },
+  hatchOverTime: true,      // false = eggs hatch by walking only (the hours above are then ignored)
   tierByRarity: { common: "2km", uncommon: "2km", rare: "5km", epic: "10km", legendary: "10km" },
 
   /* ----- breeding rules ----- */
@@ -1148,7 +1153,7 @@ const EGGS = {
     id: "incubator", name: "Spare Incubator", kind: "incubator", icon: "incubator", colour: "#4fc0e8",
     uses: 3,                // eggs it hatches before it breaks
     speed: 1,               // walking counts x this much for its egg (1.5 = hatches 50% faster)
-    desc: "Holds one more egg while you walk. Breaks after 3 eggs.",
+    desc: "Holds one more egg while it hatches. Breaks after 3 eggs.",
   },
   incubatorChestWeight: 2,  // loot weight of a spare incubator in every land's chest (0 = never)
 
@@ -1306,7 +1311,7 @@ const OUTFITS = {
     { id: "hat_beanie",    name: "Beanie",     slot: "hat", part: "hat_beanie", rarity: "common", unlock: "start", desc: "Warm and comfy.",
       colours: { main: "#e8402a", trim: "#f4efe6", detail: "#f4efe6" },
       variants: [{ name: "Forest", main: "#3fa34d", trim: "#f4efe6", detail: "#ffd84a" }, { name: "Midnight", main: "#2b3a6a", trim: "#8ab4f8", detail: "#ffffff" }, { name: "Sunny", main: "#ffd84a", trim: "#e8402a", detail: "#e8402a" }] },
-    { id: "hat_eggshell",  name: "Eggshell beanie", slot: "hat", part: "hat_beanie", rarity: "uncommon", unlock: { challenge: "hatch_3" }, desc: "Speckled like a 2 km egg.", colours: { main: "#f4f1e4", trim: "#9fd88a", detail: "#4fae5a" } },
+    { id: "hat_eggshell",  name: "Eggshell beanie", slot: "hat", part: "hat_beanie", rarity: "uncommon", unlock: { challenge: "hatch_3" }, desc: "Speckled like a small egg.", colours: { main: "#f4f1e4", trim: "#9fd88a", detail: "#4fae5a" } },
     { id: "hat_collector", name: "Collector cap", slot: "hat", part: "hat_explorer", rarity: "uncommon", unlock: { challenge: "catch_50" }, desc: "Fifty Unis and counting.", colours: { main: "#1e1a24", trim: "#ffd84a", detail: "#ffd84a" } },
     { id: "hat_tophat",    name: "Gentleman's top hat", slot: "hat", part: "hat_tophat", rarity: "rare", unlock: { chest: "gloom", weight: 3 }, desc: "Very proper, very spooky.", colours: { main: "#2b2233", trim: "#9b2a3a", detail: "#9b7bd0" } },
     { id: "hat_batears",   name: "Bat-ear headband", slot: "hat", part: "hat_batears", rarity: "uncommon", unlock: { chest: "gloom", weight: 5 }, desc: "Hear things that go bump in the night.", colours: { main: "#2b2233", trim: "#c9a8ff", detail: "#2b2233" } },

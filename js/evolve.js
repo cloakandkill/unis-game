@@ -21,7 +21,7 @@
    onWalk(km), repair(save). Saves gain only optional fields:
    u.buddyKm, u.evoSnooze, S.stats.evolved, S.stats.finalForms.
    ===================================================================== */
-import { DEV_TOOLS } from './dev-tools.js?v=20261224.0046';
+import { DEV_TOOLS } from './dev-tools.js?v=20261224.0103';
 
 const E = typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : { lines: [], times: {}, items: {}, wild: [1, 0, 0, 0] };
 const FORMS = typeof EVO_FORMS !== 'undefined' ? EVO_FORMS : [];
@@ -122,20 +122,21 @@ export async function evolve(u, opts = {}) {
    between the old and new shape faster and faster, then bursts into the
    new form. A Stop button cancels (like holding B). ---- */
 const CSS = `
-#evoFx{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 45%,#3a2a6a 0%,#120c22 70%);color:#fff;text-align:center;font-family:inherit;overflow:hidden}
-#evoFx .evStage{position:relative;width:230px;height:230px;margin:6px auto 14px}
+#evoFx{position:fixed;inset:0;z-index:85;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top) + 10px) 0 calc(env(safe-area-inset-bottom) + 16px);box-sizing:border-box;overflow-y:auto;background:radial-gradient(circle at 50% 45%,#3a2a6a 0%,#120c22 70%);color:#fff;text-align:center;font-family:inherit;overflow:hidden}
+#evoFx .evStage{position:relative;width:min(230px,34vh);height:min(230px,34vh);margin:6px auto 14px;pointer-events:none;flex:none}
 #evoFx .evStage>div{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;transition:opacity .12s}
 #evoFx .evStage svg{width:100%;height:100%}
 #evoFx .sil svg{filter:brightness(0) invert(1) drop-shadow(0 0 10px #fff) drop-shadow(0 0 26px #b8c0ff)}
 #evoFx .evNew{opacity:0}
-#evoFx .evRays{position:absolute;left:50%;top:50%;width:520px;height:520px;margin:-260px 0 0 -260px;border-radius:50%;background:repeating-conic-gradient(from 0deg,rgba(255,255,255,.16) 0 8deg,transparent 8deg 22deg);opacity:0;transition:opacity .6s;animation:evSpin 9s linear infinite}
+#evoFx .evRays{pointer-events:none;position:absolute;left:50%;top:50%;width:520px;height:520px;margin:-260px 0 0 -260px;border-radius:50%;background:repeating-conic-gradient(from 0deg,rgba(255,255,255,.16) 0 8deg,transparent 8deg 22deg);opacity:0;transition:opacity .6s;animation:evSpin 9s linear infinite}
 #evoFx.glow .evRays{opacity:1}
 #evoFx .evFlash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .35s}
 #evoFx.flash .evFlash{opacity:1}
 #evoFx .evSparks i{position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px;border-radius:50%;background:#fff6c0;box-shadow:0 0 10px #ffe14a;opacity:0}
 #evoFx.burst .evSparks i{animation:evSpark 1s ease-out forwards}
 #evoFx .evMsg{min-height:52px;font-size:18px;font-weight:700;max-width:330px;padding:0 12px}
-#evoFx .btn{margin-top:14px}
+#evoFx .btn{margin-top:14px;position:relative;z-index:3;min-width:160px;flex:none}
+#evoFx .evMsg{position:relative;z-index:2}
 @keyframes evSpin{to{transform:rotate(360deg)}}
 @keyframes evSpark{0%{opacity:1;transform:rotate(var(--a)) translateY(0)}100%{opacity:0;transform:rotate(var(--a)) translateY(calc(-1 * var(--d)))}}
 @keyframes evPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
@@ -178,8 +179,10 @@ function finale(u, oldName, to) {
     const el = overlay();
     const msg = el.querySelector('#evMsg'); if (msg) msg.textContent = `Congratulations! ${oldName} evolved into ${to.name}!`;
     const b = document.createElement('button'); b.className = 'btn gold'; b.textContent = 'Continue';
-    b.onclick = () => { el.remove(); res(); };
-    el.appendChild(b);
+    let gone = false; const done = () => { if (gone) return; gone = true; el.remove(); res(); };
+    b.onclick = done;
+    el.appendChild(b); b.scrollIntoView?.({ block: 'nearest' });
+    setTimeout(() => { el.addEventListener('click', (e) => { if (e.target === el) done(); }); }, 800);   // a tap anywhere else also closes it, so nobody can be stuck here
   });
 }
 

@@ -8,6 +8,7 @@
      api.addItem(itemId, count), api.teleport(landId)
      api.forceShiny()  makes the next wild spawn shiny (and spawns it near you)
      api.walkKm(km)  counts km of walking for eggs
+     api.eggHours(h)  lets h hours pass for eggs in incubators
      api.giveEgg(tier, landId)  adds an egg ('2km' | '5km' | '10km')
      api.unlockAllOutfits()  owns every outfit piece (OUTFITS in data.js)
      api.mythic      js/mythic.js (devSpawn, clear, resetCooldown, info)
@@ -20,6 +21,7 @@ export const DEV_TOOLS = [
   { label: 'Force next spawn shiny', run: (api) => { const near = api.forceShiny(); api.toast(near ? 'A shiny Uni appeared near you' : 'The next wild Uni will be shiny'); } },
   { label: 'Clear wild Unis and chests', run: (api) => { api.mythic?.clear(); api.G.wild.length = 0; api.G.chests.length = 0; api.toast('Cleared'); } },
   { label: 'Eggs: walk 1 km', run: (api) => { api.walkKm(1); api.toast('Walked 1 km'); } },
+  { label: 'Eggs: skip 1 hour', run: (api) => { api.eggHours(1); api.toast('1 hour passed for your incubators'); } },
   { label: 'Eggs: give a random egg', run: (api) => api.giveEgg() },
   { label: 'Outfits: unlock all', run: (api) => api.unlockAllOutfits() },
 ];
