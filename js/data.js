@@ -1241,6 +1241,15 @@ const OUTFITS = {
   defaultLook: { skin: "#ffd9bd", hairColour: "#5a3a2a", eyes: "#5a4a7a",
                  hair: "hair_short", hat: "hat_explorer", face: null, top: "top_jacket",
                  bottoms: "bottoms_trousers", shoes: "shoes_boots", back: "back_pack", neck: "neck_scarf" },
+  /* themed land sets: id -> name + land (items name their set with set: "<id>"; the Customize
+     screen shows how many pieces of a set you own) */
+  sets: {
+    starfarer: { name: "Starfarer", land: "hub" },
+    nightwatch: { name: "Nightwatch", land: "gloom" },
+    arcadehero: { name: "Arcade hero", land: "pixel" },
+    spellwright: { name: "Spellwright", land: "arcane" },
+    dragonrider: { name: "Dragonrider", land: "dragon" },
+  },
   chestFindChance: 0.10,
   chestPity: 20,
 
@@ -1270,9 +1279,46 @@ const OUTFITS = {
     back_jetpack:  { slot: "back" }, back_broom: { slot: "back" },
     neck_scarf:    { slot: "neck", base: true }, neck_bowtie: { slot: "neck" }, neck_amulet: { slot: "neck" },
     neck_furcollar:{ slot: "neck" },
+    // land sets (Dec 24): new shapes, built by tools/blender/make_outfits.py like the rest
+    hat_startiara: { slot: "hat", hair: "keep" }, hat_dragonhood: { slot: "hat", hair: "hide" },
+    neck_highcollar: { slot: "neck" },
+    back_orbit: { slot: "back" }, back_lantern: { slot: "back" }, back_pixelsword: { slot: "back" }, back_spellbook: { slot: "back" },
   },
 
   items: [
+    /* ---------- land sets (Dec 24): six themed pieces per land, set: names OUTFITS.sets.
+       Earned from that land: chests (chest + weight), its leader (leader), and two land
+       challenges (CHALLENGES "set_<land>_chests" / "set_<land>_dex"). docs/OUTFITS.md "Land sets". ---------- */
+    { id: "set_hub_hat", name: "Star tiara", slot: "hat", part: "hat_startiara", rarity: "epic", set: "starfarer", unlock: { chest: "hub", weight: 2 }, desc: "The star at the front glows a little brighter at night.", colours: { main: "#e8c35a", trim: "#fff2b0", detail: "#9ad8ff" } },
+    { id: "set_hub_neck", name: "Comet pendant", slot: "neck", part: "neck_amulet", rarity: "rare", set: "starfarer", unlock: { challenge: "set_hub_dex" }, desc: "A sliver of comet tail in a gold frame.", colours: { main: "#2b2f6e", trim: "#e8c35a", detail: "#9ad8ff" } },
+    { id: "set_hub_top", name: "Starfarer coat", slot: "top", part: "top_tailcoat", rarity: "rare", set: "starfarer", unlock: { chest: "hub", weight: 3 }, desc: "Navy and gold, cut for long trips between stars.", colours: { main: "#2b2f6e", trim: "#e8c35a", detail: "#f4efe6" } },
+    { id: "set_hub_bottoms", name: "Nebula trousers", slot: "bottoms", part: "bottoms_trousers", rarity: "uncommon", set: "starfarer", unlock: { chest: "hub", weight: 4 }, desc: "Dyed the purple of a far-off nebula.", colours: { main: "#3a2f7a", trim: "#c49aff", detail: "#e8c35a" } },
+    { id: "set_hub_shoes", name: "Moonwalk slippers", slot: "shoes", part: "shoes_pointy", rarity: "rare", set: "starfarer", unlock: { challenge: "set_hub_chests" }, desc: "Light enough to bounce.", colours: { main: "#cfd6f0", trim: "#e8c35a", detail: "#9ad8ff" } },
+    { id: "set_hub_back", name: "Little planet", slot: "back", part: "back_orbit", rarity: "epic", set: "starfarer", unlock: { leader: "astra" }, desc: "Your own tiny world, ring and moons included.", colours: { main: "#6a7ae8", trim: "#ffd24a", detail: "#9ad8ff" } },
+    { id: "set_gloom_hat", name: "Nightwatch cap", slot: "hat", part: "hat_explorer", rarity: "uncommon", set: "nightwatch", unlock: { chest: "gloom", weight: 4 }, desc: "For walking the village after dark.", colours: { main: "#2b2233", trim: "#3a4a2a", detail: "#8fe07a" } },
+    { id: "set_gloom_neck", name: "Count's high collar", slot: "neck", part: "neck_highcollar", rarity: "epic", set: "nightwatch", unlock: { leader: "vesper" }, desc: "Stands up by itself, very dramatically.", colours: { main: "#1e1a24", trim: "#9b2a3a", detail: "#ff4a5a" } },
+    { id: "set_gloom_top", name: "Stitched hoodie", slot: "top", part: "top_hoodie", rarity: "rare", set: "nightwatch", unlock: { chest: "gloom", weight: 3 }, desc: "Patched together from three other hoodies. It works.", colours: { main: "#4a3a5a", trim: "#8fe07a", detail: "#2b2233" } },
+    { id: "set_gloom_bottoms", name: "Patchwork trousers", slot: "bottoms", part: "bottoms_stripes", rarity: "uncommon", set: "nightwatch", unlock: { chest: "gloom", weight: 4 }, desc: "Sewn by lamplight.", colours: { main: "#3a3344", trim: "#6a5a7a", detail: "#8fe07a" } },
+    { id: "set_gloom_shoes", name: "Graveyard boots", slot: "shoes", part: "shoes_boots", rarity: "rare", set: "nightwatch", unlock: { challenge: "set_gloom_chests" }, desc: "A little muddy. Best not to ask.", colours: { main: "#2b2233", trim: "#5a4a3a", detail: "#8fe07a" } },
+    { id: "set_gloom_back", name: "Will-o'-wisp lantern", slot: "back", part: "back_lantern", rarity: "epic", set: "nightwatch", unlock: { challenge: "set_gloom_dex" }, desc: "The light inside follows its own way home.", colours: { main: "#3a2a22", trim: "#5a5a66", detail: "#8fe07a" } },
+    { id: "set_pixel_hat", name: "Respawn beanie", slot: "hat", part: "hat_beanie", rarity: "uncommon", set: "arcadehero", unlock: { chest: "pixel", weight: 4 }, desc: "Comes with one extra life (not really).", colours: { main: "#e8402a", trim: "#ffd84a", detail: "#3ad0f6" } },
+    { id: "set_pixel_face", name: "Power-up shades", slot: "face", part: "face_starshades", rarity: "rare", set: "arcadehero", unlock: { challenge: "set_pixel_dex" }, desc: "Everything looks like a bonus round.", colours: { main: "#ffd84a", trim: "#e8402a", detail: "#3ad0f6" } },
+    { id: "set_pixel_top", name: "Arcade hero tee", slot: "top", part: "top_pixeltee", rarity: "uncommon", set: "arcadehero", unlock: { chest: "pixel", weight: 3 }, desc: "High score: you.", colours: { main: "#3ad0f6", trim: "#1e1a24", detail: "#ffd84a" } },
+    { id: "set_pixel_bottoms", name: "Speedrun shorts", slot: "bottoms", part: "bottoms_shorts", rarity: "uncommon", set: "arcadehero", unlock: { chest: "pixel", weight: 4 }, desc: "Shaved a whole second off your walk.", colours: { main: "#1e3a8a", trim: "#ffd84a", detail: "#e8402a" } },
+    { id: "set_pixel_shoes", name: "Double-jump sneakers", slot: "shoes", part: "shoes_pixel", rarity: "rare", set: "arcadehero", unlock: { challenge: "set_pixel_chests" }, desc: "The second jump is in your head.", colours: { main: "#e8402a", trim: "#f4efe6", detail: "#ffd84a" } },
+    { id: "set_pixel_back", name: "Pixel blade", slot: "back", part: "back_pixelsword", rarity: "epic", set: "arcadehero", unlock: { leader: "brickhart" }, desc: "Eight bits sharp. A gift from King Brows.", colours: { main: "#bfe6ff", trim: "#8a5a32", detail: "#ffffff" } },
+    { id: "set_arcane_hat", name: "Spellwright hat", slot: "hat", part: "hat_wizard", rarity: "rare", set: "spellwright", unlock: { chest: "arcane", weight: 3 }, desc: "Green felt, gold band, one bent tip.", colours: { main: "#2a4a3a", trim: "#c9a24a", detail: "#9fffd0" } },
+    { id: "set_arcane_face", name: "Rune lens", slot: "face", part: "face_monocle", rarity: "rare", set: "spellwright", unlock: { challenge: "set_arcane_dex" }, desc: "Shows the runes nobody else can see.", colours: { main: "#c9a24a", trim: "#c9a24a", detail: "#9fffd0" } },
+    { id: "set_arcane_top", name: "Spellwright robe", slot: "top", part: "top_robe", rarity: "rare", set: "spellwright", unlock: { chest: "arcane", weight: 3 }, desc: "Pockets for a wand, a quill and three snacks.", colours: { main: "#2a4a3a", trim: "#c9a24a", detail: "#9fffd0" } },
+    { id: "set_arcane_bottoms", name: "Ink-stained trousers", slot: "bottoms", part: "bottoms_trousers", rarity: "uncommon", set: "spellwright", unlock: { chest: "arcane", weight: 4 }, desc: "Every spot is a spell that almost worked.", colours: { main: "#2a2a3a", trim: "#4a3a6a", detail: "#c9a24a" } },
+    { id: "set_arcane_shoes", name: "Silent-step shoes", slot: "shoes", part: "shoes_pointy", rarity: "uncommon", set: "spellwright", unlock: { challenge: "set_arcane_chests" }, desc: "For sneaking past sleeping beasts.", colours: { main: "#3a2a22", trim: "#c9a24a", detail: "#9fffd0" } },
+    { id: "set_arcane_back", name: "Floating spellbook", slot: "back", part: "back_spellbook", rarity: "epic", set: "spellwright", unlock: { leader: "odile" }, desc: "It turns its own pages. Archmage Odile insisted.", colours: { main: "#6a2a3a", trim: "#c9a24a", detail: "#9fffd0" } },
+    { id: "set_dragon_hat", name: "Dragon hood", slot: "hat", part: "hat_dragonhood", rarity: "epic", set: "dragonrider", unlock: { leader: "sigrun" }, desc: "Horns, spines and a very friendly snout.", colours: { main: "#3f7a4a", trim: "#c9b07a", detail: "#e8dcc4" } },
+    { id: "set_dragon_neck", name: "Ember mantle", slot: "neck", part: "neck_furcollar", rarity: "rare", set: "dragonrider", unlock: { challenge: "set_dragon_dex" }, desc: "Warm as a dragon that just yawned.", colours: { main: "#8a3a22", trim: "#5a3a22", detail: "#ffb347" } },
+    { id: "set_dragon_top", name: "Rider's tunic", slot: "top", part: "top_tunic", rarity: "uncommon", set: "dragonrider", unlock: { chest: "dragon", weight: 3 }, desc: "Reinforced where the saddle rubs.", colours: { main: "#5a6a3a", trim: "#8a5a32", detail: "#c9b07a" } },
+    { id: "set_dragon_bottoms", name: "Saddle trousers", slot: "bottoms", part: "bottoms_furpants", rarity: "uncommon", set: "dragonrider", unlock: { chest: "dragon", weight: 4 }, desc: "Fur-lined for cold sky rides.", colours: { main: "#6a4a2a", trim: "#c9b07a", detail: "#3a2a1a" } },
+    { id: "set_dragon_shoes", name: "Stirrup boots", slot: "shoes", part: "shoes_furboots", rarity: "rare", set: "dragonrider", unlock: { challenge: "set_dragon_chests" }, desc: "They grip the stirrups in a dive.", colours: { main: "#5a3a22", trim: "#c9b07a", detail: "#2a1d18" } },
+    { id: "set_dragon_back", name: "Rider's cloak", slot: "back", part: "back_cape", rarity: "rare", set: "dragonrider", unlock: { chest: "dragon", weight: 3 }, desc: "Flaps nicely in a tailwind.", colours: { main: "#3f5a4a", trim: "#c9b07a", detail: "#ffb347" } },
     /* ---------- ritual bosses' pieces (RAIDS in data.js): a chance after beating any ritual boss ---------- */
     { id: "ritual_crown",   name: "Ritual crown",   slot: "hat",   part: "hat_crown",    rarity: "epic", unlock: { raid: true }, desc: "Still warm from the altar.", colours: { main: "#3a3a46", trim: "#7af0a0", detail: "#c8ffd8" } },
     { id: "ritual_robe",    name: "Ritual robe",    slot: "top",   part: "top_robe",     rarity: "epic", unlock: { raid: true }, desc: "Worn by the ones who answered the summoning.", colours: { main: "#1e1a2a", trim: "#7af0a0", detail: "#ffd24a" } },
@@ -1417,6 +1463,16 @@ const CHALLENGES = [
   { id: "dex_arcane",      name: "Archmage",          desc: "Catch every Uni in the Wizarding World.", stat: "dexLand:arcane", goal: "all" },
   { id: "dex_pixel",       name: "Completionist",     desc: "Catch every Uni in Super Nintendo World.", stat: "dexLand:pixel", goal: "all" },
   { id: "dex_hub",         name: "Myth keeper",       desc: "Catch every Uni in Celestial Park.",  stat: "dexLand:hub",      goal: "all" },
+  { id: "set_hub_chests", name: "Starfarer hunter", desc: "Open 8 chests in Celestial Park.", stat: "chestsLand:hub", goal: 8 },
+  { id: "set_hub_dex", name: "Starfarer scholar", desc: "Catch 12 different kinds of Uni from Celestial Park.", stat: "dexLand:hub", goal: 12 },
+  { id: "set_gloom_chests", name: "Nightwatch hunter", desc: "Open 8 chests in Dark Universe.", stat: "chestsLand:gloom", goal: 8 },
+  { id: "set_gloom_dex", name: "Nightwatch scholar", desc: "Catch 12 different kinds of Uni from Dark Universe.", stat: "dexLand:gloom", goal: 12 },
+  { id: "set_pixel_chests", name: "Arcade hero hunter", desc: "Open 8 chests in Super Nintendo World.", stat: "chestsLand:pixel", goal: 8 },
+  { id: "set_pixel_dex", name: "Arcade hero scholar", desc: "Catch 12 different kinds of Uni from Super Nintendo World.", stat: "dexLand:pixel", goal: 12 },
+  { id: "set_arcane_chests", name: "Spellwright hunter", desc: "Open 8 chests in Wizarding World.", stat: "chestsLand:arcane", goal: 8 },
+  { id: "set_arcane_dex", name: "Spellwright scholar", desc: "Catch 12 different kinds of Uni from Wizarding World.", stat: "dexLand:arcane", goal: 12 },
+  { id: "set_dragon_chests", name: "Dragonrider hunter", desc: "Open 8 chests in the Isle of Berk.", stat: "chestsLand:dragon", goal: 8 },
+  { id: "set_dragon_dex", name: "Dragonrider scholar", desc: "Catch 12 different kinds of Uni from the Isle of Berk.", stat: "dexLand:dragon", goal: 12 },
 ];
 
 /* ---------- WORLD_MAP: the real-world map outside the park -----------------

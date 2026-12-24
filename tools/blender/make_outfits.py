@@ -962,6 +962,125 @@ def neck_furcollar(P):
         b, bf = blob((s * .1, 1.36, .4), (.05, .05, .03), 3); P.add(b, bf, P.C('detail'), 'spine')
     cv, cf = sweep([V((-.1, 1.36, .41)), V((.1, 1.36, .41))], .015, n=4, samples=3); P.add(cv, cf, P.C('trim', -.4), 'spine')
 
+# ======================================================================
+# LAND SETS (Dec 24): new shapes for the themed outfit sets (OUTFITS.sets in js/data.js)
+# ======================================================================
+def _star(r_out, r_in, k=5):
+    return [(math.cos(a) * (r_out if i % 2 == 0 else r_in), math.sin(a) * (r_out if i % 2 == 0 else r_in)) for i, a in enumerate([math.pi / 2 + TAU * i / (2 * k) for i in range(2 * k)])]
+
+def _straps(P, slot, r=.035):
+    for s in (1, -1):
+        st, sf = sweep([V((s * .2, 1.52, -.32)), V((s * .25, 1.57, 0)), V((s * .27, 1.45, .28)), V((s * .3, 1.18, .36))], r, n=6, samples=8, flat=.6)
+        P.add(st, sf, slot, 'spine')
+
+def hat_startiara(P):
+    """Celestial Park: a slim circlet with a big glowing star at the front and two small ones"""
+    band = [head_pt(1.02, a, .05) for a in [TAU * i / 26 for i in range(26)]]
+    bv, bf = sweep(band, .032, n=5, samples=40, closed=True); P.add(bv, bf, P.C('main'), 'head')
+    p = head_pt(.78, math.pi / 2, .1)
+    sv, sf = pillow(_star(.25, .11), .04, .04); P.add(sv, sf, P.C('detail'), 'head', M=TRS(tuple(p + V((0, .1, 0))), (-.38, 0, 0)), glow=True)
+    rv, rf = pillow(_star(.31, .14), .02, .04); P.add(rv, rf, P.C('trim'), 'head', M=TRS(tuple(p + V((0, .1, -.03))), (-.38, 0, 0)))
+    for s in (1, -1):
+        q = head_pt(.98, math.pi / 2 - s * .75, .08)
+        sv, sf = pillow(_star(.1, .045), .025, .03); P.add(sv, sf, P.C('trim'), 'head', M=TRS(tuple(q), (-.2, -s * .7, 0)), glow=True)
+
+def back_orbit(P):
+    """Celestial Park: a little planet with a tilted ring and three moons floating behind the shoulders"""
+    c = V((.1, 2.55, -1.0)); M = TRS(tuple(c), (1.15, 0, .38))   # well clear of long hair and hats
+    v, f = ring(0, .58, .58, .03, n=6, samples=44); P.add(xform(v, M), f, P.C('trim'), 'back', glow=True)
+    v, f = ring(0, .46, .46, .018, n=5, samples=40); P.add(xform(v, M), f, P.C('detail'), 'back')
+    v, f = blob(c, (.2, .2, .2), 4); P.add(v, f, P.C('main'), 'back')
+    v, f = ring(0, .25, .25, .022, n=5, samples=24); P.add(xform(v, TRS(tuple(c), (1.45, 0, -.2))), f, P.C('detail'), 'back')
+    for (a, r, sl) in [(.4, .075, 'detail'), (2.5, .06, 'main'), (4.3, .05, 'trim')]:
+        q = M @ V((math.cos(a) * .58, 0, math.sin(a) * .58))
+        v, f = blob(q, (r, r, r), 3); P.add(v, f, P.C(sl), 'back', glow=sl == 'detail')
+
+def neck_highcollar(P):
+    """Dark Universe: a tall stand-up collar that fans out behind the head, open at the front"""
+    v, f = ring(1.5, .4, .37, .05, n=6, samples=26, flat=1.1); P.add(v, f, P.C('trim'), 'spine')
+    angs = [math.radians(d) for d in (-200, -172, -144, -116, -90, -64, -36, -8, 20)]
+    for k, a in enumerate(angs):
+        out = V((math.cos(a), 0, math.sin(a))); base = V((math.cos(a) * .41, 1.5, math.sin(a) * .38))   # outside hoods and collars
+        up = (V((0, 1, 0)) + out * 1.25).normalized()   # flared wide, so it frames the (big) head instead of hiding behind it
+        h = .55 + .15 * math.sin(math.pi * k / (len(angs) - 1))   # tallest at the back
+        pv, pf = pillow([(-.13, 0), (.13, 0), (.2, h), (0, h + .08), (-.2, h)], .02, .09)
+        P.add(pv, pf, P.C('main'), 'spine', M=at(frame_from(up, out), base))
+        ev, ef = sweep([V((-.15, h, .02)), V((0, h + .065, .02)), V((.15, h, .02))], .02, n=4, samples=6)
+        P.add(xform(ev, at(frame_from(up, out), base)), ef, P.C('detail'), 'spine')
+    v, f = blob((0, 1.38, .37), (.06, .06, .035), 3); P.add(v, f, P.C('detail'), 'spine', glow=True)
+
+def back_lantern(P):
+    """Dark Universe: a pole over the shoulder with a little lantern swinging from the hook"""
+    a, b = V((-.5, .75, -.52)), V((.62, 2.6, -.5))   # long enough that the lantern hangs clear of the head
+    v, f = sweep([a, (a + b) / 2 + V((0, 0, -.04)), b], .035, n=6, samples=8); P.add(v, f, P.C('main'), 'spine')
+    tip = b + V((.22, .04, 0))
+    hv, hf = sweep([b, b + V((.12, .1, 0)), tip, tip - V((0, .1, 0))], .02, n=4, samples=10); P.add(hv, hf, P.C('trim', -.3), 'spine')
+    L = tip - V((0, .5, 0))
+    cv, cf = sweep([tip - V((0, .1, 0)), L + V((0, .36, 0))], .012, n=4, samples=4); P.add(cv, cf, P.C('trim', -.3), 'spine')
+    body = lathe([(0, .05), (.03, .12), (.06, .135), (.27, .135), (.3, .09), (.36, .03), (.38, 0)], 6, 1.0)
+    P.add(xform(body[0], TRS(tuple(L))), body[1], P.C('trim'), 'spine')
+    v, f = blob(L + V((0, .165, 0)), (.1, .1, .1), 3); P.add(v, f, P.C('detail'), 'spine', glow=True)
+    for k in range(6):
+        an = TAU * k / 6 + TAU / 12
+        bv, bf = sweep([L + V((math.cos(an) * .14, .04, math.sin(an) * .14)), L + V((math.cos(an) * .14, .28, math.sin(an) * .14))], .012, n=4, samples=3)
+        P.add(bv, bf, P.C('trim', -.2), 'spine')
+    _straps(P, P.C('main', -.3), .03)
+
+def back_pixelsword(P):
+    """Super Nintendo World: a chunky pixel-art sword strapped across the back"""
+    M = TRS((-.05, 1.15, -.5), (0, 0, .62))
+    box = lambda c, s, sl: P.add(*blob(c, s, 2, p=6.0), P.C(sl), 'spine', M=M, smooth=False)
+    box((0, .5, 0), (.1, .55, .035), 'main')                # blade
+    box((0, .5, .028), (.035, .5, .012), 'detail')            # bright edge
+    box((0, 1.08, 0), (.07, .06, .035), 'main')              # stepped tip
+    box((0, 1.17, 0), (.035, .04, .035), 'main')
+    box((0, -.08, 0), (.28, .055, .055), 'trim')             # guard
+    for s in (1, -1): box((s * .3, -.04, 0), (.05, .05, .055), 'detail')
+    box((0, -.27, 0), (.055, .15, .05), 'trim')              # grip
+    box((0, -.46, 0), (.08, .065, .065), 'detail')           # pommel
+    _straps(P, P.C('trim', -.3), .033)
+
+def back_spellbook(P):
+    """Wizarding World: an open spellbook floating above the shoulder, its runes glowing"""
+    c = V((.82, 1.62, -.42)); M = TRS(tuple(c), (.45, .55, .2))   # beside the shoulder, below hat brims
+    for s in (1, -1):
+        H = M @ TRS((s * .015, 0, 0), (0, s * .32, 0))
+        v, f = blob((s * .17, 0, 0), (.18, .23, .022), 3, p=4.0); P.add(v, f, P.C('main'), 'back', M=H)
+        v, f = blob((s * .16, 0, .028), (.155, .205, .02), 3, p=5.0); P.add(v, f, P.C('#f4ecd8'), 'back', M=H)
+        for k in range(3):
+            v, f = blob((s * .16, .1 - k * .09, .05), (.08, .012, .006), 2); P.add(v, f, P.C('detail'), 'back', M=H, glow=True)
+    v, f = blob((0, 0, -.012), (.035, .235, .03), 3); P.add(v, f, P.C('trim'), 'back', M=M)
+    for (x, y, z, r) in [(.3, .32, .1, .04), (-.24, .36, .06, .03), (.05, .45, .12, .025)]:
+        v, f = blob((x, y, z), (r, r, r), 2); P.add(v, f, P.C('detail'), 'back', M=M, glow=True)
+
+def hat_dragonhood(P):
+    """Isle of Berk: a scaly dragon hood with horns, a spiny ridge and a little snout over the brow"""
+    R = Matrix.Rotation(-math.pi / 2, 3, 'X')
+    opening = lambda ph: math.pi - .92 - .12 * math.sin(ph) ** 2
+    def pos(th, ph, off): return head_pt(th, ph, off, R)
+    def off(th, ph): return .1 + .04 * math.sin(th)
+    v, f = polar_cap(opening, off, 0.0, 30, 8, .03, pos)
+    P.add(v, f, P.C('main'), 'head')
+    rim = [head_pt(opening(ph), ph, .12, R) for ph in [TAU * i / 22 for i in range(22)]]
+    rv, rf = sweep(rim, .06, n=6, samples=44, closed=True); P.add(rv, rf, P.C('trim'), 'head')
+    v, f = lathe([(1.45, .6), (1.62, .56), (1.82, .47)], 20, .85, cz=-.12); P.add(v, f, P.C('main', -.08), 'spine')
+    # snout over the brow, with two nostrils
+    v, f = blob((0, 2.62, .6), (.26, .11, .2), 4); P.add(v, f, P.C('main', .06), 'head')
+    for s in (1, -1):
+        v, f = blob((s * .08, 2.64, .79), (.03, .02, .02), 2); P.add(v, f, P.C('main', -.5), 'head')
+        # horns sweeping back
+        hv, hf = sweep([V((s * .36, 2.62, .05)), V((s * .52, 2.82, -.18)), V((s * .58, 2.92, -.48))], lambda t: .1 * (1 - t) ** .8 + .012, n=8, samples=10)
+        P.add(hv, hf, P.C('detail'), 'head')
+        # eyes on the hood
+        v, f = blob((s * .2, 2.72, .5), (.055, .045, .03), 3); P.add(v, f, P.C('#ffd84a'), 'head', glow=True)
+    # spines down the back of the hood
+    for k in range(6):
+        th = .25 + k * .33
+        p = head_pt(th, -math.pi / 2, .12) if k < 4 else V((0, 2.0 - (k - 3) * .22, -.66 - (k - 3) * .04))
+        n = (p - V((0, 2.0, 0))).normalized() if k < 4 else V((0, .3, -1)).normalized()
+        sv, sf = sweep([p, p + n * (.17 - k * .015)], lambda t: .07 * (1 - t) + .006, n=6, samples=3)
+        P.add(sv, sf, P.C('trim'), 'head' if k < 4 else 'spine')
+
 PARTS = {k: v for k, v in globals().items() if k.split('_')[0] in ('hair', 'hat', 'face', 'top', 'bottoms', 'shoes', 'back', 'neck') and callable(v) and '_' in k
          and k not in ('hair_cap', 'face_eyes')}
 
@@ -1140,6 +1259,12 @@ SAMPLE_LOOKS = {
     'misc':   dict(hair='hair_buzz', hairColour='#7a7f8a', skin='#ffe0c8', hat='hat_propeller', face=None, top='top_tee', bottoms='bottoms_shorts', shoes='shoes_sneakers', back='back_pack', neck=None),
     'hood':   dict(hair='hair_short', hat='hat_furhood', top='top_jacket', back='back_cape'),
     'halo':   dict(hair='hair_long', hairColour='#f4e4b0', hat='hat_halo', top='top_robe', back='back_featherwings', neck='neck_amulet', face=None),
+    # land sets (Dec 24): each set worn whole (OUTFITS.sets)
+    'set_hub':    dict(hair='hair_long', hairColour='#f4e4b0', skin='#c68a5c', hat='set_hub_hat', face=None, top='set_hub_top', bottoms='set_hub_bottoms', shoes='set_hub_shoes', back='set_hub_back', neck='set_hub_neck'),
+    'set_gloom':  dict(hair='hair_short', hairColour='#2a1d18', skin='#ffe0c8', hat='set_gloom_hat', face=None, top='set_gloom_top', bottoms='set_gloom_bottoms', shoes='set_gloom_shoes', back='set_gloom_back', neck='set_gloom_neck'),
+    'set_pixel':  dict(hair='hair_spiky', hairColour='#5a3a2a', skin='#e0a878', hat='set_pixel_hat', face='set_pixel_face', top='set_pixel_top', bottoms='set_pixel_bottoms', shoes='set_pixel_shoes', back='set_pixel_back', neck=None),
+    'set_arcane': dict(hair='hair_bun', hairColour='#b8442a', skin='#ffd9bd', hat='set_arcane_hat', face='set_arcane_face', top='set_arcane_top', bottoms='set_arcane_bottoms', shoes='set_arcane_shoes', back='set_arcane_back', neck=None),
+    'set_dragon': dict(hair='hair_braids', hairColour='#c98a4a', skin='#a46c44', hat='set_dragon_hat', face=None, top='set_dragon_top', bottoms='set_dragon_bottoms', shoes='set_dragon_shoes', back='set_dragon_back', neck='set_dragon_neck'),
     'bat':    dict(hair='hair_bob', hairColour='#a956f0', hat='hat_batears', top='top_tee', bottoms='bottoms_stripes', shoes='shoes_boots', back='back_batwings', neck=None),
 }
 

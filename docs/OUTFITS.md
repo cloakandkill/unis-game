@@ -121,6 +121,24 @@ all owned its chests stop rolling for them.
 New parts appear in the game automatically: the generator writes
 `models/outfit/<part>.glb` and lists it in `js/outfit-manifest.js`.
 
+## Land sets (themed full sets)
+
+Each land has a six-piece set, listed in `OUTFITS.sets` and marked on its items with `set: "<id>"`. The Customize screen shows "✨ Part of the Starfarer set (Celestial Park): 3 of 6" on each piece.
+
+| Set | Land | Pieces (new shapes in bold) | How each is earned |
+|---|---|---|---|
+| Starfarer | Celestial Park | **Star tiara**, Comet pendant, Starfarer coat, Nebula trousers, Moonwalk slippers, **Little planet** (back) | tiara, coat, trousers: Celestial Park chests · pendant: catch 12 kinds of Uni there · slippers: open 8 chests there · planet: a chance after each fight with Commodore Comet |
+| Nightwatch | Dark Universe | Nightwatch cap, **Count's high collar**, Stitched hoodie, Patchwork trousers, Graveyard boots, **Will-o'-wisp lantern** (back) | cap, hoodie, trousers: Dark Universe chests · collar: a chance after each fight with Count Dracula · boots: open 8 chests there · lantern: catch 12 kinds there |
+| Arcade hero | Super Nintendo World | Respawn beanie, Power-up shades, Arcade hero tee, Speedrun shorts, Double-jump sneakers, **Pixel blade** (back) | beanie, tee, shorts: its chests · shades: catch 12 kinds there · sneakers: open 8 chests there · blade: a chance after each fight with King Brows |
+| Spellwright | Wizarding World | Spellwright hat, Rune lens, Spellwright robe, Ink-stained trousers, Silent-step shoes, **Floating spellbook** (back) | hat, robe, trousers: its chests · lens: catch 12 kinds there · shoes: open 8 chests there · spellbook: a chance after each fight with Archmage Odile |
+| Dragonrider | Isle of Berk | **Dragon hood**, Ember mantle, Rider's tunic, Saddle trousers, Stirrup boots, Rider's cloak | tunic, trousers, cloak: its chests · mantle: catch 12 kinds there · boots: open 8 chests there · hood: a chance after each fight with Jarl Sigrun |
+
+The two challenges per land are `set_<land>_chests` (stat `chestsLand:<land>`) and `set_<land>_dex` (stat `dexLand:<land>`) in `CHALLENGES`. A set piece with `unlock: { leader }` joins that leader's own outfit pieces: one unowned piece can drop after each fight with them (see `LEADERS` in data.js).
+
+**Add a piece to a set:** add an item with `set: "<set id>"` (any slot, any unlock). **Add a new set:** add an entry to `OUTFITS.sets` (`{ name, land }`), then items that name it. New shapes for sets live with the other parts in `tools/blender/make_outfits.py` (search "LAND SETS"); build them with `python3 tools/blender/make_outfits.py --only <part ids>` and thumbnails with `--icons-only --only <item ids>`. Pictures of every set: `python3 tools/blender/make_outfits.py --no-models --previews <folder> --looks set_hub,set_gloom,set_pixel,set_arcane,set_dragon` (the sample looks are in `SAMPLE_LOOKS`).
+
+Saves are untouched: new items start locked, nothing owned is removed, and a look still has the same fields.
+
 ## Add a slot
 
 1. Add it to `OUTFITS.slots` (`{ id: "hand", label: "Hand", none: true }`) and

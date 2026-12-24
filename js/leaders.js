@@ -16,7 +16,7 @@
        skipped quietly: the fights themselves never need the database.
    Your wins are saved in your own game only (S.leaders).
    ===================================================================== */
-import { damageRange, rulesFrom, typeChips } from './pvp.js?v=20261224.0147';
+import { damageRange, rulesFrom, typeChips } from './pvp.js?v=20261224.0222';
 
 let X = null;   // context from game.js (see init)
 const D = () => (typeof LEADERS !== 'undefined' ? LEADERS : { list: [] });

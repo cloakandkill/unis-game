@@ -14,8 +14,8 @@
    visit, publicLook, avatarSvg, openCustomize, devUnlockAll, menuRow.
    ===================================================================== */
 import * as THREE from 'three';
-import { setTrainerHooks, playerModel, dressPlayer, fetchGLTF, recolour, toonMat, outlineMat, blobShadow, disposeTree } from './models.js?v=20261224.0147';
-import { OUTFIT_MANIFEST, OUTFIT_ICONS } from './outfit-manifest.js?v=20261224.0147';
+import { setTrainerHooks, playerModel, dressPlayer, fetchGLTF, recolour, toonMat, outlineMat, blobShadow, disposeTree } from './models.js?v=20261224.0222';
+import { OUTFIT_MANIFEST, OUTFIT_ICONS } from './outfit-manifest.js?v=20261224.0222';
 
 const D = typeof OUTFITS !== 'undefined' ? OUTFITS : { slots: [], items: [], parts: {}, skinTones: [], hairColours: [], eyeColours: [], defaultLook: {} };
 const CH = typeof CHALLENGES !== 'undefined' ? CHALLENGES : [];
@@ -325,6 +325,8 @@ export function avatarSvg(look, faction = '#3d8ef0', size = 56) {
     hat_furhood: `<path d="M8 40c0-22 10-34 24-34s24 12 24 34c-4-2-6-4-8-4 0-12-6-20-16-20s-16 8-16 20c-2 0-4 2-8 4z" fill="${hm_}"/>`,
     hat_headphones: `<path d="M12 32c0-16 9-22 20-22s20 6 20 22" fill="none" stroke="${hm_}" stroke-width="4"/><rect x="8" y="27" width="8" height="12" rx="3" fill="${hm_}"/><rect x="48" y="27" width="8" height="12" rx="3" fill="${hm_}"/>`,
     hat_batears: `<path d="M18 16l-4-12 10 7zM46 16l4-12-10 7z" fill="${hm_}"/>`,
+    hat_startiara: `<path d="M14 22q18-7 36 0" fill="none" stroke="${hm_}" stroke-width="3"/><path d="M32 6l2.6 5.4 5.9.8-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z" fill="${hd}"/>`,
+    hat_dragonhood: `<path d="M8 40c0-22 10-34 24-34s24 12 24 34c-4-2-6-4-8-4 0-12-6-20-16-20s-16 8-16 20c-2 0-4 2-8 4z" fill="${hm_}"/><path d="M14 12q-6-6-4-12 5 4 9 8zM50 12q6-6 4-12-5 4-9 8z" fill="${hd}"/><ellipse cx="32" cy="11" rx="8" ry="4" fill="${hm_}"/>`,
   };
   if (hats[hat]) h += `<g stroke="#1e1a24" stroke-width="2.2" stroke-linejoin="round">${hats[hat]}</g>`;
   const face = ITEM[L.face]?.part;
@@ -407,6 +409,12 @@ function pick(id) {
   if (owns(id)) { UI.tryOn = null; equip(id); } else UI.tryOn = { id, v: 0 };
   panel(); preview();
 }
+/* "Part of the Starfarer set (Celestial Park): 3 of 6" for pieces of a land set (OUTFITS.sets) */
+function setLine(it) {
+  const st = it.set && D.sets?.[it.set]; if (!st) return '';
+  const all = D.items.filter((i) => i.set === it.set), got = all.filter((i) => owns(i.id)).length, land = typeof LANDS !== 'undefined' && LANDS[st.land]?.name;
+  return `<div class="sub">✨ Part of the ${esc(st.name)} set${land ? ` (${esc(land)})` : ''}: ${got} of ${all.length}${got === all.length ? ', complete!' : ''}</div>`;
+}
 function detail() {
   const el = document.getElementById('czDetail'); if (!el) return;
   const id = UI.sel || myLook()[UI.tab]; const it = ITEM[id]; if (!it) { el.innerHTML = ''; return; }
@@ -414,7 +422,7 @@ function detail() {
   const c = it.unlock?.challenge && CH.find((x) => x.id === it.unlock.challenge), p = c && progress(c);
   const vars = it.variants?.length ? [{ name: 'Original', ...(it.colours || {}) }, ...it.variants] : null;
   el.innerHTML = `<div class="row czDet" style="display:block"><div class="name">${esc(it.name)} <span class="rar" style="color:${r.colour}">${esc(r.label)}</span></div>
-    <div class="sub">${esc(it.desc || '')}</div><div class="sub">${o ? (it.unlock === 'start' ? 'Yours from the start' : 'Unlocked') : '🔒 ' + unlockText(it) + ' · trying it on'}</div>
+    <div class="sub">${esc(it.desc || '')}</div><div class="sub">${o ? (it.unlock === 'start' ? 'Yours from the start' : 'Unlocked') : '🔒 ' + unlockText(it) + ' · trying it on'}</div>${setLine(it)}
     ${p && !o ? `<div class="bar"><i style="width:${Math.round(p.value / p.goal * 100)}%"></i></div><div class="sub">${fmtNum(p.value)} / ${fmtNum(p.goal)}</div>` : ''}
     ${vars ? `<div class="czVars">${vars.map((x, i) => `<button class="${i === v ? 'on' : ''}" data-v="${i}" title="${esc(x.name || '')}" style="background:${x.main === 'faction' ? X.faction() : (x.main || '#888')};border-color:${x.trim === 'faction' ? X.faction() : (x.trim || '#1e1a24')}"></button>`).join('')}</div>` : ''}</div>`;
   el.querySelectorAll('[data-v]').forEach((b) => b.onclick = () => {
