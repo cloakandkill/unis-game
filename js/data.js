@@ -1401,7 +1401,7 @@ const OUTFITS = {
     face_operamask: { slot: "face" }, back_operacloak: { slot: "back" }, top_labcoat: { slot: "top" }, face_goggles: { slot: "face" }, back_sparkjar: { slot: "back" },
     hat_wolfears: { slot: "hat", hair: "keep" }, face_wolfmuzzle: { slot: "face" }, top_tornshirt: { slot: "top" }, back_wolftail: { slot: "back" }, shoes_wolfpaws: { slot: "shoes" },
     // faction pieces (Dec 24): docs/FACTIONS.md
-    neck_facmedal: { slot: "neck" }, top_varsity: { slot: "top" }, back_facbanner: { slot: "back" },
+    neck_facmedal: { slot: "neck" }, top_varsity: { slot: "top" }, back_facbanner: { slot: "back" }, neck_batmedal: { slot: "neck" }, back_batbanner: { slot: "back" },
     hat_candlecrown: { slot: "hat", hair: "keep" }, back_coffinpack: { slot: "back" }, hat_cauldron: { slot: "hat", hair: "cap" }, back_wandquiver: { slot: "back" },
     hat_dragonet: { slot: "hat", hair: "keep" }, back_eggsling: { slot: "back" }, hat_joystick: { slot: "hat", hair: "cap" }, back_arcade: { slot: "back" },
     hat_armillary: { slot: "hat", hair: "keep" }, back_portal: { slot: "back" },
@@ -1411,11 +1411,11 @@ const OUTFITS = {
   items: [
     /* ---------- faction pieces (Dec 24): unlocked with faction points. unlock { faction, rank } = that
        faction's rank (js/factions-data.js); { champion } = being in the best faction of a week. docs/FACTIONS.md ---------- */
-    { id: "fac_gloom_neck", name: "Bone medal", slot: "neck", part: "neck_facmedal", rarity: "uncommon", unlock: { faction: "gloom", rank: 2 }, desc: "A little skull on a ribbon. It grins when you win.", colours: { main: "#4a2f78", trim: "#8fe07a", detail: "#d8c8ff" } },
+    { id: "fac_gloom_neck", name: "Bone medal", slot: "neck", part: "neck_batmedal", rarity: "uncommon", unlock: { faction: "gloom", rank: 2 }, desc: "A little bat on a ribbon. It looks proud when you win.", colours: { main: "#4a2f78", trim: "#8fe07a", detail: "#d8c8ff" } },
     { id: "fac_gloom_top", name: "Midnight howlers jacket", slot: "top", part: "top_varsity", rarity: "rare", unlock: { faction: "gloom", rank: 4 }, desc: "Monster colours, for the team that plays after dark.", colours: { main: "#4a2f78", trim: "#8fe07a", detail: "#d8c8ff" } },
     { id: "fac_gloom_hat", name: "Candle crown", slot: "hat", part: "hat_candlecrown", rarity: "epic", unlock: { faction: "gloom", rank: 6 }, desc: "Six candles that never burn down and never drip on the carpet.", colours: { main: "#e8e0cc", trim: "#5a4a3a", detail: "#8fe07a" } },
     { id: "fac_gloom_back", name: "Coffin pack", slot: "back", part: "back_coffinpack", rarity: "legendary", unlock: { faction: "gloom", rank: 8 }, desc: "Roomy, velvet lined, and something inside is looking back.", colours: { main: "#3a2a22", trim: "#9b7bd0", detail: "#8fe07a" } },
-    { id: "fac_gloom_banner", name: "Monster champion banner", slot: "back", part: "back_facbanner", rarity: "legendary", unlock: { champion: "gloom" }, desc: "Carried by the best faction of the week.", colours: { main: "#4a2f78", trim: "#8fe07a", detail: "#d8c8ff" } },
+    { id: "fac_gloom_banner", name: "Monster champion banner", slot: "back", part: "back_batbanner", rarity: "legendary", unlock: { champion: "gloom" }, desc: "Carried by the best faction of the week.", colours: { main: "#4a2f78", trim: "#8fe07a", detail: "#d8c8ff" } },
     { id: "fac_arcane_neck", name: "Rune medal", slot: "neck", part: "neck_facmedal", rarity: "uncommon", unlock: { faction: "arcane", rank: 2 }, desc: "Warm to the touch when magic is near.", colours: { main: "#7a3a92", trim: "#e2c262", detail: "#f2a8ff" } },
     { id: "fac_arcane_top", name: "Spell team jacket", slot: "top", part: "top_varsity", rarity: "rare", unlock: { faction: "arcane", rank: 4 }, desc: "Wizard colours, with a sleeve for each kind of magic.", colours: { main: "#7a3a92", trim: "#e2c262", detail: "#f2a8ff" } },
     { id: "fac_arcane_hat", name: "Bubbling cauldron", slot: "hat", part: "hat_cauldron", rarity: "epic", unlock: { faction: "arcane", rank: 6 }, desc: "Tonight's potion is simmering. Do not tip your head.", colours: { main: "#3a3a46", trim: "#e2c262", detail: "#9fffd0" } },

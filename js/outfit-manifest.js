@@ -2,6 +2,7 @@
    outfit part id -> .glb file (base parts live inside models/player.glb). */
 export const OUTFIT_MANIFEST = {
   "back_arcade": { file: "models/outfit/back_arcade.glb", tris: 2634, kb: 96 },
+  "back_batbanner": { file: "models/outfit/back_batbanner.glb", tris: 3004, kb: 107 },
   "back_batwings": { file: "models/outfit/back_batwings.glb", tris: 816, kb: 32 },
   "back_broom": { file: "models/outfit/back_broom.glb", tris: 768, kb: 30 },
   "back_cape": { file: "models/outfit/back_cape.glb", tris: 1090, kb: 43 },
@@ -80,6 +81,7 @@ export const OUTFIT_MANIFEST = {
   "hat_wolfears": { file: "models/outfit/hat_wolfears.glb", tris: 1796, kb: 65 },
   "hat_yulehelm": { file: "models/outfit/hat_yulehelm.glb", tris: 4940, kb: 174 },
   "neck_amulet": { file: "models/outfit/neck_amulet.glb", tris: 556, kb: 24 },
+  "neck_batmedal": { file: "models/outfit/neck_batmedal.glb", tris: 1682, kb: 62 },
   "neck_bowtie": { file: "models/outfit/neck_bowtie.glb", tris: 528, kb: 22 },
   "neck_facmedal": { file: "models/outfit/neck_facmedal.glb", tris: 1652, kb: 61 },
   "neck_furcollar": { file: "models/outfit/neck_furcollar.glb", tris: 912, kb: 34 },

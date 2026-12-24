@@ -981,6 +981,12 @@ def neck_furcollar(P):
 def _star(r_out, r_in, k=5):
     return [(math.cos(a) * (r_out if i % 2 == 0 else r_in), math.sin(a) * (r_out if i % 2 == 0 else r_in)) for i, a in enumerate([math.pi / 2 + TAU * i / (2 * k) for i in range(2 * k)])]
 
+def _bat(w):
+    """the Monster faction's bat, wings spread, w = half its width (the 3D twin of the icon in js/factions-data.js)"""
+    R = [(.1, .36), (.24, .62), (.32, .2), (.62, .5), (.86, .26), (1.0, -.3), (.74, -.16), (.6, -.36), (.42, -.2), (.24, -.36), (.14, -.62)]   # right half, from between the ears to the tail
+    pts = [(x * w, y * w) for x, y in R] + [(0, -.72 * w)] + [(-x * w, y * w) for x, y in reversed(R)]
+    return pts[::-1]          # same turning direction as _star
+
 def _straps(P, slot, r=.035):
     for s in (1, -1):
         st, sf = sweep([V((s * .2, 1.52, -.32)), V((s * .25, 1.57, 0)), V((s * .27, 1.45, .28)), V((s * .3, 1.18, .36))], r, n=6, samples=8, flat=.6)
@@ -1096,11 +1102,12 @@ def hat_dragonhood(P):
 
 # ======================================================================
 # FACTION PIECES (Dec 24): unlocked with faction points (js/factions-data.js, docs/FACTIONS.md).
-# neck_facmedal, top_varsity and back_facbanner are shared by all five factions in their colours;
+# neck_facmedal, top_varsity and back_facbanner are shared by the factions in their colours; the Monsters
+# have their own medal and banner with their bat on it (neck_batmedal, back_batbanner);
 # the hats and back pieces are one of a kind.
 # ======================================================================
-def neck_facmedal(P):
-    """a medal on a wide striped ribbon, with a star in the faction's colour"""
+def neck_facmedal(P, bat=False):
+    """a medal on a wide striped ribbon, with a star in the faction's colour (or the Monsters' bat)"""
     for s in (1, -1):
         path = [V((s * .3, 1.56, -.08)), V((s * .31, 1.48, .2)), V((s * .19, 1.3, .4)), V((s * .045, 1.12, .45))]
         for w, sl, dz in ((.062, 'main', 0), (.026, 'trim', .012)):
@@ -1108,8 +1115,15 @@ def neck_facmedal(P):
     M = TRS((0, 1.0, .46), (math.pi / 2 - .12, 0, 0))
     v, f = lathe([(-.03, .15), (0, .17), (.03, .15), (.035, 0)], 24, 1.0); P.add(xform(v, M), f, P.C('trim'), 'spine')
     v, f = ring(.028, .145, .145, .02, n=5, samples=26); P.add(xform(v, M), f, P.C('trim', .25), 'spine')
-    v, f = pillow(_star(.12, .055), .03, .03); P.add(v, f, P.C('main'), 'spine', M=TRS((0, 1.0, .5), (-.12, 0, 0)))
+    v, f = pillow(_bat(.135) if bat else _star(.12, .055), .03, .03); P.add(v, f, P.C('main'), 'spine', M=TRS((0, 1.0, .5), (-.12, 0, 0)))
+    if bat:
+        for s in (1, -1): v, f = blob((s * .02, 1.022, .532), (.013, .015, .01), 2); P.add(v, f, P.C('detail'), 'spine', glow=True)      # eyes
+        return
     v, f = blob((0, 1.0, .53), (.03, .03, .02), 3); P.add(v, f, P.C('detail'), 'spine', glow=True)
+
+def neck_batmedal(P):
+    """Monster: the faction medal with their bat instead of the star"""
+    neck_facmedal(P, bat=True)
 
 def top_varsity(P):
     """a faction team jacket: contrast sleeves, striped rib, snaps, a star on the chest and a big one on the back"""
@@ -1128,8 +1142,8 @@ def top_varsity(P):
     for s in (1, -1):
         pv, pf = sweep([V((s * .17, 1.02, torso_front(1.02, extra=.02).z * .93)), V((s * .3, .92, torso_front(.92).z * .74))], .018, n=5, samples=4); P.add(pv, pf, P.C('trim'), 'spine')
 
-def back_facbanner(P):
-    """the week's champions: a tall banner on a pole, swallow-tailed, with a star on both sides"""
+def back_facbanner(P, bat=False):
+    """the week's champions: a tall banner on a pole, swallow-tailed, with a star (or the Monsters' bat) on both sides"""
     top, z = 3.62, -.62
     v, f = sweep([V((0, .95, z)), V((0, 2.3, z)), V((0, top, z))], .032, n=7, samples=8); P.add(v, f, P.C('#7a5232'), 'spine')
     v, f = sweep([V((-.56, top - .1, z)), V((.56, top - .1, z))], .026, n=6, samples=4); P.add(v, f, P.C('#7a5232', -.1), 'spine')
@@ -1141,10 +1155,18 @@ def back_facbanner(P):
     v, f = cloth(.5, 1.16, .24, .02); P.add(v, f, P.C('trim'), 'back', M=M)
     v, f = cloth(.42, 1.0, .2, .034); P.add(v, f, P.C('main'), 'back', M=M @ TRS((0, -.03, 0)))
     for k in (1, -1):
+        if bat:
+            v, f = pillow(_bat(.36), .03, .04); P.add(v, f, P.C('detail'), 'back', M=M @ TRS((0, -.42, k * .035)))
+            for s in (1, -1): v, f = blob((s * .055, -.365, k * .058), (.034, .04, .016), 2); P.add(v, f, P.C('main', -.3), 'back', M=M)      # eyes
+            continue
         v, f = pillow(_star(.27, .125), .03, .04); P.add(v, f, P.C('detail'), 'back', M=M @ TRS((0, -.44, k * .035)))
         v, f = pillow(_star(.14, .065), .03, .04); P.add(v, f, P.C('main', -.2), 'back', M=M @ TRS((0, -.44, k * .055)))
     _straps(P, P.C('main', -.3), .034)
     v, f = blob((0, 1.2, -.5), (.16, .16, .1), 3, p=3.2); P.add(v, f, P.C('main', -.3), 'spine')
+
+def back_batbanner(P):
+    """Monster: the champion banner with their bat instead of the star"""
+    back_facbanner(P, bat=True)
 
 def hat_candlecrown(P):
     """Monster: a crown of old bone with six dripping candles and spooky green flames"""
@@ -2351,6 +2373,7 @@ SAMPLE_LOOKS = {
     'win_pixel':  dict(hair='hair_spiky', hairColour='#5a3a2a', skin='#a46c44', hat='win_pixel_hat', face=None, top='win_pixel_top', bottoms='win_bottoms', shoes='win_shoes', back='win_pixel_back', neck=None),
     'win_hub':    dict(hair='hair_long', hairColour='#f4e4b0', skin='#7d5032', hat='win_hub_hat', face=None, top='win_hub_top', bottoms='win_bottoms', shoes='win_shoes', back='win_hub_back', neck=None),
     # faction pieces (Dec 24): each faction's rank 2, 4, 6 and 8 rewards, and the champions' banner
+    'fac_gloom_win': dict(hair='hair_long', hairColour='#2a1d18', skin='#ffe0c8', hat=None, face=None, top='fac_gloom_top', bottoms='bottoms_trousers', shoes='shoes_boots', back='fac_gloom_banner', neck='fac_gloom_neck'),
     'fac_gloom':  dict(hair='hair_long', hairColour='#2a1d18', skin='#ffe0c8', hat='fac_gloom_hat', face=None, top='fac_gloom_top', bottoms='bottoms_trousers', shoes='shoes_boots', back='fac_gloom_back', neck='fac_gloom_neck'),
     'fac_arcane': dict(hair='hair_bob', hairColour='#b8442a', skin='#e0a878', hat='fac_arcane_hat', face=None, top='fac_arcane_top', bottoms='bottoms_trousers', shoes='shoes_boots', back='fac_arcane_back', neck='fac_arcane_neck'),
     'fac_dragon': dict(hair='hair_curly', hairColour='#8a5a32', skin='#c68a5c', hat='fac_dragon_hat', face=None, top='fac_dragon_top', bottoms='bottoms_trousers', shoes='shoes_boots', back='fac_dragon_back', neck='fac_dragon_neck'),

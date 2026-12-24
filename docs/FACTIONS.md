@@ -95,6 +95,8 @@ An active player earns about 200 to 300 points a day, so rank 4 takes two or thr
 | World Hopper | Armillary crown (it spins) | Pocket portal |
 
 - **Points for a rank, items, boost, trail:** `ranks`. **Rank names, emblem, trail colours:** `lands`.
+- **A faction's icon:** `lands.<land>.emblem`, an SVG drawn in a 64 x 64 box. Change it there and it changes everywhere the icon shows (Menu, Faction screen, boards, pop-ups). The dark outline and the round background are added for you. Check it still reads at 21 pixels.
+- **The icon on 3D pieces:** the Monster medal and banner carry their bat (`neck_batmedal`, `back_batbanner`, shape `_bat` in `tools/blender/make_outfits.py`). The other factions share the star versions.
 - **Add a faction outfit piece:** add an item to `OUTFITS.items` with `unlock: { faction: "gloom", rank: 5 }`. Players already past that rank get it the next time they play. `unlock: { champion: "gloom" }` makes it a prize for week winners.
 - **Add a sticker:** add one to `SOCIAL.stickers` with `faction: "gloom", rank: 5` instead of `set`.
 - **New shapes** are at "FACTION PIECES" in `tools/blender/make_outfits.py`. Build with `--only <part ids>`, icons with `--icons-only --only <item ids>`, pictures with `--no-models --previews <folder> --looks fac_gloom,fac_arcane,fac_dragon,fac_pixel,fac_hub,fac_banner`.

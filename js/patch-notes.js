@@ -42,6 +42,7 @@ const PATCH_NOTES = [];
 const patchNote = (n) => { PATCH_NOTES.push(n); };
 
 /* ---------- NEWEST NOTES GO HERE (one line each, newest at the top) ---------- */
+patchNote({ id: "monster_bat", day: "2026-12-24", kind: "better", title: "A bat for the Monsters", text: "The Monster faction has a new icon: a bat. It's on the Monster medal and champion banner too." });
 patchNote({ id: "battle_framing", day: "2026-12-24", kind: "better", title: "See your opponent better in battle", text: "Small Unis show much bigger, and the info boxes no longer hide them. Big ones still look bigger, and your own Uni stays out of the way." });
 patchNote({ id: "series_1", day: "2026-12-24", kind: "new", title: "Epic Universe Series 1", text: "The Unis of the five lands are now a set with its own name: Epic Universe Series 1. The title is in the Unidex, and the Unibox has a new Set sort. Nothing you've caught changes." });
 patchNote({ id: "factions", day: "2026-12-24", kind: "new", title: "Faction points and missions", text: "Almost everything you do now scores points for your faction. Do 3 daily and 3 weekly missions too, and raise your faction rank for outfits, stickers and more that only your faction can get. Look in Menu > Faction." });
