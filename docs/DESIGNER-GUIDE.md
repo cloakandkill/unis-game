@@ -94,6 +94,8 @@ How it plays:
 - Win (once per boss, only if you hit it): XP (`xp` + 8 per boss level), items from `items`, a `pieceChance` (35%) chance at a ritual outfit piece you don't have yet, then the boss's Uni with `catchTries` (5) Summit Coins to catch it.
 - If nobody beats it before its time runs out, it sinks back into the stones and there's no reward.
 
+Finishing blow: when your hit takes the last HP off, the win only counts once every hit of yours is saved for the group (the rules take one write a second, up to 3000 a write, so a very big total goes up in steps). Meanwhile the battle shows "A finishing blow!" and a sending line, usually 1 to 6 seconds. If they still haven't gone through after `confirmSeconds` (25 s, for example no signal), the battle ends without the win; the hits keep sending (also after a reload), and the platform's card then offers **Collect rewards**. Solo (no database) wins at once.
+
 Many phones at once: each player writes only their own running total to the database (`raids/{boss}/p/{player}`), so nobody overwrites anyone. The boss's HP is worked out from everyone's totals, so a player who drops out mid-fight keeps their damage and still counts as one of the group. Without the database (offline, or before the rules are published), you fight the boss alone with the same rules.
 
 Add a platform: add an entry to `RAIDS.platforms` (an id starting `rit_` with only letters after it, a name, a land, a spot on the park map in `at`, and a boss Uni id), add its boss to `RAID_UNIS` (then build its model: `python3 tools/blender/make_models.py --only <id>` and `node tools/blender/squash_glb.mjs models/<id>.glb`). Add ritual outfit pieces with `unlock: { raid: true }`.

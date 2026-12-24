@@ -2530,6 +2530,7 @@ const RAIDS = {
   bossDamage: 0.6,        // the boss's hits on your Unis are this share of a normal hit (it fights everyone at once)
   maxGroup: 20,           // at most this many players in one group
   catchTries: 5,          // Summit Coins to catch the boss's exclusive Uni after a win
+  confirmSeconds: 25,     // after the last hit, wait up to this long for all your hits to be saved for the group before the win counts
   xp: 400,                // XP for your lead Uni after a win (team shares as usual), + 8 per boss level
   items: [["coin_gilded", 2, 4], ["coin_relic", 0, 1], ["tonic", 1, 3], ["stardust", 1, 2]],   // [item, min, max] after a win
   pieceChance: 0.35,      // chance of a ritual outfit piece after a win (each piece once)

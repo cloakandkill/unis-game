@@ -102,7 +102,7 @@ export function watch(raid) {
     try {
       g.unsub = db.q(`raids/${raid.rid}/p`, { limit: D().maxGroup || 20 }).onSnapshot((snap) => {
         for (const doc of snap.docs) {
-          const d = doc.data(); if (doc.id === uid) { g.me = Math.max(g.me, +d.d || 0); g.sent = Math.max(g.sent, +d.d || 0); g.was = true; continue; }
+          const d = doc.data(); if (doc.id === uid) { g.me = Math.max(g.me, +d.d || 0); g.sent = Math.max(g.sent, +d.d || 0); g.was = true; if (g.joined && g.sent < g.me) flush(g); continue; }
           g.others.set(doc.id, { d: Math.max(g.others.get(doc.id)?.d || 0, +d.d || 0), n: String(d.n || 'Explorer') });   // totals only go up
         }
         g.onChange?.();
@@ -121,13 +121,13 @@ export async function join(raid) {
     try {
       const ref = db.doc(`raids/${raid.rid}/p/${uid}`), cur = await ref.get();
       if (cur.exists) { g.me = Math.max(g.me, +cur.data().d || 0); g.sent = +cur.data().d || 0; }   // back after a reload or a faint: keep what you did
-      else { await ref.set({ d: 0, at: db.now(), n: String(X.S().name || 'Explorer').slice(0, 14) }); g.sent = 0; }
-      g.local = false;
+      else { await ref.set({ d: 0, at: db.now(), n: String(X.S().name || 'Explorer').slice(0, 14) }); g.sent = 0; g.lastW = Date.now(); }
+      g.local = false; if (g.sent < g.me) flush(g);   // hits from before a reload that never reached the database
     } catch (e) { g.local = true; }   // offline or rules not published: a group of one
   }
   return g;
 }
-export function leave(rid) { const g = G_[rid]; if (!g) return; flush(g, true); g.unsub?.(); g.unsub = null; g.joined = false; }
+export function leave(rid) { const g = G_[rid]; if (!g) return; flush(g); g.unsub?.(); g.unsub = null; g.joined = false; }
 
 /* a hit: dmg HP off a boss whose max HP (at your level) is bossMax */
 export function hit(g, dmg, bossMax) {
@@ -135,14 +135,50 @@ export function hit(g, dmg, bossMax) {
   g.me += u; const st = state(); st.dmg[g.raid.rid] = g.me; st.at[g.raid.rid] = Date.now(); flush(g);
   return u;
 }
-let flushAt = 0;
-/* write your running total (at most every 1.2 s; the rules allow one write a second) */
-export function flush(g, now = false) {
-  if (g.local || g.sent === g.me) return;
-  const t = Date.now(); if (!now && t - flushAt < 1200) { clearTimeout(g.ft); g.ft = setTimeout(() => flush(g), 1300); return; }
-  flushAt = t; const db = X.db(), uid = X.uid(); if (!db || !uid) return;
-  const step = Math.min(g.me, g.sent + 3000);   // the rules take at most 3000 units in one write; the rest follows
-  db.doc(`raids/${g.raid.rid}/p/${uid}`).update({ d: step, at: db.now() }).then(() => { g.sent = step; g.fails = 0; if (g.sent < g.me) setTimeout(() => flush(g), 1300); }).catch(() => { if ((g.fails = (g.fails || 0) + 1) < 6) setTimeout(() => flush(g), 1500 * g.fails); });   // too soon after the last write, or offline: try again
+/* write your running total. One write at a time, at least 1.25 s apart (the rules allow one a
+   second and at most 3000 a write, so a big total goes up in steps). A failed write (too soon,
+   offline) is tried again, waiting longer each time, until it goes through. */
+export function flush(g) {
+  if (g.local || g.sent >= g.me || g.inflight) return;
+  const db = X.db(), uid = X.uid(); if (!db || !uid) return;
+  const wait = (g.lastW || 0) + 1250 - Date.now();
+  if (wait > 0) { clearTimeout(g.ft); g.ft = setTimeout(() => flush(g), wait); return; }
+  const step = Math.min(g.me, g.sent + 3000);
+  g.inflight = true; g.lastW = Date.now();
+  const T = globalThis.__raidTest;   // tests only: a slow or broken connection
+  (T ? new Promise((r, j) => setTimeout(() => (T.offline ? j(new Error('offline')) : r()), T.delay || 0)) : Promise.resolve()).then(() => db.doc(`raids/${g.raid.rid}/p/${uid}`).update({ d: step, at: db.now() }))
+    .then(() => { g.sent = Math.max(g.sent, step); g.fails = 0; })
+    .catch(() => { g.fails = (g.fails || 0) + 1; })
+    .finally(() => { g.inflight = false; if (g.sent < g.me) { clearTimeout(g.ft); g.ft = setTimeout(() => flush(g), g.fails ? Math.min(8000, 1500 * g.fails) : 1250); } });
+}
+/* all of your hits have reached the database (always true when fighting alone) */
+export const allSent = (g) => g.local || g.sent >= g.me;
+/* the boss is down: wait until every hit of yours is saved for the group before the win counts,
+   so a strong player can't win on their own screen ahead of everyone else. tell(text) shows
+   progress. Resolves 'won', or 'pending' if your hits still haven't gone through after
+   RAIDS.confirmSeconds (they keep being sent in the background, and resent after a reload). */
+export async function confirmWin(g, tell = () => {}) {
+  if (allSent(g)) return left(g) <= 0 ? 'won' : 'short';
+  const until = Date.now() + (D().confirmSeconds ?? 25) * 1000;
+  flush(g);
+  while (Date.now() < until) {
+    if (allSent(g)) return left(g) <= 0 ? 'won' : 'short';
+    tell(`Sending your hits to the group... ${Math.max(0, Math.ceil((g.me - g.sent) / 10))}% of a bar left to send`);
+    if (!g.inflight) flush(g);
+    await new Promise((r) => setTimeout(r, 300));
+  }
+  return 'pending';
+}
+/* after a reload: keep sending hits that didn't reach the database before the game closed */
+let resumedAt = 0;
+export function resume() {
+  if (Date.now() - resumedAt < 10000 || !X.db() || !X.uid()) return; resumedAt = Date.now();
+  const st = state();
+  for (const s of spots()) {
+    const r = activeAt(s.p); if (!r || r.dev || !(st.dmg[r.rid] > 0) || st.done[r.rid]) continue;
+    const g = G_[r.rid]; if (g && g.joined) { flush(g); continue; }
+    join(r).then((gg) => flush(gg)).catch(() => {});
+  }
 }
 
 /* ---------------------------------------------------------------- the card */
@@ -155,6 +191,11 @@ export function openCard(s) {
   }
   const g = watch(raid), sp = X.SPECIES[raid.boss], minsLeft = Math.max(1, Math.round((raid.end - X.now()) / 60000));
   const done = state().done[raid.rid];
+  if (!done && left(g) <= 0 && g.me > 0) {   // you helped beat it, but the rewards weren't collected (the game closed, or the signal dropped)
+    const b2 = X.openSheet(s.p.name, `<p class="note">You helped beat ${esc(sp.name)}! Your rewards are waiting.</p><div class="btns"><button class="btn gold" id="rdClaim">Collect rewards</button></div>`);
+    b2.querySelector('#rdClaim')?.addEventListener('click', () => { X.closeSheet(); X.claimRaid(s, raid, g); });
+    return;
+  }
   if (!done && left(g) <= 0) { X.openSheet(s.p.name, `<p class="note">A group already beat ${esc(sp.name)} here. Another boss will rise later.</p>`); return; }
   const body = X.openSheet(`${sp.name} has risen!`, `<div class="row" style="display:block"><div class="sprite" style="margin:0 auto">${X.uniSvg({ sid: raid.boss, shiny: false })}</div>
       <div class="sub">At the ${esc(s.p.name)} for about ${minsLeft} more min. Everyone who joins fights it together, and each hit takes HP off one shared bar.</div>

@@ -13,7 +13,7 @@
    it to KINDS at the bottom.
    ===================================================================== */
 import * as THREE from 'three';
-import { toonMat, outlineMat } from './models.js?v=20261224.0033';
+import { toonMat, outlineMat } from './models.js?v=20261224.0046';
 
 const sph = (r, w = 20, h = 14) => new THREE.SphereGeometry(r, w, h);
 /* a toon-shaded part with an ink outline */
@@ -75,11 +75,11 @@ function turtle(F0) {
   sg.computeVertexNormals();
   // a point on the back of the shell: (u, v) from -1 to 1 across it, lifted a little off the stone
   const onBack = (u, v, lift = 1.06) => { const x = u * .8, y = v * .8, z = -Math.sqrt(Math.max(0, 1 - x * x - y * y)); return new THREE.Vector3(x * 1.55 * 1.05 * lift, y * 1.55 * 1.2 * lift, z * 1.55 * .8 * lift); };
-  const stone = part(sg, F.shell, .05, { flatShading: true }); stone.scale.set(1.05, 1.2, .8); shell.add(stone);
-  const rim = part(new THREE.TorusGeometry(1.48, .16, 8, 28), F.shellDark, .03, { flatShading: true }); rim.scale.set(1.08, 1.22, 1); rim.position.z = .25; shell.add(rim);
+  const stone = part(sg, F.shell, .05); stone.scale.set(1.05, 1.2, .8); shell.add(stone);
+  const rim = part(new THREE.TorusGeometry(1.48, .16, 8, 28), F.shellDark, .03); rim.scale.set(1.08, 1.22, 1); rim.position.z = .25; shell.add(rim);
   const band = part(new THREE.TorusGeometry(1.5, .055, 6, 40), F.carvings, 0); band.scale.set(1.08, 1.22, 1); band.position.z = .38; shell.add(band);   // worn gold band
   for (let i = 0; i < 7; i++) {   // moss patches, mostly on top
-    const at = onBack((R() - .5) * 1.4, .55 + R() * .4, 1.0), m = part(sph(.22 + R() * .16, 9, 7), F.moss, .02, { flatShading: true });
+    const at = onBack((R() - .5) * 1.4, .55 + R() * .4, 1.0), m = part(sph(.22 + R() * .16, 9, 7), F.moss, .02);
     m.position.copy(at); m.lookAt(at.clone().multiplyScalar(2)); m.scale.set(1, 1, .3); shell.add(m);
   }
   // glowing gold cracks: jagged lines that split and branch over the back of the shell
@@ -238,15 +238,15 @@ export const figureKinds = () => Object.keys(KINDS);
    brighter while a boss is there. tick(t, active) animates it. */
 export function ritualPlatform(colour = '#7af0a0', stoneColour = '#8a8a92') {
   const root = new THREE.Group(), R = rng(3);
-  const dais = part(new THREE.CylinderGeometry(4, 4.4, .6, 10), stoneColour, .04, { flatShading: true }); dais.position.y = .3; root.add(dais);
-  const top = part(new THREE.CylinderGeometry(3.1, 3.3, .3, 10), '#6a6a74', .03, { flatShading: true }); top.position.y = .75; root.add(top);
+  const dais = part(new THREE.CylinderGeometry(4, 4.4, .6, 10), stoneColour, .04); dais.position.y = .3; root.add(dais);
+  const top = part(new THREE.CylinderGeometry(3.1, 3.3, .3, 10), '#6a6a74', .03); top.position.y = .75; root.add(top);
   const runeMat = new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity: .8 });
   const ring = new THREE.Mesh(new THREE.TorusGeometry(2.4, .09, 6, 40), runeMat); ring.rotation.x = Math.PI / 2; ring.position.y = .93; root.add(ring);
   const star = new THREE.Mesh(starGeo(1.4, .04, .42), runeMat); star.rotation.x = -Math.PI / 2; star.position.y = .92; root.add(star);
   const runes = [];
   for (let i = 0; i < 6; i++) {
     const a = i / 6 * Math.PI * 2 + .3, h = 2 + R() * 1.1;
-    const st = part(new THREE.BoxGeometry(.8, h, .5), stoneColour, .035, { flatShading: true });
+    const st = part(new THREE.BoxGeometry(.8, h, .5), stoneColour, .035);
     st.position.set(Math.sin(a) * 4.9, h / 2, Math.cos(a) * 4.9); st.rotation.set((R() - .5) * .12, a, (R() - .5) * .15); root.add(st);
     const rune = new THREE.Mesh(new THREE.TorusGeometry(.18, .04, 5, 12), runeMat); rune.position.set(0, h * .2, .27); st.add(rune); runes.push(rune);
   }
