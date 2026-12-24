@@ -17,7 +17,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { MODEL_MANIFEST } from './model-manifest.js?v=20261224.0341';
+import { MODEL_MANIFEST } from './model-manifest.js?v=20261224.0426';
 
 /* Hand-made files that override the generated ones: { player: "models/my-player.glb", chest_gloom: "models/coffin.glb" } */
 export const MODEL_FILES = {};
@@ -509,7 +509,7 @@ function withFile(placeholder, key, sp, colours, tag, hueShift, onAttach) {
 /* returns a model for a Uni: its .glb when there is one, otherwise built from parts */
 export function uniModel(sp, opts = {}) {
   const url = modelFile(sp.id, sp), e = url && GLTF.get(url);
-  const look = Object.assign({ eye: '#1e1a24' }, sp.look);
+  const look = Object.assign({}, sp.look); look.eye = look.eye || '#1e1a24';   // an `eye: undefined` in the look must not reach the palette (it showed as bright pink eyes)
   if (opts.shiny && sp.shiny) for (const [k, v] of Object.entries(sp.shiny)) if (v !== undefined) look[k] = v;
   // cached file: skip building the procedural placeholder
   const holder = e?.gltf ? Object.assign(new THREE.Group(), { userData: { height: 2.3, radius: 1.1 } }) : buildUni(sp, opts);

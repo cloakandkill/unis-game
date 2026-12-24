@@ -21,7 +21,7 @@
    onWalk(km), repair(save). Saves gain only optional fields:
    u.buddyKm, u.evoSnooze, S.stats.evolved, S.stats.finalForms.
    ===================================================================== */
-import { DEV_TOOLS } from './dev-tools.js?v=20261224.0341';
+import { DEV_TOOLS } from './dev-tools.js?v=20261224.0426';
 
 const E = typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : { lines: [], times: {}, items: {}, wild: [1, 0, 0, 0] };
 const FORMS = typeof EVO_FORMS !== 'undefined' ? EVO_FORMS : [];
