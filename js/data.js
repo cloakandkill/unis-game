@@ -3030,8 +3030,16 @@ const RAID_UNIS = [
 
 /* ---------- UNIDEX: every form of every Uni, in order (js/unidex.js, docs/UNIDEX.md) ---------- */
 const UNIDEX = {
+  /* the sets of Unis, in the order the Unidex shows them. id: a short word, never shown. title: what players read.
+     unis: the base ids of the Unis in the set (their evolutions and first form come along, Mythicals, leader and boss
+     Unis can be listed too). The one set WITHOUT a unis list holds every Uni that no other set lists.
+     How to add a set: docs/UNIDEX.md. Holiday Unis are in no set; they have their own Seasonal section. */
+  sets: [
+    { id: "series1", title: "Epic Universe Series 1" },
+  ],
   numbers: true,             // show each form's number
   unknown: "???",            // the name of a form you haven't met
+  seasonal: "Seasonal Unis",  // the heading above the holiday Unis (here and in the Unibox's Set sort)
   singles: "Don't evolve",    // the heading above each land's Mythical, leader Uni and group boss
 };
 
@@ -3086,7 +3094,7 @@ const UNIBOX = {
   /* ---------- the Unibox list ----------
      pageSize     : Unis drawn at a time (more load as you scroll; keeps big boxes fast)
      longPressMs  : hold a Uni this long for the quick menu (team, buddy, favourite, release)
-     defaultSort  : name | type | rarity | species | land | power | level | recent
+     defaultSort  : name | type | rarity | species | set | land | power | level | recent
      sorts        : the sort buttons, in order. dir: the first direction when tapped
                     ("asc" = A-Z / low first, "desc" = high first). Tap again to flip. */
   pageSize: 60,
@@ -3094,11 +3102,12 @@ const UNIBOX = {
   defaultSort: "species",
   sorts: [
     { id: "species", label: "Unidex",  dir: "asc" },   // evolution lines together, first form to final form
+    { id: "set",     label: "Set",     dir: "asc" },   // the sets of UNIDEX.sets under their titles, holiday Unis last; Unidex order inside
     { id: "recent",  label: "Recent",  dir: "desc" },
     { id: "power",   label: "Power",   dir: "desc" },
     { id: "level",   label: "Level",   dir: "desc" },
     { id: "name",    label: "Name",    dir: "asc" },
-        { id: "type",    label: "Type",    dir: "asc" },
+    { id: "type",    label: "Type",    dir: "asc" },
     { id: "rarity",  label: "Rarity",  dir: "desc" },
     { id: "land",    label: "Land",    dir: "asc" },
   ],

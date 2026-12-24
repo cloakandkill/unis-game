@@ -35,10 +35,10 @@
                                 for that tile to load when it isn't here yet
    ===================================================================== */
 import * as THREE from 'three';
-import { toonMat, mixHex, shadeHex } from './models.js?v=20261224.2334';
-import { prepareTile, AREA_KINDS, LINE_KINDS, tileLat, tileLon, tileMetres, pip, buffersOf } from './worldtile.js?v=20261224.2334';
-import { isGzip } from './mvt.js?v=20261224.2334';
-import { themeMaterial, setWorldStyle, themeGround, roadLook, fogMul } from './themes.js?v=20261224.2334';
+import { toonMat, mixHex, shadeHex } from './models.js?v=20261224.2339';
+import { prepareTile, AREA_KINDS, LINE_KINDS, tileLat, tileLon, tileMetres, pip, buffersOf } from './worldtile.js?v=20261224.2339';
+import { isGzip } from './mvt.js?v=20261224.2339';
+import { themeMaterial, setWorldStyle, themeGround, roadLook, fogMul } from './themes.js?v=20261224.2339';
 
 const K = 0.1;                                   // map units -> 3D units (same as scenes.js)
 const DEG = Math.PI / 180;

@@ -7,8 +7,9 @@ Open it from **Team → Unibox**. It lists every Uni you own, team included.
 
 - Each card has a dot in its rarity's colour (`RARITY[tier].colour`), and small bars under the level that show which form of its line it is (2 of 5 lit = the base Uni).
 - **Team Unis** have a coloured border and a TEAM tag (LEAD for the first one). Favourites show ★, shinies show the sparkle.
-- **Sort buttons:** Unidex, Recent, Power, Level, Name, Type, Rarity, Land. Tap one to sort by it; tap it again to flip the direction (▲ low/A first, ▼ high/Z first). Each button's first direction is in `UNIBOX.sorts` (`dir`). The choice is remembered on the phone.
+- **Sort buttons:** Unidex, Set, Recent, Power, Level, Name, Type, Rarity, Land. Tap one to sort by it; tap it again to flip the direction (▲ low/A first, ▼ high/Z first). Each button's first direction is in `UNIBOX.sorts` (`dir`). The choice is remembered on the phone.
   - *Unidex* (id `species`, the default) = Unidex order: a line's forms sit together, first form to final form. Flipping it turns the lines around, not the forms inside them.
+  - *Set* = the sets of `UNIDEX.sets` (docs/UNIDEX.md), each under its title, in Unidex order inside. Holiday Unis are in no set, so they come last, under "Seasonal Unis". A new set shows up here by itself.
   - *Type* = first type in the order of `TYPES`, then second type.
   - *Rarity* = the order of `RARITY` (so a new tier sorts where it sits in that table; Mythical is added last, so it is the top tier: first when sorting high-first).
   - *Land* = the land it was caught in, in `LAND_ORDER`.

@@ -17,6 +17,7 @@ Most changes are edits to **`js/data.js`**. It's a plain list of tables; each ha
 | Uni Power (the strength number): weights for level, stats, best move, Agility, rarity | `UNIBOX.power` (docs/UNIBOX.md; check with `node tools/balance-sim.mjs`, section 9) |
 | Does evolving count as a new Uni, or as a catch? | `UNI_COUNTS` (docs/UNIDEX.md) |
 | Patch notes: Menu > News and the "What's new" pop-up | `js/patch-notes.js` (docs/NEWS.md) |
+| Sets of Unis in the Unidex: titles, order, adding one | `UNIDEX.sets` (docs/UNIDEX.md, "Sets of Unis") |
 | Unidex: numbers and words | `UNIDEX` (docs/UNIDEX.md) |
 | Names of every form | `EVOLUTIONS.classic.names`, `EVOLUTIONS.lines`, then `node tools/check_names.mjs` |
 | Unibox: sort buttons and their first direction, Unis per page, hold time | `UNIBOX.sorts`, `pageSize`, `longPressMs`, `defaultSort` |

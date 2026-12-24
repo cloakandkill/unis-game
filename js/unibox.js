@@ -113,6 +113,7 @@ export function sortKey(u, id) {
     case 'type': { const t = X.typesOf(u); return O.type(t[0]) * 100 + (t[1] ? O.type(t[1]) + 1 : 0); }
     case 'rarity': return O.rar(sp.rarity);
     case 'species': return O.line(u.sid);   // the forms inside a line stay first to final either way (the tie-break below)
+    case 'set': return X.EVO.setOf(u.sid).n;   // UNIDEX.sets in data.js; Unidex order inside a set
     case 'land': return O.land(u.caughtLand || sp.land);
     case 'power': return power(u);
     case 'level': return u.lvl * 1e7 + (u.xp || 0);
@@ -166,6 +167,7 @@ const CSS = `
 .ubTog{padding:5px 10px;border-radius:999px;border:2px solid color-mix(in srgb,var(--txt) 30%,transparent);background:var(--panel2);font-size:13px;font-weight:600}
 .ubTog.on{border-color:var(--line);background:#ffd84a;color:#1e1a24}
 .ubCount{font-size:13px;color:var(--mute);margin:2px 0 6px}
+.ubSet{grid-column:1/-1;display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:8px 2px 0;font-size:17px;font-weight:700;color:var(--txt)}.ubSet small{font-size:13px;color:var(--mute)}
 .ubGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px}
 .ubCard{position:relative;border:2px solid color-mix(in srgb,var(--txt) 15%,transparent);background:var(--panel2);border-radius:14px;padding:6px 4px;text-align:center;font-size:12px;line-height:1.25;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation;color:var(--txt)}
 .ubCard img{width:68px;height:68px;display:block;margin:0 auto;pointer-events:none}
@@ -218,6 +220,11 @@ const cardHtml = (u, S) => {
   return `<button class="ubCard${inTeam ? ' team' : ''}${u.hp <= 0 ? ' faint' : ''}" data-uid="${esc(u.uid)}">${inTeam ? `<span class="tl">${lead ? 'LEAD' : 'TEAM'}</span>` : ''}<span class="tr">${u.fav ? '<span class="fav">★</span>' : ''}${u.shiny ? ART.shinyBadge(13) : ''}</span>
     <img alt="" loading="lazy" decoding="async" src="${thumb(u.sid, u.shiny)}"><div class="n${X.nameOf(u).length > 10 ? ' long' : ''}"><i class="rd" style="background:${RARITY[X.SPECIES[u.sid].rarity]?.colour || '#999'}" title="${esc(RARITY[X.SPECIES[u.sid].rarity]?.label || '')}"></i>${esc(X.nameOf(u))}</div><div class="s">Lv ${u.lvl} · ${powerHtml(u)}</div>${pips(u.sid)}${X.EVO.canEvolve(u) ? '<div class="s" style="color:#2e9e4a;font-weight:700">Can evolve</div>' : ''}</button>`;
 };
+/* sorted by set: the set's title above its first Uni, with how many are listed */
+function setHead(list, i) {
+  const s = X.EVO.setOf(list[i].sid); if (i && X.EVO.setOf(list[i - 1].sid).n === s.n) return '';
+  return `<h4 class="ubSet"><span>${esc(s.title || 'Unis')}</span><small>${list.filter((u) => X.EVO.setOf(u.sid).n === s.n).length}</small></h4>`;
+}
 let BOX = null;   // the open list: { list, shown, body }
 let KEEP = null;  // where you were in the list when you opened a stats page: { shown, top }
 const remember = () => { if (BOX && document.getElementById('ubGrid')) { const sc = BOX.body.closest('.body') || BOX.body; KEEP = { shown: BOX.shown, top: sc.scrollTop }; } };
@@ -245,7 +252,7 @@ export function showUnibox(back = false) {
   const grid = body.querySelector('#ubGrid'), more = body.querySelector('#ubMore');
   const page = () => {
     const n = cfg('pageSize') || 60, from = BOX.shown, to = Math.min(BOX.list.length, from + n);
-    if (to > from) grid.insertAdjacentHTML('beforeend', BOX.list.slice(from, to).map((u) => cardHtml(u, S)).join(''));
+    if (to > from) grid.insertAdjacentHTML('beforeend', BOX.list.slice(from, to).map((u, i) => (st.sort === 'set' ? setHead(BOX.list, from + i) : '') + cardHtml(u, S)).join(''));
     BOX.shown = to; more.classList.toggle('hidden', BOX.shown >= BOX.list.length); more.textContent = `Show more (${BOX.list.length - BOX.shown} left)`;
   };
   const fill = () => {

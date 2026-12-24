@@ -42,6 +42,7 @@ const PATCH_NOTES = [];
 const patchNote = (n) => { PATCH_NOTES.push(n); };
 
 /* ---------- NEWEST NOTES GO HERE (one line each, newest at the top) ---------- */
+patchNote({ id: "series_1", day: "2026-12-24", kind: "new", title: "Epic Universe Series 1", text: "The Unis of the five lands are now a set with its own name: Epic Universe Series 1. The title is in the Unidex, and the Unibox has a new Set sort. Nothing you've caught changes." });
 patchNote({ id: "factions", day: "2026-12-24", kind: "new", title: "Faction points and missions", text: "Almost everything you do now scores points for your faction. Do 3 daily and 3 weekly missions too, and raise your faction rank for outfits, stickers and more that only your faction can get. Look in Menu > Faction." });
 patchNote({ id: "best_faction", day: "2026-12-24", kind: "new", title: "The best faction wins", text: "Every day and every week the faction with the best score is crowned. Its players get prizes and more Unis of their own land, and the week's winners get a banner to wear." });
 patchNote({ id: "leaderboards", day: "2026-12-24", kind: "new", title: "Leaderboards", text: "See who's on top in Menu > Leaderboards: everyone, your faction, or just this week." });

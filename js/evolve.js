@@ -21,8 +21,8 @@
    onWalk(km), repair(save). Saves gain only optional fields:
    u.buddyKm, u.evoSnooze, S.dex, S.stats.evolved, S.stats.finalForms.
    ===================================================================== */
-import * as AU from './audio.js?v=20261224.2334';   // sounds (SOUND in data.js)
-import { DEV_TOOLS } from './dev-tools.js?v=20261224.2334';
+import * as AU from './audio.js?v=20261224.2339';   // sounds (SOUND in data.js)
+import { DEV_TOOLS } from './dev-tools.js?v=20261224.2339';
 
 const E = typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : { lines: [], times: {}, items: {}, wild: [1, 0, 0, 0] };
 const FORMS = typeof EVO_FORMS !== 'undefined' ? EVO_FORMS : [];
@@ -112,7 +112,7 @@ export const differentForms = (s, f = () => true) => Object.keys(s?.dex || {}).f
 /* how many Unis in all that match f, each form by its own land, types and rarity ("Catch 10 Fire Unis") */
 export const caughtTotal = (s, f = () => true) => Object.keys(s?.dex || {}).reduce((n, id) => n + (SP(id) && f(SP(id)) ? (CNT.evolvingCountsAsCatch ? owned(s, id) : notEvolved(s, id)) : 0), 0);
 /* every form a land has (its evolution lines, Mythical, leader Uni and group boss) */
-export const formsIn = (land) => { const L = dexLands().find((l) => l.id === land); return L ? L.lines.flat().length + L.singles.length : 0; };
+export const formsIn = (land) => { return dexLands().filter((l) => l.id === land).reduce((n, L) => n + L.lines.flat().length + L.singles.length, 0); };
 /* once per save (Dec 24: until then only base Unis counted): notes which Unis you own have evolved, and moves the start
    of running quests and event tasks along, so they keep the progress they had */
 function repairCounts(s) {
@@ -136,21 +136,33 @@ function repairDex(s) {
 }
 /* Unidex order: land by land, each line first form to final form, then the land's Unis that don't evolve.
    -> [{ id: land, lines: [[form, ...], ...], singles: [Uni, ...] }] */
-let LANDS_ = null, NO = null;
-export function dexLands() {
-  if (LANDS_) return LANDS_;
+let SETS_ = null, NO = null;
+/* the Unidex sets (UNIDEX.sets in data.js), in order -> [{ id, title, lands: [as above] }]. A set with a `unis` list
+   holds those base Unis with all their forms; the set without a list holds every Uni no list names. */
+export function dexSets() {
+  if (SETS_) return SETS_;
   const all = typeof ALL_UNIS !== 'undefined' ? ALL_UNIS : UNIS, extra = [...all, ...(typeof MYTHICALS !== 'undefined' ? MYTHICALS : [])].filter((u, i, a) => !u.evo && !u.holiday && a.indexOf(u) === i);
-  LANDS_ = LAND_ORDER.map((id) => ({ id, lines: UNIS.filter((u) => u.land === id && u.evo?.next).map((u) => lineOf(u.id)), singles: extra.filter((u) => u.land === id).sort((a, b) => (b.rarity === 'mythical') - (a.rarity === 'mythical')) }));
-  NO = new Map(); for (const L of LANDS_) for (const sp of [...L.lines.flat(), ...L.singles]) NO.set(sp.id, NO.size + 1);
+  const C = typeof UNIDEX !== 'undefined' ? UNIDEX.sets || [] : [], defs = C.some((d) => !d.unis) ? C : [...C, { id: 'rest', title: '' }], rest = defs.find((d) => !d.unis);
+  const setOf = (u) => defs.find((d) => d.unis?.includes(u.id)) || rest;
+  SETS_ = defs.map((d) => ({ id: d.id, title: d.title || '', lands: LAND_ORDER.map((id) => ({ id, lines: UNIS.filter((u) => u.land === id && u.evo?.next && setOf(u) === d).map((u) => lineOf(u.id)), singles: extra.filter((u) => u.land === id && setOf(u) === d).sort((a, b) => (b.rarity === 'mythical') - (a.rarity === 'mythical')) })).filter((L) => L.lines.length || L.singles.length) })).filter((d) => d.lands.length);
+  NO = new Map(); for (const d of SETS_) for (const L of d.lands) for (const sp of [...L.lines.flat(), ...L.singles]) NO.set(sp.id, NO.size + 1);
   SEASONS_ = (typeof HOLIDAYS !== 'undefined' ? HOLIDAYS : []).map((H) => ({ id: H.id, holiday: H, lines: HOLIDAY_UNIS.filter((u) => u.holiday === H.id).sort((a, b) => LAND_ORDER.indexOf(a.land) - LAND_ORDER.indexOf(b.land)).map((u) => lineOf(u.id)), singles: [] }));
   for (const L of SEASONS_) for (const sp of L.lines.flat()) NO.set(sp.id, NO.size + 1);   // numbered after all the others, so no old number changes
-  return LANDS_;
+  return SETS_;
 }
+export const dexLands = () => dexSets().flatMap((d) => d.lands);   // every set's lands in one list (a land can be in it once per set)
+/* the set a Uni belongs to: { n: its place, title }. Holiday Unis are in no set and come after them all. */
+let SET_OF = null;
+export function setOf(id) {
+  if (!SET_OF) { SET_OF = new Map(); dexSets().forEach((d, n) => { for (const L of d.lands) for (const u of [...L.lines.flat(), ...L.singles]) SET_OF.set(u.id, { n, title: d.title, set: true }); }); }
+  return SET_OF.get(id) || { n: dexSets().length, title: (typeof UNIDEX !== 'undefined' && UNIDEX.seasonal) || 'Seasonal Unis', set: false };
+}
+export const setTitle = (id) => { const s = setOf(id); return s.set ? s.title : ''; };
 /* the seasonal Unis, holiday by holiday (js/holidays-data.js): listed after the lands and counted apart, so no land and
    no whole-Unidex goal ever needs them. Same shape as dexLands, plus holiday: the event */
 let SEASONS_ = null;
-export function dexSeasons() { dexLands(); return SEASONS_; }
-export const dexNo = (id) => { dexLands(); return NO.get(id) ?? 9999; };
+export function dexSeasons() { dexSets(); return SEASONS_; }
+export const dexNo = (id) => { dexSets(); return NO.get(id) ?? 9999; };
 /* a form's name that can wrap where it stops being like the others: Phantasm-eclipse */
 export function nameHtml(sp) {
   const line = lineOf(sp.id), same = (o) => { let i = 0; while (i < sp.name.length && sp.name[i] === o.name[i]) i++; return i; }, all = line.filter((f) => f !== sp).map(same), i = Math.min(...all) >= 3 ? Math.min(...all) : Math.max(0, ...all);

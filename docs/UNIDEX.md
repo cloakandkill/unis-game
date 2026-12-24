@@ -2,17 +2,48 @@
 
 Every form of every Uni has its own entry: 770 of them. Code: `js/unidex.js`. Settings: `UNIDEX` in `js/data.js`.
 
-- **Order:** land by land (`LAND_ORDER`), one row per evolution line, first form to final form. The land's Unis that don't evolve
+- **Sets:** the Unis are grouped in sets, each under its title with its own count. Now there is one: **Epic Universe Series 1**.
+- **Order:** set by set, then land by land (`LAND_ORDER`), one row per evolution line, first form to final form. The land's Unis that don't evolve
   (its Mythical, leader Uni and group boss) come last. The number is the place in this order, so it moves when you add a Uni.
 - **An entry is** caught (in colour, with how many you've had), seen (grey, with its name) or not met (a dark shape and ???).
   Tapping one you haven't met says how to get it. A row with every form gets a gold frame.
 - **Tap an entry** for its page: dex text, types, where it lives, shiny colours and its evolution chain. Tap another form in the chain to open that one.
 - **The same chain** is on a Uni's stats page (`EVO.lineHtml`).
 
+## Sets of Unis
+
+A set is one line in `UNIDEX.sets` in `js/data.js`: `id` (a short word players never see), `title` and `unis`.
+
+**Rename a set:** change its `title`. **Reorder sets:** move the lines.
+
+**Add a set:**
+
+1. Add the new Unis as usual (docs/EVOLUTIONS.md, docs/MODELS.md, docs/ICONS.md).
+2. Add a line under the first one, with the base ids of its Unis:
+
+   ```js
+   sets: [
+     { id: "series1", title: "Epic Universe Series 1" },
+     { id: "series2", title: "Your next title", unis: ["newuni_one", "newuni_two"] },
+   ],
+   ```
+
+3. Run `node tools/check_names.mjs`. It finds a mistyped id, a Uni in two sets and a missing title.
+4. Add a player note (docs/NEWS.md), then stamp and push.
+
+Good to know:
+- List base ids only. Evolutions and the first form come along. Mythicals, leader Unis and group bosses can be listed too.
+- The one set without `unis` holds every Uni that no other set lists, so Series 1 needs no list.
+- The Unibox's **Set** sort groups Unis under the same titles, holiday Unis last (`UNIDEX.seasonal` is their heading).
+- With two or more sets, each also gets its own button at the top of the Unidex. The number in the Unidex title covers all sets.
+- Sets only change how the Unidex looks. Saves, challenges, spawns and trades don't use them. New Unis do count in challenges, like any Uni.
+- Holiday Unis are in no set. They stay in the Seasonal section and are counted apart (docs/HOLIDAYS.md).
+
 ## Change things
 
 | you want | change |
 | --- | --- |
+| a set's title, or which Unis are in it | `UNIDEX.sets` in `js/data.js` (above) |
 | hide the numbers, or other words for ??? and "Don't evolve" | `UNIDEX` in `js/data.js` |
 | a name | docs/EVOLUTIONS.md, "Names". The full list is docs/UNI-NAMES.md |
 | an entry's text | `dex` on the Uni; evolutions and classics have shared texts (`STAGE_TXT`, `EVOLUTIONS.classic.dex`), or give one form its own with `{ 3: { dex: "..." } }` in its row in `EVOLUTIONS.lines` |
