@@ -32,10 +32,10 @@
                                 that land's Unis like water)
    ===================================================================== */
 import * as THREE from 'three';
-import { toonMat, mixHex, shadeHex } from './models.js?v=20261224.0109';
-import { prepareTile, AREA_KINDS, LINE_KINDS, tileLat, tileLon, tileMetres, pip, buffersOf } from './worldtile.js?v=20261224.0109';
-import { isGzip } from './mvt.js?v=20261224.0109';
-import { themeMaterial, setWorldStyle, themeGround, roadLook, fogMul } from './themes.js?v=20261224.0109';
+import { toonMat, mixHex, shadeHex } from './models.js?v=20261224.0122';
+import { prepareTile, AREA_KINDS, LINE_KINDS, tileLat, tileLon, tileMetres, pip, buffersOf } from './worldtile.js?v=20261224.0122';
+import { isGzip } from './mvt.js?v=20261224.0122';
+import { themeMaterial, setWorldStyle, themeGround, roadLook, fogMul } from './themes.js?v=20261224.0122';
 
 const K = 0.1;                                   // map units -> 3D units (same as scenes.js)
 const DEG = Math.PI / 180;

@@ -6,26 +6,26 @@
    battle · catching · team/bag/dex sheets · friends & trading · boot
    ===================================================================== */
 import * as THREE from 'three';
-import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261224.0109';
-import { connect } from './net.js?v=20261224.0109';
-import { tickAnims } from './models.js?v=20261224.0109';
-import { FIREBASE, DEV } from './config.js?v=20261224.0109';
-import { DEV_TOOLS } from './dev-tools.js?v=20261224.0109';
-import * as DIAG from './diag.js?v=20261224.0109';
-import * as PERM from './perms.js?v=20261224.0109';
-import { resolveLandmarks } from './landmarks.js?v=20261224.0109';
-import * as OUT from './outfits.js?v=20261224.0109';
-import * as LEAD from './leaders.js?v=20261224.0109';   // land leaders (LEADERS in data.js)
-import * as RAID from './raids.js?v=20261224.0109';   // ritual bosses (RAIDS in data.js)
-import { WM } from './worldmap.js?v=20261224.0109';
-import { paintParkMap, themeOf } from './themes.js?v=20261224.0109';
-import * as EV from './events.js?v=20261224.0109';
-import * as EVO from './evolve.js?v=20261224.0109';
-import * as UB from './unibox.js?v=20261224.0109';
-import * as SOC from './social.js?v=20261224.0109';
-import * as AUTH from './auth.js?v=20261224.0109';
-import * as MY from './mythic.js?v=20261224.0109';
-import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261224.0109';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
+import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261224.0122';
+import { connect } from './net.js?v=20261224.0122';
+import { tickAnims } from './models.js?v=20261224.0122';
+import { FIREBASE, DEV } from './config.js?v=20261224.0122';
+import { DEV_TOOLS } from './dev-tools.js?v=20261224.0122';
+import * as DIAG from './diag.js?v=20261224.0122';
+import * as PERM from './perms.js?v=20261224.0122';
+import { resolveLandmarks } from './landmarks.js?v=20261224.0122';
+import * as OUT from './outfits.js?v=20261224.0122';
+import * as LEAD from './leaders.js?v=20261224.0122';   // land leaders (LEADERS in data.js)
+import * as RAID from './raids.js?v=20261224.0122';   // ritual bosses (RAIDS in data.js)
+import { WM } from './worldmap.js?v=20261224.0122';
+import { paintParkMap, themeOf } from './themes.js?v=20261224.0122';
+import * as EV from './events.js?v=20261224.0122';
+import * as EVO from './evolve.js?v=20261224.0122';
+import * as UB from './unibox.js?v=20261224.0122';
+import * as SOC from './social.js?v=20261224.0122';
+import * as AUTH from './auth.js?v=20261224.0122';
+import * as MY from './mythic.js?v=20261224.0122';
+import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261224.0122';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
 {
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -341,23 +341,26 @@ let dragging = false;
    you, with "≈" before their name to show the spot is approximate. Objects are kept per friend so
    the 3D model is built once; a new outfit or buddy makes a new one. */
 const FRIENDS = { objs: new Map(), list: [], at: -9 };
+$('#exactchip').onclick = () => showFriends('friends');
 function geoToMapQuiet(lat, lon) { if (G.real) return WM.geoToMapNow(lat, lon); if (WORLD.on && !WORLD.land) return worldGeoToMap(lat, lon); return geoToMap(lat, lon); }
 function hash01(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967296; }
 function friendsOnMap() {
   const N = (typeof SOCIAL !== 'undefined' && SOCIAL.nearby) || {};
-  if (N.showOnMap === false || !S) return [];
   if (G.t - FRIENDS.at < (N.mapRefreshSeconds || 2)) return FRIENDS.list;
   FRIENDS.at = G.t;
-  const live = new Set(), gap = (N.mapGapMetres ?? 30) * GEO.unitsPerMetre;
+  const chip = $('#exactchip'); if (chip) chip.classList.toggle('hidden', !SOC.sharingExact());   // the sign that you're sharing your exact spot
+  if (N.showOnMap === false || !S) return (FRIENDS.list = []);
+  const live = new Set(), gapRough = (N.mapGapMetres ?? 30) * GEO.unitsPerMetre;
   FRIENDS.list = SOC.nearbyFriends().slice(0, N.mapMax || 8).map((f) => {
     const u = .15 + .7 * hash01(f.fid + f.cell), v = .15 + .7 * hash01(f.cell + f.fid + 'v');
     const m = geoToMapQuiet(f.box.lat - f.box.h / 2 + v * f.box.h, f.box.lon - f.box.w / 2 + u * f.box.w);
-    let x = m.x, y = m.y; const d = dist(x, y, G.px, G.py);
+    let x = f.exact ? geoToMapQuiet(f.box.lat, f.box.lon).x : m.x, y = f.exact ? geoToMapQuiet(f.box.lat, f.box.lon).y : m.y;   // an exact spot (about 5 m) is drawn where it is
+    const gap = f.exact ? (N.exact?.gapMetres ?? 4) * GEO.unitsPerMetre : gapRough, d = dist(x, y, G.px, G.py);
     if (d < gap) { const a = d > .01 ? Math.atan2(y - G.py, x - G.px) : hash01(f.fid) * Math.PI * 2; x = G.px + Math.cos(a) * gap; y = G.py + Math.sin(a) * gap; }
     const bud = f.buddy && SPECIES[f.buddy.sid] ? { sid: f.buddy.sid, shiny: !!f.buddy.shiny } : null;
-    const key = JSON.stringify([f.look, bud, f.faction]);
+    const key = JSON.stringify([f.look, bud, f.faction, !!f.exact]);
     let o = FRIENDS.objs.get(f.fid);
-    if (!o || o.key !== key) { o = { friend: true, fid: f.fid, key, look: OUT.cleanLook(f.look), colour: LANDS[f.faction]?.colour || '#9aa4ad', buddy: bud }; FRIENDS.objs.set(f.fid, o); }
+    if (!o || o.key !== key) { o = { friend: true, fid: f.fid, key, exact: !!f.exact, look: OUT.cleanLook(f.look), colour: LANDS[f.faction]?.colour || '#9aa4ad', buddy: bud }; FRIENDS.objs.set(f.fid, o); }
     o.x = x; o.y = y; o.name = f.name; live.add(f.fid);
     return o;
   });

@@ -53,6 +53,18 @@ A nearby friend (both have Nearby on, squares the same or touching) also **stand
 - Code: `nearbyFriends()` and `openFriend()` in `js/social.js`; `friendsOnMap()` in `js/game.js` picks the spots; the 3D figure is drawn in `WorldView.sync` (`js/scenes.js`, "nearby friends"). Their look comes from their public card and is cleaned (`OUT.cleanLook`) before it's drawn.
 - No rules change was needed: it only reads what Nearby already shares.
 
+### Exact spot (a second switch)
+
+Under the Nearby switch there is **📍 Share my exact spot**. It only shows while Nearby is on.
+
+- **Off by default and off again every time the game starts.** Turning it on asks first, with a plain explanation.
+- While on, the phone shares a 9-letter square (about 5 m) instead of the rough one, with **friends only**, while the game is open. It is the same `near` entry as the rough square, so each update **replaces** the last one: no trail is kept. Each update runs out after `exact.ttlMinutes` (3; the database refuses more than 5) and is refreshed every `exact.refreshSeconds` (30) when you move.
+- Friends see you at that spot on their map with `📍 Name` (instead of `≈ Name`), never closer than `exact.gapMetres` (4 m) to their own explorer.
+- While you share it, your map shows a pulsing **📍 Exact spot shared** chip under your mode chips; tapping it opens Social > Friends.
+- Turning it off (or turning Nearby off) deletes your entry from every friendship at once; the next GPS fix shares the rough square again.
+- **Rules:** needs the version of `firestore.rules` that accepts a 9-letter square for up to 5 minutes (`validNear`). With older rules the write is refused: the game turns the switch off, says the new rules are needed, and keeps sharing the rough square.
+- Settings: `SOCIAL.nearby.exact` in `js/data.js` (`on: false` removes the switch).
+
 ## Chat
 
 Mutual friends only. Messages are up to 300 characters, one a second per person (the game asks for 1.5 s). Each message is written together with a small summary on the friendship (last message, unread count), so the friends list shows previews and badges without reading any messages. An open chat listens to its newest 30 messages; older ones load 30 at a time. Once a conversation passes `chat.keep` (200) messages, the sender's game deletes the oldest. Removing or blocking a friend deletes the chat. Links are not clickable (no phishing).
@@ -85,7 +97,7 @@ Each player's choice and salt are kept in `localStorage` until revealed, so a re
 - Trainer cards: you write only your own, only known small fields, the lowercase name must match the name, and "last seen" is only a 10-minute block near the server's time (cards are public, so nothing finer is stored). Anyone signed in can read a card, but lists are capped at 30 (no dumping every player).
 - Friendships (`friends/{a_b}`, one doc per pair, ids in order): only the two players can read it. A request is created by its sender; only the other player can accept; either can decline, remove or block (which deletes it). A blocked player can't send a request. Old two-way friendships (from `links/`) can move over once.
 - Friendship points: 1-60 at a time, at least 10 s apart, server-counted daily total of 300 per pair.
-- Nearby: only your own entry, only a 5-7 letter square and an expiry at most 20 minutes ahead.
+- Nearby: only your own entry, only a 5-7 letter square with an expiry at most 20 minutes ahead, or a 9-letter exact square with an expiry at most 5 minutes ahead.
 - Chat: only while friends; a message must be written in one batch with the summary update, which holds the one-per-second limit; at most 300 characters; nobody else can read the messages; you can't post as someone else or bump the other's unread count by more than one.
 - Gifts: one waiting gift per direction; only the receiver can open it.
 - Blocks: private to the blocker.

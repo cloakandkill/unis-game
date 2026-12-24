@@ -2249,6 +2249,12 @@ const SOCIAL = {
     mapMax: 8,              // most friends drawn at once (closest squares first)
     mapGapMetres: 30,       // a friend is never drawn closer than this to your own explorer
     mapRefreshSeconds: 2,   // how often the list is checked (cheap; drawing is every frame)
+    /* exact spot: a second, separate switch under Nearby (off every time the game starts; asks first).
+       Shares a 9-letter square (about 5 m) instead of the rough one, with friends only, while the game
+       is open. Each write replaces the last one (no history) and runs out after ttlMinutes.
+       RULES: the database takes 9 letters for at most 5 minutes (older rules refuse it: the game
+       then falls back to the rough square and says so). */
+    exact: { on: true, precision: 9, ttlMinutes: 3, refreshSeconds: 30, gapMetres: 4 },
   },
 
   /* gifts: one free gift a day, plus gift boxes found in chests. Each friend can get one gift

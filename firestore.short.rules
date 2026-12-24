@@ -101,8 +101,9 @@ service cloud.firestore {
      && (!(me() in newMap('near')) || validNear(newMap('near')[me()]));
    }
    function validNear(v) {
-    return v is map && v.keys().hasOnly(['c', 'x']) && v.c is string && v.c.size() >= 5 && v.c.size() <= 7
-     && v.x is timestamp && v.x <= request.time + duration.value(20, 'm');
+    return v is map && v.keys().hasOnly(['c', 'x']) && v.c is string && v.x is timestamp
+     && ((v.c.size() >= 5 && v.c.size() <= 7 && v.x <= request.time + duration.value(20, 'm'))
+      || (v.c.size() == 9 && v.x <= request.time + duration.value(5, 'm')));
    }
    function chatSent() {
     return isFriends()

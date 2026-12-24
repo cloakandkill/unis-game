@@ -30,7 +30,7 @@ rules_version = '2';
 //
 // Numbers that must match data.js SOCIAL (change both together):
 //   300 chat length, 1 s between messages, 60 points per write, 300 points a day,
-//   10 s between point writes, 20 min nearby expiry, 120 s battle turn timeout,
+//   10 s between point writes, 20 min nearby expiry (5 min for an exact spot), 120 s battle turn timeout,
 //   30 min battle invite.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -153,9 +153,12 @@ service cloud.firestore {
         return isFriends() && otherKept('near')
           && (!(me() in newMap('near')) || validNear(newMap('near')[me()]));
       }
+      // a 5-7 letter square (about 150 m+) for up to 20 minutes, or, with the separate "exact spot"
+      // switch, a 9-letter square (about 5 m) for up to 5 minutes
       function validNear(v) {
-        return v is map && v.keys().hasOnly(['c', 'x']) && v.c is string && v.c.size() >= 5 && v.c.size() <= 7
-          && v.x is timestamp && v.x <= request.time + duration.value(20, 'm');
+        return v is map && v.keys().hasOnly(['c', 'x']) && v.c is string && v.x is timestamp
+          && ((v.c.size() >= 5 && v.c.size() <= 7 && v.x <= request.time + duration.value(20, 'm'))
+            || (v.c.size() == 9 && v.x <= request.time + duration.value(5, 'm')));
       }
       // a chat message went out (in one batch with the message): summary, unread count, rate limit
       function chatSent() {

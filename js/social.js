@@ -14,8 +14,8 @@
    game.js calls: init(ctx), start(db, uid), publish(), open(tab),
    onGps(lat, lon), chestGift(land), busy(), stop()
    ===================================================================== */
-import * as OUT from './outfits.js?v=20261224.0109';
-import * as PVP from './pvp.js?v=20261224.0109';
+import * as OUT from './outfits.js?v=20261224.0122';
+import * as PVP from './pvp.js?v=20261224.0122';
 
 const D = typeof SOCIAL !== 'undefined' ? SOCIAL : null;
 const $ = (s, el = document) => el.querySelector(s);
@@ -32,7 +32,7 @@ const F = { tradeQ: [], tradePopping: false,
   trades: {}, tradeSides: { from: {}, to: {} }, tradeLive: { from: false, to: false },
   battles: {}, blocks: [], subs: [], started: false, lastCard: '', lastCardAt: 0,
   pend: {}, pendTimer: null, chat: null, ui: { tab: 'friends', view: null }, search: { q: '', res: null, busy: false, err: '' },
-  seen: { req: new Set(), msg: {}, gift: new Set(), trade: new Set() }, near: { cell: '', at: 0, try: 0, fix: null }, lastSend: 0, timers: [],
+  seen: { req: new Set(), msg: {}, gift: new Set(), trade: new Set() }, near: { cell: '', at: 0, try: 0, fix: null, exact: false, exactRefused: false }, lastSend: 0, timers: [],
 };
 const S = () => X?.S?.();
 /* the social part of the save */
@@ -446,25 +446,34 @@ function cellBox(h) {
 }
 /* the same square, or (if adjacentCounts) one touching it */
 export function cellsNear(a, b) {
-  if (!a || !b) return false; if (a === b) return true;
-  if (!D.nearby.adjacentCounts || a.length !== b.length) return false;
+  if (!a || !b) return false;
+  const n = Math.min(a.length, b.length, clamp(D.nearby.precision || 7, 5, 7)); a = a.slice(0, n); b = b.slice(0, n);   // an exact spot compares as its rough square
+  if (a === b) return true;
+  if (!D.nearby.adjacentCounts) return false;
   const A = cellBox(a), B = cellBox(b);
   return Math.abs(A.lat - B.lat) <= A.h * 1.01 && Math.abs(A.lon - B.lon) <= A.w * 1.01;
 }
 export function onGps(lat, lon) { if (!Number.isFinite(lat) || !Number.isFinite(lon)) return; F.near.fix = { lat, lon, at: Date.now() }; nearTick(); }
 function nearTick() {
   if (!DB || !soc().nearby || document.hidden) return;
-  const fix = F.near.fix; if (!fix || Date.now() - fix.at > 5 * 60000) return;
-  const cell = geohash(fix.lat, fix.lon, clamp(D.nearby.precision || 7, 5, 7));   // only the square is kept, never the position
+  const fix = F.near.fix; if (!fix || !Number.isFinite(fix.lat) || Date.now() - fix.at > 5 * 60000) return;   // coordinates are used once, then dropped
+  const ex = sharingExact(), E = D.nearby.exact || {};
+  const cell = geohash(fix.lat, fix.lon, ex ? 9 : clamp(D.nearby.precision || 7, 5, 7));   // only the square is kept, never the position
   F.near.fix = { at: fix.at };   // drop the coordinates
   const now = Date.now();
-  if (cell === F.near.cell && now - F.near.at < (D.nearby.refreshMinutes || 4) * 60000) return;
-  if (now - F.near.try < 45000) return;
+  if (ex) { if (now - F.near.try < (E.refreshSeconds || 30) * 1000 || (cell === F.near.cell && now - F.near.at < ((E.ttlMinutes || 3) - 1) * 60000)) return; }
+  else { if (cell === F.near.cell && now - F.near.at < (D.nearby.refreshMinutes || 4) * 60000) return; if (now - F.near.try < 45000) return; }
   const fr = friendsList().slice(0, 400); if (!fr.length) return;
   F.near.try = now;
-  const b = DB.batch(), x = DB.ts(now + clamp(D.nearby.ttlMinutes || 10, 1, 19) * 60000);
-  fr.forEach((fid) => b.update('friends/' + pairId(UID, fid), { ['near.' + UID]: { c: cell, x } }));
-  b.commit().then(() => { F.near.cell = cell; F.near.at = now; }).catch((e) => warn('nearby', e));
+  const b = DB.batch(), x = DB.ts(now + (ex ? clamp(E.ttlMinutes || 3, 1, 4) : clamp(D.nearby.ttlMinutes || 10, 1, 19)) * 60000);
+  fr.forEach((fid) => b.update('friends/' + pairId(UID, fid), { ['near.' + UID]: { c: cell, x } }));   // replaces the last one: no history
+  b.commit().then(() => { F.near.cell = cell; F.near.at = now; }).catch((e) => {
+    warn('nearby', e);
+    if (ex && /permission/.test(e?.code || e?.message || '')) {   // the database still has the older rules: back to the rough square
+      F.near.exact = false; F.near.exactRefused = true; F.near.try = 0; F.near.cell = '';
+      toast("Your exact spot can't be shared until the new Firebase rules are published. Your rough area is still shared.", 4200); refresh();
+    }
+  });
 }
 async function setNearby(on) {
   soc().nearby = !!on; X.save();
@@ -472,7 +481,7 @@ async function setNearby(on) {
   else {
     const fr = friendsList().filter((fid) => pairOf(fid)?.near?.[UID]);
     if (fr.length) { const b = DB.batch(); fr.forEach((fid) => b.update('friends/' + pairId(UID, fid), { ['near.' + UID]: DB.del() })); b.commit().catch((e) => warn('nearby off', e)); }
-    F.near.cell = ''; toast('Nearby is off');
+    F.near.cell = ''; F.near.exact = false; toast('Nearby is off');
   }
   refresh();
 }
@@ -480,6 +489,22 @@ function isNear(fid) {
   const p = pairOf(fid), now = Date.now(); if (!p?.near || !soc().nearby) return false;
   const a = p.near[UID], b = p.near[fid];
   return !!(a && b && a.x > now && b.x > now && cellsNear(a.c, b.c));
+}
+/* exact spot: a separate switch (js/data.js SOCIAL.nearby.exact). Session only: off each time the game starts. */
+export const sharingExact = () => !!(F.near.exact && soc()?.nearby && DB && (D.nearby.exact || {}).on !== false);
+async function setExact(on) {
+  if (!on) {
+    F.near.exact = false; F.near.cell = ''; F.near.try = 0;
+    const fr = friendsList().filter((fid) => pairOf(fid)?.near?.[UID]);   // clear it now; the next GPS fix shares the rough square again
+    if (fr.length && DB) { const b = DB.batch(); fr.forEach((fid) => b.update('friends/' + pairId(UID, fid), { ['near.' + UID]: DB.del() })); b.commit().catch((e) => warn('exact off', e)); }
+    toast('Exact spot is off. Friends see your rough area again.'); refresh(); return;
+  }
+  if (!soc().nearby) return toast('Turn on Nearby friends first');
+  const E = D.nearby.exact || {};
+  const go = await X.modal('Share your exact spot?', `Your friends who have Nearby on will see where you are to within a few metres, while the game is open. Each update runs out after ${E.ttlMinutes || 3} minutes and replaces the last one, so no trail is kept. Only friends can see it, and it turns off when you close the game.`, [{ label: 'Share exact spot', value: 1, cls: 'gold' }, { label: 'Cancel', value: 0 }]);
+  if (!go) return refresh();
+  F.near.exact = true; F.near.exactRefused = false; F.near.cell = ''; F.near.try = 0;
+  toast('Sharing your exact spot with friends. Turn it off in Social > Friends.', 3200); nearTick(); refresh();
 }
 /* friends to draw on the map: nearby (isNear), not blocked, card loaded. Only their square is known:
    box = its centre and size in degrees (game.js picks a steady spot inside it). */
@@ -489,8 +514,8 @@ export function nearbyFriends() {
   for (const fid of friendsList()) {
     if (isBlocked(fid) || !isNear(fid)) continue;
     const p = card(fid); if (!p) { loadCards([fid]); continue; }
-    const c = pairOf(fid).near[fid].c; if (typeof c !== 'string' || !/^[0-9b-hjkmnp-z]{5,7}$/.test(c)) continue;
-    out.push({ fid, name: String(p.name || 'Friend').slice(0, 14), look: p.look || null, faction: p.faction, buddy: p.buddy || null, cell: c, box: cellBox(c), same: c === mine });
+    const c = pairOf(fid).near[fid].c; if (typeof c !== 'string' || !/^[0-9b-hjkmnp-z]{5,9}$/.test(c) || c.length === 8) continue;
+    out.push({ fid, name: String(p.name || 'Friend').slice(0, 14), look: p.look || null, faction: p.faction, buddy: p.buddy || null, cell: c, box: cellBox(c), exact: c.length >= 9, same: !!mine && c.slice(0, 7) === mine.slice(0, 7) });
   }
   return out.sort((a, b) => b.same - a.same);
 }
@@ -699,7 +724,7 @@ function friendsTab() {
   const sorted = fr.sort((a, b) => (onlineOf(card(b)) === 'on') - (onlineOf(card(a)) === 'on') || isNear(b) - isNear(a) || ptsOf(b) - ptsOf(a) || nameOf(a).localeCompare(nameOf(b)));
   const gl = giftsLeft();
   return `${meCard()}
-    <div class="row socToggle"><div class="info"><div class="name">Nearby friends</div><div class="sub">${so.nearby ? 'On: friends see a rough area (about a block, never your exact spot) for 10 minutes at a time. When a friend with Nearby on is close, you both show up on each other\'s map with your buddy, at a made-up spot inside that area. Being near each other earns friendship.' : 'Off. Turn on to see friends who are close by on your map (they need it on too, and GPS).'}</div></div><button class="btn ${so.nearby ? 'gold' : ''}" id="socNearT" role="switch" aria-checked="${!!so.nearby}">${so.nearby ? 'On' : 'Off'}</button></div>
+    <div class="row socToggle"><div class="info"><div class="name">Nearby friends</div><div class="sub">${so.nearby ? 'On: friends see a rough area (about a block, never your exact spot) for 10 minutes at a time. When a friend with Nearby on is close, you both show up on each other\'s map with your buddy, at a made-up spot inside that area. Being near each other earns friendship.' : 'Off. Turn on to see friends who are close by on your map (they need it on too, and GPS).'}</div></div><button class="btn ${so.nearby ? 'gold' : ''}" id="socNearT" role="switch" aria-checked="${!!so.nearby}">${so.nearby ? 'On' : 'Off'}</button></div>${so.nearby && (D.nearby.exact || {}).on !== false ? `<div class="row socToggle"><div class="info"><div class="name">📍 Share my exact spot</div><div class="sub">${sharingExact() ? 'On: friends with Nearby on see where you are to within a few metres. Off again when you close the game.' : F.near.exactRefused ? 'Needs the new Firebase rules (ask whoever runs the game). Your rough area is shared meanwhile.' : 'Off. Friends only see your rough area. Turning it on asks first.'}</div></div><button class="btn ${sharingExact() ? 'gold' : ''}" id="socExactT" role="switch" aria-checked="${sharingExact()}">${sharingExact() ? 'On' : 'Off'}</button></div>` : ''}
     <div class="sub socGiftsLeft">${giftSvg('#ff8ab0', 20)} Gifts to send: ${gl.total}${gl.free ? ' (1 free today)' : ''}${gl.boxes ? ` · ${gl.boxes} gift box${gl.boxes > 1 ? 'es' : ''} from chests` : ''}</div>
     <h4>Friends (${fr.length})</h4>
     ${!F.pairsLive && !fr.length ? skeleton(3) : sorted.length ? sorted.map(friendRow).join('') : `<div class="socEmpty">${emptyArt()}<p><b>No friends yet</b></p><p class="note">Find people by their explorer name or friend code. You become friends when they accept.</p><button class="btn gold" data-goto="find">Find friends</button></div>`}`;
@@ -844,6 +869,7 @@ function wire(root) {
   root.querySelectorAll('[data-open]').forEach((r) => { const go = () => { setView('friend', r.dataset.open); loadCards([r.dataset.open], true); }; r.onclick = go; r.onkeydown = (e) => { if (e.key === 'Enter') go(); }; });
   PVP.wirePanel(root);
   const nt = $('#socNearT', root); if (nt) nt.onclick = () => setNearby(!soc().nearby);
+  const xt = $('#socExactT', root); if (xt) xt.onclick = () => setExact(!sharingExact());
   const sh = $('#socShare', root); if (sh) sh.onclick = shareCode;
   const pick = (what) => pickFriend(what === 'battle' ? 'Challenge who?' : 'Trade with who?', (fid) => (what === 'battle' ? PVP.challenge(fid) : offerTrade(fid)));
   const nb = $('#socNewBattle', root); if (nb) nb.onclick = () => pick('battle');

@@ -39,6 +39,7 @@ input{font:inherit;font-size:16px}
 #hud .right{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
 #hud .right .chip{margin:0}
 #hud .row2{display:flex;gap:6px}
+#exactchip{padding:5px 10px;font-size:12px;animation:exPulse 2s ease-in-out infinite}@keyframes exPulse{50%{filter:brightness(1.25)}}
 #landchip b{color:var(--lc,#333)}
 #nav{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:8px;padding:10px 10px calc(env(safe-area-inset-bottom) + 12px)}
 #nav button{flex:1;max-width:96px;min-height:60px;background:var(--panel);border:2.5px solid var(--line);border-radius:16px;box-shadow:0 4px 0 var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-weight:600;font-size:13px}
@@ -292,6 +293,7 @@ input,textarea,select,[contenteditable],.selectable,.diag{-webkit-user-select:te
     <div class="right">
       <div class="chip" id="landchip">In <b id="landname">&nbsp;</b></div>
       <div class="row2"><div class="chip" id="modechip">Explore</div><div class="chip" id="netchip">Local</div></div>
+      <div class="chip gold hidden" id="exactchip" title="Your exact spot is shared with friends. Tap to change.">📍 Exact spot shared</div>
     </div>
   </div>
   <div id="healGuide" class="hidden"></div>
@@ -358,9 +360,9 @@ input,textarea,select,[contenteditable],.selectable,.diag{-webkit-user-select:te
 <div id="modal" class="hidden"><div class="box" id="modalBox"></div></div>
 <div id="reveal" class="hidden"></div>
 
-<script>window.EPIC_BUILD = '20261224.0109';</script>
-<script src="js/data.js?v=20261224.0109"></script>
-<script src="js/art.js?v=20261224.0109"></script>
-<script type="module" src="js/game.js?v=20261224.0109"></script>
+<script>window.EPIC_BUILD = '20261224.0122';</script>
+<script src="js/data.js?v=20261224.0122"></script>
+<script src="js/art.js?v=20261224.0122"></script>
+<script type="module" src="js/game.js?v=20261224.0122"></script>
 </body>
 </html>
