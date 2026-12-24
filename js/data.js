@@ -2985,3 +2985,99 @@ const AUTO_BATTLE = {
     sparks: 16,             // sparks per side at each clash (fewer with reduced motion or a slow phone)
   },
 };
+
+/* ===================== SOUND (music, Uni cries, sound effects) =====================
+   Everything is made in code by js/audio.js (no sound files). Guide: docs/SOUND.md.
+   Players turn sound on or off and set the volumes in Menu > Settings (kept on their phone). */
+const SOUND = {
+  on: true,              // false: no sound at all and no Sound section in Settings
+  musicOn: true,         // false: effects and cries only
+  musicVolume: 0.5,      // starting volumes for a new phone (0 to 1); players change them in Settings
+  sfxVolume: 0.8,
+  musicMix: 0.55,        // how loud music sits under the effects
+  masterVolume: 0.9,
+
+  /* Music themes. A theme is played by a small step sequencer.
+       root: lowest note (MIDI number, 60 = middle C)   scale: the notes it uses (semitones above root)
+       bpm: speed   steps: 16 per bar (4/4) or 12 (3/4, a waltz)   bars: how long before the melody repeats
+       chords: one per bar, as a step of the scale (0 = home chord)
+       lead / pad / bass: instrument names: bell, celesta, pluck, chip, chipbass, organ, horn, flute, pad, strings, bass, sub
+       leadOctave: move the melody up (1) or down (-1)   density: how many steps have a note (0 to 1)
+       bassPattern / drums: one letter per step, x = play. Drums: kick, snare, hat, tom, shaker
+       seed: change it to get a different melody with the same instruments
+     A land's theme plays while you walk in that land. "roam" plays outside the lands.
+     battle / leader / raid say from: "land": they take the land's notes and instruments and change the rest. */
+  music: {
+    hub:    { name: "Celestial Park", root: 62, scale: [0, 2, 4, 6, 7, 9, 11], bpm: 88, steps: 16, bars: 8, chords: [0, 4, 1, 4],
+              lead: "bell", leadOctave: 1, leadLen: 3, leadVol: 0.5, density: 0.5, pad: "pad", padVol: 0.5, bass: "sub", bassPattern: "x.......x.......", bassLen: 6,
+              drums: { kick: "x.........x.....", hat: "..x...x...x...x." }, drumVol: 0.35, seed: "stars" },
+    gloom:  { name: "Dark Universe", root: 50, scale: [0, 2, 3, 5, 7, 8, 11], bpm: 72, steps: 12, bars: 8, chords: [0, 3, 4, 0],
+              lead: "organ", leadOctave: 1, leadLen: 3, leadVol: 0.45, density: 0.6, pad: "strings", padVol: 0.45, bass: "bass", bassPattern: "x...........", bassLen: 8,
+              drums: { tom: "x...........", hat: "....x...x..." }, drumVol: 0.4, seed: "moonlit waltz" },
+    dragon: { name: "Isle of Berk", root: 57, scale: [0, 2, 3, 5, 7, 9, 10], bpm: 104, steps: 16, bars: 8, chords: [0, 6, 3, 0],
+              lead: "flute", leadOctave: 1, leadLen: 3, leadVol: 0.5, density: 0.6, pad: "horn", padVol: 0.3, bass: "sub", bassPattern: "x.......x...x...", bassLen: 4,
+              drums: { tom: "x.....x.x.......", shaker: "..x...x...x...x." }, drumVol: 0.5, seed: "sea wind" },
+    arcane: { name: "Wizarding World", root: 64, scale: [0, 2, 3, 5, 7, 8, 11], bpm: 112, steps: 12, bars: 8, chords: [0, 5, 3, 4],
+              lead: "celesta", leadOctave: 1, leadLen: 2, leadVol: 0.5, density: 0.65, pad: "strings", padVol: 0.35, bass: "sub", bassPattern: "x...x...x...", bassLen: 2,
+              drums: { hat: "..x...x...x." }, drumVol: 0.3, seed: "spellbook" },
+    pixel:  { name: "Super Nintendo World", root: 60, scale: [0, 2, 4, 5, 7, 9, 11], bpm: 138, steps: 16, bars: 8, chords: [0, 3, 4, 0],
+              lead: "chip", leadOctave: 1, leadLen: 1, leadVol: 0.7, density: 0.75, bass: "chipbass", bassPattern: "x.x.x.x.x.x.x.x.", bassLen: 1, bassVol: 0.6,
+              drums: { kick: "x.......x.......", snare: "....x.......x...", hat: "x.x.x.x.x.x.x.x." }, drumVol: 0.4, swing: 0.25, seed: "jump jump" },
+    roam:   { name: "Out and about", root: 65, scale: [0, 2, 4, 7, 9], bpm: 84, steps: 16, bars: 8, chords: [0, 3, 1, 4],
+              lead: "pluck", leadOctave: 0, leadLen: 2, leadVol: 0.45, density: 0.5, pad: "pad", padVol: 0.4, bass: "sub", bassPattern: "x.......x.......", bassLen: 6,
+              drums: { shaker: "..x...x...x...x." }, drumVol: 0.4, seed: "a walk" },
+    battle: { from: "land", bpm: 150, steps: 16, density: 0.85, leadLen: 1, pad: null, bass: "bass", bassPattern: "x.x.x.x.x.x.x.x.", bassLen: 1, bassVol: 0.6,
+              drums: { kick: "x...x...x...x...", snare: "....x.......x...", hat: "x.x.x.x.x.x.x.x." }, drumVol: 0.55, swing: 0, seed: "fight" },
+    leader: { from: "land", bpm: 132, steps: 16, density: 0.8, leadLen: 2, pad: "strings", padVol: 0.4, bass: "bass", bassPattern: "x..x..x.x..x..x.", bassLen: 1,
+              drums: { tom: "x..x..x.x..x..x.", snare: "....x.......x..x" }, drumVol: 0.55, swing: 0, seed: "the leader" },
+    raid:   { from: "land", volume: 0.8, bpm: 160, steps: 16, density: 0.9, leadOctave: 0, leadLen: 1, pad: "strings", padVol: 0.35, bass: "bass", bassPattern: "xxx.xxx.xxx.x.x.", bassLen: 1,
+              drums: { kick: "x..x..x...x..x..", snare: "....x.......x...", hat: "xxxxxxxxxxxxxxxx" }, drumVol: 0.6, swing: 0, seed: "the boss" },
+  },
+
+  /* Uni cries: each evolution line gets its own voice (pitch, syllables, shape), and later forms sound deeper.
+     types: the first type of a Uni changes the voice (wave: sine, triangle, square, sawtooth;
+     formant: brightness; wobble: vibrato depth; breath: a little air in the voice). */
+  cries: {
+    lowHz: 260, highHz: 900, stageDrop: 0.82, maxSyllables: 3, length: 0.22, volume: 0.55,
+    types: {
+      shadow: { wave: "sawtooth", formant: 1.6, wobble: 0.06, breath: 0.1 },
+      fire:   { wave: "sawtooth", formant: 2.2, wobble: 0.03, breath: 0.15 },
+      water:  { wave: "sine",     formant: 2.8, wobble: 0.08 },
+      nature: { wave: "triangle", formant: 2.4, wobble: 0.03 },
+      wind:   { wave: "sine",     formant: 3.2, wobble: 0.05, breath: 0.2 },
+      earth:  { wave: "square",   formant: 1.4, wobble: 0.02 },
+      arcane: { wave: "triangle", formant: 3.0, wobble: 0.1 },
+      pixel:  { wave: "square",   formant: 2.6, wobble: 0.0 },
+      divine: { wave: "sine",     formant: 3.4, wobble: 0.04 },
+      beast:  { wave: "sawtooth", formant: 1.8, wobble: 0.05, breath: 0.08 },
+    },
+  },
+
+  /* Sound effects. Each is a list of parts played together.
+       wave: sine, triangle, square, sawtooth or noise   from / to: start and end pitch in Hz
+       instr + note: play an instrument note instead (MIDI number)   at: start time (s)   dur: length (s)
+       vol: 0 to 1   attack: fade-in time   filter: [type, Hz, Q] with type lowpass, highpass or bandpass */
+  sfx: {
+    throw:     [{ wave: "noise", filter: ["bandpass", 1200, 1.2], dur: 0.35, vol: 0.35, attack: 0.1 }, { wave: "sine", from: 500, to: 900, dur: 0.25, vol: 0.12 }],
+    suck:      [{ wave: "sine", from: 300, to: 1400, dur: 0.5, vol: 0.3 }, { wave: "noise", filter: ["highpass", 3000], dur: 0.4, vol: 0.12 }],
+    wobble:    [{ wave: "triangle", from: 220, to: 180, dur: 0.12, vol: 0.4 }, { at: 0.15, wave: "triangle", from: 200, to: 160, dur: 0.12, vol: 0.35 }],
+    caught:    [{ instr: "bell", note: 72, dur: 0.25, vol: 0.4 }, { at: 0.1, instr: "bell", note: 76, dur: 0.25, vol: 0.4 }, { at: 0.2, instr: "bell", note: 79, dur: 0.25, vol: 0.4 }, { at: 0.32, instr: "bell", note: 84, dur: 0.6, vol: 0.45 }],
+    breakFree: [{ wave: "square", from: 600, to: 150, dur: 0.3, vol: 0.2 }, { wave: "noise", filter: ["lowpass", 2000], dur: 0.25, vol: 0.3 }],
+    hit:       [{ wave: "noise", filter: ["lowpass", 1800], dur: 0.15, vol: 0.5 }, { wave: "sine", from: 180, to: 60, dur: 0.15, vol: 0.5 }],
+    hitSuper:  [{ wave: "noise", filter: ["bandpass", 2500, 1], dur: 0.2, vol: 0.55 }, { wave: "square", from: 400, to: 90, dur: 0.2, vol: 0.2 }, { wave: "sine", from: 200, to: 50, dur: 0.25, vol: 0.6 }],
+    hitWeak:   [{ wave: "noise", filter: ["lowpass", 800], dur: 0.1, vol: 0.35 }],
+    crit:      [{ instr: "bell", note: 91, dur: 0.2, vol: 0.25 }, { wave: "noise", filter: ["bandpass", 3000, 1], dur: 0.2, vol: 0.45 }, { wave: "sine", from: 220, to: 50, dur: 0.25, vol: 0.6 }],
+    miss:      [{ wave: "noise", filter: ["highpass", 2500], dur: 0.25, vol: 0.2, attack: 0.08 }],
+    status:    [{ wave: "sine", from: 300, to: 900, dur: 0.3, vol: 0.22 }, { at: 0.1, wave: "triangle", from: 900, to: 400, dur: 0.3, vol: 0.18 }],
+    faint:     [{ wave: "sawtooth", from: 500, to: 80, dur: 0.7, vol: 0.22, filter: ["lowpass", 1500] }],
+    win:       [{ instr: "chip", note: 67, dur: 0.12, vol: 0.4 }, { at: 0.12, instr: "chip", note: 72, dur: 0.12, vol: 0.4 }, { at: 0.24, instr: "chip", note: 76, dur: 0.12, vol: 0.4 }, { at: 0.36, instr: "chip", note: 79, dur: 0.5, vol: 0.45 }],
+    lose:      [{ instr: "pluck", note: 64, dur: 0.3, vol: 0.4 }, { at: 0.3, instr: "pluck", note: 62, dur: 0.3, vol: 0.4 }, { at: 0.6, instr: "pluck", note: 59, dur: 0.3, vol: 0.4 }, { at: 0.9, instr: "pluck", note: 55, dur: 0.8, vol: 0.4 }],
+    levelUp:   [{ instr: "chip", note: 72, dur: 0.07, vol: 0.35 }, { at: 0.07, instr: "chip", note: 76, dur: 0.07, vol: 0.35 }, { at: 0.14, instr: "chip", note: 79, dur: 0.07, vol: 0.35 }, { at: 0.21, instr: "chip", note: 84, dur: 0.3, vol: 0.4 }],
+    heal:      [{ instr: "bell", note: 76, dur: 0.4, vol: 0.3 }, { at: 0.15, instr: "bell", note: 79, dur: 0.4, vol: 0.3 }, { at: 0.3, instr: "bell", note: 83, dur: 0.4, vol: 0.3 }, { at: 0.45, instr: "bell", note: 88, dur: 0.8, vol: 0.3 }],
+    chest:     [{ wave: "noise", filter: ["bandpass", 800, 2], dur: 0.2, vol: 0.3 }, { at: 0.15, instr: "celesta", note: 84, dur: 0.2, vol: 0.35 }, { at: 0.25, instr: "celesta", note: 88, dur: 0.2, vol: 0.35 }, { at: 0.35, instr: "celesta", note: 91, dur: 0.5, vol: 0.35 }],
+    evolve:    [{ wave: "sine", from: 200, to: 1600, dur: 1.2, vol: 0.25, attack: 0.3 }, { at: 1.1, instr: "bell", note: 79, dur: 0.8, vol: 0.35 }, { at: 1.1, instr: "bell", note: 83, dur: 0.8, vol: 0.3 }, { at: 1.1, instr: "bell", note: 86, dur: 0.8, vol: 0.3 }],
+    hatch:     [{ wave: "noise", filter: ["highpass", 1500], dur: 0.08, vol: 0.4 }, { at: 0.12, wave: "noise", filter: ["highpass", 1500], dur: 0.08, vol: 0.4 }, { at: 0.3, instr: "celesta", note: 79, dur: 0.2, vol: 0.35 }, { at: 0.42, instr: "celesta", note: 84, dur: 0.5, vol: 0.35 }],
+    item:      [{ instr: "chip", note: 88, dur: 0.06, vol: 0.3 }, { at: 0.06, instr: "chip", note: 93, dur: 0.15, vol: 0.3 }],
+    tap:       [{ wave: "sine", from: 900, to: 1200, dur: 0.05, vol: 0.15 }],
+  },
+};

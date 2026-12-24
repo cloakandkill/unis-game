@@ -160,6 +160,9 @@ A round ⚔ button sits on the map's bottom right, above any card at the bottom.
 - One set of rules for every kind of battle (wild, leaders, group bosses, friend and auto battles). Numbers and messages: `STATUS` and `STATUS_MOVES` in `js/data.js`; code: `js/status.js`. Full guide: `docs/BATTLE-EFFECTS.md`.
 - Four status moves (Lullaby, Toxic Spores, Cinder Spit, Static Fuzz) come from scrolls in land chests.
 
+## Sound (music, Uni cries, effects)
+- All made in code by `js/audio.js`; settings, themes, cries and effects in `SOUND` at the end of `js/data.js`. Players set volumes in Menu > Settings > Sound. Full guide: `docs/SOUND.md`.
+
 ## Unibox and stats
 Team → Unibox lists every Uni you own; sort by Recent, Power, Level, Name, Species, Type, Rarity or Land caught in (tap a sort again to flip it), search and filter, tap a Uni for its stats page (stats, moves, Uni Power, evolution needs with Evolve / Use item buttons, team, buddy, favourite, rename, release). In battle, higher Agility moves first. Details: docs/UNIBOX.md.
 

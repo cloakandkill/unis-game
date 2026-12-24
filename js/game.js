@@ -6,28 +6,29 @@
    battle · catching · team/bag/dex sheets · friends & trading · boot
    ===================================================================== */
 import * as THREE from 'three';
-import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261224.0449';
-import { connect } from './net.js?v=20261224.0449';
-import { tickAnims } from './models.js?v=20261224.0449';
-import { FIREBASE, DEV } from './config.js?v=20261224.0449';
-import { DEV_TOOLS } from './dev-tools.js?v=20261224.0449';
-import * as DIAG from './diag.js?v=20261224.0449';
-import * as PERM from './perms.js?v=20261224.0449';
-import { resolveLandmarks } from './landmarks.js?v=20261224.0449';
-import * as OUT from './outfits.js?v=20261224.0449';
-import * as LEAD from './leaders.js?v=20261224.0449';   // land leaders (LEADERS in data.js)
-import * as STA from './status.js?v=20261224.0449';   // battle status effects: burn, poison, sleep, paralysis, freeze (STATUS in data.js)
-import * as PL from './places.js?v=20261224.0449';   // healing springs and boss platforms on the real map (REAL_PLACES in data.js)
-import * as RAID from './raids.js?v=20261224.0449';   // ritual bosses (RAIDS in data.js)
-import { WM } from './worldmap.js?v=20261224.0449';
-import { paintParkMap, themeOf } from './themes.js?v=20261224.0449';
-import * as EV from './events.js?v=20261224.0449';
-import * as EVO from './evolve.js?v=20261224.0449';
-import * as UB from './unibox.js?v=20261224.0449';
-import * as SOC from './social.js?v=20261224.0449';
-import * as AUTH from './auth.js?v=20261224.0449';
-import * as MY from './mythic.js?v=20261224.0449';
-import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261224.0449';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
+import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261224.0502';
+import { connect } from './net.js?v=20261224.0502';
+import { tickAnims } from './models.js?v=20261224.0502';
+import { FIREBASE, DEV } from './config.js?v=20261224.0502';
+import { DEV_TOOLS } from './dev-tools.js?v=20261224.0502';
+import * as DIAG from './diag.js?v=20261224.0502';
+import * as PERM from './perms.js?v=20261224.0502';
+import { resolveLandmarks } from './landmarks.js?v=20261224.0502';
+import * as OUT from './outfits.js?v=20261224.0502';
+import * as LEAD from './leaders.js?v=20261224.0502';   // land leaders (LEADERS in data.js)
+import * as AU from './audio.js?v=20261224.0502';   // music, Uni cries and sound effects, made in code (SOUND in data.js)
+import * as STA from './status.js?v=20261224.0502';   // battle status effects: burn, poison, sleep, paralysis, freeze (STATUS in data.js)
+import * as PL from './places.js?v=20261224.0502';   // healing springs and boss platforms on the real map (REAL_PLACES in data.js)
+import * as RAID from './raids.js?v=20261224.0502';   // ritual bosses (RAIDS in data.js)
+import { WM } from './worldmap.js?v=20261224.0502';
+import { paintParkMap, themeOf } from './themes.js?v=20261224.0502';
+import * as EV from './events.js?v=20261224.0502';
+import * as EVO from './evolve.js?v=20261224.0502';
+import * as UB from './unibox.js?v=20261224.0502';
+import * as SOC from './social.js?v=20261224.0502';
+import * as AUTH from './auth.js?v=20261224.0502';
+import * as MY from './mythic.js?v=20261224.0502';
+import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261224.0502';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
 {
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -119,7 +120,7 @@ async function giveXP(u, amt, say) {
   await say(`${nameOf(u)} gained ${amt} XP!`);
   while (u.xp >= TUNING.xpCurve(u.lvl) && u.lvl < 100) {
     u.xp -= TUNING.xpCurve(u.lvl); const before = stats(u).hp; u.lvl++; u.hp += stats(u).hp - before;
-    await say(`${nameOf(u)} grew to level ${u.lvl}!`);
+    AU.sfx('levelUp'); await say(`${nameOf(u)} grew to level ${u.lvl}!`);
     for (const [l, m] of SPECIES[u.sid].learnset) if (l === u.lvl && !u.moves.includes(m)) await learnMove(u, m, say);
   }
   save(); EVO.afterLevel(u);   // ready to evolve? (asks once the battle/screen is done)
@@ -638,6 +639,7 @@ function update(dt) {
 const allFainted = () => { const p = partyUnis(); return p.length > 0 && p.every((u) => u.hp <= 0); };
 const carouselReachable = () => !(WORLD.on && WORLD.land) && !G.real;
 function healAtCarousel() {
+  AU.sfx('heal');
   const C = TUNING.carousel || {};
   if (dist(G.px, G.py, PARK.heal[0], PARK.heal[1]) > (C.reach || 280)) {
     if (!tapMode()) return toast(`Walk closer to the carousel: about ${Math.round(dist(G.px, G.py, PARK.heal[0], PARK.heal[1]) / GEO.unitsPerMetre)} m away`, 2000);
@@ -651,6 +653,7 @@ function healAtCarousel() {
 }
 /* ---------- healing springs on the real map (js/places.js, REAL_PLACES.heal): tap one in reach, or walk onto it ---------- */
 function healAtSpring(h) {
+  AU.sfx('heal');
   const reach = h.reach || 90, d = dist(G.px, G.py, h.x, h.y);
   if (d > reach) {
     if (!tapMode()) return toast(`Walk closer to the ${h.name.toLowerCase()}: about ${Math.round(d / GEO.unitsPerMetre)} m away`, 2000);
@@ -940,6 +943,7 @@ function spawnChest() {
   }
 }
 async function openChest(c) {
+  AU.sfx('chest');
   if (B || G.busy) return;
   if (!$('#sheet').classList.contains('hidden')) closeSheet();
   const L = LANDS[c.land], P = EV.chestPlan(c, L), got = {};   // P: name, loot, rolls and extras (events can change them; else the land's own)
@@ -1050,7 +1054,7 @@ function startBonusCatch(u, land, tries, line) {
   renderBattle(); battleIntro();
 }
 async function battleIntro() {
-  menu('none');
+  menu('none'); AU.cry(B.foe.sid, { shiny: B.foe.shiny });
   const b = B;   // the battle can end under the intro (dev tools, a save swap): stop talking then
   if (b.raid) { await say(`The boss ${SPECIES[b.foe.sid].name} rises over the ${b.raid.s.p.name.toLowerCase()}!`); if (B !== b) return; const n = b.raid.g.others.size; await say(n ? `You're fighting it together with ${n} other explorer${n > 1 ? 's' : ''}.` : 'Every hit counts. Others can join you while it is here.'); }
   else if (b.boss) { await say(`${b.boss.L.name}: “${b.boss.L.intro}”`); if (B !== b) return; await say(`${b.boss.L.name} sent out ${SPECIES[b.foe.sid].name}!`); }
@@ -1157,7 +1161,7 @@ async function doMove(side, mId) {
   if (pre.msg) { if (pre.skip && GFX_OK) VIEWS.battle.buff(side, STA.info(A.status?.k)?.colour || '#9aa4ad'); updateBoxes(); await say(STA.fill(pre.msg, who(A, side))); }
   if (pre.skip) return;
   await say(`${side === 'foe' ? (B.boss ? B.boss.L.name + "'s " : 'The wild ') : ''}${nameOf(A)} used ${mv.name}!`);
-  if (Math.random() * 100 >= mv.acc) { await say('It missed!'); return; }
+  if (Math.random() * 100 >= mv.acc) { AU.sfx('miss'); await say('It missed!'); return; }
   if (mv.power > 0) {
     if (GFX_OK) await VIEWS.battle.lunge(side); else await sleep(180);
     const as = stats(A), ds = stats(D), L = A.lvl;
@@ -1166,7 +1170,7 @@ async function doMove(side, mId) {
     let dmg = Math.max(1, Math.round(damageOf(L, mv.power, atk, def, stab, eff, crit, rand(.85, 1)) * STA.damageMult(A)));   // a burn weakens its hits
     if (B.raid && side === 'foe') dmg = Math.max(1, Math.round(dmg * (RAIDS.bossDamage ?? .6)));   // the boss fights the whole group at once
     if (B.raid && side === 'me') { RAID.hit(B.raid.g, dmg, ds.hp); raidSync(); }   // your hit goes on the shared HP bar
-    else D.hp = Math.max(0, D.hp - dmg); updateBoxes(); if (GFX_OK) await VIEWS.battle.hit(other, tc); else await sleep(380);
+    else D.hp = Math.max(0, D.hp - dmg); updateBoxes(); AU.sfx(crit > 1 ? 'crit' : eff > 1 ? 'hitSuper' : eff < 1 ? 'hitWeak' : 'hit'); if (GFX_OK) await VIEWS.battle.hit(other, tc); else await sleep(380);
     if (crit > 1) await say('A critical hit!');
     if (eff > 1) await say("It's super effective!"); else if (eff < 1) await say("It's not very effective...");
     { const thaw = STA.onHit(D, mv); if (thaw && D.hp > 0) { updateBoxes(); await say(STA.fill(thaw, who(D, other))); } }
@@ -1183,7 +1187,7 @@ async function doMove(side, mId) {
   const ms = STA.moveStatus(mv, mId);   // a status side effect, or a status move (STATUS_MOVES / effect.status)
   if (ms && D.hp > 0 && Math.random() < ms.chance) {
     const msg = STA.inflict(D, ms.k, Math.random, typesOf, !!(B.raid && side === 'me'));
-    if (msg) { if (GFX_OK) VIEWS.battle.buff(other, STA.info(ms.k).colour); updateBoxes(); await say(STA.fill(msg, who(D, other))); }
+    if (msg) { AU.sfx('status'); if (GFX_OK) VIEWS.battle.buff(other, STA.info(ms.k).colour); updateBoxes(); await say(STA.fill(msg, who(D, other))); }
     else if (!(mv.power > 0)) await say(`${who(D, other)} wasn't affected.`);
   }
 }
@@ -1200,7 +1204,7 @@ async function statusTicks() {
 async function checkFaint() {
   if (B.foe.hp <= 0 && B.raid) { await raidWin(); return true; }
   if (B.foe.hp <= 0) {
-    if (GFX_OK) VIEWS.battle.faint('foe'); S.stats.wins = (S.stats.wins || 0) + 1; await say(`${foeName(true)} fainted!`);
+    AU.sfx('faint'); if (GFX_OK) VIEWS.battle.faint('foe'); S.stats.wins = (S.stats.wins || 0) + 1; await say(`${foeName(true)} fainted!`);
     const xp = Math.round((10 + B.foe.lvl * 6) * RARITY[SPECIES[B.foe.sid].rarity].xp * EV.xpFactor(B.land) * (B.boss ? LEADERS.xpMult ?? 1.5 : 1));
     await giveXP(B.me, xp, say); await shareXP(xp); updateBoxes();
     if (B.boss) {
@@ -1209,19 +1213,19 @@ async function checkFaint() {
         bs.idx++; B.foe = bs.team[bs.idx]; B.st.foe = { atk: 0, def: 0, spd: 0 };
         await say(`${bs.L.name} sent out ${SPECIES[B.foe.sid].name}!`); renderBattle(); await sayOrder(); menu('main'); return true;
       }
-      const ex = await LEAD.onWin(bs.L, say); const land = B.land;
+      AU.sfx('win'); const ex = await LEAD.onWin(bs.L, say); const land = B.land;
       await endBattle(); UB.afterBattle();
       if (ex) setTimeout(() => startBonusCatch(ex, land, LEADERS.summitCoins ?? 3, `${bs.L.name}'s ${SPECIES[ex.sid].name} wants to join you!`), 500);
       return true;
     }
     const wc = TUNING.winCoins; if (wc && Math.random() < wc[0]) { const n = randi(wc[1], wc[2]); S.items.coin_ancient = (S.items.coin_ancient || 0) + n; await say(`You found ${n} Ancient Coin${n > 1 ? 's' : ''}!`); }
-    await endBattle(); UB.afterBattle(); return true;   // ready-to-evolve prompts wait for the map (UNIBOX.evolvePrompt)
+    AU.sfx('win'); await endBattle(); UB.afterBattle(); return true;   // ready-to-evolve prompts wait for the map (UNIBOX.evolvePrompt)
   }
   if (B.me.hp <= 0) {
-    if (GFX_OK) VIEWS.battle.faint('me'); await say(`${nameOf(B.me)} fainted!`); save();
+    AU.sfx('faint'); if (GFX_OK) VIEWS.battle.faint('me'); await say(`${nameOf(B.me)} fainted!`); save();
     const left = partyUnis().filter((u) => u.hp > 0);
     if (!left.length) {
-      await say('You have no Unis left who can battle...');
+      AU.sfx('lose'); await say('You have no Unis left who can battle...');
       if (B.boss) await LEAD.onLoss(B.boss.L, say);
       if (B.raid) { RAID.flush(B.raid.g); await say('Your damage stays with the group. Heal up and come back while the boss is still here.'); }
       S.wipedAt = Date.now(); save();
@@ -1447,6 +1451,7 @@ CC.el.addEventListener('pointerup', (e) => {
 });
 CC.el.addEventListener('pointercancel', () => { drag = null; });
 function throwCoin(x0, y0, vx, vy) {
+  AU.sfx('throw');
   S.items[S.coinSel]--; save(); updateCatchUi(); $('#cHelp').classList.add('hidden');
   const U = uniPos(), rise = Math.max(120, restCoin().y - U.y), power = -vy, need = rise / 420;
   let xt = x0 + (vx / power) * Math.max(0, y0 - U.y); xt += (U.x - xt) * TUNING.aimAssist;   // aim help
@@ -1468,7 +1473,7 @@ function catchStep(dt) {
       if (c.result === 'reach' && hitD < U.r * 1.05) {
         let mult = 1, word = '';
         if (hitD < U.r * c.ringAt) { const r = c.ringAt; word = r < .45 ? 'Excellent!' : r < .72 ? 'Great!' : 'Nice!'; mult = r < .45 ? TUNING.ringBonus.excellent : r < .72 ? TUNING.ringBonus.great : TUNING.ringBonus.nice; }
-        CC.hit = { x: c.x1, y: U.y - U.r * .2, p: catchChance(mult), shakes: 0 }; CC.msg = word; CC.phase = 'suck'; CC.pt = 0;
+        CC.hit = { x: c.x1, y: U.y - U.r * .2, p: catchChance(mult), shakes: 0 }; CC.msg = word; CC.phase = 'suck'; CC.pt = 0; AU.sfx('suck');
       } else { CC.phase = 'miss'; CC.pt = 0; CC.msg = ''; CC.missWord = c.result === 'short' ? 'Too short!' : c.result === 'over' ? 'Too far!' : 'Missed!'; }
     }
   } else if (CC.phase === 'miss') {
@@ -1476,13 +1481,13 @@ function catchStep(dt) {
     if (CC.pt > 1.1) { CC.phase = 'idle'; CC.msg = ''; $('#cHelp').classList.remove('hidden'); if (!(S.items[S.coinSel] > 0)) { const ks = coinKinds(); if (ks.length) S.coinSel = ks[0]; } updateCatchUi(); if (!coinKinds().length) { closeCatch(); if (B?.bonus) { (async () => { await say(`Out of Summit Coins! ${SPECIES[B.foe.sid].name} went back to its leader.`); await endBattle(); })(); } else { toast("You're out of coins!"); menu('main'); } } }
   }
   else if (CC.phase === 'suck') { CC.pt += dt; CC.uniScale = Math.max(0, 1 - CC.pt / .7); if (CC.pt > .8) { CC.phase = 'drop'; CC.pt = 0; CC.foeVisible = false; } }
-  else if (CC.phase === 'drop') { CC.pt += dt; if (CC.pt > .45) { CC.phase = 'shake'; CC.pt = 0; CC.msg = ''; } }
+  else if (CC.phase === 'drop') { CC.pt += dt; if (CC.pt > .45) { CC.phase = 'shake'; CC.pt = 0; CC.msg = ''; AU.sfx('wobble'); } }
   else if (CC.phase === 'shake') {
     CC.pt += dt;
     if (CC.pt > .8) {
       CC.pt = 0; const per = Math.pow(CC.hit.p, 1 / TUNING.shakes);
-      if (Math.random() < per) { CC.hit.shakes++; if (CC.hit.shakes >= TUNING.shakes) { CC.phase = 'caught'; CC.msg = 'Gotcha!'; caught(); } }
-      else { CC.phase = 'break'; CC.msg = 'Oh no! It broke free!'; CC.foeVisible = true; CC.uniScale = 1; breakOut(); }
+      if (Math.random() < per) { CC.hit.shakes++; if (CC.hit.shakes >= TUNING.shakes) { CC.phase = 'caught'; CC.msg = 'Gotcha!'; AU.sfx('caught'); caught(); } else AU.sfx('wobble'); }
+      else { AU.sfx('breakFree'); CC.phase = 'break'; CC.msg = 'Oh no! It broke free!'; CC.foeVisible = true; CC.uniScale = 1; breakOut(); }
     }
   } else if (CC.phase === 'caught') { CC.pt += dt; }
 }
@@ -1645,14 +1650,26 @@ function showDex() {
    html() builds the section (run each time Settings opens), wire(body) hooks up its buttons.
    Save choices in S.settings (it's saved with the game). Guide: docs/DESIGNER-GUIDE.md. */
 const SETTINGS = [
+  { title: 'Sound', show: () => typeof SOUND !== 'undefined' && SOUND.on !== false,
+    html: () => { const p = AU.getPrefs(); return `<div class="row" style="display:block"><label style="display:flex;align-items:center;gap:10px"><input type="checkbox" id="sndOn" ${p.on ? 'checked' : ''}> Sound on</label>
+      ${SOUND.musicOn !== false ? `<label class="sub" style="display:block;margin-top:8px">Music <input type="range" id="sndMusic" min="0" max="1" step="0.05" value="${p.music}" style="width:100%"></label>` : ''}
+      <label class="sub" style="display:block;margin-top:8px">Effects and Uni cries <input type="range" id="sndSfx" min="0" max="1" step="0.05" value="${p.sfx}" style="width:100%"></label></div>
+      <p class="note">All music and sounds are made by the game itself. Saved on this phone.</p>`; },
+    wire: (body) => {
+      const on = body.querySelector('#sndOn'), mu = body.querySelector('#sndMusic'), fx = body.querySelector('#sndSfx');
+      on?.addEventListener('change', () => { AU.unlock(); AU.setPrefs({ on: on.checked }); });
+      mu?.addEventListener('change', () => { AU.unlock(); AU.setPrefs({ music: +mu.value }); });
+      fx?.addEventListener('change', () => { AU.unlock(); AU.setPrefs({ sfx: +fx.value }); AU.sfx('item'); });
+    } },
   { title: 'Map credits',
     html: () => `<p class="note">The real-world map uses free map data. These credits are required by their licences: thank you to everyone who makes them.</p>
       <div class="credits">${WM.creditLinks().map(([t, u]) => `<a class="row" href="${esc(u)}" target="_blank" rel="noopener"><div class="info"><div class="name">${esc(t)}</div><div class="sub">${esc(u.replace(/^https?:\/\//, ''))}</div></div></a>`).join('')}</div>
       <p class="note">Map data is available under the Open Database License. A small credit also shows in the corner for a few seconds when the real map opens.</p>` },
 ];
 function showSettings() {
-  const body = openSheet('Settings', SETTINGS.map((s) => `<h4>${esc(s.title)}</h4>${s.html()}`).join(''));
-  for (const s of SETTINGS) s.wire?.(body);
+  const list = SETTINGS.filter((s) => !s.show || s.show());
+  const body = openSheet('Settings', list.map((s) => `<h4>${esc(s.title)}</h4>${s.html()}`).join(''));
+  for (const s of list) s.wire?.(body);
 }
 function showMenu() {
   const L = LANDS[S.faction];
@@ -1695,6 +1712,7 @@ $('#nTeam').onclick = showTeam; $('#nBag').onclick = showBag; $('#nDex').onclick
 
 /* =============================== reveal =============================== */
 function showReveal(u, title) {
+  setTimeout(() => AU.cry(u.sid, { shiny: u.shiny }), 350);
   return new Promise((res) => {
     const el = $('#reveal'), sp = SPECIES[u.sid];
     el.innerHTML = `<div><div class="sub" style="opacity:.8">${esc(title)}</div><div class="spr">${uniSvg(u)}</div><h3>${nameHtml(u)}</h3>
@@ -1937,6 +1955,7 @@ async function incubate(e) {
 
 /* ---------- hatching ---------- */
 async function hatchEgg(e) {
+  AU.sfx('hatch');
   if (G.hatching || !S.eggs.includes(e)) return; G.hatching = true; G.busy = true; G.route = null;
   const t = eggTier(e), inc = S.incubators.find((i) => i.egg === e.id); let broke = false;
   if (inc) { inc.egg = null; inc.t = null; if (inc.uses != null && --inc.uses <= 0) { S.incubators = S.incubators.filter((x) => x !== inc); broke = true; } }
@@ -2419,8 +2438,15 @@ function devFrame(dt) {
   if (DEVSTATE.acc > 2) { $('#fps').textContent = `${Math.round(DEVSTATE.frames / DEVSTATE.acc)} fps · worst ${Math.round(DEVSTATE.worst * 1000)} ms · ${DEVSTATE.long || 0} long`; DEVSTATE.frames = 0; DEVSTATE.acc = 0; DEVSTATE.worst = 0; DEVSTATE.long = 0; }
 }
 
+/* which music plays: the land you are in, or the battle you are in (SOUND.music in data.js) */
+function musicTick() {
+  const inBattle = B && !B.over, land = (inBattle ? B.land : null) || G.land || null;
+  AU.music(inBattle ? (B.raid ? 'raid' : B.boss ? 'leader' : 'battle') : (G.land || 'roam'), land);
+}
 function boot() {
   window.__epicBooted = true;
+  document.addEventListener('pointerdown', () => AU.unlock(), { passive: true });   // phones only allow sound after a tap
+  setInterval(musicTick, 700);
   initGfx(); watchHud();   // keeps the map's top and bottom pieces from overlapping
   S = loadLocal();
   if (S) { $('#boot')?.remove(); startGame(); }

@@ -21,7 +21,8 @@
    onWalk(km), repair(save). Saves gain only optional fields:
    u.buddyKm, u.evoSnooze, S.stats.evolved, S.stats.finalForms.
    ===================================================================== */
-import { DEV_TOOLS } from './dev-tools.js?v=20261224.0449';
+import * as AU from './audio.js?v=20261224.0502';   // sounds (SOUND in data.js)
+import { DEV_TOOLS } from './dev-tools.js?v=20261224.0502';
 
 const E = typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : { lines: [], times: {}, items: {}, wild: [1, 0, 0, 0] };
 const FORMS = typeof EVO_FORMS !== 'undefined' ? EVO_FORMS : [];
@@ -169,7 +170,7 @@ function animate(u, from, to) {
     let t = 1600; const steps = [420, 380, 340, 300, 260, 220, 190, 160, 140, 120, 100, 90, 80, 70, 60, 55, 50, 45, 40];
     steps.forEach((ms, i) => { t += ms; at(t, () => { const showNew = i % 2 === 0; newEl.style.opacity = showNew ? 1 : 0; oldEl.style.opacity = showNew ? 0 : 1; }); });
     // 3: flash and burst into the new form
-    t += 200; at(t, () => { el.classList.add('flash'); const b = el.querySelector('#evStop'); if (b) b.remove(); });
+    t += 200; at(t, () => { AU.sfx('evolve'); el.classList.add('flash'); const b = el.querySelector('#evStop'); if (b) b.remove(); });
     at(t + 420, () => { oldEl.style.opacity = 0; newEl.style.opacity = 1; newEl.classList.remove('sil'); el.classList.remove('flash'); el.classList.add('burst'); });
     at(t + 900, () => end(true));
   });
