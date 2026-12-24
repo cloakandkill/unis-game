@@ -2241,7 +2241,15 @@ const SOCIAL = {
 
   /* nearby: opt-in. Only a coarse map square (a geohash cell) is shared, and only with mutual
      friends, for ttlMinutes. Precision 7 = squares about 150 m wide; 6 = about 1 km. */
-  nearby: { precision: 7, ttlMinutes: 10, refreshMinutes: 4, adjacentCounts: true, everyMinutes: 10 },   // RULES: precision 5-7, ttl at most 20
+  nearby: { precision: 7, ttlMinutes: 10, refreshMinutes: 4, adjacentCounts: true, everyMinutes: 10,   // RULES: precision 5-7, ttl at most 20
+    /* friends on the map: a nearby friend (both have Nearby on, same or touching square) stands on your
+       map in their outfit with their buddy, at a steady made-up spot inside THEIR square (the real spot
+       is never known). Tapping them opens their friend card. */
+    showOnMap: true,        // false = no friends on the map (the Nearby badge in Social still works)
+    mapMax: 8,              // most friends drawn at once (closest squares first)
+    mapGapMetres: 30,       // a friend is never drawn closer than this to your own explorer
+    mapRefreshSeconds: 2,   // how often the list is checked (cheap; drawing is every frame)
+  },
 
   /* gifts: one free gift a day, plus gift boxes found in chests. Each friend can get one gift
      from you a day; opening one rolls the loot table (w = weight, n = [min, max]) */

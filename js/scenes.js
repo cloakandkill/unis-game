@@ -8,11 +8,11 @@
    Map units (2000 x 2000) become 3D units at 1/10 scale.
    ===================================================================== */
 import * as THREE from 'three';
-import { sizeOf, aura as mythicAura } from './mythic.js?v=20261224.0103';   // per-species / per-tier model size (RARITY[tier].scale) and the mythical glow
-import { uniModel, playerModel, chestModel, playAnim, hasAnims, buildCoin, blobShadow, glowSprite, sparkTexture, ringMesh, textSprite, buildScenery, mixHex, shadeHex, disposeTree } from './models.js?v=20261224.0103';
-import { leaderFigure, ritualPlatform } from './leader-figures.js?v=20261224.0103';
-import { buildLandmarks } from './landmarks.js?v=20261224.0103';
-import { applySceneTheme, themeFrame, attachOverlay, labelStyle, fogMul, disableThemeShaders } from './themes.js?v=20261224.0103';
+import { sizeOf, aura as mythicAura } from './mythic.js?v=20261224.0109';   // per-species / per-tier model size (RARITY[tier].scale) and the mythical glow
+import { uniModel, playerModel, chestModel, playAnim, hasAnims, buildCoin, blobShadow, glowSprite, sparkTexture, ringMesh, textSprite, buildScenery, mixHex, shadeHex, disposeTree } from './models.js?v=20261224.0109';
+import { leaderFigure, ritualPlatform } from './leader-figures.js?v=20261224.0109';
+import { buildLandmarks } from './landmarks.js?v=20261224.0109';
+import { applySceneTheme, themeFrame, attachOverlay, labelStyle, fogMul, disableThemeShaders } from './themes.js?v=20261224.0109';
 
 const K = 0.1;   // map units -> 3D units
 
@@ -238,6 +238,24 @@ export class WorldView {
       const tag = R.active ? `${R.done ? '✔' : '⚔'} ${this.o.species[R.boss]?.name || 'Boss'}${R.count ? ` · ${R.count} 👥` : ''}` : R.p.name;
       if (M.tag !== tag) { M.tag = tag; if (M.label) { M.root.remove(M.label); disposeTree(M.label); } M.label = textSprite(tag, { scale: R.active ? .9 : .6 }); M.root.add(M.label); }
       M.label.position.y = R.active ? R.hover + 6.5 : 4.6;
+    }
+    // nearby friends (game.js friendsOnMap): their explorer in their outfit, their buddy beside them,
+    // a soft ring and "≈ name" (the spot is only somewhere in their square)
+    for (const f of state.friends || []) {
+      const M = want(f, () => {
+        const root = new THREE.Group(), fig = new THREE.Group(), model = playerModel(f.colour, f.look);
+        fig.add(model, blobShadow(.8)); root.add(fig);
+        const ring = ringMesh(f.colour, 2.4, .12); ring.material.opacity = .45; root.add(ring);
+        const label = textSprite(`≈ ${f.name}`, { scale: .7 }); label.position.y = 3.3; root.add(label);
+        let bd = null; if (f.buddy && this.o.species[f.buddy.sid]) { bd = this.makeUni(f.buddy.sid, f.buddy.shiny, .7); bd.root.position.set(1.7, 0, .7); root.add(bd.root); }
+        root.position.set(f.x * K, 0, f.y * K);
+        return { root, fig, model, ring, bd, size: 1.3, pickY: 1.3, pickR: 2.4 };
+      });
+      const fv = this._fv || (this._fv = new THREE.Vector3()); fv.set(f.x * K, 0, f.y * K); M.root.position.lerp(fv, .06);   // glide when the spot moves (you walked close)
+      M.fig.rotation.y = Math.sin(this.t * .35 + f.x) * 1.2;
+      if (hasAnims(M.model)) playAnim(M.model, 'Idle');
+      M.ring.scale.setScalar(1 + Math.sin(this.t * 1.8 + f.y) * .1);
+      if (M.bd) { M.bd.hop = 0; this.animUni(M.bd); }
     }
     // walk marker
     if (state.dest) { const M = want('dest', () => { const r = ringMesh(state.colour, .9, .2); return { root: r }; }); M.root.position.set(state.dest[0] * K, .05, state.dest[1] * K); M.root.scale.setScalar(1 + Math.sin(this.t * 6) * .15); }

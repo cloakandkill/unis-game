@@ -6,26 +6,26 @@
    battle · catching · team/bag/dex sheets · friends & trading · boot
    ===================================================================== */
 import * as THREE from 'three';
-import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261224.0103';
-import { connect } from './net.js?v=20261224.0103';
-import { tickAnims } from './models.js?v=20261224.0103';
-import { FIREBASE, DEV } from './config.js?v=20261224.0103';
-import { DEV_TOOLS } from './dev-tools.js?v=20261224.0103';
-import * as DIAG from './diag.js?v=20261224.0103';
-import * as PERM from './perms.js?v=20261224.0103';
-import { resolveLandmarks } from './landmarks.js?v=20261224.0103';
-import * as OUT from './outfits.js?v=20261224.0103';
-import * as LEAD from './leaders.js?v=20261224.0103';   // land leaders (LEADERS in data.js)
-import * as RAID from './raids.js?v=20261224.0103';   // ritual bosses (RAIDS in data.js)
-import { WM } from './worldmap.js?v=20261224.0103';
-import { paintParkMap, themeOf } from './themes.js?v=20261224.0103';
-import * as EV from './events.js?v=20261224.0103';
-import * as EVO from './evolve.js?v=20261224.0103';
-import * as UB from './unibox.js?v=20261224.0103';
-import * as SOC from './social.js?v=20261224.0103';
-import * as AUTH from './auth.js?v=20261224.0103';
-import * as MY from './mythic.js?v=20261224.0103';
-import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261224.0103';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
+import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261224.0109';
+import { connect } from './net.js?v=20261224.0109';
+import { tickAnims } from './models.js?v=20261224.0109';
+import { FIREBASE, DEV } from './config.js?v=20261224.0109';
+import { DEV_TOOLS } from './dev-tools.js?v=20261224.0109';
+import * as DIAG from './diag.js?v=20261224.0109';
+import * as PERM from './perms.js?v=20261224.0109';
+import { resolveLandmarks } from './landmarks.js?v=20261224.0109';
+import * as OUT from './outfits.js?v=20261224.0109';
+import * as LEAD from './leaders.js?v=20261224.0109';   // land leaders (LEADERS in data.js)
+import * as RAID from './raids.js?v=20261224.0109';   // ritual bosses (RAIDS in data.js)
+import { WM } from './worldmap.js?v=20261224.0109';
+import { paintParkMap, themeOf } from './themes.js?v=20261224.0109';
+import * as EV from './events.js?v=20261224.0109';
+import * as EVO from './evolve.js?v=20261224.0109';
+import * as UB from './unibox.js?v=20261224.0109';
+import * as SOC from './social.js?v=20261224.0109';
+import * as AUTH from './auth.js?v=20261224.0109';
+import * as MY from './mythic.js?v=20261224.0109';
+import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261224.0109';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
 {
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -321,6 +321,7 @@ function onTap(x0, y0) {
   if (hit.obj) {
     if (hit.obj.leader) { LEAD.openCard(hit.obj); return; }   // a land leader (js/leaders.js)
     if (hit.obj.platform) { RAID.openCard(hit.obj); return; }   // a ritual platform (js/raids.js)
+    if (hit.obj.friend) { SOC.openFriend(hit.obj.fid); return; }   // a nearby friend (js/social.js)
     const o = hit.obj, kind = G.wild.includes(o) ? 'wild' : G.chests.includes(o) ? 'chest' : null; if (!kind) return;
     const d = dist(G.px, G.py, o.x, o.y);
     if (d <= TUNING.reach) { kind === 'wild' ? startBattle(o) : openChest(o); return; }
@@ -333,6 +334,36 @@ function onTap(x0, y0) {
   else if (hit.ground && !gpsActive()) updateLocHelp();
 }
 let dragging = false;
+
+/* ---------- nearby friends on the map (SOCIAL.nearby; js/social.js) ----------
+   Only a friend's rough square (about 150 m) is known. Each one stands at a steady made-up spot
+   inside that square (from their id + square, so it doesn't jump around), never right on top of
+   you, with "≈" before their name to show the spot is approximate. Objects are kept per friend so
+   the 3D model is built once; a new outfit or buddy makes a new one. */
+const FRIENDS = { objs: new Map(), list: [], at: -9 };
+function geoToMapQuiet(lat, lon) { if (G.real) return WM.geoToMapNow(lat, lon); if (WORLD.on && !WORLD.land) return worldGeoToMap(lat, lon); return geoToMap(lat, lon); }
+function hash01(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967296; }
+function friendsOnMap() {
+  const N = (typeof SOCIAL !== 'undefined' && SOCIAL.nearby) || {};
+  if (N.showOnMap === false || !S) return [];
+  if (G.t - FRIENDS.at < (N.mapRefreshSeconds || 2)) return FRIENDS.list;
+  FRIENDS.at = G.t;
+  const live = new Set(), gap = (N.mapGapMetres ?? 30) * GEO.unitsPerMetre;
+  FRIENDS.list = SOC.nearbyFriends().slice(0, N.mapMax || 8).map((f) => {
+    const u = .15 + .7 * hash01(f.fid + f.cell), v = .15 + .7 * hash01(f.cell + f.fid + 'v');
+    const m = geoToMapQuiet(f.box.lat - f.box.h / 2 + v * f.box.h, f.box.lon - f.box.w / 2 + u * f.box.w);
+    let x = m.x, y = m.y; const d = dist(x, y, G.px, G.py);
+    if (d < gap) { const a = d > .01 ? Math.atan2(y - G.py, x - G.px) : hash01(f.fid) * Math.PI * 2; x = G.px + Math.cos(a) * gap; y = G.py + Math.sin(a) * gap; }
+    const bud = f.buddy && SPECIES[f.buddy.sid] ? { sid: f.buddy.sid, shiny: !!f.buddy.shiny } : null;
+    const key = JSON.stringify([f.look, bud, f.faction]);
+    let o = FRIENDS.objs.get(f.fid);
+    if (!o || o.key !== key) { o = { friend: true, fid: f.fid, key, look: OUT.cleanLook(f.look), colour: LANDS[f.faction]?.colour || '#9aa4ad', buddy: bud }; FRIENDS.objs.set(f.fid, o); }
+    o.x = x; o.y = y; o.name = f.name; live.add(f.fid);
+    return o;
+  });
+  for (const k of [...FRIENDS.objs.keys()]) if (!live.has(k)) FRIENDS.objs.delete(k);
+  return FRIENDS.list;
+}
 
 /* ---------- new version check ----------
    tools/stamp_build.mjs writes version.json with each push. Now and then (and when the app comes back
@@ -374,7 +405,7 @@ function frame(now) {
 }
 function worldState() {
   const b = byUid(S.buddy);
-  return { leaders: G.real ? [] : LEAD.mapSpots(), raids: G.real ? [] : RAID.mapSpots(), px: G.px, py: G.py, dir: G.dir, moving: G.moving, bx: G.bx, by: G.by, buddy: b ? { sid: b.sid, shiny: b.shiny } : null, wild: G.wild, chests: G.chests, dest: G.route && !G.goal ? G.dest : null, colour: LANDS[S.faction].colour, reach: TUNING.reach };
+  return { friends: friendsOnMap(), leaders: G.real ? [] : LEAD.mapSpots(), raids: G.real ? [] : RAID.mapSpots(), px: G.px, py: G.py, dir: G.dir, moving: G.moving, bx: G.bx, by: G.by, buddy: b ? { sid: b.sid, shiny: b.shiny } : null, wild: G.wild, chests: G.chests, dest: G.route && !G.goal ? G.dest : null, colour: LANDS[S.faction].colour, reach: TUNING.reach };
 }
 function update(dt) {
   G.t += dt;

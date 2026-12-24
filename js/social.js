@@ -14,8 +14,8 @@
    game.js calls: init(ctx), start(db, uid), publish(), open(tab),
    onGps(lat, lon), chestGift(land), busy(), stop()
    ===================================================================== */
-import * as OUT from './outfits.js?v=20261224.0103';
-import * as PVP from './pvp.js?v=20261224.0103';
+import * as OUT from './outfits.js?v=20261224.0109';
+import * as PVP from './pvp.js?v=20261224.0109';
 
 const D = typeof SOCIAL !== 'undefined' ? SOCIAL : null;
 const $ = (s, el = document) => el.querySelector(s);
@@ -468,7 +468,7 @@ function nearTick() {
 }
 async function setNearby(on) {
   soc().nearby = !!on; X.save();
-  if (on) { F.near.cell = ''; F.near.try = 0; toast('Nearby is on: friends see a rough area (about a block) for 10 minutes at a time'); nearTick(); }
+  if (on) { F.near.cell = ''; F.near.try = 0; toast('Nearby is on: nearby friends see a rough area (about a block) and show up on each other\'s map, never at the exact spot'); nearTick(); }
   else {
     const fr = friendsList().filter((fid) => pairOf(fid)?.near?.[UID]);
     if (fr.length) { const b = DB.batch(); fr.forEach((fid) => b.update('friends/' + pairId(UID, fid), { ['near.' + UID]: DB.del() })); b.commit().catch((e) => warn('nearby off', e)); }
@@ -481,6 +481,22 @@ function isNear(fid) {
   const a = p.near[UID], b = p.near[fid];
   return !!(a && b && a.x > now && b.x > now && cellsNear(a.c, b.c));
 }
+/* friends to draw on the map: nearby (isNear), not blocked, card loaded. Only their square is known:
+   box = its centre and size in degrees (game.js picks a steady spot inside it). */
+export function nearbyFriends() {
+  if (!DB || !soc().nearby) return [];
+  const out = [], mine = pairOfMine();
+  for (const fid of friendsList()) {
+    if (isBlocked(fid) || !isNear(fid)) continue;
+    const p = card(fid); if (!p) { loadCards([fid]); continue; }
+    const c = pairOf(fid).near[fid].c; if (typeof c !== 'string' || !/^[0-9b-hjkmnp-z]{5,7}$/.test(c)) continue;
+    out.push({ fid, name: String(p.name || 'Friend').slice(0, 14), look: p.look || null, faction: p.faction, buddy: p.buddy || null, cell: c, box: cellBox(c), same: c === mine });
+  }
+  return out.sort((a, b) => b.same - a.same);
+}
+const pairOfMine = () => F.near.cell;
+/* open Social straight on a friend's card (tapping them on the map) */
+export function openFriend(fid) { if (!friendsList().includes(fid)) return; open('friends'); setView('friend', fid); loadCards([fid], true); }
 function onNearby() {
   if (!DB || !soc().nearby) return;
   const so = soc(), every = (D.nearby.everyMinutes || 10) * 60000;
@@ -683,7 +699,7 @@ function friendsTab() {
   const sorted = fr.sort((a, b) => (onlineOf(card(b)) === 'on') - (onlineOf(card(a)) === 'on') || isNear(b) - isNear(a) || ptsOf(b) - ptsOf(a) || nameOf(a).localeCompare(nameOf(b)));
   const gl = giftsLeft();
   return `${meCard()}
-    <div class="row socToggle"><div class="info"><div class="name">Nearby friends</div><div class="sub">${so.nearby ? 'On: friends see a rough area (about a block, never your exact spot) for 10 minutes at a time. Being near each other earns friendship.' : 'Off. Turn on to see when friends are close by (needs GPS).'}</div></div><button class="btn ${so.nearby ? 'gold' : ''}" id="socNearT" role="switch" aria-checked="${!!so.nearby}">${so.nearby ? 'On' : 'Off'}</button></div>
+    <div class="row socToggle"><div class="info"><div class="name">Nearby friends</div><div class="sub">${so.nearby ? 'On: friends see a rough area (about a block, never your exact spot) for 10 minutes at a time. When a friend with Nearby on is close, you both show up on each other\'s map with your buddy, at a made-up spot inside that area. Being near each other earns friendship.' : 'Off. Turn on to see friends who are close by on your map (they need it on too, and GPS).'}</div></div><button class="btn ${so.nearby ? 'gold' : ''}" id="socNearT" role="switch" aria-checked="${!!so.nearby}">${so.nearby ? 'On' : 'Off'}</button></div>
     <div class="sub socGiftsLeft">${giftSvg('#ff8ab0', 20)} Gifts to send: ${gl.total}${gl.free ? ' (1 free today)' : ''}${gl.boxes ? ` · ${gl.boxes} gift box${gl.boxes > 1 ? 'es' : ''} from chests` : ''}</div>
     <h4>Friends (${fr.length})</h4>
     ${!F.pairsLive && !fr.length ? skeleton(3) : sorted.length ? sorted.map(friendRow).join('') : `<div class="socEmpty">${emptyArt()}<p><b>No friends yet</b></p><p class="note">Find people by their explorer name or friend code. You become friends when they accept.</p><button class="btn gold" data-goto="find">Find friends</button></div>`}`;

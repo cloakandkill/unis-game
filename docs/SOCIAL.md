@@ -42,6 +42,17 @@ Off until the player turns it on in Social > Friends. When on, and only while th
 
 When both friends' squares are fresh and the same (or touching, `adjacentCounts`), both see a green **Nearby** badge and earn `points.together` every `everyMinutes` (10). Turning Nearby off removes your square from every friendship. Exact coordinates are never stored or shown.
 
+### Friends on the map
+
+A nearby friend (both have Nearby on, squares the same or touching) also **stands on your map**, on the park map and on the real-world map: their explorer in their outfit, their buddy Uni beside them, a soft ring in their land's colour and `≈ Name` above them. The `≈` means the spot is approximate.
+
+- Only their square is known, so the game picks a **made-up spot inside their square** from their id and the square. It stays put while they stay in that square, and it is never closer to your own explorer than `mapGapMetres` (30 m); if you walk up to it, they glide aside.
+- **Tap them** to open their friend card in Social.
+- They disappear when their square expires (`ttlMinutes`), when either of you turns Nearby off, or when you unfriend or block them. The list is checked every `mapRefreshSeconds` (2 s).
+- Settings, all in `SOCIAL.nearby` in `js/data.js`: `showOnMap` (false hides them; the Nearby badge still works), `mapMax` (most friends drawn at once, 8; same-square friends first), `mapGapMetres`, `mapRefreshSeconds`.
+- Code: `nearbyFriends()` and `openFriend()` in `js/social.js`; `friendsOnMap()` in `js/game.js` picks the spots; the 3D figure is drawn in `WorldView.sync` (`js/scenes.js`, "nearby friends"). Their look comes from their public card and is cleaned (`OUT.cleanLook`) before it's drawn.
+- No rules change was needed: it only reads what Nearby already shares.
+
 ## Chat
 
 Mutual friends only. Messages are up to 300 characters, one a second per person (the game asks for 1.5 s). Each message is written together with a small summary on the friendship (last message, unread count), so the friends list shows previews and badges without reading any messages. An open chat listens to its newest 30 messages; older ones load 30 at a time. Once a conversation passes `chat.keep` (200) messages, the sender's game deletes the oldest. Removing or blocking a friend deletes the chat. Links are not clickable (no phishing).
