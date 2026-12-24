@@ -358,14 +358,17 @@ class Model:
         if name not in self.bones: self.bones[name] = (V(head), parent)
         return name
     def add(self, verts, faces, slot, bone='body', glow=False, smooth=True, M=None):
-        vs, fs, sl, bn, sm = self.acc['glow' if glow else 'solid']
+        # glow=True: unlit glowing mesh; glow='sheer': see-through cloth (a veil); bone may be a list (one per vertex)
+        kind = 'sheer' if glow == 'sheer' else 'glow' if glow else 'solid'
+        if kind not in self.acc: self.acc[kind] = ([], [], [], [], [])
+        vs, fs, sl, bn, sm = self.acc[kind]
         base = len(vs)
         if M is not None: verts = xform(verts, M)
         vs.extend(V(v) for v in verts)
         if callable(slot): sl.extend(slot(i, v) for i, v in enumerate(verts))
         elif isinstance(slot, list): sl.extend(slot)
         else: sl.extend([slot] * len(verts))
-        bn.extend([bone] * len(verts))
+        bn.extend(list(bone) if isinstance(bone, (list, tuple)) else [bone] * len(verts))
         for f in faces: fs.append(tuple(base + i for i in f)); sm.append(smooth)
     def add_mirror(self, verts, faces, slot, bone_l, bone_r, glow=False, smooth=True, M=None):
         if M is not None: verts = xform(verts, M)
@@ -1666,13 +1669,21 @@ def setup_preview(meshes, kind, out_png, frame=None, action=None, ao=None, cam_d
             nt.links.new(mul.outputs[2], em.inputs['Color'])
         nt.links.new(em.outputs[0], out.inputs[0])
         return mat
+    def sheer_of(mat, alpha=.62):   # see-through cloth (a veil), like the game's 62% opacity
+        nt = mat.node_tree; out = [n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL'][0]; em = out.inputs[0].links[0].from_node
+        tr = nt.nodes.new('ShaderNodeBsdfTransparent'); mx = nt.nodes.new('ShaderNodeMixShader'); mx.inputs[0].default_value = alpha
+        nt.links.new(tr.outputs[0], mx.inputs[1]); nt.links.new(em.outputs[0], mx.inputs[2]); nt.links.new(mx.outputs[0], out.inputs[0])
+        for attr, val in (('surface_render_method', 'BLENDED'), ('blend_method', 'BLEND')):
+            try: setattr(mat, attr, val)
+            except Exception: pass
+        return mat
     ink = bpy.data.materials.new('ink'); ink.use_nodes = True; ink.use_backface_culling = True
     ink.node_tree.nodes.clear(); o = ink.node_tree.nodes.new('ShaderNodeOutputMaterial'); e = ink.node_tree.nodes.new('ShaderNodeEmission'); e.inputs['Color'].default_value = (0.012, 0.01, 0.018, 1)
     ink.node_tree.links.new(e.outputs[0], o.inputs[0])
     for ob in meshes:
-        glow = bool(ob.get('unis_glow'))
-        ob.data.materials.clear(); ob.data.materials.append(toon(glow))
-        if not glow:
+        glow = bool(ob.get('unis_glow')); sheer = bool(ob.get('unis_sheer'))
+        ob.data.materials.clear(); ob.data.materials.append(sheer_of(toon()) if sheer else toon(glow))
+        if not glow and not sheer:
             ob.data.materials.append(ink)
             sol = ob.modifiers.new('outline', 'SOLIDIFY'); sol.thickness = 0.035; sol.offset = 1.0; sol.use_flip_normals = True; sol.material_offset = 1; sol.use_rim = False
     light = bpy.data.lights.new('sun', 'SUN'); light.energy = 3.0; lo = bpy.data.objects.new('sun', light); sc.collection.objects.link(lo)

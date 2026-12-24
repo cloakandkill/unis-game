@@ -14,8 +14,8 @@
    visit, publicLook, avatarSvg, openCustomize, devUnlockAll, menuRow.
    ===================================================================== */
 import * as THREE from 'three';
-import { setTrainerHooks, playerModel, dressPlayer, fetchGLTF, recolour, toonMat, outlineMat, blobShadow, disposeTree } from './models.js?v=20261224.0247';
-import { OUTFIT_MANIFEST, OUTFIT_ICONS } from './outfit-manifest.js?v=20261224.0247';
+import { setTrainerHooks, playerModel, dressPlayer, fetchGLTF, recolour, toonMat, outlineMat, blobShadow, disposeTree } from './models.js?v=20261224.0316';
+import { OUTFIT_MANIFEST, OUTFIT_ICONS } from './outfit-manifest.js?v=20261224.0316';
 
 const D = typeof OUTFITS !== 'undefined' ? OUTFITS : { slots: [], items: [], parts: {}, skinTones: [], hairColours: [], eyeColours: [], defaultLook: {} };
 const CH = typeof CHALLENGES !== 'undefined' ? CHALLENGES : [];
@@ -90,14 +90,14 @@ export function lookColours(look, faction) {
   return c;
 }
 const hairMode = (look) => { const h = ITEM[look.hat]; return h ? (D.parts[h.part]?.hair || 'cap') : 'keep'; };
-/* the mesh names (p_<part>[__cap][__g]) a look shows */
+/* the mesh names (p_<part>[__cap][__g|__s]) a look shows (__g glows, __s is see-through cloth) */
 function wantedMeshes(look) {
   const want = new Set(['p_body']);
   for (const sl of D.slots) {
     const it = ITEM[look[sl.id]]; if (!it) continue;
     let n = 'p_' + it.part;
     if (sl.id === 'hair') { const m = hairMode(look); if (m === 'hide') continue; if (m === 'cap') n += '__cap'; }
-    want.add(n); want.add(n + '__g');
+    want.add(n); want.add(n + '__g'); want.add(n + '__s');
   }
   return want;
 }
@@ -126,7 +126,7 @@ function dressGl(holder, gl, look, colours, tag) {
   gl.root.traverse((o) => { if (o.isMesh) { if (!byGeo.has(o.geometry)) byGeo.set(o.geometry, []); byGeo.get(o.geometry).push(o); } });
   for (const list of byGeo.values()) {
     const named = list.find((o) => o.name.startsWith('p_')); if (!named) continue;
-    const on = want.has(named.name); if (on) have.add(named.name.replace(/__g$/, ''));
+    const on = want.has(named.name); if (on) have.add(named.name.replace(/__[gs]$/, ''));
     list.forEach((o) => { o.visible = on; });
     if (named.name === 'p_body') body = named;
   }
@@ -142,17 +142,19 @@ function dressGl(holder, gl, look, colours, tag) {
     if (e.gltf) put(); else e.p.then(put).catch(() => {});
   }
 }
+const SHEER_OPACITY = 0.62;   // see-through cloth and glass (veil, goggle lenses, spark jar): 0 = invisible, 1 = solid
 function attachPiece(url, e, names, body, bones, colours, tag) {
   e.gltf.scene.traverse((src) => {
     if (!src.isSkinnedMesh || !names.includes(src.name)) return;
     const sk = src.skeleton, mapped = sk.bones.map((b) => bones[b.name]);
     if (mapped.some((b) => !b)) return console.warn('[outfits] rig mismatch in', url);
     const skel = new THREE.Skeleton(mapped, sk.boneInverses), geo = recolour(url, src, colours, tag);
-    const glow = !!src.userData.unis_glow;
+    const glow = !!src.userData.unis_glow, sheer = !!src.userData.unis_sheer;
     const m = new THREE.SkinnedMesh(geo, glow ? new THREE.MeshBasicMaterial({ vertexColors: true }) : toonMat({ vertexColors: true }));
+    if (sheer) { Object.assign(m.material, { transparent: true, opacity: SHEER_OPACITY, depthWrite: false, side: THREE.DoubleSide }); m.renderOrder = 2; }   // a veil, glass: no outline
     m.name = src.name; m.bind(skel, new THREE.Matrix4()); m.frustumCulled = false;
     body.parent.add(m);
-    if (!glow) { const ol = new THREE.SkinnedMesh(geo, outlineMat()); ol.bind(skel, new THREE.Matrix4()); ol.frustumCulled = false; body.parent.add(ol); }
+    if (!glow && !sheer) { const ol = new THREE.SkinnedMesh(geo, outlineMat()); ol.bind(skel, new THREE.Matrix4()); ol.frustumCulled = false; body.parent.add(ol); }
   });
 }
 /* put the new look on every model of your explorer (map, previews) */

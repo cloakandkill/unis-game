@@ -149,8 +149,19 @@ Eight monster outfits for Dark Universe, our own designs from the public-domain 
 | Monster hunter | **Wide hat**, **long coat** (epic), **crossbow and stakes** (epic), riding trousers, tall boots | hat, trousers, boots: chests · coat: open 15 chests in Dark Universe · crossbow: catch 25 Shadow-type Unis |
 | Stitched creature | **Patched greatcoat** (epic), **stitches** (face), ragged trousers, heavy boots | coat, trousers, boots: chests · stitches: catch 20 kinds of Uni from Dark Universe. Pair with long dark hair, as in the book |
 | The bride | **Tattered wedding gown** with bandaged arms (legendary), **torn veil** with a flower crown (epic), slippers | gown: open 25 chests in Dark Universe · veil, slippers: chests |
+| Opera ghost | **Opera mask** (legendary, our own design: a midnight domino edged in gold, not the stage musical's white half mask), **opera cloak** lined in red (epic), tailcoat, opera hat, white tie, evening trousers, patent shoes | mask: catch 40 Unis in Dark Universe · everything else: chests (cloak is the rarest) |
+| Lab assistant | **Mad science goggles** (legendary: mismatched glowing lenses you can see the eyes through, brass rims, dials, a flip-out loupe), **lab coat and apron** (epic), **spark jar** (rare), workshop trousers, workshop boots | goggles: evolve Unis 15 times · coat: hatch 5 eggs · jar, trousers, boots: chests |
+| Werewolf | **Wolf snout** with fangs (legendary), **torn shirt** with furry arms and clawed hands (epic), **bushy tail** (epic), **wolf ears**, **wolf paws**, torn trousers | snout: walk 30 km · shirt: win 40 battles · tail, ears, paws, trousers: chests |
+| Swamp monster | **Bog crown** of moss, reeds and a lily pad (legendary), **mossy body** (epic), **gills** (face), **webbed feet**, muddy trousers | crown: catch 30 Water-type Unis · body: open 35 chests in Dark Universe · gills, feet, trousers: chests. Our own creature, not a comic or film one |
 
-The shapes are in `tools/blender/make_outfits.py` under "CLASSIC MONSTERS"; sample looks `mon_count`, `mon_hunter`, `mon_creature`, `mon_bride` render with `--previews`. Pictures: `/mnt/project-files/epic-screens/dark-universe-outfits/`. The Nightwatch set and everything players own are unchanged.
+The shapes are in `tools/blender/make_outfits.py` under "CLASSIC MONSTERS"; sample looks `mon_count`, `mon_hunter`, `mon_creature`, `mon_bride`, `mon_phantom`, `mon_assistant`, `mon_werewolf`, `mon_swamp` render with `--previews` (`0-all-outfits.png` is the overview). Pictures: `/mnt/project-files/epic-screens/dark-universe-outfits/`. The Nightwatch set and everything players own are unchanged.
+
+### Long garments and see-through cloth (for new shapes)
+
+- **Long coats, robes, gowns and cloaks** pass `skirt=<height>` to `torso()` (or call `skirt_bones(verts)` for any extra piece on the skirt). Below that height the cloth partly follows the leg on its side, so the hem swings with each step instead of the legs poking through the front. `.7` in `skirt_bones` is how far the hem follows the leg; lower it for a stiffer coat.
+- **See-through cloth** (the veil, goggle lenses, the spark jar's glass): `P.add(..., glow='sheer')`. The game draws it at 62% opacity from both sides with no outline (`js/models.js`, look for `sheer`). Give a sheer shape a thin solid edge, as the veil's lace, so it still reads from far away.
+- **Two-sided capes:** colour the lining by the side of the cloth before it is bent (`c.z + k * c.x * c.x < 0` for `bend_x(v, k)`), so the outside stays one colour from behind.
+- Tiny raised details vanish inside the ink outline: make them at least about 0.05 wide (see the gills).
 
 ## Add a slot
 

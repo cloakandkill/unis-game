@@ -17,7 +17,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { MODEL_MANIFEST } from './model-manifest.js?v=20261224.0247';
+import { MODEL_MANIFEST } from './model-manifest.js?v=20261224.0316';
 
 /* Hand-made files that override the generated ones: { player: "models/my-player.glb", chest_gloom: "models/coffin.glb" } */
 export const MODEL_FILES = {};
@@ -420,7 +420,7 @@ function instantiate(url, e, colours, tag, hueShift) {
   const root = e.clone(e.gltf.scene), meshes = [];
   root.traverse((o) => { if (o.isMesh) meshes.push(o); });
   for (const o of meshes) {
-    const glow = !!o.userData.unis_glow, old = o.material;
+    const glow = !!o.userData.unis_glow, sheer = !!o.userData.unis_sheer, old = o.material;
     o.geometry = recolour(url, o, colours, tag);
     const vc = !!o.geometry.attributes.color;
     const opts = { vertexColors: vc };
@@ -428,8 +428,9 @@ function instantiate(url, e, colours, tag, hueShift) {
     if (old?.map) opts.map = old.map;
     if (hueShift && opts.color) opts.color.offsetHSL(hueShift, 0, 0);
     o.material = glow ? new THREE.MeshBasicMaterial(opts) : toonMat(opts);
+    if (sheer) { o.material.transparent = true; o.material.opacity = .62; o.material.depthWrite = false; o.material.side = THREE.DoubleSide; o.renderOrder = 2; }   // see-through cloth (a veil): no outline
     o.frustumCulled = false; o.castShadow = false;
-    if (!glow) {
+    if (!glow && !sheer) {
       const ol = o.isSkinnedMesh ? new THREE.SkinnedMesh(o.geometry, outlineMat()) : new THREE.Mesh(o.geometry, outlineMat());
       if (o.isSkinnedMesh) ol.bind(o.skeleton, o.bindMatrix);
       ol.frustumCulled = false; ol.position.copy(o.position); ol.quaternion.copy(o.quaternion); ol.scale.copy(o.scale);

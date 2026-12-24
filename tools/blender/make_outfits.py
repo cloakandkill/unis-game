@@ -565,8 +565,21 @@ def face_stickers(P):
 # ======================================================================
 # TOPS
 # ======================================================================
-def torso(P, prof=None, slot=None, sz=.8, wobble=None, bone='spine', n=20, cz=0.0):
-    v, f = lathe(prof or TORSO, n, sz, wobble=wobble, cz=cz); P.add(v, f, slot if slot is not None else P.C('main'), bone)
+def skirt_bones(verts, y_top=.76, bone='spine', full=.16):
+    """long garments: below y_top each vertex partly follows the leg on its side (fully once it is
+    `full` to the side and well below the hips), so the skirt swings with each step instead of the
+    legs poking through it. Returns blended weights written 'leg.L:0.7|hips:0.3'."""
+    out = []
+    for v in verts:
+        if v.y >= y_top: out.append(bone); continue
+        w = .7 * smooth01((y_top - v.y) / .3) * min(1.0, abs(v.x) / full)   # .7: the hem swings a bit less than the leg
+        leg = 'leg.L' if v.x > 0 else 'leg.R'
+        out.append(f'{leg}:{w:.3f}|hips:{1 - w:.3f}' if w < .999 else leg)
+    return out
+
+def torso(P, prof=None, slot=None, sz=.8, wobble=None, bone='spine', n=20, cz=0.0, skirt=None):
+    v, f = lathe(prof or TORSO, n, sz, wobble=wobble, cz=cz)
+    P.add(v, f, slot if slot is not None else P.C('main'), skirt_bones(v, skirt, bone) if skirt else bone)
 
 def sleeves(P, t_end=1.0, r0=.125, r1=.112, slot=None, cuff=None, flare=0.0, bumps=0, cuff_r=None):
     for s in (1, -1):
@@ -641,7 +654,7 @@ def top_puffer(P):
 
 def top_robe(P):
     prof = [(.22, .68), (.42, .6), (.7, .5), (1.0, .465), (1.2, .46), (1.38, .41), (1.5, .33), (1.58, .2), (1.62, 0)]
-    torso(P, prof, sz=.85, n=24)
+    torso(P, prof, sz=.85, n=24, skirt=.76)
     sleeves(P, r0=.13, r1=.12, flare=.08, cuff=P.C('trim'), cuff_r=.215)
     # open front trim
     def fz(y, extra=.02):
@@ -650,14 +663,14 @@ def top_robe(P):
         return .4
     for s in (1, -1):
         pts = [V((s * .06 * (1 + (1.5 - y) * .35), y, fz(y) - .02)) for y in (1.52, 1.2, .9, .6, .3, .24)]
-        v, f = sweep(pts, .04, n=5, samples=12, flat=.5); P.add(v, f, P.C('trim'), 'spine')
-    v, f = ring(.22, .69, .59, .045, flat=1.2, samples=24); P.add(v, f, P.C('trim'), 'spine')
+        v, f = sweep(pts, .04, n=5, samples=12, flat=.5); P.add(v, f, P.C('trim'), skirt_bones(v))
+    v, f = ring(.22, .69, .59, .045, flat=1.2, samples=24); P.add(v, f, P.C('trim'), skirt_bones(v))
     v, f = ring(.98, .48, .41, .04); P.add(v, f, P.C('detail', -.1), 'spine')
     collar(P, P.C('trim'), y=1.55, rx=.3, rz=.27, tube=.06)
     for s in (1, -1):   # stars on the robe
         p = V((s * .3, .55, fz(.55) - .02))
         st = [(math.cos(a) * (.07 if i % 2 == 0 else .03), math.sin(a) * (.07 if i % 2 == 0 else .03)) for i, a in enumerate([math.pi / 2 + TAU * i / 10 for i in range(10)])]
-        sv, sf = pillow(st, .012, .02); P.add(xform(sv, TRS(tuple(p), (0, s * .35, 0))), sf, P.C('detail'), 'spine')
+        sv, sf = pillow(st, .012, .02); sv = xform(sv, TRS(tuple(p), (0, s * .35, 0))); P.add(sv, sf, P.C('detail'), skirt_bones(sv))
 
 def top_tunic(P):
     prof = [(.5, .52), (.62, .5), (.8, .46), (1.0, .465)] + [(y, r + .005) for y, r in TORSO[3:]]
@@ -1097,7 +1110,7 @@ def back_highcape(P):
     """the Count: a floor-length cape with a tall standing collar, lined in red"""
     outline = [(-.36, 0), (.36, 0), (.52, -.5), (.66, -1.12), (.42, -1.3), (.2, -1.22), (0, -1.32), (-.2, -1.22), (-.42, -1.3), (-.66, -1.12), (-.52, -.5)]
     v, f = pillow(outline, .03, .09); v = bend_x(v, .42)
-    P.add_split(v, f, lambda c: P.C('trim') if c.z < 0 else P.C('main'), 'back', M=TRS((0, 1.56, -.45), (.1, math.pi, 0)))
+    P.add_split(v, f, lambda c: P.C('trim') if c.z + .42 * c.x * c.x < 0 else P.C('main'), 'back', M=TRS((0, 1.56, -.45), (.1, math.pi, 0)))   # red lining only on the inside
     v, f = ring(1.54, .34, .31, .05, flat=1.2); P.add(v, f, P.C('main', -.15), 'spine')
     # the standing collar: wide panels fanned out behind the head, red inside
     angs = [math.radians(d) for d in (-205, -178, -150, -122, -90, -58, -30, -2, 25)]
@@ -1123,9 +1136,9 @@ def hat_widebrim(P):
 
 def top_longcoat(P):
     """the monster hunter: a knee-length leather coat with a turned-up collar, belt and buttons"""
-    torso(P, _coat_prof(.3, .62), n=24, wobble=lambda a, y: 1 + .04 * math.cos(a * 2) * smooth01((.7 - y) / .4))
+    torso(P, _coat_prof(.3, .62), n=24, wobble=lambda a, y: 1 + .04 * math.cos(a * 2) * smooth01((.7 - y) / .4), skirt=.76)
     sleeves(P, r0=.135, r1=.128, flare=.03, cuff=P.C('main', -.2), cuff_r=.18)
-    hem(P, .32, .2, P.C('main', -.2), tube=.035)
+    r = torso_r(.32) + .2; v, f = ring(.32, r, r * .8, .035, flat=1.3); P.add(v, f, P.C('main', -.2), skirt_bones(v))
     v, f = ring(.98, .5, .42, .05, flat=1.4, samples=26); P.add(v, f, P.C('trim'), 'spine')
     b, bf = blob(torso_front(.98, extra=.06), (.08, .06, .03), 3, p=4); P.add(b, bf, P.C('detail'), 'spine')
     # turned-up collar
@@ -1133,12 +1146,12 @@ def top_longcoat(P):
         cv, cf = pillow([(0, 0), (s * .24, .04), (s * .26, .26), (s * .04, .22)], .025, .05)
         cf = cf if s > 0 else [tuple(reversed(x)) for x in cf]
         P.add(xform(cv, TRS((s * .06, 1.46, .2), (-.5, s * .55, 0))), cf, P.C('main', -.1), 'spine')
-    zv, zf = sweep([torso_front(1.5, extra=.02), torso_front(1.0, extra=.04), V((0, .34, .55))], .018, n=4, samples=10); P.add(zv, zf, P.C('main', -.25), 'spine')
+    zv, zf = sweep([torso_front(1.5, extra=.02), torso_front(1.0, extra=.04), V((0, .34, .55))], .018, n=4, samples=10); P.add(zv, zf, P.C('main', -.25), skirt_bones(zv))
     for y in (1.3, 1.15, .8, .62):
-        b, bf = blob(torso_front(y, extra=.04) + V((.08, 0, 0)), (.03, .03, .02), 2); P.add(b, bf, P.C('detail'), 'spine')
+        b, bf = blob(torso_front(y, extra=.04) + V((.08, 0, 0)), (.03, .03, .02), 2); P.add(b, bf, P.C('detail'), skirt_bones(b))
     for s in (1, -1):   # pockets
         pv, pf = pillow([(-.1, -.07), (.1, -.07), (.1, .07), (-.1, .07)], .02, .05)
-        P.add(xform(pv, TRS((s * .26, .66, .42), (0, s * .4, 0))), pf, P.C('main', -.12), 'spine')
+        pv = xform(pv, TRS((s * .26, .66, .42), (0, s * .4, 0))); P.add(pv, pf, P.C('main', -.12), skirt_bones(pv))
 
 def back_crossbow(P):
     """the monster hunter: a crossbow across the back and a quiver of wooden stakes"""
@@ -1160,7 +1173,7 @@ def back_crossbow(P):
 
 def top_patchcoat(P):
     """the stitched creature (Shelley's novel): a patched, too-big greatcoat with a ragged hem"""
-    torso(P, _coat_prof(.26, .66), n=26, wobble=_ragged(9, .07, 1.3))
+    torso(P, _coat_prof(.26, .66), n=26, wobble=_ragged(9, .07, 1.3), skirt=.76)
     sleeves(P, r0=.14, r1=.135, flare=.04, cuff=P.C('main', -.25), cuff_r=.19)
     v, f = ring(1.5, .38, .34, .08, flat=1.0, samples=24); P.add(v, f, P.C('main', -.12), 'spine')
     patches = [(.22, 1.12, .5, .13, .1, 'trim'), (-.26, .74, .5, .12, .14, 'detail'), (.1, .5, .58, .14, .1, 'trim'), (-.18, 1.3, .35, .1, .08, 'detail'),
@@ -1169,10 +1182,10 @@ def top_patchcoat(P):
         n = V((x, 0, z)).normalized(); up = V((0, 1, 0))
         pv, pf = pillow([(-w, -h), (w, -h * .9), (w * .95, h), (-w * 1.05, h * .95)], .012, .05)
         M = at(frame_from(up, n), V((x, y, z)) + n * .03)
-        P.add(xform(pv, M), pf, P.C(sl), 'spine')
+        pv = xform(pv, M); P.add(pv, pf, P.C(sl), skirt_bones(pv))
         for k in range(4):   # stitches along the top edge
             t = -w + (k + .5) * 2 * w / 4
-            sv, sf = sweep([M @ V((t - .02, h - .03, .016)), M @ V((t + .02, h + .03, .016))], .007, n=3, samples=2); P.add(sv, sf, P.C('#2a1d18'), 'spine')
+            sv, sf = sweep([M @ V((t - .02, h - .03, .016)), M @ V((t + .02, h + .03, .016))], .007, n=3, samples=2); P.add(sv, sf, P.C('#2a1d18'), skirt_bones(sv))
     for y in (1.3, 1.1, .9):
         b, bf = blob(torso_front(y, extra=.05) + V((.06, 0, 0)), (.035, .035, .02), 2); P.add(b, bf, P.C('#5a4a3a'), 'spine')
 
@@ -1196,25 +1209,35 @@ def face_stitches(P):
 def top_gown(P):
     """the creature's bride: a tattered wedding gown to the ground, with bandaged arms"""
     prof = [(.04, .8), (.2, .72), (.45, .62), (.7, .54), (.85, .5), (1.0, .47)] + [(y, r + .006) for y, r in TORSO[3:]]   # wide enough at the waist to cover any trousers
-    torso(P, prof, n=28, wobble=lambda a, y: 1 + (.09 * (math.sin(a * 11 + 1.1) * .6 + math.sin(a * 23 + .4) * .4) if y < .2 else .025 * math.cos(a * 14) * smooth01((.7 - y) / .5)))
+    torso(P, prof, n=30, skirt=.8, wobble=lambda a, y: 1 + .03 * math.cos(a * 14) * smooth01((.75 - y) / .5))
     v, f = ring(.98, .48, .4, .035, flat=1.2, samples=26); P.add(v, f, P.C('trim'), 'spine')   # waist ribbon
     v, f = blob(V((0, .98, .41)), (.07, .05, .03), 3); P.add(v, f, P.C('detail'), 'spine')
     collar(P, P.C('trim'), y=1.52, rx=.3, rz=.27, tube=.045)
-    # tatters on the hem
-    for k in range(14):
-        a = TAU * k / 14 + .2; r = .76
-        tv, tf = pillow([(-.06, 0), (.06, 0), (.0, -.14 - .06 * (k % 3))], .012, .04)
-        out = V((math.cos(a), 0, math.sin(a))); M = at(frame_from(V((0, 1, 0)), out), V((math.cos(a) * r, .1, math.sin(a) * r * .8)))
-        P.add(xform(tv, M), tf, P.C('main', -.08), 'spine')
-    # bandaged arms: wraps spiralling down short sleeves
-    sleeves(P, t_end=.35, r0=.15, r1=.14, cuff=P.C('trim'))
+    # a darker torn band round the hem, then long rags hanging from it
+    hv, hf = lathe([(.03, .815), (.14, .75), (.15, .74)], 30, .8, wobble=lambda a, y: 1 + .05 * math.sin(a * 13 + .7))
+    P.add(hv, hf, P.C('trim', -.12), skirt_bones(hv))
+    for k in range(18):
+        a = TAU * k / 18 + .15; r = .8 + .02 * (k % 2)
+        L = .16 + .1 * ((k * 7) % 3) / 2
+        tv, tf = pillow([(-.07, 0), (.07, 0), (.03, -L * .7), (.0, -L), (-.04, -L * .6)], .014, .05)
+        out = V((math.cos(a), 0, math.sin(a))); M = at(frame_from(V((0, 1, 0)), out), V((math.cos(a) * r, .14, math.sin(a) * r * .8)))
+        tv = xform(tv, M); P.add(tv, tf, P.C('trim', -.1 if k % 2 else -.03), skirt_bones(tv))
+    # tears in the skirt: dark ragged slits
+    for (a, y0, L) in [(.4, .55, .3), (1.3, .4, .25), (2.4, .6, .35), (3.6, .45, .28), (4.6, .58, .3), (5.5, .38, .22)]:
+        r0 = lambda y: (lerp(.62, .54, (y - .45) / .25) if y > .45 else lerp(.72, .62, (y - .2) / .25)) + .015
+        pts = [V((math.cos(a + .03 * math.sin(k * 2.1)) * r0(y0 - k * L / 4), y0 - k * L / 4, math.sin(a + .03 * math.sin(k * 2.1)) * r0(y0 - k * L / 4) * .8)) for k in range(5)]
+        tv, tf = sweep(pts, lambda t: .022 * math.sin(math.pi * t) + .004, n=4, samples=8, flat=.4); P.add(tv, tf, P.C('#4a4038'), skirt_bones(tv))
+    # bandaged arms: thick wraps from the short sleeve to the wrist, with loose ends
+    sleeves(P, t_end=.32, r0=.15, r1=.14, cuff=P.C('trim'))
     for s in (1, -1):
         arm = 'arm.L' if s > 0 else 'arm.R'
         path = catmull(arm_path(s), 21)
-        for k in range(6):
-            i0 = 7 + k * 2; a, b = path[i0], path[min(i0 + 1, 20)]; d = (b - a).normalized()
-            rv, rf = ring(0, .118, .118, .022, n=5, samples=14)
-            P.add(xform(rv, at(frame_from(d, V((0, 0, 1))), a) @ TRS((0, 0, 0), (.35 * (1 if k % 2 else -1), 0, 0))), rf, P.C('detail', .05 * (k % 2)), arm)
+        for k in range(8):
+            i0 = 6 + k * 2 if k < 7 else 19; a, b = path[min(i0, 20)], path[min(i0 + 1, 20)]; d = (b - a).normalized()
+            rv, rf = ring(0, .122, .122, .03, n=5, samples=14, flat=.6)
+            P.add(xform(rv, at(frame_from(d, V((0, 0, 1))), a) @ TRS((0, 0, 0), (.3 * (1 if k % 2 else -1), 0, 0))), rf, P.C('detail', -.1 if k % 2 else 0), arm)
+        e = path[12]; ev, ef = pillow([(-.025, 0), (.025, 0), (.015, -.16), (-.01, -.13)], .008, .03)
+        P.add(xform(ev, TRS(tuple(e + V((s * .1, -.02, .04))), (0, 0, s * .3))), ef, P.C('detail', -.1), arm)
 
 def hat_veil(P):
     """the creature's bride: a long torn veil and a crown of pale flowers"""
@@ -1228,31 +1251,396 @@ def hat_veil(P):
             q = p + V((math.cos(a) * .05, math.sin(a) * .05, 0))
             v, f = blob(q, (.04, .04, .025), 2); P.add(v, f, P.C('trim'), 'head')
         v, f = blob(p + V((0, 0, .02)), (.025, .025, .02), 2); P.add(v, f, P.C('detail'), 'head')
-    # the veil: a soft shell draped round the back of the head, falling past the shoulders, torn at the hem
-    rows, cols, th = 9, 22, .018
+    # the veil: starts at the flower crown, follows the back of the head, then drapes in onto the
+    # shoulders and falls down the back in soft folds to a torn hem; see-through (glow='sheer':
+    # js/models.js draws it at 62% opacity, so the hair shows through)
+    rows, cols, th = 16, 30, .014
+    body = [(.5, .67), (.7, .58), (.8, .52), (1.0, .49), (1.22, .48), (1.38, .44), (1.5, .38), (1.62, .34)]   # outside the gown too
+    def body_r(y):
+        if y <= body[0][0]: return body[0][1]
+        for (y0, r0), (y1, r1) in zip(body, body[1:]):
+            if y0 <= y <= y1: return lerp(r0, r1, (y - y0) / (y1 - y0))
+        return body[-1][1]
+    def over_hair(th, ph, off):   # the back of the head, then down over even the longest hair
+        k = 1.7
+        if th <= k: return head_pt(th, ph, off)
+        q = head_pt(k, ph, off); return q + V((q.x - HC.x, 0, (q.z - HC.z) * .7)) * (th - k) * .2 - V((0, (th - k) * .95, 0))
     def pt(t, u, off=0.0):
-        ph = math.pi + (u - .5) * 3.4                      # from beside one cheek, round the back, to the other
-        r = .67 + .4 * t + off; y = 2.76 - t * 1.6
-        if t > .85: y -= .1 * (math.sin(u * 37) * .5 + .5)  # torn hem
-        return V((math.sin(ph) * r, y, math.cos(ph) * r * .95 - .02))
-    vs, fs = [], []
-    for side, off in ((0, 0.0), (1, th)):
+        ph = -math.pi / 2 + (u - .5) * 2.6                   # round the back, from beside one ear to the other
+        fold = .06 * math.sin(u * TAU * 5.5) * smooth01((t - .12) / .35)   # soft folds, gathered at the crown
+        if t <= .55:
+            return over_hair(lerp(1.0, 2.38, t / .55), ph, .15 + off + fold * .6)
+        top = over_hair(2.38, ph, .15 + off + fold * .6)
+        k = (t - .55) / .45
+        y = lerp(top.y, .5, k)
+        if t > .9: y -= .11 * (math.sin(u * 37 + 1.3) * .5 + .5) * (t - .9) / .1   # torn hem
+        Rt = math.hypot(top.x, top.z / .84)
+        R = lerp(Rt, max(Rt * .92, body_r(y) + .1), smooth01(k)) + .05 * k + off + fold
+        return V((math.cos(ph) * R, y, math.sin(ph) * R * .84))
+    vs, fs = [], []   # one sheet of cloth, drawn from both sides (two layers would look too solid)
+    for i_ in range(rows + 1):
+        for k in range(cols + 1): vs.append(pt(i_ / rows, k / cols))
+    for i_ in range(rows):
+        for k in range(cols):
+            a = i_ * (cols + 1) + k; fs.append((a + cols + 1, a + cols + 2, a + 1, a))
+    bones = ['head' if v.y > 1.62 else 'spine' for v in vs]   # the part on the shoulders moves with the body
+    P.add(vs, fs, P.C('main'), bones, glow='sheer')
+    # a thin lace edge down both sides and along the torn hem, so the veil's shape reads from far away
+    for path in ([pt(i_ / rows, 0, .01) for i_ in range(rows + 1)], [pt(i_ / rows, 1, .01) for i_ in range(rows + 1)],
+                 [pt(1.0, k / cols, .01) for k in range(cols + 1)]):
+        ev, ef = sweep(path, .016, n=4, samples=len(path) * 2)
+        P.add(ev, ef, P.C('trim', .06), ['head' if v.y > 1.62 else 'spine' for v in ev])
+
+# ----------------------------------------------------------------------
+# Batch 2: phantom, lab assistant, werewolf, swamp monster
+# ----------------------------------------------------------------------
+def _face_shell(P, inside, slot_of, x0=-.66, x1=.66, y0=-.36, y1=.62, nx=44, ny=30, off=.035, th=.022, bone='head'):
+    """a thin shell that hugs the face: grid in direction space (x, y, 1) projected on the head.
+    inside(x, y) -> keep this cell; slot_of(x, y) -> its colour slot"""
+    hs = P.hs; grid = {}
+    def pt(i, j, o):
+        x = lerp(x0, x1, i / nx); y = lerp(y0, y1, j / ny)
+        p, n = hs.hit(V((x, y, 1)))
+        return p + n * o
+    for side, o in ((0, off), (1, off + th)):
+        for i in range(nx + 1):
+            for j in range(ny + 1): grid[(side, i, j)] = pt(i, j, o)
+    keep = {(i, j) for i in range(nx) for j in range(ny)
+            if inside(lerp(x0, x1, (i + .5) / nx), lerp(y0, y1, (j + .5) / ny))}
+    groups = {}
+    for (i, j) in keep:
+        sl = slot_of(lerp(x0, x1, (i + .5) / nx), lerp(y0, y1, (j + .5) / ny))
+        g = groups.setdefault(sl, ([], [], {}))
+        def vid(key):
+            if key not in g[2]: g[2][key] = len(g[0]); g[0].append(grid[key])
+            return g[2][key]
+        a, b, c, d = (0, i, j), (0, i + 1, j), (0, i + 1, j + 1), (0, i, j + 1)
+        g[1].append(tuple(vid(k) for k in (a, b, c, d)))                     # outside, facing out
+        g[1].append(tuple(vid((1,) + k[1:]) for k in (d, c, b, a)))         # (the shell's two skins)
+        for (n1, n2), (di, dj) in (((a, b), (0, -1)), ((b, c), (1, 0)), ((c, d), (0, 1)), ((d, a), (-1, 0))):
+            if (i + di, j + dj) not in keep:                                  # close the open edges
+                g[1].append((vid(n2), vid(n1), vid((1,) + n1[1:]), vid((1,) + n2[1:])))
+    for sl, (vs, fs, _) in groups.items(): P.add(vs, fs, sl, bone)
+
+def face_operamask(P):
+    """the phantom (Leroux's opera ghost): our own mask, a midnight domino that covers the brow and
+    both eyes, swept up into points at the temples, edged in gold, with a gold curl on one side"""
+    top = lambda x: .36 + .2 * (abs(x) / .62) ** 2.2
+    bot = lambda x: -.05 - .2 * math.exp(-(x / .13) ** 2) + .12 * (abs(x) / .62) ** 2
+    eye = lambda x, y: ((abs(x) - .26) / .17) ** 2 + ((y + .03) / .16) ** 2
+    def inside(x, y): return abs(x) < .62 and bot(x) < y < top(x) and eye(x, y) > 1
+    def slot_of(x, y):
+        edge = min(top(x) - y, y - bot(x), .62 - abs(x), (math.sqrt(eye(x, y)) - 1) * .17)
+        return P.C('trim') if edge < .04 else P.C('main')
+    _face_shell(P, inside, slot_of)
+    # a gold curl at the left temple, and a strap round the back of the head
+    hs = P.hs; curl = []
+    for k in range(14):
+        a = k / 13 * 4.6; r = .14 * (1 - k / 16)
+        p, n = hs.hit(V((-.48 + math.cos(a) * r, .3 + math.sin(a) * r, 1))); curl.append(p + n * .065)
+    v, f = sweep(curl, lambda t: .018 * (1 - t * .5), n=5, samples=28); P.add(v, f, P.C('trim'), 'head')
+    band = [head_pt(1.42, ph, .05) for ph in [math.pi / 2 + 1.45 + (TAU - 2.9) * i / 16 for i in range(17)]]
+    v, f = sweep(band, .02, n=5, samples=34, flat=.5); P.add(v, f, P.C('main', -.15), 'head')
+
+def back_operacloak(P):
+    """the phantom: a long opera cloak worn round the shoulders and open at the front, black outside
+    and lined in deep red, with the red turned back along both front edges and a chain at the throat"""
+    prof = [(.42, .76), (.7, .74), (.9, .73), (1.1, .69), (1.3, .57), (1.45, .45), (1.56, .36), (1.64, .3)]
+    def rr(y):
+        for (y0, r0), (y1, r1) in zip(prof, prof[1:]):
+            if y0 <= y <= y1: return lerp(r0, r1, (y - y0) / (y1 - y0))
+        return prof[-1][1]
+    gap = .5                                     # half the opening at the front, in radians
+    na, ny = 34, 12
+    def pt(i, j, inset=0.0, extra=0.0):
+        a = math.pi / 2 + gap + (TAU - 2 * gap) * i / na
+        y = lerp(prof[0][0], prof[-1][0], j / ny)
+        if j == 0: y -= .05 * (math.sin(a * 7) * .5 + .5)                      # soft hem
+        r = (rr(y) - inset + extra) * (1 + .045 * math.sin(a * 11) * smooth01((1.2 - y) / .5))   # folds
+        return V((math.cos(a) * r, y, math.sin(a) * r * .84))
+    vs, fs, sl = [], [], []
+    def grid(inset, flip, slot):
         base = len(vs)
-        for i_ in range(rows + 1):
-            for k in range(cols + 1): vs.append(pt(i_ / rows, k / cols, off))
-        for i_ in range(rows):
-            for k in range(cols):
-                a = base + i_ * (cols + 1) + k; q = (a, a + 1, a + cols + 2, a + cols + 1)
-                fs.append(q if side else tuple(reversed(q)))
-    n0 = (rows + 1) * (cols + 1)
-    for i_ in range(rows):   # close the side edges
-        for k in (0, cols):
-            a = i_ * (cols + 1) + k; b = a + cols + 1
-            fs.append((a, b, b + n0, a + n0) if k == 0 else (a, a + n0, b + n0, b))
-    for k in range(cols):    # and the hem
-        a = rows * (cols + 1) + k
-        fs.append((a, a + 1, a + 1 + n0, a + n0))
-    P.add(vs, fs, P.C('main'), 'head')
+        for i in range(na + 1):
+            for j in range(ny + 1): vs.append(pt(i, j, inset)); sl.append(slot)
+        for i in range(na):
+            for j in range(ny):
+                a = base + i * (ny + 1) + j; q = (a, a + ny + 1, a + ny + 2, a + 1)
+                fs.append(tuple(reversed(q)) if flip else q)
+        return base
+    o = grid(0.0, False, P.C('main')); n = grid(.03, True, P.C('trim'))
+    for i in range(na):   # hem between the two skins
+        a, b = o + i * (ny + 1), o + (i + 1) * (ny + 1); fs.append((a, n + i * (ny + 1), n + (i + 1) * (ny + 1), b))
+    for j in range(ny):   # front edges
+        for i, fl in ((0, False), (na, True)):
+            a, b = o + i * (ny + 1) + j, n + i * (ny + 1) + j
+            q = (a, a + 1, b + 1, b); fs.append(tuple(reversed(q)) if fl else q)
+    P.add(vs, fs, sl, skirt_bones(vs, .9))
+    # the red lining turned back along each front edge
+    for s_, i0, i1 in ((1, 0, 3), (-1, na - 3, na)):
+        lv, lf = [], []
+        for i in range(i0, i1 + 1):
+            for j in range(1, ny + 1): lv.append(pt(i, j, 0.0, .014 + .006 * (1 - abs(i - (i0 + i1) / 2) / 2)))
+        cols = ny
+        for i in range(i1 - i0):
+            for j in range(cols - 1):
+                a = i * cols + j; q = (a, a + cols, a + cols + 1, a + 1); lf.append(q)
+        P.add(lv, lf, P.C('trim', .03), skirt_bones(lv, .9))
+    v, f = ring(1.63, .32, .29, .05, flat=1.0, samples=24); P.add(v, f, P.C('main', -.1), 'spine')
+    chain = [V((-.17, 1.56, .25)), V((0, 1.46, .32)), V((.17, 1.56, .25))]
+    v, f = sweep(chain, .017, n=4, samples=12); P.add(v, f, P.C('detail'), 'spine')
+    for s_ in (1, -1):
+        b, bf = blob((s_ * .17, 1.56, .26), (.05, .05, .028), 3); P.add(b, bf, P.C('detail'), 'spine')
+
+def top_labcoat(P):
+    """the lab assistant: a white lab coat to the knee with a brown leather apron tied over it"""
+    torso(P, _coat_prof(.34, .6), n=24, skirt=.76)
+    sleeves(P, r0=.135, r1=.128, flare=.02, cuff=P.C('main', -.06), cuff_r=.165)
+    r = torso_r(.34) + .18; v, f = ring(.34, .6, .48, .03, flat=1.3); P.add(v, f, P.C('main', -.08), skirt_bones(v))
+    for s in (1, -1):   # lapels
+        lv, lf = pillow([(0, 0), (s * .2, .03), (s * .14, -.22), (s * .03, -.4)], .022, .045)
+        lf = lf if s > 0 else [tuple(reversed(x)) for x in lf]
+        P.add(xform(lv, TRS((s * .08, 1.55, torso_front(1.4).z + .03), (-.22, s * .32, 0))), lf, P.C('main', -.05), 'spine')
+    # pens in the breast pocket (left), peeking over the apron bib
+    for k, c in enumerate(('#3a6ad0', '#d04a3a')):
+        pv, pf = sweep([V((.3 + k * .05, 1.26, .36)), V((.3 + k * .05, 1.38, .34))], .018, n=5, samples=2); P.add(pv, pf, P.C(c), 'spine')
+    # apron: a leather bib and skirt that wraps the front, with a neck strap and ties
+    ap = [(-.2, 1.32), (.2, 1.32), (.22, 1.06), (.36, .92), (.38, .32), (-.38, .32), (-.36, .92), (-.22, 1.06)]
+    def onfront(x, y, extra=.045):
+        r0 = max(torso_r(y), lerp(.6, .53, (y - .34) / .28) if y < .62 else 0)   # over the coat
+        z = math.sqrt(max(1e-4, (r0 * .8 + extra) ** 2 - (x * .85) ** 2))
+        return V((x, y, z))
+    av, af = pillow(ap, .02, .06)
+    av = [onfront(q.x, q.y, .045 + q.z * .5) for q in av]
+    P.add(av, af, P.C('trim'), skirt_bones(av))
+    pk = [(-.13, .78), (.13, .78), (.13, .6), (-.13, .6)]   # big apron pocket with a wrench
+    pv, pf = pillow(pk, .015, .05); pv = [onfront(q.x, q.y, .07 + q.z * .5) for q in pv]; P.add(pv, pf, P.C('trim', -.12), skirt_bones(pv))
+    wv, wf = sweep([onfront(.06, .74, .09), onfront(.07, .88, .09)], .016, n=5, samples=2); P.add(wv, wf, P.C('#9aa0a8'), 'spine')
+    wv, wf = ring(0, .03, .03, .012, n=4, samples=10); P.add(xform(wv, TRS(tuple(onfront(.07, .9, .09)), (math.pi / 2, 0, 0))), wf, P.C('#9aa0a8'), 'spine')
+    v, f = sweep([onfront(-.19, 1.3), V((-.17, 1.58, .12)), V((0, 1.64, -.06)), V((.17, 1.58, .12)), onfront(.19, 1.3)], .022, n=4, samples=16, flat=.5)
+    P.add(v, f, P.C('trim', -.1), 'spine')
+    v, f = ring(.98, .5, .42, .03, flat=1.5, samples=26); P.add(v, f, P.C('trim', -.1), 'spine')   # ties round the waist
+    for s in (1, -1):
+        tv, tf = sweep([V((s * .05, .98, -.43)), V((s * .14, .86, -.47)), V((s * .1, .74, -.46))], .02, n=4, samples=8, flat=.5); P.add(tv, tf, P.C('trim', -.1), 'spine')
+        b, bf = blob(onfront(s * .17, 1.29, .07), (.03, .03, .015), 2); P.add(b, bf, P.C('detail'), 'spine')
+
+def face_goggles(P):
+    """the lab assistant's star piece: wild scientist goggles. Two oversized lenses that don't match,
+    thick brass rims, glowing tinted glass you can see the eyes through, dials and a flip-out loupe"""
+    hs = P.hs
+    lens = {1: (.2, P.C('detail')), -1: (.16, P.C('detail', .25))}     # left big, right smaller and lighter
+    for s in (1, -1):
+        rad, tint = lens[s]
+        p, n = eye_spot(P, s, .13)
+        M = at(frame_from(V((0, 1, 0)), V((s * .2, 0, 1))), p)
+        # deep brass barrel + rim
+        bv, bf = lathe([(-.09, rad + .02), (-.02, rad + .045), (.03, rad + .05), (.035, rad + .02)], 22, 1.0, cap0=False, cap1=False)
+        P.add(xform(bv, M @ TRS((0, 0, 0), (math.pi / 2, 0, 0))), bf, P.C('main'), 'head')
+        rv, rf = ring(0, rad + .035, rad + .035, .028, n=6, samples=26)
+        P.add(xform(rv, M @ TRS((0, 0, .035), (math.pi / 2, 0, 0))), rf, P.C('main', .12), 'head')
+        for k in range(8):   # rivets
+            a = TAU * k / 8 + .2
+            b, bf2 = blob(M @ V((math.cos(a) * (rad + .045), math.sin(a) * (rad + .045), .05)), (.013, .013, .013), 2); P.add(b, bf2, P.C('main', -.2), 'head')
+        # tinted glass (see-through) and a thin glowing ring just inside the rim
+        gv, gf = pillow([(math.cos(a) * rad, math.sin(a) * rad) for a in [TAU * i / 20 for i in range(20)]], .008, .07)
+        P.add(xform(gv, M @ TRS((0, 0, .02))), gf, tint, 'head', glow='sheer')
+        iv, if_ = ring(0, rad - .012, rad - .012, .009, n=4, samples=24)
+        P.add(xform(iv, M @ TRS((0, 0, .026), (math.pi / 2, 0, 0))), if_, tint, 'head', glow=True)
+    # nose bridge, two dials on the big lens, a toggle, and a flip-out loupe on the small one
+    a, _ = eye_spot(P, 1, .14); b, _ = eye_spot(P, -1, .14)
+    v, f = sweep([a + V((-.2, .02, -.02)), V((0, a.y + .06, a.z + .04)), b + V((.17, .02, -.02))], .03, n=6, samples=10); P.add(v, f, P.C('main'), 'head')
+    p, _ = eye_spot(P, 1, .14)
+    for k, (dx, dy, r_) in enumerate(((.2, .17, .05), (.25, .02, .035))):
+        c = p + V((dx, dy, -.05))
+        dv, df = lathe([(0, r_), (.035, r_), (.04, 0)], 14, 1.0); P.add(xform(dv, TRS(tuple(c), (math.pi / 2, .5, 0))), df, P.C('main', -.1), 'head')
+        fv, ff = pillow([(math.cos(t) * r_ * .78, math.sin(t) * r_ * .78) for t in [TAU * i / 14 for i in range(14)]], .006, .04)
+        P.add(xform(fv, TRS(tuple(c + V((.012, 0, .04))), (0, .5, 0))), ff, P.C('#f4efe0'), 'head')
+        nv, nf = sweep([c + V((.012, 0, .048)), c + V((.012 + r_ * .5, r_ * .5, .046))], .006, n=3, samples=2); P.add(nv, nf, P.C('#c03a2a'), 'head')
+    tv, tf = sweep([p + V((-.02, .25, -.04)), p + V((.02, .33, -.02))], .014, n=4, samples=2); P.add(tv, tf, P.C('main', -.2), 'head')
+    kb, kf = blob(p + V((.02, .34, -.02)), (.028, .028, .028), 2); P.add(kb, kf, P.C('#c03a2a'), 'head')
+    q, _ = eye_spot(P, -1, .14)
+    arm = [q + V((-.18, .08, -.04)), q + V((-.24, -.06, .06)), q + V((-.14, -.17, .14))]
+    v, f = sweep(arm, .014, n=4, samples=8); P.add(v, f, P.C('main'), 'head')
+    M = at(frame_from(V((0, 1, 0)), V((-.3, 0, 1))), arm[-1] + V((.04, -.03, .02)))
+    rv, rf = ring(0, .065, .065, .016, n=5, samples=18); P.add(xform(rv, M @ TRS((0, 0, 0), (math.pi / 2, 0, 0))), rf, P.C('main'), 'head')
+    gv, gf = pillow([(math.cos(a) * .058, math.sin(a) * .058) for a in [TAU * i / 14 for i in range(14)]], .006, .04)
+    P.add(xform(gv, M), gf, P.C('detail', .4), 'head', glow='sheer')
+    # leather strap round the head
+    band = [head_pt(1.5, ph, .05) for ph in [math.pi / 2 + 1.0 + (TAU - 2.0) * i / 16 for i in range(17)]]
+    v, f = sweep(band, .028, n=5, samples=34, flat=.45); P.add(v, f, P.C('trim'), 'head')
+
+def back_sparkjar(P):
+    """the lab assistant: a glass jar of crackling light strapped to the back, with brass caps"""
+    c = V((0, 1.12, -.6)); M = TRS(tuple(c), (.12, 0, 0))
+    gv, gf = lathe([(-.3, .17), (-.26, .2), (.26, .2), (.3, .17)], 18, 1.0, cap0=False, cap1=False)
+    P.add(xform(gv, M), gf, P.C('detail', .3), 'back', glow='sheer')
+    for y, r_ in ((-.33, .2), (.33, .2)):
+        cv, cf = lathe([(-.05, r_ + .02), (.05, r_ + .02), (.06, 0)] if y > 0 else [(-.06, 0), (-.05, r_ + .02), (.05, r_ + .02)], 18, 1.0)
+        P.add(xform(cv, M @ TRS((0, y, 0))), cf, P.C('main'), 'back')
+    bolt = [V((-.05, .24, 0)), V((.06, .1, .02)), V((-.04, .02, -.02)), V((.07, -.1, .01)), V((-.03, -.24, 0))]
+    v, f = sweep([M @ q for q in bolt], .03, n=5, samples=14); P.add(v, f, P.C('detail'), 'back', glow=True)
+    for k in range(3):   # coils
+        v, f = ring(0, .215, .215, .014, n=4, samples=20); P.add(xform(v, M @ TRS((0, -.15 + k * .15, 0))), f, P.C('main', -.15), 'back')
+    for s in (1, -1):   # straps over the shoulders
+        v, f = sweep([V((s * .17, .95, -.42)), V((s * .2, 1.4, -.36)), V((s * .2, 1.58, .05)), V((s * .19, 1.3, .36))], .03, n=4, samples=14, flat=.4)
+        P.add(v, f, P.C('trim'), 'spine')
+
+def hat_wolfears(P):
+    """the werewolf: big furry ears that poke through any hair, with a tuft between them"""
+    for s in (1, -1):
+        base = head_pt(.62, math.pi / 2 - s * 1.05, .02)
+        outline = [(-.22, 0), (.22, 0), (.06, .56), (-.03, .5)]
+        ov, of = pillow(outline, .055, .05)
+        M = at(frame_from(V((s * .35, 1, 0)), V((s * .2, .1, 1))), base) @ TRS((0, 0, 0), (0, 0, 0), (1, 1, 1))
+        of = of if s > 0 else [tuple(reversed(x)) for x in of]
+        P.add(xform(ov, M), of, P.C('main'), 'head')
+        iv, if_ = pillow([(-.13, .06), (.13, .06), (.04, .42), (-.02, .38)], .02, .04)
+        P.add(xform(iv, M @ TRS((0, 0, .04))), if_ if s > 0 else [tuple(reversed(x)) for x in if_], P.C('trim'), 'head')
+        for k in range(3):   # fur at the base of each ear
+            tuft(P, base + V((s * (.06 * k - .06), .02, .05)), (s * .3 * (k - 1), .5, .6), .13, .04, slot=P.C('main', -.08))
+    for k in range(4):
+        tuft(P, head_pt(.25 + k * .04, math.pi / 2 + (k - 1.5) * .3, .02), ((k - 1.5) * .3, .6, .7), .2, .045, slot=P.C('main', .05))
+
+def face_wolfmuzzle(P):
+    """the werewolf: a furry snout with a big dark nose, little fangs and shaggy cheek fur"""
+    hs = P.hs
+    p, n = hs.hit(V((0, -.42, 1)))
+    c = p + n * .08
+    mv, mf = blob(c + V((0, .02, .04)), (.2, .13, .15), 3); P.add(mv, mf, P.C('main'), 'head')
+    for s in (1, -1):
+        cv, cf = blob(c + V((s * .1, -.04, .07)), (.12, .09, .1), 3); P.add(cv, cf, P.C('trim'), 'head')   # muzzle pads
+    nv, nf = blob(c + V((0, .09, .17)), (.07, .05, .045), 3); P.add(nv, nf, P.C('detail'), 'head')
+    hv, hf = blob(c + V((-.02, .115, .2)), (.02, .012, .01), 2); P.add(hv, hf, P.C('#ffffff'), 'head')
+    lv, lf = sweep([c + V((-.1, -.06, .15)), c + V((0, -.03, .19)), c + V((.1, -.06, .15))], .012, n=4, samples=8); P.add(lv, lf, P.C('detail'), 'head')
+    for s in (1, -1):   # fangs
+        fv, ff = lathe([(0, .025), (.07, 0)], 8, 1.0)
+        P.add(xform(fv, TRS(tuple(c + V((s * .07, -.06, .16))), (math.pi, 0, 0))), ff, P.C('#fbf7ec'), 'head')
+        for k in range(4):   # shaggy cheek fur
+            q, m = hs.hit(V((s * (.62 + .04 * k), -.25 - .08 * k, .7)))
+            tuft(P, q + m * .02, (s * .9, -.3 - .2 * k, .3), .2 - .02 * k, .05, slot=P.C('main', -.06 * (k % 2)))
+
+def top_tornshirt(P):
+    """the werewolf: a shirt split at the seams, fur bursting out at the chest, arms and furry hands"""
+    torso(P, [(.8, .45)] + [(y, r + .012) for y, r in TORSO[1:]], n=24, wobble=_ragged(7, .1, .6))
+    sleeves(P, t_end=.5, r0=.15, r1=.145, bumps=5)
+    for (x, y, w, h) in [(.24, 1.08, .09, .14), (-.18, .95, .08, .12), (.05, 1.3, .06, .1)]:   # rips with fur showing
+        n = V((x, 0, .45)).normalized(); M = at(frame_from(V((0, 1, 0)), n), torso_front(y, extra=.035) + V((x, 0, 0)))
+        rv, rf = pillow([(-w, -h), (w * .3, -h * .6), (w, 0), (w * .2, h), (-w * .7, h * .5)], .012, .04)
+        P.add(xform(rv, M), rf, P.C('detail'), 'spine')
+    for k in range(9):   # fur bursting out of the collar
+        a = math.pi / 2 + (k - 4) * .28
+        b0 = V((math.cos(a) * .2, 1.52, math.sin(a) * .2 * .8 + .03))
+        tuft(P, b0, (math.cos(a) * .5, .7, math.sin(a) + .4), .16, .05, slot=P.C('detail', .06 * (k % 2)), bone='spine')
+    for s in (1, -1):
+        arm = 'arm.L' if s > 0 else 'arm.R'
+        path = catmull(arm_path(s), 21)
+        fv, ff = sweep(path[9:19], lambda t: .1 + .015 * abs(math.sin(t * math.pi * 6)), n=8, samples=12); P.add(fv, ff, P.C('detail'), arm)
+        for k in range(4):   # shaggy cuff where the sleeve tore
+            q = path[10] + V((math.cos(k * 1.6) * .1, 0, math.sin(k * 1.6) * .1))
+            tuft(P, q, (s * .3, -.6, .2), .12, .04, slot=P.C('detail', -.05), bone=arm)
+        hv, hf = blob((s * .62, .9, .05), (.14, .14, .14), 3); P.add(hv, hf, P.C('detail'), arm)   # furry hand
+        for k in range(3):   # claws
+            cv, cf = lathe([(0, .02), (.06, 0)], 6, 1.0)
+            P.add(xform(cv, TRS((s * (.6 + .04 * (k - 1)), .82, .14 + .02 * (1 - abs(k - 1))), (2.2, 0, 0))), cf, P.C('#f4efe0'), arm)
+
+def back_wolftail(P):
+    """the werewolf: a big bushy tail"""
+    pts = [V((0, .82, -.4)), V((0, .66, -.68)), V((0, .72, -.98)), V((0, .98, -1.14))]
+    v, f = sweep(pts, lambda t: .09 + .14 * math.sin(math.pi * min(1, t * 1.15)) ** .8 + .02 * math.sin(t * 40), n=10, samples=18)
+    P.add_split(v, f, lambda c: P.C('trim') if c.y > .9 and c.z < -1.0 else P.C('main'), 'back')
+
+def shoes_wolfpaws(P):
+    """the werewolf: big furry feet with claws"""
+    def b(s, leg):
+        v, f = blob((s * .19, .13, .08), (.19, .14, .27), 3); P.add(v, f, P.C('main'), leg)
+        v, f = lathe([(.1, .18), (.22, .16), (.34, .18), (.36, 0)], 12, 1.0, wobble=lambda a, y: 1 + .12 * max(0.0, math.cos(a * 7)) * smooth01((y - .25) / .1))
+        P.add(xform(v, TRS((s * .19, 0, 0))), f, P.C('main', -.06), leg)
+        for k in range(3):
+            cv, cf = lathe([(0, .026), (.08, 0)], 6, 1.0)
+            P.add(xform(cv, TRS((s * .19 + (k - 1) * .09, .07, .33 - .02 * abs(k - 1)), (math.pi / 2 + .3, 0, 0))), cf, P.C('trim'), leg)
+        v, f = blob((s * .19, .02, .07), (.19, .03, .27), 3); P.add(v, f, P.C('detail'), leg)
+    each_foot(P, b)
+
+def hat_swampcrown(P):
+    """the swamp monster (our own creature): a dripping cap of moss with reeds and a lily pad on top"""
+    def off(th, ph): return .07 + .035 * math.sin(ph * 7 + th * 5) + .02 * math.sin(ph * 13)
+    edge = lambda ph: 1.0 + .42 * smooth01((.8 - math.sin(ph)) / .7) + .05 * math.sin(ph * 6)   # open at the face
+    v, f = polar_cap(edge, off, 0.0, 32, 9)
+    P.add(v, f, lambda i, q: P.C('main', -.08 if (q.x * 9 + q.z * 7) % 1 < .5 else .04), 'head')
+    for k in range(16):   # drips of moss hanging down
+        ph = TAU * k / 16 + .1
+        if math.sin(ph) > .55: continue      # keep the face clear
+        q = head_pt(edge(ph) - .04, ph, .07)
+        L = .2 + .14 * ((k * 5) % 3) / 2
+        tv, tf = sweep([q, q + V((math.cos(ph) * .05, -L * .6, -math.sin(ph) * -.05)), q + V((math.cos(ph) * .06, -L, math.sin(ph) * .06))],
+                       lambda t: .05 * (1 - t) + .012, n=5, samples=6)
+        P.add(tv, tf, P.C('main', -.12 if k % 2 else 0), 'head')
+    for (ph, th, h, lean) in [(2.4, .55, .62, .18), (2.9, .7, .5, .3), (.5, .6, .56, -.2), (4.2, .5, .44, .1)]:   # reeds with seed heads
+        q = head_pt(th, ph, .06); d = (q - HC).normalized() * lean + V((0, 1, 0))
+        v, f = sweep([q, q + d * h * .5 + V((.02, 0, 0)), q + d * h], .018, n=4, samples=6); P.add(v, f, P.C('trim'), 'head')
+        hb, hf = blob(q + d * (h + .08), (.045, .11, .045), 3, r=(0, 0, -lean)); P.add(hb, hf, P.C('trim', -.35), 'head')
+    pad = [(math.cos(a) * .3, math.sin(a) * .3) for a in [.35 + (TAU - .7) * i / 18 for i in range(19)]] + [(0, 0)]
+    pv, pf = pillow(pad, .02, .07)
+    M = TRS((.18, 2.67, .06), (-math.pi / 2 + .25, .4, .15))
+    P.add(xform(pv, M), pf, P.C('detail'), 'head')
+    for k in range(6):   # a pale pink flower on the pad
+        a = TAU * k / 6
+        fv, ff = blob(M @ V((math.cos(a) * .06 - .1, math.sin(a) * .06 + .08, .05)), (.05, .03, .025), 2, r=(0, 0, a)); P.add(fv, ff, P.C('#f2a6c6'), 'head')
+    cb, cf2 = blob(M @ V((-.1, .08, .07)), (.03, .03, .03), 2); P.add(cb, cf2, P.C('#f4d24a'), 'head')
+
+def face_gills(P):
+    """the swamp monster: three gill flaps on each cheek and a few scales on the brow
+    (wide enough that the colour shows inside the ink outline)"""
+    hs = P.hs
+    for s in (1, -1):
+        for k in range(3):
+            p, n = hs.hit(V((s * (.5 + .085 * k), -.26 - .03 * k, 1)))
+            M = at(frame_from(V((s * .15, 1, 0)), n), p + n * .02)
+            gv, gf = pillow([(0, -.12), (s * .05, -.07), (s * .065, 0), (s * .05, .07), (0, .12), (s * .02, 0)], .022, .03)
+            P.add(xform(gv, M), gf if s > 0 else [tuple(reversed(x)) for x in gf], P.C('main', -.1 * k), 'head')
+    for (x, y) in [(-.3, .36), (-.16, .42), (.3, .38), (.17, .32)]:
+        p, n = hs.hit(V((x, y, 1)))
+        M = at(frame_from(V((0, 1, 0)), n), p + n * .015)
+        sv, sf = pillow([(math.cos(a) * .065, math.sin(a) * .05 - (.02 if math.sin(a) < 0 else 0)) for a in [TAU * i / 10 for i in range(10)]], .012, .03)
+        P.add(xform(sv, M), sf, P.C('trim'), 'head')
+
+def top_mossy(P):
+    """the swamp monster: a body of moss and weed, hanging in strands, wound with vines"""
+    torso(P, [(.66, .5), (.8, .47)] + [(y, r + .03) for y, r in TORSO[1:]], n=26, skirt=.8,
+          wobble=lambda a, y: 1 + .06 * math.sin(a * 9 + y * 11) + .04 * math.sin(a * 17 + 2))
+    sleeves(P, r0=.15, r1=.14, bumps=7)
+    for k in range(22):   # strands of weed hanging from the hem and shoulders
+        a = TAU * k / 22 + .13
+        y0 = .7 if k % 3 else 1.3
+        r0 = (.5 if y0 < 1 else torso_r(y0) + .03) * (1.0 + .06 * math.sin(a * 9))
+        q = V((math.cos(a) * r0, y0, math.sin(a) * r0 * .8))
+        L = .22 + .12 * ((k * 7) % 4) / 3
+        out = V((math.cos(a), 0, math.sin(a) * .8)) * .05
+        tv, tf = sweep([q, q + out + V((0, -L * .5, 0)), q + out * 1.4 + V((.02, -L, 0))], lambda t: .04 * (1 - t) + .01, n=5, samples=6)
+        P.add(tv, tf, P.C('main', -.15 if k % 2 else -.05), skirt_bones(tv, .8))
+    vine = [V((math.cos(a) * (torso_r(1.45 - a * .07) + .05), 1.45 - a * .07, math.sin(a) * (torso_r(1.45 - a * .07) + .05) * .8)) for a in [i * .45 for i in range(22)]]
+    v, f = sweep(vine, .025, n=5, samples=60); P.add(v, f, P.C('trim'), 'spine')
+    for k in range(0, 22, 3):   # leaves on the vine
+        q = vine[k]; n = V((q.x, 0, q.z)).normalized()
+        lv, lf = pillow([(0, 0), (.08, .07), (.06, .15), (0, .22), (-.06, .15), (-.08, .07)], .014, .035)
+        P.add(xform(lv, at(frame_from(V((.4, 1, 0)), n), q + n * .03)), lf, P.C('#5f9a3a'), 'spine')
+    for (x, y, z) in [(.3, 1.45, .1), (-.26, 1.5, -.05)]:   # little mushrooms on the shoulders
+        sv, sf = sweep([V((x, y, z)), V((x, y + .07, z))], .02, n=5, samples=2); P.add(sv, sf, P.C('#efe6d2'), 'spine')
+        cv, cf = blob((x, y + .09, z), (.06, .035, .06), 3); P.add(cv, cf, P.C('detail'), 'spine')
+
+def shoes_webbed(P):
+    """the swamp monster: wide webbed feet with three toes"""
+    def b(s, leg):
+        v, f = blob((s * .19, .11, .04), (.16, .11, .2), 3); P.add(v, f, P.C('main'), leg)
+        v, f = lathe([(.1, .15), (.3, .14), (.34, 0)], 12, 1.0); P.add(xform(v, TRS((s * .19, 0, 0))), f, P.C('main'), leg)
+        web = [(-.2, 0), (-.24, .26), (-.12, .2), (0, .32), (.12, .2), (.24, .26), (.2, 0)]
+        wv, wf = pillow(web, .02, .05)
+        P.add(xform(wv, TRS((s * .19, .03, .1), (math.pi / 2, 0, 0))), wf, P.C('trim'), leg)
+        for k in range(3):
+            tx, tz = ((-.24, .26), (0, .32), (.24, .26))[k]
+            tb, tf2 = blob((s * .19 + tx * .95, .045, .1 + tz), (.045, .035, .05), 2); P.add(tb, tf2, P.C('main', .08), leg)
+    each_foot(P, b)
+
 
 PARTS = {k: v for k, v in globals().items() if k.split('_')[0] in ('hair', 'hat', 'face', 'top', 'bottoms', 'shoes', 'back', 'neck') and callable(v) and '_' in k
          and k not in ('hair_cap', 'face_eyes')}
@@ -1338,12 +1726,17 @@ def make_rig():
     bpy.ops.object.mode_set(mode='OBJECT')
     return ao
 
+def bone_weights(b):
+    """'spine' -> [('spine', 1.0)]; 'leg.L:0.7|hips:0.3' -> [('leg.L', .7), ('hips', .3)]"""
+    if ':' not in b: return [(b, 1.0)]
+    return [(nm, float(w)) for nm, w in (x.split(':') for x in b.split('|')) if float(w) > 0]
+
 def make_piece_objects(ao, name, m, pal):
     sc = bpy.context.scene; out = []
-    for kind in ('solid', 'glow'):
-        vs, fs, sl, bnl, sm = m.acc[kind]
+    for kind in ('solid', 'glow', 'sheer'):
+        vs, fs, sl, bnl, sm = m.acc.get(kind) or ([], [], [], [], [])
         if not vs: continue
-        nm = name + ('' if kind == 'solid' else '__g')
+        nm = name + {'solid': '', 'glow': '__g', 'sheer': '__s'}[kind]
         me = bpy.data.meshes.new(nm)
         me.from_pydata([tuple(C_MAT @ v) for v in vs], [], fs)
         me.validate(clean_customdata=False)
@@ -1356,15 +1749,24 @@ def make_piece_objects(ao, name, m, pal):
         ca.data.foreach_set('color', cols); me.color_attributes.active_color = ca
         ob = bpy.data.objects.new(nm, me); sc.collection.objects.link(ob); ob.parent = ao
         groups = {}
-        for i, b in enumerate(bnl[:n]): groups.setdefault(b, []).append(i)
-        for b, idx in groups.items(): ob.vertex_groups.new(name=b).add(idx, 1.0, 'REPLACE')
+        for i, b in enumerate(bnl[:n]):
+            for bnm, w in bone_weights(b): groups.setdefault(bnm, {}).setdefault(w, []).append(i)
+        for bnm, byw in groups.items():
+            vg = ob.vertex_groups.new(name=bnm)
+            for w, idx in byw.items(): vg.add(idx, w, 'REPLACE')
         mod = ob.modifiers.new('rig', 'ARMATURE'); mod.object = ao
         mat = bpy.data.materials.new(nm + '_m'); mat.use_nodes = True
         nt = mat.node_tree; bsdf = nt.nodes.get('Principled BSDF'); vc = nt.nodes.new('ShaderNodeVertexColor'); vc.layer_name = 'Color'
         if kind == 'glow': nt.links.new(vc.outputs['Color'], bsdf.inputs['Emission Color']); bsdf.inputs['Emission Strength'].default_value = 1.0
         nt.links.new(vc.outputs['Color'], bsdf.inputs['Base Color']); bsdf.inputs['Roughness'].default_value = .8
+        if kind == 'sheer':
+            bsdf.inputs['Alpha'].default_value = .62
+            for attr, val in (('surface_render_method', 'BLENDED'), ('blend_method', 'BLEND')):
+                try: setattr(mat, attr, val)
+                except Exception: pass
         me.materials.append(mat)
         ob['unis_slots'] = json.dumps(pal.slots); ob['unis_glow'] = kind == 'glow'
+        if kind == 'sheer': ob['unis_sheer'] = True   # js/models.js draws it see-through
         out.append(ob)
     return out
 
@@ -1440,6 +1842,10 @@ SAMPLE_LOOKS = {
     'set_dragon': dict(hair='hair_braids', hairColour='#c98a4a', skin='#a46c44', hat='set_dragon_hat', face=None, top='set_dragon_top', bottoms='set_dragon_bottoms', shoes='set_dragon_shoes', back='set_dragon_back', neck='set_dragon_neck'),
     # classic monsters (Dec 24, Dark Universe)
     'mon_count':    dict(hair='hair_short', hairColour='#1e1a24', skin='#f1e4dc', hat=None, face=None, top='mon_count_top', bottoms='mon_count_bottoms', shoes='mon_count_shoes', back='mon_count_back', neck='mon_count_neck'),
+    'mon_phantom':  dict(hair='hair_short', hairColour='#1e1a18', skin='#efe2d4', hat='mon_phantom_hat', face='mon_phantom_face', top='mon_phantom_top', bottoms='mon_phantom_bottoms', shoes='mon_phantom_shoes', back='mon_phantom_back', neck='mon_phantom_neck'),
+    'mon_assistant': dict(hair='hair_curly', hairColour='#6a4a2a', skin='#e8c09a', hat=None, face='mon_assistant_face', top='mon_assistant_top', bottoms='mon_assistant_bottoms', shoes='mon_assistant_shoes', back='mon_assistant_back', neck=None),
+    'mon_werewolf': dict(hair='hair_short', hairColour='#5a4a3a', skin='#e0b088', hat='mon_werewolf_hat', face='mon_werewolf_face', top='mon_werewolf_top', bottoms='mon_werewolf_bottoms', shoes='mon_werewolf_shoes', back='mon_werewolf_back', neck=None),
+    'mon_swamp':    dict(hair='hair_long', hairColour='#2a3a2a', skin='#a8c8a0', hat='mon_swamp_hat', face='mon_swamp_face', top='mon_swamp_top', bottoms='mon_swamp_bottoms', shoes='mon_swamp_shoes', back=None, neck=None),
     'mon_hunter':   dict(hair='hair_short', hairColour='#5a3a2a', skin='#e0a878', hat='mon_hunter_hat', face=None, top='mon_hunter_top', bottoms='mon_hunter_bottoms', shoes='mon_hunter_shoes', back='mon_hunter_back', neck=None),
     'mon_creature': dict(hair='hair_long', hairColour='#1e1a18', skin='#c9d3b8', hat=None, face='mon_creature_face', top='mon_creature_top', bottoms='mon_creature_bottoms', shoes='mon_creature_shoes', back=None, neck=None),
     'mon_bride':    dict(hair='hair_long', hairColour='#2a1d18', skin='#e8e0d8', hat='mon_bride_hat', face=None, top='mon_bride_top', bottoms='bottoms_trousers', shoes='mon_bride_shoes', back=None, neck=None),
@@ -1514,7 +1920,7 @@ def keep_bones(m, bones):
     """drop every face of a Model that isn't bound to one of `bones`"""
     for kind in m.acc:
         vs, fs, sl, bn, sm = m.acc[kind]
-        keep = [i for i, f in enumerate(fs) if all(bn[k] in bones for k in f)]
+        keep = [i for i, f in enumerate(fs) if all(all(nm in bones for nm, _ in bone_weights(bn[k])) for k in f)]
         m.acc[kind] = (vs, [fs[i] for i in keep], sl, bn, [sm[i] for i in keep])
 
 def render_icon(data, item, out_png, res=128):

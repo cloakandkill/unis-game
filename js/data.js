@@ -1253,6 +1253,10 @@ const OUTFITS = {
     hunter: { name: "Monster hunter", land: "gloom" },
     creature: { name: "Stitched creature", land: "gloom" },
     bride: { name: "The bride", land: "gloom" },
+    phantom: { name: "The opera ghost", land: "gloom" },
+    assistant: { name: "Lab assistant", land: "gloom" },
+    werewolf: { name: "Werewolf", land: "gloom" },
+    swamp: { name: "Swamp monster", land: "gloom" },
   },
   chestFindChance: 0.10,
   chestPity: 20,
@@ -1290,6 +1294,9 @@ const OUTFITS = {
     // classic monsters (Dec 24, Dark Universe)
     back_highcape: { slot: "back" }, hat_widebrim: { slot: "hat", hair: "cap" }, top_longcoat: { slot: "top" }, back_crossbow: { slot: "back" },
     top_patchcoat: { slot: "top" }, face_stitches: { slot: "face" }, top_gown: { slot: "top" }, hat_veil: { slot: "hat", hair: "keep" },
+    face_operamask: { slot: "face" }, back_operacloak: { slot: "back" }, top_labcoat: { slot: "top" }, face_goggles: { slot: "face" }, back_sparkjar: { slot: "back" },
+    hat_wolfears: { slot: "hat", hair: "keep" }, face_wolfmuzzle: { slot: "face" }, top_tornshirt: { slot: "top" }, back_wolftail: { slot: "back" }, shoes_wolfpaws: { slot: "shoes" },
+    hat_swampcrown: { slot: "hat", hair: "hide" }, face_gills: { slot: "face" }, top_mossy: { slot: "top" }, shoes_webbed: { slot: "shoes" },
   },
 
   items: [
@@ -1313,6 +1320,33 @@ const OUTFITS = {
     { id: "mon_bride_top", name: "Tattered wedding gown", slot: "top", part: "top_gown", rarity: "legendary", set: "bride", unlock: { challenge: "mon_bride" }, desc: "Lace, ribbon, and a hem torn on the way out of the laboratory.", colours: { main: "#efe8dc", trim: "#cfc4b0", detail: "#f4efe6" } },
     { id: "mon_bride_hat", name: "Torn veil", slot: "hat", part: "hat_veil", rarity: "epic", set: "bride", unlock: { chest: "gloom", weight: 1 }, desc: "A long veil and a crown of pale flowers.", colours: { main: "#f4f1ea", trim: "#e8e0d0", detail: "#c9a8d8" } },
     { id: "mon_bride_shoes", name: "Bride's slippers", slot: "shoes", part: "shoes_pointy", rarity: "uncommon", set: "bride", unlock: { chest: "gloom", weight: 4 }, desc: "Satin, a little scuffed.", colours: { main: "#f4efe6", trim: "#cfc4b0", detail: "#c9a8d8" } },
+    // the opera ghost (from Leroux's novel; our own mask, not the stage musical's)
+    { id: "mon_phantom_face", name: "Opera ghost's mask", slot: "face", part: "face_operamask", rarity: "legendary", set: "phantom", unlock: { challenge: "mon_phantom" }, desc: "Midnight silk edged in gold, swept up at the temples.", colours: { main: "#283070", trim: "#d4a520", detail: "#d4a520" } },
+    { id: "mon_phantom_back", name: "Opera cloak", slot: "back", part: "back_operacloak", rarity: "epic", set: "phantom", unlock: { chest: "gloom", weight: 1 }, desc: "A long cloak and a short shoulder cape, lined in deep red.", colours: { main: "#141218", trim: "#6a1020", detail: "#d4a520" } },
+    { id: "mon_phantom_top", name: "Box seat tailcoat", slot: "top", part: "top_tailcoat", rarity: "rare", set: "phantom", unlock: { chest: "gloom", weight: 3 }, desc: "For watching from Box Five.", colours: { main: "#1a1820", trim: "#2a2630", detail: "#f4f1ea" } },
+    { id: "mon_phantom_hat", name: "Opera hat", slot: "hat", part: "hat_tophat", rarity: "rare", set: "phantom", unlock: { chest: "gloom", weight: 3 }, desc: "Tall, black, and banded in red.", colours: { main: "#16141a", trim: "#6a1020", detail: "#d4a520" } },
+    { id: "mon_phantom_neck", name: "White tie", slot: "neck", part: "neck_bowtie", rarity: "uncommon", set: "phantom", unlock: { chest: "gloom", weight: 4 }, desc: "Crisp enough for opening night.", colours: { main: "#f4f1ea", trim: "#d8d2c4", detail: "#d4a520" } },
+    { id: "mon_phantom_bottoms", name: "Evening trousers", slot: "bottoms", part: "bottoms_trousers", rarity: "uncommon", set: "phantom", unlock: { chest: "gloom", weight: 4 }, desc: "With a silk stripe down the side.", colours: { main: "#16141a", trim: "#2a2630", detail: "#d4a520" } },
+    { id: "mon_phantom_shoes", name: "Patent shoes", slot: "shoes", part: "shoes_pointy", rarity: "uncommon", set: "phantom", unlock: { chest: "gloom", weight: 4 }, desc: "Quiet in the cellars under the stage.", colours: { main: "#121016", trim: "#3a3640", detail: "#d4a520" } },
+    // the lab assistant
+    { id: "mon_assistant_face", name: "Mad science goggles", slot: "face", part: "face_goggles", rarity: "legendary", set: "assistant", unlock: { challenge: "mon_assistant" }, desc: "Mismatched glowing lenses, brass rims, dials that do something. Probably.", colours: { main: "#c9a24a", trim: "#5a3a24", detail: "#5cff9a" } },
+    { id: "mon_assistant_top", name: "Lab coat and apron", slot: "top", part: "top_labcoat", rarity: "epic", set: "assistant", unlock: { challenge: "mon_assistant_coat" }, desc: "Starched white coat, brown leather apron, a wrench in the pocket.", colours: { main: "#f4f4f0", trim: "#7a4a2a", detail: "#c9a24a" } },
+    { id: "mon_assistant_back", name: "Spark jar", slot: "back", part: "back_sparkjar", rarity: "rare", set: "assistant", unlock: { chest: "gloom", weight: 2 }, desc: "A jar of bottled lightning. Do not shake.", colours: { main: "#c9a24a", trim: "#5a3a24", detail: "#7fdcff" } },
+    { id: "mon_assistant_bottoms", name: "Workshop trousers", slot: "bottoms", part: "bottoms_trousers", rarity: "uncommon", set: "assistant", unlock: { chest: "gloom", weight: 4 }, desc: "Singed at the cuffs.", colours: { main: "#5a5a62", trim: "#3a3a40", detail: "#c9a24a" } },
+    { id: "mon_assistant_shoes", name: "Workshop boots", slot: "shoes", part: "shoes_boots", rarity: "uncommon", set: "assistant", unlock: { chest: "gloom", weight: 4 }, desc: "Rubber soles, just in case.", colours: { main: "#4a3022", trim: "#2a1d18", detail: "#c9a24a" } },
+    // the werewolf
+    { id: "mon_werewolf_face", name: "Wolf snout", slot: "face", part: "face_wolfmuzzle", rarity: "legendary", set: "werewolf", unlock: { challenge: "mon_werewolf" }, desc: "A furry snout, a cold nose and two little fangs.", colours: { main: "#7a6250", trim: "#b8a088", detail: "#1e1a18" } },
+    { id: "mon_werewolf_back", name: "Bushy tail", slot: "back", part: "back_wolftail", rarity: "epic", set: "werewolf", unlock: { chest: "gloom", weight: 1 }, desc: "It wags when you find a chest.", colours: { main: "#6a5444", trim: "#d8c8b0", detail: "#3a2a22" } },
+    { id: "mon_werewolf_top", name: "Torn shirt", slot: "top", part: "top_tornshirt", rarity: "epic", set: "werewolf", unlock: { challenge: "mon_werewolf_shirt" }, desc: "Split at every seam, with furry arms and clawed hands.", colours: { main: "#8a3a2a", trim: "#5a2a22", detail: "#6a5444" } },
+    { id: "mon_werewolf_hat", name: "Wolf ears", slot: "hat", part: "hat_wolfears", rarity: "rare", set: "werewolf", unlock: { chest: "gloom", weight: 3 }, desc: "They twitch at every rustle.", colours: { main: "#6a5444", trim: "#d8a8a0", detail: "#3a2a22" } },
+    { id: "mon_werewolf_shoes", name: "Wolf paws", slot: "shoes", part: "shoes_wolfpaws", rarity: "rare", set: "werewolf", unlock: { chest: "gloom", weight: 3 }, desc: "Big furry feet with claws.", colours: { main: "#6a5444", trim: "#f0e8d8", detail: "#3a2a22" } },
+    { id: "mon_werewolf_bottoms", name: "Torn trousers", slot: "bottoms", part: "bottoms_shorts", rarity: "uncommon", set: "werewolf", unlock: { chest: "gloom", weight: 4 }, desc: "They used to reach the ankles.", colours: { main: "#3a4a6a", trim: "#2a3450", detail: "#c9a24a" } },
+    // the swamp monster (our own creature)
+    { id: "mon_swamp_hat", name: "Bog crown", slot: "hat", part: "hat_swampcrown", rarity: "legendary", set: "swamp", unlock: { challenge: "mon_swamp" }, desc: "Dripping moss, a few reeds and a lily pad with a flower on top.", colours: { main: "#4a6a2a", trim: "#7a7a3a", detail: "#3a8a4a" } },
+    { id: "mon_swamp_top", name: "Mossy body", slot: "top", part: "top_mossy", rarity: "epic", set: "swamp", unlock: { challenge: "mon_swamp_top" }, desc: "Weed, vines and the odd mushroom.", colours: { main: "#3f5f2a", trim: "#2f4a22", detail: "#c0562a" } },
+    { id: "mon_swamp_face", name: "Gills", slot: "face", part: "face_gills", rarity: "rare", set: "swamp", unlock: { chest: "gloom", weight: 3 }, desc: "For breathing at the bottom of the bog.", colours: { main: "#c2585a", trim: "#5a8a6a", detail: "#5a8a6a" } },
+    { id: "mon_swamp_shoes", name: "Webbed feet", slot: "shoes", part: "shoes_webbed", rarity: "rare", set: "swamp", unlock: { chest: "gloom", weight: 3 }, desc: "Three toes and a lot of splash.", colours: { main: "#4a7a4a", trim: "#5a8a5a", detail: "#3a5a3a" } },
+    { id: "mon_swamp_bottoms", name: "Muddy trousers", slot: "bottoms", part: "bottoms_trousers", rarity: "uncommon", set: "swamp", unlock: { chest: "gloom", weight: 4 }, desc: "Never quite dry.", colours: { main: "#3a3a2a", trim: "#2a2a1e", detail: "#6a6a4a" } },
     /* ---------- land sets (Dec 24): six themed pieces per land, set: names OUTFITS.sets.
        Earned from that land: chests (chest + weight), its leader (leader), and two land
        challenges (CHALLENGES "set_<land>_chests" / "set_<land>_dex"). docs/OUTFITS.md "Land sets". ---------- */
@@ -1503,6 +1537,13 @@ const CHALLENGES = [
   { id: "mon_hunter_coat", name: "Night patrol",      desc: "Open 15 chests in Dark Universe.",        stat: "chestsLand:gloom", goal: 15 },
   { id: "mon_creature",    name: "It's alive!",       desc: "Catch 20 different kinds of Uni from Dark Universe.", stat: "dexLand:gloom", goal: 20 },
   { id: "mon_bride",       name: "The bride",         desc: "Open 25 chests in Dark Universe.",        stat: "chestsLand:gloom", goal: 25 },
+  { id: "mon_phantom",     name: "The opera ghost",   desc: "Catch 40 Unis in Dark Universe.",         stat: "caughtLand:gloom", goal: 40 },
+  { id: "mon_assistant",   name: "Mad science",       desc: "Evolve Unis 15 times.",                   stat: "evolved",          goal: 15 },
+  { id: "mon_assistant_coat", name: "Lab hours",      desc: "Hatch 5 eggs.",                           stat: "hatched",          goal: 5 },
+  { id: "mon_werewolf",    name: "The long prowl",    desc: "Walk 30 km.",                             stat: "km",               goal: 30 },
+  { id: "mon_werewolf_shirt", name: "Howl",           desc: "Win 40 battles.",                         stat: "wins",             goal: 40 },
+  { id: "mon_swamp",       name: "Out of the bog",    desc: "Catch 30 Water-type Unis.",               stat: "caughtType:water", goal: 30 },
+  { id: "mon_swamp_top",   name: "Deep in the marsh", desc: "Open 35 chests in Dark Universe.",        stat: "chestsLand:gloom", goal: 35 },
   { id: "set_dragon_chests", name: "Dragonrider hunter", desc: "Open 8 chests in the Isle of Berk.", stat: "chestsLand:dragon", goal: 8 },
   { id: "set_dragon_dex", name: "Dragonrider scholar", desc: "Catch 12 different kinds of Uni from the Isle of Berk.", stat: "dexLand:dragon", goal: 12 },
 ];
