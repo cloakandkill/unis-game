@@ -1,0 +1,30 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>EPIC Uni viewer</title><meta name="robots" content="noindex">
+<!-- Look at any Uni, its evolutions, shiny and moves in the real game renderer.
+     viewer.html?ids=howlpup,vamplet_3   which ones   ·   &clip=Walk   ·   &shiny=1   ·   &fps=1 shows speed and size -->
+<style>html,body{margin:0;height:100%;background:#b9d6ea;font:15px/1.3 system-ui,sans-serif;color:#2a2433;overflow:hidden}canvas{display:block;width:100vw;height:100vh;touch-action:none}#bar{position:fixed;left:8px;right:8px;bottom:8px;display:flex;flex-wrap:wrap;gap:6px}#bar button,#bar select{font:inherit;padding:8px 10px;border:2px solid #2a2433;border-radius:10px;background:#fff}#info{position:fixed;left:10px;top:8px;white-space:pre;font-weight:600}</style>
+<script type="importmap">{ "imports": { "three": "https://unpkg.com/three@0.164.1/build/three.module.min.js", "three/addons/": "https://unpkg.com/three@0.164.1/examples/jsm/" } }</script></head><body>
+<canvas id="c"></canvas><div id="info">Loading...</div><div id="bar"><select id="who" aria-label="Uni"></select><select id="clip" aria-label="Move"></select><button id="shiny">Shiny</button><button id="spin">Stop turning</button></div>
+<script src="js-next/data.js"></script>
+<script type="module">
+const v = await fetch('version.json', { cache: 'no-store' }).then((r) => r.json()).then((j) => j.build).catch(() => '1');
+const THREE = await import('three'), M = await import('./js-next/models.js?v=' + v);
+const all = [...new Map([...ALL_UNIS, ...(typeof MYTHICALS !== 'undefined' ? MYTHICALS : []), ...(typeof LEADER_UNIS !== 'undefined' ? LEADER_UNIS : []), ...(typeof RAID_UNIS !== 'undefined' ? RAID_UNIS : [])].map((u) => [u.id, u])).values()], by = Object.fromEntries(all.map((u) => [u.id, u]));
+const q = new URLSearchParams(location.search), $ = (i) => document.getElementById(i); let ids = (q.get('ids') || 'howlpup,howlpup_1,howlpup_2,howlpup_3').split(',').filter((i) => by[i]), clip = q.get('clip') || 'Idle', shiny = q.get('shiny') === '1', spin = q.get('spin') !== '0', yaw = +(q.get('yaw') || .5), dist = 1;
+const R = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true }); R.setPixelRatio(Math.min(2, devicePixelRatio)); const scene = new THREE.Scene(); scene.background = new THREE.Color('#b9d6ea'); scene.add(new THREE.HemisphereLight(0xffffff, 0x8890a0, 1.6)); const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(3, 6, 4); scene.add(sun);
+const cam = new THREE.PerspectiveCamera(30, 1, .1, 200), row = new THREE.Group(); scene.add(row); const grass = new THREE.Mesh(new THREE.CircleGeometry(60, 40), new THREE.MeshBasicMaterial({ color: '#8fbf7a' })); grass.rotation.x = -Math.PI / 2; grass.position.y = -.02; scene.add(grass);
+async function show() {
+  const t0 = performance.now(); await M.preloadModels(ids); row.clear(); const n = ids.length, cols = innerWidth > innerHeight ? Math.ceil(Math.sqrt(n * 1.8)) : Math.ceil(Math.sqrt(n * .6));
+  ids.forEach((id, i) => { const m = M.uniModel(by[id], { shiny }); m.position.set((i % cols - (cols - 1) / 2) * 3.6, 0, -Math.floor(i / cols) * 4); row.add(m); m.userData.home = m.rotation.y; M.playAnim(m, clip); });
+  dist = Math.max(9, cols * 3.6 / (2 * Math.tan(.26) * Math.min(1.9, innerWidth / innerHeight)) + 2); $('info').dataset.ms = Math.round(performance.now() - t0);
+}
+for (const u of all) $('who').append(new Option(u.name + (u.evo?.stage ? ' (' + u.evo.stage + ')' : ''), u.id)); for (const c of ['Idle', 'Walk', 'Attack', 'Hit', 'Happy']) $('clip').append(new Option(c, c)); $('who').value = ids[0]; $('clip').value = clip;
+$('who').onchange = () => { const l = by[$('who').value].evo?.line || $('who').value.replace(/_\d$/, ''); ids = [l, l + '_1', l + '_2', l + '_3'].filter((i) => by[i]); show(); }; $('clip').onchange = () => { clip = $('clip').value; row.children.forEach((m) => M.playAnim(m, clip)); }; $('shiny').onclick = () => { shiny = !shiny; show(); }; $('spin').onclick = () => { spin = !spin; $('spin').textContent = spin ? 'Stop turning' : 'Turn'; };
+let drag = null; $('c').onpointerdown = (e) => { drag = e.clientX; }; addEventListener('pointermove', (e) => { if (drag !== null) { yaw += (e.clientX - drag) * .01; drag = e.clientX; spin = false; } }); addEventListener('pointerup', () => { drag = null; });
+await show(); let last = performance.now(), frames = 0, acc = 0, worst = 0;
+R.setAnimationLoop((t) => {
+  const dt = Math.min(200, t - last); last = t; if (spin) yaw += dt * .0005; row.children.forEach((m) => { m.rotation.y = yaw; });
+  const w = innerWidth, h = innerHeight; if (R.domElement.width !== Math.floor(w * R.getPixelRatio()) || cam.aspect !== w / h) { R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+  const depth = (Math.max(0, ...row.children.map((m) => -m.position.z))) / 2; cam.position.set(0, 2.6 + depth * .9, dist + depth * .6); cam.lookAt(0, 1.3, -depth); R.render(scene, cam); frames++; acc += dt; worst = Math.max(worst, dt);
+  if (acc > 1000) { $('info').textContent = q.get('fps') ? `${(frames * 1000 / acc).toFixed(0)} frames a second (slowest ${worst.toFixed(0)} ms)\n${R.info.render.triangles.toLocaleString()} triangles, ${R.info.render.calls} draws\nloaded in ${$('info').dataset.ms} ms, WebGL${R.capabilities.isWebGL2 ? 2 : 1}` : ids.map((i) => by[i].name).join('   '); frames = 0; acc = 0; worst = 0; }
+});
+</script></body></html>

@@ -1,0 +1,486 @@
+/* =====================================================================
+   EPIC / UNIS — TRAINER OUTFITS, CHALLENGES & CUSTOMIZE SCREEN
+   Everything is driven by OUTFITS and CHALLENGES at the end of data.js
+   (guide: docs/OUTFITS.md). This module:
+     · keeps the player's look + wardrobe in the save (S.look, S.wardrobe)
+     · dresses every explorer model (models.js playerModel calls the hooks
+       registered here): base parts live in models/player.glb, the rest are
+       lazy-loaded from models/outfit/<part>.glb and bound to the same
+       skeleton by bone name, recoloured from data.js
+     · tracks challenges (stats from S.stats + the collection) and unlocks
+       rewards, rolls rare outfit finds in chests
+     · draws the customize sheet with a live rotating 3D preview
+   game.js only calls: init, repairOutfit, check, chestFind, chestFindRow,
+   visit, publicLook, avatarSvg, openCustomize, devUnlockAll, menuRow.
+   ===================================================================== */
+import * as THREE from 'three';
+import { setTrainerHooks, playerModel, dressPlayer, fetchGLTF, recolour, toonMat, outlineMat, blobShadow, disposeTree } from './models.js?v=20261224.0802';
+import { OUTFIT_MANIFEST, OUTFIT_ICONS } from './outfit-manifest.js?v=20261224.0802';
+
+const D = typeof OUTFITS !== 'undefined' ? OUTFITS : { slots: [], items: [], parts: {}, skinTones: [], hairColours: [], eyeColours: [], defaultLook: {} };
+const CH = typeof CHALLENGES !== 'undefined' ? CHALLENGES : [];
+const ITEM = Object.fromEntries(D.items.map((i) => [i.id, i]));
+const SLOT = Object.fromEntries(D.slots.map((s) => [s.id, s]));
+const ICONS = new Set(OUTFIT_ICONS || []);
+const HEX = /^#[0-9a-f]{6}$/i;
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const rarityOf = (it) => (typeof RARITY !== 'undefined' && RARITY[it.rarity]) || { label: it.rarity || '', colour: '#9aa4ad' };
+const landName = (l) => (typeof LANDS !== 'undefined' && LANDS[l]?.name) || l;
+
+let X = null;   // context from game.js: { S(), save(), toast(), modal(), openSheet(), closeSheet(), idle(), faction() }
+const S = () => X?.S?.() || null;
+
+/* ---------- data checks (console only, so a typo in data.js is easy to find) ---------- */
+for (const it of D.items) {
+  if (!SLOT[it.slot]) console.warn('[outfits] item', it.id, 'has unknown slot', it.slot);
+  if (!D.parts[it.part]) console.warn('[outfits] item', it.id, 'has unknown part', it.part);
+  if (it.unlock?.challenge && !CH.some((c) => c.id === it.unlock.challenge)) console.warn('[outfits] item', it.id, 'names unknown challenge', it.unlock.challenge);
+}
+
+/* =============================== save =============================== */
+/* S.look     { skin, hairColour, eyes, hair, hat, face, top, bottoms, shoes, back, neck, var: { itemId: variant } }
+   S.wardrobe { owned: { itemId: 1 }, done: { challengeId: time }, fresh: { itemId: 1 }, pity: n }
+   S.stats    + wins, lands { land: 1 }, chestsBy { land: n }                                         */
+export function repairOutfit(s) {
+  s.stats = s.stats || {};
+  s.stats.wins = +s.stats.wins || 0;
+  if (!s.stats.lands || typeof s.stats.lands !== 'object') s.stats.lands = {};
+  if (!s.stats.chestsBy || typeof s.stats.chestsBy !== 'object') s.stats.chestsBy = {};
+  const w = s.wardrobe = s.wardrobe && typeof s.wardrobe === 'object' ? s.wardrobe : {};
+  w.owned = clean(w.owned, (k) => ITEM[k]); w.done = clean(w.done, (k) => CH.some((c) => c.id === k)); w.fresh = clean(w.fresh, (k) => ITEM[k]);
+  w.pity = +w.pity || 0;
+  s.look = sanitizeLook(s.look, (id) => ownedIn(s, id));
+  return s;
+}
+function clean(o, ok) { const r = {}; if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) if (ok(k)) r[k] = v; return r; }
+const ownedIn = (s, id) => !!ITEM[id] && (ITEM[id].unlock === 'start' || !!s?.wardrobe?.owned?.[id]);
+export const owns = (id) => ownedIn(S(), id);
+
+/* a look that only uses items that exist (and pass `ok`); missing slots get the default */
+function sanitizeLook(l, ok = () => true) {
+  const d = D.defaultLook, out = { var: {} };
+  l = l && typeof l === 'object' ? l : {};
+  out.skin = HEX.test(l.skin) ? l.skin : d.skin;
+  out.hairColour = HEX.test(l.hairColour) ? l.hairColour : d.hairColour;
+  out.eyes = HEX.test(l.eyes) ? l.eyes : d.eyes;
+  for (const sl of D.slots) {
+    const v = l[sl.id];
+    if (v === null && sl.none) out[sl.id] = null;
+    else if (v && ITEM[v] && ITEM[v].slot === sl.id && ok(v)) out[sl.id] = v;
+    else out[sl.id] = d[sl.id] ?? null;
+  }
+  if (l.var && typeof l.var === 'object') for (const [k, v] of Object.entries(l.var)) if (ITEM[k]?.variants && Number.isInteger(v) && v >= 0 && v <= ITEM[k].variants.length) out.var[k] = v;
+  return out;
+}
+const myLook = () => S()?.look || sanitizeLook(null);
+
+/* =============================== colours =============================== */
+function itemColours(it, v) {
+  const c = { ...(it.colours || it.variants?.[0] || {}) };
+  if (v && it.variants?.[v - 1]) Object.assign(c, it.variants[v - 1]);   // variant 0 = the item's own colours, 1.. = variants[0..]
+  delete c.name; return c;
+}
+/* palette dict the models are recoloured with (sources: skin, hair, eyes, <slot>.main/trim/detail) */
+export function lookColours(look, faction) {
+  const c = { skin: look.skin, hair: look.hairColour, eyes: look.eyes, faction };
+  for (const sl of D.slots) {
+    const it = ITEM[look[sl.id]]; if (!it) continue;
+    for (const [k, v] of Object.entries(itemColours(it, look.var?.[it.id]))) c[`${sl.id}.${k}`] = v === 'faction' ? faction : v;
+  }
+  return c;
+}
+const hairMode = (look) => { const h = ITEM[look.hat]; return h ? (D.parts[h.part]?.hair || 'cap') : 'keep'; };
+/* the mesh names (p_<part>[__cap][__g|__s]) a look shows (__g glows, __s is see-through cloth) */
+function wantedMeshes(look) {
+  const want = new Set(['p_body']);
+  for (const sl of D.slots) {
+    const it = ITEM[look[sl.id]]; if (!it) continue;
+    let n = 'p_' + it.part;
+    if (sl.id === 'hair') { const m = hairMode(look); if (m === 'hide') continue; if (m === 'cap') n += '__cap'; }
+    want.add(n); want.add(n + '__g'); want.add(n + '__s');
+  }
+  return want;
+}
+function partsOf(look) {
+  const out = [];
+  for (const sl of D.slots) { const it = ITEM[look[sl.id]]; if (it && !(sl.id === 'hair' && hairMode(look) === 'hide')) out.push(it.part); }
+  return out;
+}
+
+/* =============================== dressing 3D models =============================== */
+const SELF = new Set();     // explorer models that show *your* look (re-dressed when it changes)
+function prepare(colour, look) {
+  const self = !look, L = self ? myLook() : sanitizeLook(look);
+  const colours = lookColours(L, colour), tag = 'o:' + JSON.stringify(colours);
+  return {
+    colours, tag, tint: colours['top.main'] || colour,
+    track: (holder) => { if (self) { for (const h of SELF) if (!h.parent) SELF.delete(h); SELF.add(holder); } },
+    dress: (holder, gl) => dressGl(holder, gl, L, colours, tag),
+  };
+}
+setTrainerHooks({ prepare });
+
+function dressGl(holder, gl, look, colours, tag) {
+  const want = wantedMeshes(look), byGeo = new Map(), have = new Set();
+  let body = null;
+  gl.root.traverse((o) => { if (o.isMesh) { if (!byGeo.has(o.geometry)) byGeo.set(o.geometry, []); byGeo.get(o.geometry).push(o); } });
+  for (const list of byGeo.values()) {
+    const named = list.find((o) => o.name.startsWith('p_')); if (!named) continue;
+    const on = want.has(named.name); if (on) have.add(named.name.replace(/__[gs]$/, ''));
+    list.forEach((o) => { o.visible = on; });
+    if (named.name === 'p_body') body = named;
+  }
+  if (!body) return;
+  // parts that aren't in player.glb: load their own file and bind it to this skeleton
+  const bones = {}; gl.root.traverse((o) => { if (o.isBone) bones[o.name] = o; });
+  for (const part of partsOf(look)) {
+    const names = [...want].filter((n) => n === 'p_' + part || n.startsWith('p_' + part + '__'));
+    if (names.some((n) => have.has(n))) continue;
+    const url = OUTFIT_MANIFEST[part]?.file; if (!url) continue;
+    const e = fetchGLTF(url);
+    const put = () => { if (holder.userData.gl === gl) attachPiece(url, e, names, body, bones, colours, tag); };
+    if (e.gltf) put(); else e.p.then(put).catch(() => {});
+  }
+}
+const SHEER_OPACITY = 0.62;   // see-through cloth and glass (veil, goggle lenses, spark jar): 0 = invisible, 1 = solid
+function attachPiece(url, e, names, body, bones, colours, tag) {
+  e.gltf.scene.traverse((src) => {
+    if (!src.isSkinnedMesh || !names.includes(src.name)) return;
+    const sk = src.skeleton, mapped = sk.bones.map((b) => bones[b.name]);
+    if (mapped.some((b) => !b)) return console.warn('[outfits] rig mismatch in', url);
+    const skel = new THREE.Skeleton(mapped, sk.boneInverses), geo = recolour(url, src, colours, tag);
+    const glow = !!src.userData.unis_glow, sheer = !!src.userData.unis_sheer;
+    const m = new THREE.SkinnedMesh(geo, glow ? new THREE.MeshBasicMaterial({ vertexColors: true }) : toonMat({ vertexColors: true }));
+    if (sheer) { Object.assign(m.material, { transparent: true, opacity: SHEER_OPACITY, depthWrite: false, side: THREE.DoubleSide }); m.renderOrder = 2; }   // a veil, glass: no outline
+    m.name = src.name; m.bind(skel, new THREE.Matrix4()); m.frustumCulled = false;
+    body.parent.add(m);
+    if (!glow && !sheer) { const ol = new THREE.SkinnedMesh(geo, outlineMat()); ol.bind(skel, new THREE.Matrix4()); ol.frustumCulled = false; body.parent.add(ol); }
+  });
+}
+/* put the new look on every model of your explorer (map, previews) */
+function redressSelf() {
+  for (const h of SELF) { if (!h.parent) { SELF.delete(h); continue; } dressPlayer(h, h.userData.trainer?.colour || X?.faction?.()); }
+  refreshChip();
+}
+/* preload the files of the current look so the map model appears dressed */
+export function preloadLook(look = myLook()) {
+  for (const p of partsOf(look)) { const f = OUTFIT_MANIFEST[p]?.file; if (f) fetchGLTF(f); }
+}
+
+/* =============================== challenges =============================== */
+const SPECIES_LIST = () => (typeof UNIS !== 'undefined' ? UNIS : []);
+function statValue(stat, s = S()) {
+  if (!s) return 0;
+  const [k, arg] = String(stat).split(':'), st = s.stats || {}, caught = s.caught || {}, sp = Object.fromEntries(SPECIES_LIST().map((u) => [u.id, u]));
+  const sumCaught = (f) => Object.entries(caught).reduce((n, [sid, c]) => n + (sp[sid] && f(sp[sid]) ? (+c || 0) : 0), 0);
+  const kinds = (f) => Object.entries(caught).filter(([sid, c]) => c > 0 && sp[sid] && f(sp[sid])).length;
+  switch (k) {
+    case 'dex': return kinds(() => true);
+    case 'level': return Math.max(0, ...(s.unis || []).map((u) => u.lvl || 0));
+    case 'lands': return Object.keys(st.lands || {}).length;
+    case 'caughtType': return sumCaught((u) => (u.types || []).includes(arg));
+    case 'caughtRarity': return sumCaught((u) => u.rarity === arg);
+    case 'dexLand': return kinds((u) => u.land === arg);
+    case 'chestsLand': return (st.chestsBy || {})[arg] || 0;
+    default: return +st[k] || 0;
+  }
+}
+function goalOf(c) {
+  if (c.goal === 'all') { const [, arg] = String(c.stat).split(':'); return SPECIES_LIST().filter((u) => u.land === arg).length || 1; }
+  return +c.goal || 1;
+}
+export const statOf = (stat) => statValue(stat);   // also used by daily quests (js/quests.js)
+export function progress(c) { const g = goalOf(c), v = statValue(c.stat); return { value: Math.min(v, g), goal: g, done: !!S()?.wardrobe?.done?.[c.id] || v >= g }; }
+const rewardsOf = (c) => D.items.filter((i) => i.unlock?.challenge === c.id);
+
+const QUEUE = []; let checking = false;
+/* called after every save: completes challenges that are now met */
+export function check() {
+  const s = S(); if (!s?.wardrobe || checking) return;
+  checking = true; const got = [];
+  try {
+    for (const c of CH) {
+      if (s.wardrobe.done[c.id]) continue;
+      if (statValue(c.stat, s) < goalOf(c)) continue;
+      s.wardrobe.done[c.id] = Date.now();
+      for (const it of rewardsOf(c)) if (grant(it.id)) got.push({ it, why: `Challenge complete: ${c.name}` });
+      if (!rewardsOf(c).length) got.push({ it: null, why: `Challenge complete: ${c.name}` });
+    }
+    if (got.length) { X?.save?.(); announce(got); }
+  } finally { checking = false; }
+}
+/* the outfit pieces a land leader can give (LEADERS in data.js) */
+export const leaderPieces = (lid) => D.items.filter((i) => i.unlock?.leader === lid);
+export const raidPieces = () => D.items.filter((i) => i.unlock?.raid);
+export function grant(id) {
+  const s = S(); if (!s || !ITEM[id] || ownedIn(s, id)) return false;
+  s.wardrobe.owned[id] = 1; s.wardrobe.fresh[id] = 1; return true;
+}
+function announce(list) {
+  if (list.length > 2) X?.toast?.(`${list.length} new outfit unlocks! Open Customize to see them.`, 3600);
+  else list.forEach(({ it, why }) => X?.toast?.(it ? `New outfit piece: ${it.name}!` : why, 3200));
+  list.filter((x) => x.it).slice(0, 3).forEach((x) => QUEUE.push(x));
+  pump();
+}
+/* show unlock reveals one at a time, only when nothing else is on screen */
+let pumpTimer = null;
+function pump() {
+  if (pumpTimer || !QUEUE.length) return;
+  pumpTimer = setInterval(async () => {
+    if (!QUEUE.length) { clearInterval(pumpTimer); pumpTimer = null; return; }
+    if (!X?.idle?.()) return;
+    clearInterval(pumpTimer); pumpTimer = null;
+    const { it, why } = QUEUE.shift();
+    const r = rarityOf(it);
+    const v = await X.modal('New outfit piece!', '', [{ label: 'Wear it', value: 'wear', cls: 'primary' }, { label: 'Later', value: 0 }],
+      `<div class="czReveal">${iconHtml(it, 0, 120)}</div><h3 style="margin:4px 0">${esc(it.name)}</h3><div class="rar" style="color:${r.colour}">${esc(r.label)} · ${esc(SLOT[it.slot]?.label || '')}</div><p>${esc(why)}</p>`);
+    if (v === 'wear') equip(it.id);
+    pump();
+  }, 700);
+}
+
+/* ---------- hooks from game.js ---------- */
+export function visit(land) { const s = S(); if (!s || !land) return; if (!s.stats.lands) s.stats.lands = {}; if (!s.stats.lands[land]) { s.stats.lands[land] = 1; X?.save?.(); } }
+/* a chest of `land` was opened: maybe a rare outfit find. Returns the item or null */
+export function chestFind(land) {
+  const s = S(); if (!s?.wardrobe) return null;
+  s.stats.chestsBy[land] = (s.stats.chestsBy[land] || 0) + 1;
+  const pool = D.items.filter((i) => (i.unlock?.chest === land || i.unlock?.chest === 'any') && !ownedIn(s, i.id) && (i.unlock.weight ?? 1) > 0);
+  if (!pool.length) return null;
+  const lucky = Math.random() < (D.chestFindChance || 0) || (D.chestPity > 0 && s.wardrobe.pity + 1 >= D.chestPity);
+  if (!lucky) { s.wardrobe.pity++; return null; }
+  let r = Math.random() * pool.reduce((n, i) => n + (i.unlock.weight ?? 1), 0), pick = pool[pool.length - 1];
+  for (const i of pool) { r -= i.unlock.weight ?? 1; if (r <= 0) { pick = i; break; } }
+  s.wardrobe.pity = 0; grant(pick.id);
+  setTimeout(() => X?.toast?.(`Rare find: ${pick.name}! Wear it from Customize.`, 3400), 400);
+  return pick;
+}
+export function chestFindRow(it) {
+  if (!it) return '';
+  const r = rarityOf(it);
+  return `<div class="row czFind">${iconHtml(it, 0, 44)}<div class="info"><div class="name">Rare find: ${esc(it.name)}</div><div class="sub"><span style="color:${r.colour}">${esc(r.label)}</span> outfit piece · ${esc(SLOT[it.slot]?.label || '')}</div></div></div>`;
+}
+/* what other players see on your card */
+export const cleanLook = (look) => sanitizeLook(look);   // someone else's look from their public card, made safe to draw
+export function publicLook() { const l = myLook(); return { ...l, var: { ...l.var } }; }
+export function devUnlockAll() {
+  const s = S(); if (!s) return 0; let n = 0;
+  for (const it of D.items) if (grant(it.id)) n++;
+  X?.save?.(); X?.toast?.(n ? `Unlocked ${n} outfit pieces` : 'You already own every outfit piece'); return n;
+}
+
+/* =============================== equipping =============================== */
+function equip(id, variant) {
+  const s = S(), it = ITEM[id]; if (!s || !it || !ownedIn(s, id)) return false;
+  s.look[it.slot] = id; if (variant !== undefined) s.look.var[id] = variant;
+  delete s.wardrobe.fresh[id];
+  X?.save?.(); redressSelf(); return true;
+}
+function setLook(patch) { const s = S(); if (!s) return; Object.assign(s.look, patch); s.look = sanitizeLook(s.look, (id) => ownedIn(s, id)); X?.save?.(); redressSelf(); }
+
+/* =============================== 2D art =============================== */
+/* item thumbnail: the rendered icon (models/outfit/icons) or a drawn fallback */
+export function iconHtml(it, variant = 0, size = 64) {
+  if (!it) return '';
+  const c = itemColours(it, variant), fc = X?.faction?.() || '#3d8ef0';
+  const col = (k, d) => (c[k] === 'faction' ? fc : c[k]) || d;
+  if (ICONS.has(it.id)) return `<span class="czIconWrap"><img class="czIcon" src="models/outfit/icons/${esc(it.id)}.png" width="${size}" height="${size}" alt="" loading="lazy">${variant ? `<i style="background:${esc(col('main', '#888'))}"></i>` : ''}</span>`;
+  const m = col('main', S()?.look?.hairColour || '#8a5a32'), t = col('trim', '#ffffff'), dt = col('detail', '#ffd84a');
+  const g = {
+    hair: `<path d="M14 40c0-16 8-26 18-26s18 10 18 26c-4-6-8-9-18-9s-14 3-18 9z" fill="${it.slot === 'hair' ? (S()?.look?.hairColour || '#8a5a32') : m}"/>`,
+    hat: `<path d="M12 40c0-14 9-24 20-24s20 10 20 24z" fill="${m}"/><rect x="8" y="38" width="48" height="7" rx="3" fill="${t}"/><circle cx="32" cy="27" r="4" fill="${dt}"/>`,
+    face: `<circle cx="22" cy="32" r="9" fill="none" stroke="${m}" stroke-width="4"/><circle cx="42" cy="32" r="9" fill="none" stroke="${m}" stroke-width="4"/><path d="M31 31h2" stroke="${m}" stroke-width="4"/>`,
+    top: `<path d="M18 18l-10 10 6 8 5-4v20h26V32l5 4 6-8-10-10-8-2q-6 6-12 0z" fill="${m}"/><path d="M32 22v30" stroke="${t}" stroke-width="3"/>`,
+    bottoms: `<path d="M18 14h28l3 38h-12l-5-24-5 24H15z" fill="${m}"/><rect x="18" y="14" width="28" height="5" fill="${t}"/>`,
+    shoes: `<path d="M10 40c0-8 4-14 10-14h8v8l18 4c4 1 8 4 8 8H10z" fill="${m}"/><rect x="10" y="44" width="44" height="6" rx="3" fill="${t}"/>`,
+    back: `<rect x="16" y="14" width="32" height="38" rx="9" fill="${m}"/><rect x="16" y="14" width="32" height="10" rx="5" fill="${t}"/><circle cx="32" cy="36" r="4" fill="${dt}"/>`,
+    neck: `<path d="M12 26q20 14 40 0v8q-20 14-40 0z" fill="${m}"/><path d="M38 34l4 18 6-2-3-17z" fill="${m}"/>`,
+  }[it.slot] || '';
+  return `<svg class="czIcon" viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><g stroke="#1e1a24" stroke-width="2.5" stroke-linejoin="round">${g}</g></svg>`;
+}
+/* little flat portrait of a trainer (friend cards, menu, name chip) */
+export function avatarSvg(look, faction = '#3d8ef0', size = 56) {
+  const L = sanitizeLook(look), c = lookColours(L, faction), hm = hairMode(L);
+  const hat = ITEM[L.hat]?.part || '', hair = ITEM[L.hair]?.part || '';
+  const hc = c.hair, sk = c.skin, top = c['top.main'] || faction, hm_ = c['hat.main'] || '#888', ht = c['hat.trim'] || '#fff', hd = c['hat.detail'] || '#ffd84a';
+  const longHair = /long|braids|bob/.test(hair) && hm !== 'hide';
+  let h = `<circle cx="32" cy="32" r="31" fill="${faction}" opacity=".25"/>`;
+  h += `<path d="M10 64c0-14 9-20 22-20s22 6 22 20z" fill="${top}" stroke="#1e1a24" stroke-width="2.5"/>`;
+  if (longHair) h += `<path d="M13 30c0 12 2 22 6 24h26c4-2 6-12 6-24z" fill="${hc}" stroke="#1e1a24" stroke-width="2.5"/>`;
+  h += `<ellipse cx="32" cy="30" rx="18" ry="17" fill="${sk}" stroke="#1e1a24" stroke-width="2.5"/>`;
+  h += `<ellipse cx="25.5" cy="32" rx="2.6" ry="3.6" fill="#1e1a24"/><ellipse cx="38.5" cy="32" rx="2.6" ry="3.6" fill="#1e1a24"/><path d="M29 39q3 2.5 6 0" fill="none" stroke="#7a3a3a" stroke-width="1.8" stroke-linecap="round"/>`;
+  if (hm !== 'hide' && !/^hat_(explorer|beanie|tophat|viking|propeller|wizard)$/.test(hat)) {
+    if (/spiky/.test(hair)) h += `<path d="M14 28l-2-12 7 5 2-12 6 8 5-11 4 11 6-8 2 12 7-5-2 12q-18-8-35 0z" fill="${hc}" stroke="#1e1a24" stroke-width="2.5" stroke-linejoin="round"/>`;
+    else if (/curly/.test(hair)) h += `<g fill="${hc}" stroke="#1e1a24" stroke-width="2.2">${[[16, 24], [22, 16], [32, 13], [42, 16], [48, 24], [27, 20], [37, 20]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="7"/>`).join('')}</g>`;
+    else h += `<path d="M14 30c0-12 8-19 18-19s18 7 18 19c-6-4-11-6-18-6s-12 2-18 6z" fill="${hc}" stroke="#1e1a24" stroke-width="2.5"/>`;
+    if (/bun/.test(hair)) h += `<circle cx="32" cy="9" r="6" fill="${hc}" stroke="#1e1a24" stroke-width="2.2"/>`;
+  }
+  const hats = {
+    hat_explorer: `<path d="M13 25c0-11 8-17 19-17s19 6 19 17z" fill="${hm_}"/><path d="M30 24h26q-2 5-26 4z" fill="${ht}"/><circle cx="32" cy="17" r="3" fill="${hd}"/>`,
+    hat_beanie: `<path d="M13 26c0-12 8-19 19-19s19 7 19 19z" fill="${hm_}"/><rect x="12" y="22" width="40" height="7" rx="3" fill="${ht}"/><circle cx="32" cy="6" r="4" fill="${hd}"/>`,
+    hat_wizard: `<path d="M18 24l14-24 6 6-2 18z" fill="${hm_}"/><ellipse cx="32" cy="25" rx="24" ry="4" fill="${hm_}"/><path d="M19 21h26" stroke="${ht}" stroke-width="3"/>`,
+    hat_tophat: `<rect x="20" y="2" width="24" height="21" rx="2" fill="${hm_}"/><ellipse cx="32" cy="23" rx="20" ry="3.5" fill="${hm_}"/><rect x="20" y="15" width="24" height="4" fill="${ht}"/>`,
+    hat_viking: `<path d="M13 26c0-12 8-19 19-19s19 7 19 19z" fill="${hm_}"/><path d="M12 18q-6-8-2-16 4 8 8 11zM52 18q6-8 2-16-4 8-8 11z" fill="${hd}"/><rect x="12" y="23" width="40" height="4" fill="${ht}"/>`,
+    hat_crown: `<path d="M18 16l4-9 5 6 5-9 5 9 5-6 4 9z" fill="${hm_}"/>`,
+    hat_laurel: `<path d="M14 24q18-12 36 0" fill="none" stroke="${hm_}" stroke-width="5" stroke-dasharray="4 2"/>`,
+    hat_halo: `<ellipse cx="32" cy="7" rx="13" ry="3.5" fill="none" stroke="${hm_}" stroke-width="3"/>`,
+    hat_propeller: `<path d="M13 26c0-12 8-19 19-19s19 7 19 19z" fill="${hm_}"/><path d="M32 7V3M22 3h20" stroke="${hd}" stroke-width="3"/>`,
+    hat_furhood: `<path d="M8 40c0-22 10-34 24-34s24 12 24 34c-4-2-6-4-8-4 0-12-6-20-16-20s-16 8-16 20c-2 0-4 2-8 4z" fill="${hm_}"/>`,
+    hat_headphones: `<path d="M12 32c0-16 9-22 20-22s20 6 20 22" fill="none" stroke="${hm_}" stroke-width="4"/><rect x="8" y="27" width="8" height="12" rx="3" fill="${hm_}"/><rect x="48" y="27" width="8" height="12" rx="3" fill="${hm_}"/>`,
+    hat_batears: `<path d="M18 16l-4-12 10 7zM46 16l4-12-10 7z" fill="${hm_}"/>`,
+    hat_startiara: `<path d="M14 22q18-7 36 0" fill="none" stroke="${hm_}" stroke-width="3"/><path d="M32 6l2.6 5.4 5.9.8-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z" fill="${hd}"/>`,
+    hat_dragonhood: `<path d="M8 40c0-22 10-34 24-34s24 12 24 34c-4-2-6-4-8-4 0-12-6-20-16-20s-16 8-16 20c-2 0-4 2-8 4z" fill="${hm_}"/><path d="M14 12q-6-6-4-12 5 4 9 8zM50 12q6-6 4-12-5 4-9 8z" fill="${hd}"/><ellipse cx="32" cy="11" rx="8" ry="4" fill="${hm_}"/>`,
+  };
+  if (hats[hat]) h += `<g stroke="#1e1a24" stroke-width="2.2" stroke-linejoin="round">${hats[hat]}</g>`;
+  const face = ITEM[L.face]?.part;
+  if (face && /glasses|shades|starshades|pixelshades/.test(face)) { const fm = c['face.main'] || '#333', fl = /shades/.test(face) ? (c['face.detail'] || '#222') : 'none'; h += `<g fill="${fl}" stroke="${fm}" stroke-width="2.2"><circle cx="25.5" cy="32" r="5.5"/><circle cx="38.5" cy="32" r="5.5"/><path d="M31 31h2"/></g>`; }
+  if (face === 'face_eyepatch') h += `<circle cx="38.5" cy="32" r="5" fill="${c['face.main'] || '#222'}"/><path d="M14 24l36 6" stroke="${c['face.trim'] || '#222'}" stroke-width="2"/>`;
+  return `<svg class="czAvatar" viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true">${h}</svg>`;
+}
+function refreshChip() { const el = typeof document !== 'undefined' && document.getElementById('medot'); if (el && S()) { el.innerHTML = avatarSvg(myLook(), X?.faction?.(), 30); el.classList.add('czDot'); } }
+
+/* =============================== customize sheet =============================== */
+let PV = null;          // { r, scene, cam, model, colour } — one small preview renderer, kept for reuse
+const UI = { tab: 'hair', sel: null, tryOn: null, yaw: -.5, spin: true, look: null };
+function unlockText(it) {
+  const u = it.unlock;
+  if (u === 'start') return 'Yours from the start';
+  if (u?.challenge) { const c = CH.find((x) => x.id === u.challenge); return c ? `Challenge: ${c.name} — ${c.desc}` : 'Challenge reward'; }
+  if (u?.raid) return 'A chance after beating a ritual boss';
+  if (u?.leader) { const L = typeof LEADERS !== 'undefined' && LEADERS.list.find((x) => x.id === u.leader); return L ? `A chance after each fight with ${L.name} (only at Epic Universe: land leaders are in the park)` : 'Land leader reward (only at Epic Universe)'; }
+  if (u?.chest) return u.chest === 'any' ? 'Rare find in any chest' : `Rare find in ${landName(u.chest)} chests (${(typeof LANDS !== 'undefined' && LANDS[u.chest]?.chest?.name) || 'chests'})`;
+  return '';
+}
+const ownedCount = () => D.items.filter((i) => owns(i.id)).length;
+export function menuRow() {
+  const done = CH.filter((c) => progress(c).done).length, fresh = Object.keys(S()?.wardrobe?.fresh || {}).length;
+  return `<button class="row czMenu" id="goLook">${avatarSvg(myLook(), X?.faction?.(), 48)}<div class="info"><div class="name">Customize explorer${fresh ? ` <span class="czBadge">${fresh} new</span>` : ''}</div><div class="sub">${ownedCount()}/${D.items.length} outfit pieces · ${done}/${CH.length} challenges</div></div></button>`;
+}
+
+export function openCustomize(tab) {
+  if (!S() || !X) return;
+  UI.tab = tab || UI.tab; UI.tryOn = null; UI.sel = null;
+  const s = S(), fc = X.faction();
+  const tabs = [['body', 'Body'], ...D.slots.map((sl) => [sl.id, sl.label]), ['challenges', 'Challenges']];
+  const body = X.openSheet('Customize', `<div class="cz">
+    <div class="czTop"><div class="czStage" id="czStage"></div>
+      <div class="czSide"><div class="name">${esc(s.name)}</div><div class="sub">${ownedCount()}/${D.items.length} pieces</div>
+      <button class="btn" id="czSpin" title="Turn">⟳</button></div></div>
+    <div class="czTabs" role="tablist">${tabs.map(([id, l]) => `<button class="czTab${UI.tab === id ? ' on' : ''}" data-tab="${id}" role="tab">${esc(l)}${tabFresh(id) ? '<i></i>' : ''}</button>`).join('')}</div>
+    <div id="czPanel"></div></div>`);
+  body.querySelectorAll('[data-tab]').forEach((b) => b.onclick = () => { UI.tab = b.dataset.tab; UI.sel = null; UI.tryOn = null; body.querySelectorAll('.czTab').forEach((x) => x.classList.toggle('on', x === b)); panel(); preview(); });
+  body.querySelector('#czSpin').onclick = () => { UI.spin = !UI.spin; };
+  stage(body.querySelector('#czStage'), fc);
+  panel();
+}
+const tabFresh = (id) => Object.keys(S()?.wardrobe?.fresh || {}).some((k) => ITEM[k]?.slot === id);
+function previewLook() { const l = { ...myLook(), var: { ...myLook().var } }; if (UI.tryOn) { const it = ITEM[UI.tryOn.id]; l[it.slot] = it.id; l.var[it.id] = UI.tryOn.v || 0; } return l; }
+
+function panel() {
+  const el = document.getElementById('czPanel'); if (!el) return;
+  const s = S(), L = myLook();
+  if (UI.tab === 'body') {
+    el.innerHTML = `<h4>Skin tone</h4>${swatches('skin', D.skinTones, L.skin)}<h4>Eye colour</h4>${swatches('eyes', D.eyeColours, L.eyes)}
+      <h4>Hair colour</h4>${swatches('hairColour', D.hairColours, L.hairColour)}<p class="note">Pick a hair style in the Hair tab. Tap and drag the explorer to turn them.</p>`;
+  } else if (UI.tab === 'challenges') {
+    const list = CH.map((c) => ({ c, p: progress(c) })).sort((a, b) => (a.p.done - b.p.done) || (b.p.value / b.p.goal - a.p.value / a.p.goal));
+    el.innerHTML = `<p class="note">Complete challenges to unlock outfit pieces. Rare pieces also turn up in land chests.</p>` + list.map(({ c, p }) => {
+      const rw = rewardsOf(c);
+      return `<div class="row czCh${p.done ? ' done' : ''}">${rw[0] ? iconHtml(rw[0], 0, 48) : ''}<div class="info"><div class="name">${esc(c.name)}${p.done ? ' ✓' : ''}</div><div class="sub">${esc(c.desc)}${rw.length ? ` · Reward: ${rw.map((r) => esc(r.name)).join(', ')}` : ''}</div>
+        <div class="bar"><i style="width:${Math.round(p.value / p.goal * 100)}%"></i></div><div class="sub">${fmtNum(p.value)} / ${fmtNum(p.goal)}</div></div></div>`;
+    }).join('');
+  } else {
+    const sl = SLOT[UI.tab], items = D.items.filter((i) => i.slot === sl.id);
+    const rank = (i) => owns(i.id) ? 0 : 1;
+    items.sort((a, b) => rank(a) - rank(b));
+    const cur = L[sl.id];
+    el.innerHTML = `${sl.id === 'hair' ? `<h4>Hair colour</h4>${swatches('hairColour', D.hairColours, L.hairColour)}<h4>Style</h4>` : ''}
+      <div class="czGrid">${sl.none ? `<button class="czItem${!cur ? ' on' : ''}" data-none="1"><span class="czNone">∅</span><b>None</b></button>` : ''}
+      ${items.map((it) => { const o = owns(it.id), r = rarityOf(it); return `<button class="czItem${cur === it.id ? ' on' : ''}${o ? '' : ' locked'}${s.wardrobe.fresh[it.id] ? ' fresh' : ''}" data-item="${esc(it.id)}" style="--rc:${r.colour}">${iconHtml(it, o ? (L.var[it.id] || 0) : 0, 56)}<b>${esc(it.name)}</b>${o ? '' : '<span class="czLock">🔒</span>'}</button>`; }).join('')}</div>
+      <div id="czDetail"></div>`;
+    const nb = el.querySelector('[data-none]'); if (nb) nb.onclick = () => { UI.tryOn = null; UI.sel = null; setLook({ [sl.id]: null }); panel(); preview(); };
+    el.querySelectorAll('[data-item]').forEach((b) => b.onclick = () => pick(b.dataset.item));
+    detail();
+  }
+  el.querySelectorAll('[data-sw]').forEach((b) => b.onclick = () => { setLook({ [b.dataset.sw]: b.dataset.c }); panel(); preview(); });
+}
+const fmtNum = (n) => (Math.round(n * 10) / 10).toString();
+function swatches(key, list, cur) { return `<div class="czSw">${list.map((c) => `<button class="${c.toLowerCase() === String(cur).toLowerCase() ? 'on' : ''}" data-sw="${key}" data-c="${c}" style="background:${c}" aria-label="${c}"></button>`).join('')}</div>`; }
+
+function pick(id) {
+  const it = ITEM[id]; UI.sel = id;
+  if (owns(id)) { UI.tryOn = null; equip(id); } else UI.tryOn = { id, v: 0 };
+  panel(); preview();
+}
+/* "Part of the Starfarer set (Celestial Park): 3 of 6" for pieces of a land set (OUTFITS.sets) */
+function setLine(it) {
+  const st = it.set && D.sets?.[it.set]; if (!st) return '';
+  const all = D.items.filter((i) => i.set === it.set), got = all.filter((i) => owns(i.id)).length, land = typeof LANDS !== 'undefined' && LANDS[st.land]?.name;
+  return `<div class="sub">✨ Part of the ${esc(st.name)} set${land ? ` (${esc(land)})` : ''}: ${got} of ${all.length}${got === all.length ? ', complete!' : ''}</div>`;
+}
+function detail() {
+  const el = document.getElementById('czDetail'); if (!el) return;
+  const id = UI.sel || myLook()[UI.tab]; const it = ITEM[id]; if (!it) { el.innerHTML = ''; return; }
+  const o = owns(id), r = rarityOf(it), L = myLook(), v = o ? (L.var[id] || 0) : (UI.tryOn?.v || 0);
+  const c = it.unlock?.challenge && CH.find((x) => x.id === it.unlock.challenge), p = c && progress(c);
+  const vars = it.variants?.length ? [{ name: 'Original', ...(it.colours || {}) }, ...it.variants] : null;
+  el.innerHTML = `<div class="row czDet" style="display:block"><div class="name">${esc(it.name)} <span class="rar" style="color:${r.colour}">${esc(r.label)}</span></div>
+    <div class="sub">${esc(it.desc || '')}</div><div class="sub">${o ? (it.unlock === 'start' ? 'Yours from the start' : 'Unlocked') : '🔒 ' + unlockText(it) + ' · trying it on'}</div>${setLine(it)}
+    ${p && !o ? `<div class="bar"><i style="width:${Math.round(p.value / p.goal * 100)}%"></i></div><div class="sub">${fmtNum(p.value)} / ${fmtNum(p.goal)}</div>` : ''}
+    ${vars ? `<div class="czVars">${vars.map((x, i) => `<button class="${i === v ? 'on' : ''}" data-v="${i}" title="${esc(x.name || '')}" style="background:${x.main === 'faction' ? X.faction() : (x.main || '#888')};border-color:${x.trim === 'faction' ? X.faction() : (x.trim || '#1e1a24')}"></button>`).join('')}</div>` : ''}</div>`;
+  el.querySelectorAll('[data-v]').forEach((b) => b.onclick = () => {
+    const nv = +b.dataset.v;
+    if (owns(id)) { equip(id, nv); } else UI.tryOn = { id, v: nv };
+    panel(); preview();
+  });
+}
+
+/* ---------- live 3D preview ---------- */
+function stage(host, colour) {
+  if (!host) return;
+  if (!PV) {
+    try {
+      const r = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); r.outputColorSpace = THREE.SRGBColorSpace;
+      const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(28, 1, .1, 50);
+      scene.add(new THREE.HemisphereLight(0xffffff, 0x8890a0, 1.7));
+      const sun = new THREE.DirectionalLight(0xffffff, 1.5); sun.position.set(3, 6, 5); scene.add(sun);
+      const sh = blobShadow(1.1); scene.add(sh);
+      PV = { r, scene, cam, model: null, colour: null };
+    } catch (e) { PV = false; }
+  }
+  if (!PV) { host.innerHTML = `<div class="czFlat">${avatarSvg(previewLook(), colour, 160)}</div>`; host.dataset.flat = '1'; return; }
+  host.appendChild(PV.r.domElement);
+  const fit = () => { const w = host.clientWidth || 300, h = host.clientHeight || 260; PV.r.setSize(w, h, false); PV.cam.aspect = w / h; PV.cam.updateProjectionMatrix(); };
+  fit();
+  PV.cam.position.set(0, 2.1, 9.2); PV.cam.lookAt(0, 1.32, 0);
+  if (PV.model) { PV.scene.remove(PV.model); disposeTree(PV.model); }
+  PV.colour = colour; PV.model = playerModel(colour, previewLook()); PV.scene.add(PV.model);
+  // drag to turn
+  let drag = null;
+  host.onpointerdown = (e) => { drag = { x: e.clientX, yaw: UI.yaw }; UI.spin = false; host.setPointerCapture?.(e.pointerId); };
+  host.onpointermove = (e) => { if (drag) UI.yaw = drag.yaw + (e.clientX - drag.x) / 70; };
+  host.onpointerup = host.onpointercancel = () => { drag = null; };
+  let last = performance.now(); const run = PV.run = (PV.run || 0) + 1;
+  const loop = (now) => {
+    if (!PV.r.domElement.isConnected || PV.run !== run) return;   // sheet closed or reopened: stop this loop
+    const dt = Math.min(.05, (now - last) / 1000); last = now;
+    if (UI.spin) UI.yaw += dt * .6;
+    if (PV.model) PV.model.rotation.y = UI.yaw;
+    PV.r.render(PV.scene, PV.cam);
+    requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+}
+function preview() {
+  const host = document.getElementById('czStage'); if (!host) return;
+  if (host.dataset.flat) { host.innerHTML = `<div class="czFlat">${avatarSvg(previewLook(), X.faction(), 160)}</div>`; return; }
+  if (PV?.model) dressPlayer(PV.model, PV.colour, previewLook());
+}
+
+/* =============================== init =============================== */
+export function init(ctx) {
+  X = ctx;
+  refreshChip(); preloadLook();
+  setTimeout(check, 1500);    // progress made before this version (old saves) unlocks quietly-ish
+}
