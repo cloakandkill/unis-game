@@ -1406,23 +1406,30 @@ def top_labcoat(P):
         pv, pf = sweep([V((.3 + k * .05, 1.26, .36)), V((.3 + k * .05, 1.38, .34))], .018, n=5, samples=2); P.add(pv, pf, P.C(c), 'spine')
     # apron: a leather bib and skirt that wraps the front, with a neck strap and ties
     ap = [(-.2, 1.32), (.2, 1.32), (.22, 1.06), (.36, .92), (.38, .32), (-.38, .32), (-.36, .92), (-.22, 1.06)]
-    def onfront(x, y, extra=.045):
-        r0 = max(torso_r(y), lerp(.6, .53, (y - .34) / .28) if y < .62 else 0)   # over the coat
-        z = math.sqrt(max(1e-4, (r0 * .8 + extra) ** 2 - (x * .85) ** 2))
-        return V((x, y, z))
-    av, af = pillow(ap, .02, .06)
-    av = [onfront(q.x, q.y, .045 + q.z * .5) for q in av]
+    coat = _coat_prof(.34, .6)
+    def coat_r(y):   # the coat's own radius at height y (the same profile the coat is lathed from)
+        if y <= coat[0][0]: return coat[0][1]
+        for (y0, r0), (y1, r1) in zip(coat, coat[1:]):
+            if y0 <= y <= y1: return lerp(r0, r1, (y - y0) / (y1 - y0))
+        return coat[-1][1]
+    def onfront(x, y, extra=.06):
+        r0 = coat_r(y)                                     # the coat is an ellipse: x = r cos a, z = .8 r sin a
+        z = .8 * math.sqrt(max(1e-4, r0 * r0 - min(x * x, r0 * r0 * .97)))
+        return V((x, y, z + extra))
+    av, af = pillow(ap, .022, .05)
+    av = [onfront(q.x, q.y, .06 + q.z * .6) for q in av]   # one piece, bib to hem, a clear gap in front of the coat
     P.add(av, af, P.C('trim'), skirt_bones(av))
     pk = [(-.13, .78), (.13, .78), (.13, .6), (-.13, .6)]   # big apron pocket with a wrench
-    pv, pf = pillow(pk, .015, .05); pv = [onfront(q.x, q.y, .07 + q.z * .5) for q in pv]; P.add(pv, pf, P.C('trim', -.12), skirt_bones(pv))
-    wv, wf = sweep([onfront(.06, .74, .09), onfront(.07, .88, .09)], .016, n=5, samples=2); P.add(wv, wf, P.C('#9aa0a8'), 'spine')
-    wv, wf = ring(0, .03, .03, .012, n=4, samples=10); P.add(xform(wv, TRS(tuple(onfront(.07, .9, .09)), (math.pi / 2, 0, 0))), wf, P.C('#9aa0a8'), 'spine')
-    v, f = sweep([onfront(-.19, 1.3), V((-.17, 1.58, .12)), V((0, 1.64, -.06)), V((.17, 1.58, .12)), onfront(.19, 1.3)], .022, n=4, samples=16, flat=.5)
+    pv, pf = pillow(pk, .015, .05); pv = [onfront(q.x, q.y, .095 + q.z * .5) for q in pv]; P.add(pv, pf, P.C('trim', -.12), skirt_bones(pv))
+    wv, wf = sweep([onfront(.06, .74, .115), onfront(.07, .88, .115)], .016, n=5, samples=2); P.add(wv, wf, P.C('#9aa0a8'), skirt_bones(wv))
+    wv, wf = ring(0, .03, .03, .012, n=4, samples=10); wv = xform(wv, TRS(tuple(onfront(.07, .9, .115)), (math.pi / 2, 0, 0))); P.add(wv, wf, P.C('#9aa0a8'), skirt_bones(wv))
+    v, f = sweep([onfront(-.19, 1.3, .07), V((-.18, 1.58, .14)), V((0, 1.66, -.05)), V((.18, 1.58, .14)), onfront(.19, 1.3, .07)], .022, n=4, samples=16, flat=.5)
     P.add(v, f, P.C('trim', -.1), 'spine')
-    v, f = ring(.98, .5, .42, .03, flat=1.5, samples=26); P.add(v, f, P.C('trim', -.1), 'spine')   # ties round the waist
+    r = coat_r(.98) + .02; v, f = ring(.98, r, r * .8 + .02, .028, flat=1.5, samples=26); P.add(v, f, P.C('trim', -.1), 'spine')   # ties round the waist (under the apron at the front)
     for s in (1, -1):
-        tv, tf = sweep([V((s * .05, .98, -.43)), V((s * .14, .86, -.47)), V((s * .1, .74, -.46))], .02, n=4, samples=8, flat=.5); P.add(tv, tf, P.C('trim', -.1), 'spine')
-        b, bf = blob(onfront(s * .17, 1.29, .07), (.03, .03, .015), 2); P.add(b, bf, P.C('detail'), 'spine')
+        zb = coat_r(.9) * .8 + .04
+        tv, tf = sweep([V((s * .05, .98, -coat_r(.98) * .8 - .04)), V((s * .14, .86, -zb - .03)), V((s * .1, .74, -coat_r(.74) * .8 - .05))], .02, n=4, samples=8, flat=.5); P.add(tv, tf, P.C('trim', -.1), skirt_bones(tv))
+        b, bf = blob(onfront(s * .17, 1.29, .085), (.03, .03, .015), 2); P.add(b, bf, P.C('detail'), 'spine')
 
 def face_goggles(P):
     """the lab assistant's star piece: wild scientist goggles. Two oversized lenses that don't match,
@@ -1879,6 +1886,8 @@ def O_items(data):
     if _ITEMS is None: _ITEMS = {i['id']: i for i in data['outfits']['items']}
     return _ITEMS
 
+CHECK_VIEWS = ((-.6, None, 0), (1.57, None, 0), (3.14, None, 0), (0.0, 'Walk', 6), (1.57, 'Walk', 6), (1.57, 'Walk', 18))   # --views check
+
 def render_look(data, name, look, out_dir, views=((-.6, None, 0), (2.6, None, 0), (0.0, 'Walk', 6)), faction='#3d8ef0', res=420):
     pal, pieces = scene_for_look(data, look, faction)
     mm.reset_scene()
@@ -1996,6 +2005,7 @@ def main(argv):
     ap.add_argument('--previews', default='', help='folder for whole-look preview PNGs')
     ap.add_argument('--looks', default='', help='comma separated sample looks for --previews (default: all)')
     ap.add_argument('--no-models', action='store_true', help='only previews / icons')
+    ap.add_argument('--views', default='', help='"check": six views per look for --previews (front, side, back, walking front and side, mid-stride side)')
     a = ap.parse_args(argv)
     data = load_data(); O = data['outfits']
     only = set(x for x in a.only.split(',') if x)
@@ -2021,7 +2031,7 @@ def main(argv):
         os.makedirs(a.previews, exist_ok=True)
         names = [x for x in a.looks.split(',') if x] or list(SAMPLE_LOOKS)
         for n in names:
-            t = time.time(); tr = render_look(data, n, SAMPLE_LOOKS[n], a.previews)
+            t = time.time(); tr = render_look(data, n, SAMPLE_LOOKS[n], a.previews, **({'views': CHECK_VIEWS} if a.views == 'check' else {}))
             print('[outfits] preview %-8s %5d tris (%.1fs)' % (n, tr, time.time() - t), flush=True)
     print('[outfits] done in %.0fs' % (time.time() - t0))
 

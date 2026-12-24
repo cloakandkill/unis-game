@@ -71,7 +71,7 @@ export const OUTFIT_MANIFEST = {
   "shoes_wolfpaws": { file: "models/outfit/shoes_wolfpaws.glb", tris: 864, kb: 34 },
   "top_gown": { file: "models/outfit/top_gown.glb", tris: 5740, kb: 198 },
   "top_hoodie": { file: "models/outfit/top_hoodie.glb", tris: 2136, kb: 76 },
-  "top_labcoat": { file: "models/outfit/top_labcoat.glb", tris: 3828, kb: 133 },
+  "top_labcoat": { file: "models/outfit/top_labcoat.glb", tris: 4226, kb: 146 },
   "top_longcoat": { file: "models/outfit/top_longcoat.glb", tris: 2752, kb: 97 },
   "top_mossy": { file: "models/outfit/top_mossy.glb", tris: 4164, kb: 146 },
   "top_patchcoat": { file: "models/outfit/top_patchcoat.glb", tris: 2904, kb: 105 },
