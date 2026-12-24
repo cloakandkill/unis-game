@@ -1086,6 +1086,7 @@ const TUNING = {
   walkSpeed: 170,         // map pixels per second (tap-to-walk Explore mode; GPS follows your feet)
   reach: 110,             // how close you must be to tap a Uni or chest
   tapStart: { atGps: true },
+  parkLeave: { show: true, edgeMetres: 100 },   // "You've left the park" shows once when your GPS goes from inside the park (GEO.parkRadiusMetres) to outside it, never when you open the game away from it. edgeMetres: a band around the edge where nothing changes, so GPS wobble can't repeat it (a vaguer fix uses its own accuracy). show:false turns it off
   hud: { gap: 6, landNameMinPx: 10 },   // top of the map: space between pieces (the compass sits this far under your name), and the smallest text a long land name may shrink to before it's cut   // tap to walk (dev tools, PLAYER_PERKS.tapToWalk) starts at the player's real GPS spot, on the real map when away from the park; false: it starts where the explorer already is
 
   /* --- wild spawns --- */

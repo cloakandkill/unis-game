@@ -6,35 +6,35 @@
    battle · catching · team/bag/dex sheets · friends & trading · boot
    ===================================================================== */
 import * as THREE from 'three';
-import * as AMU from './amulets.js?v=20261224.2324';   // amulets that call Unis of a kind (AMULETS in data.js)
-import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261224.2324';
-import { connect } from './net.js?v=20261224.2324';
-import { tickAnims } from './models.js?v=20261224.2324';
-import { FIREBASE, DEV } from './config.js?v=20261224.2324';
-import { DEV_TOOLS } from './dev-tools.js?v=20261224.2324';
-import * as DIAG from './diag.js?v=20261224.2324';
-import * as PERM from './perms.js?v=20261224.2324';
-import { resolveLandmarks } from './landmarks.js?v=20261224.2324';
-import * as OUT from './outfits.js?v=20261224.2324';
-import * as LEAD from './leaders.js?v=20261224.2324';   // land leaders (LEADERS in data.js)
-import * as AU from './audio.js?v=20261224.2324';   // music, Uni cries and sound effects, made in code (SOUND in data.js)
-import * as TU from './tutorial.js?v=20261224.2324';   // the short tutorial for new players (TUTORIAL in data.js)
-import * as PH from './photo.js?v=20261224.2324';   // AR photo mode (PHOTO in data.js)
-import * as NW from './news.js?v=20261224.2324';   // News: patch notes and the "What's new" pop-up after an update (js/patch-notes.js)
-import * as QU from './quests.js?v=20261224.2324';   // daily quests (QUESTS in data.js)
-import * as STA from './status.js?v=20261224.2324';   // battle status effects: burn, poison, sleep, paralysis, freeze (STATUS in data.js)
-import * as PL from './places.js?v=20261224.2324';   // healing springs and boss platforms on the real map (REAL_PLACES in data.js)
-import * as RAID from './raids.js?v=20261224.2324';   // ritual bosses (RAIDS in data.js)
-import { WM } from './worldmap.js?v=20261224.2324';
-import { paintParkMap, themeOf } from './themes.js?v=20261224.2324';
-import * as EV from './events.js?v=20261224.2324';
-import * as EVO from './evolve.js?v=20261224.2324';
-import * as UB from './unibox.js?v=20261224.2324';
-import * as DEX from './unidex.js?v=20261224.2324';
-import * as SOC from './social.js?v=20261224.2324';
-import * as AUTH from './auth.js?v=20261224.2324';
-import * as MY from './mythic.js?v=20261224.2324';
-import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261224.2324';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
+import * as AMU from './amulets.js?v=20261224.2330';   // amulets that call Unis of a kind (AMULETS in data.js)
+import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261224.2330';
+import { connect } from './net.js?v=20261224.2330';
+import { tickAnims } from './models.js?v=20261224.2330';
+import { FIREBASE, DEV } from './config.js?v=20261224.2330';
+import { DEV_TOOLS } from './dev-tools.js?v=20261224.2330';
+import * as DIAG from './diag.js?v=20261224.2330';
+import * as PERM from './perms.js?v=20261224.2330';
+import { resolveLandmarks } from './landmarks.js?v=20261224.2330';
+import * as OUT from './outfits.js?v=20261224.2330';
+import * as LEAD from './leaders.js?v=20261224.2330';   // land leaders (LEADERS in data.js)
+import * as AU from './audio.js?v=20261224.2330';   // music, Uni cries and sound effects, made in code (SOUND in data.js)
+import * as TU from './tutorial.js?v=20261224.2330';   // the short tutorial for new players (TUTORIAL in data.js)
+import * as PH from './photo.js?v=20261224.2330';   // AR photo mode (PHOTO in data.js)
+import * as NW from './news.js?v=20261224.2330';   // News: patch notes and the "What's new" pop-up after an update (js/patch-notes.js)
+import * as QU from './quests.js?v=20261224.2330';   // daily quests (QUESTS in data.js)
+import * as STA from './status.js?v=20261224.2330';   // battle status effects: burn, poison, sleep, paralysis, freeze (STATUS in data.js)
+import * as PL from './places.js?v=20261224.2330';   // healing springs and boss platforms on the real map (REAL_PLACES in data.js)
+import * as RAID from './raids.js?v=20261224.2330';   // ritual bosses (RAIDS in data.js)
+import { WM } from './worldmap.js?v=20261224.2330';
+import { paintParkMap, themeOf } from './themes.js?v=20261224.2330';
+import * as EV from './events.js?v=20261224.2330';
+import * as EVO from './evolve.js?v=20261224.2330';
+import * as UB from './unibox.js?v=20261224.2330';
+import * as DEX from './unidex.js?v=20261224.2330';
+import * as SOC from './social.js?v=20261224.2330';
+import * as AUTH from './auth.js?v=20261224.2330';
+import * as MY from './mythic.js?v=20261224.2330';
+import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261224.2330';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
 {
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -2300,7 +2300,7 @@ function showPermCard(st) {
 async function checkPerms() {   // call straight from a tap
   toast('Asking for the camera, then location...', 2200);
   const r = await PERM.ask();
-  if (r.location?.ok) { GPS.blocked = false; startGps(); GPS.warned = false; } else if (r.location?.name === 'PERMISSION_DENIED') { GPS.blocked = true; updateModeChip(); }
+  if (r.location?.ok) { GPS.blocked = false; startGps(); } else if (r.location?.name === 'PERMISSION_DENIED') { GPS.blocked = true; updateModeChip(); }
   const body = openSheet('Camera and location', `${PERM.resultHtml(r)}<div class="btns" style="margin-top:10px"><button class="btn gold" id="pmAgain">Try again</button></div><p class="note">If a prompt never appears, it was blocked earlier: only the steps above can unblock it.</p>`);
   PERM.wireCopy(body); body.querySelector('#pmAgain').onclick = () => { closeSheet(); checkPerms(); };
 }
@@ -2318,6 +2318,19 @@ function startGps() {
     updateModeChip();
   }, { enableHighAccuracy: true, maximumAge: 2000, timeout: 20000 });
 }
+/* "You've left the park" shows only when your GPS goes from inside the park to outside it (TUNING.parkLeave in
+   data.js). Opening the game away from the park shows nothing. Which side you were last on is kept on the phone,
+   and a vague fix, or one within the edge margin, changes nothing, so GPS wobbling at the edge can't repeat it. */
+function parkLeft(metres, acc) {
+  const P = TUNING.parkLeave || {}; if (P.show === false || WORLD.on) return false;
+  if (acc > (GEO.maxAccuracyMetres || 60)) return false;
+  const R = GEO.parkRadiusMetres, edge = Math.max(P.edgeMetres ?? 100, acc || 0), key = 'epic.parkSide';
+  const side = metres < R - edge ? 'park' : metres > R + edge ? 'out' : null; if (!side) return false;
+  let last = null; try { last = localStorage.getItem(key); } catch (e) { }
+  if (side === last) return false;
+  try { localStorage.setItem(key, side); } catch (e) { }
+  return last === 'park' && side === 'out';
+}
 function gpsFix(p) {
   {
     const m = mapFromGeo(p.coords.latitude, p.coords.longitude), now = Date.now(), acc = p.coords.accuracy;
@@ -2328,8 +2341,7 @@ function gpsFix(p) {
     GPS.map = [m.x, m.y]; GPS.acc = acc; GPS.inPark = WORLD.on || GPS.real || m.metres < GEO.parkRadiusMetres; GPS.err = null; GPS.metres = m.metres;
     gpsWalk(p);   // eggs: real walking distance
     SOC.onGps(p.coords.latitude, p.coords.longitude);   // nearby friends (opt-in; only a coarse square is shared)
-    if (!GPS.inPark && !GPS.warned && S) { GPS.warned = true; toast(tapMode() ? "You're not at the park: tap the map to walk." : "You're away from the park. GPS play works at the park.", 3600); }
-    if (GPS.real && !WORLD.on && !GPS.realToast && S) { GPS.realToast = true; toast("You're away from the park: the map around you is real, and each place has its own Unis. Walk to explore!", 4200); }
+    if (parkLeft(m.metres, acc) && S && !tapMode()) toast(GPS.real ? "You've left the park: the map around you is real, and each place has its own Unis. Walk to explore!" : "You've left the park. GPS play works at the park.", 4200);
     updateModeChip();
   }
 }

@@ -300,6 +300,11 @@ evolution line counts). Typical walks measured on stand-in maps: nearest spring 
 nearest platform about 270 m, each land's nearest boss about 500-850 m. In open farmland with no
 woods, parks or footpaths there may be no springs nearby; resting and the revive still work.
 
+## "You've left the park" message
+- It shows once, when your GPS goes from inside the park (closer than `GEO.parkRadiusMetres`, 700 m) to outside it. Opening or reloading the game away from the park shows nothing.
+- The phone remembers which side you were last on. A fix vaguer than `GEO.maxAccuracyMetres`, or one inside the edge band (`TUNING.parkLeave.edgeMetres`, 100 m, or the fix's own accuracy if bigger), changes nothing, so GPS wobble at the edge can't repeat it.
+- Tap to walk has its own start note instead. `TUNING.parkLeave.show: false` turns the message off. Code: `parkLeft()` in js/game.js.
+
 ## Known limits
 
 - Needs a network connection the first time in each area (then a week offline).
