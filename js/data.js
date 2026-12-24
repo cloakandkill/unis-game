@@ -1130,7 +1130,7 @@ const EGGS = {
   /* ----- breeding rules ----- */
   firstParentChance: 0.5,   // chance the baby is the FIRST parent's species (the rest: the second's)
   minBreedLevel: 8,         // both parents must be at least this level
-  breedCooldownHours: 1,    // each parent rests this long after breeding (was 24)
+  breedCooldownHours: 0,    // each parent rests this long after breeding; 0 = no rest (Dec 23, Jaden's ask; was 1, before that 24)
   breedCost: { coin_ancient: 5 },   // items spent per breeding ({} = free)
   inheritMove: true,        // baby also learns one move of the type it took from the other parent (if that parent knows one)
 

@@ -53,7 +53,7 @@ You never need to touch `game.js` to tune eggs.
 | Setting | Default | What it does |
 |---|---|---|
 | `minBreedLevel` | 8 | Both parents must be at least this level |
-| `breedCooldownHours` | 1 | Each parent rests this long after breeding (counted from when it bred) |
+| `breedCooldownHours` | 0 | Each parent rests this long after breeding (counted from when it bred). 0 = no rest: parents can breed again right away |
 | `breedCost` | `{ coin_ancient: 5 }` | Items spent per breeding. Use `{}` for free, or any item ids from `ITEMS` |
 | `maxEggs` | 9 | Most eggs a player can hold at once (incubating or not) |
 

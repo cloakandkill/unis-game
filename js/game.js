@@ -6,26 +6,26 @@
    battle · catching · team/bag/dex sheets · friends & trading · boot
    ===================================================================== */
 import * as THREE from 'three';
-import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261223.2345';
-import { connect } from './net.js?v=20261223.2345';
-import { tickAnims } from './models.js?v=20261223.2345';
-import { FIREBASE, DEV } from './config.js?v=20261223.2345';
-import { DEV_TOOLS } from './dev-tools.js?v=20261223.2345';
-import * as DIAG from './diag.js?v=20261223.2345';
-import * as PERM from './perms.js?v=20261223.2345';
-import { resolveLandmarks } from './landmarks.js?v=20261223.2345';
-import * as OUT from './outfits.js?v=20261223.2345';
-import * as LEAD from './leaders.js?v=20261223.2345';   // land leaders (LEADERS in data.js)
-import * as RAID from './raids.js?v=20261223.2345';   // ritual bosses (RAIDS in data.js)
-import { WM } from './worldmap.js?v=20261223.2345';
-import { paintParkMap, themeOf } from './themes.js?v=20261223.2345';
-import * as EV from './events.js?v=20261223.2345';
-import * as EVO from './evolve.js?v=20261223.2345';
-import * as UB from './unibox.js?v=20261223.2345';
-import * as SOC from './social.js?v=20261223.2345';
-import * as AUTH from './auth.js?v=20261223.2345';
-import * as MY from './mythic.js?v=20261223.2345';
-import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261223.2345';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
+import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261224.0033';
+import { connect } from './net.js?v=20261224.0033';
+import { tickAnims } from './models.js?v=20261224.0033';
+import { FIREBASE, DEV } from './config.js?v=20261224.0033';
+import { DEV_TOOLS } from './dev-tools.js?v=20261224.0033';
+import * as DIAG from './diag.js?v=20261224.0033';
+import * as PERM from './perms.js?v=20261224.0033';
+import { resolveLandmarks } from './landmarks.js?v=20261224.0033';
+import * as OUT from './outfits.js?v=20261224.0033';
+import * as LEAD from './leaders.js?v=20261224.0033';   // land leaders (LEADERS in data.js)
+import * as RAID from './raids.js?v=20261224.0033';   // ritual bosses (RAIDS in data.js)
+import { WM } from './worldmap.js?v=20261224.0033';
+import { paintParkMap, themeOf } from './themes.js?v=20261224.0033';
+import * as EV from './events.js?v=20261224.0033';
+import * as EVO from './evolve.js?v=20261224.0033';
+import * as UB from './unibox.js?v=20261224.0033';
+import * as SOC from './social.js?v=20261224.0033';
+import * as AUTH from './auth.js?v=20261224.0033';
+import * as MY from './mythic.js?v=20261224.0033';
+import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261224.0033';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
 {
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1556,11 +1556,12 @@ function eggLootRow(e) {
 }
 
 /* ---------- breeding ---------- */
+const restText = () => (EGGS.breedCooldownHours || 0) > 0 ? `each one rests ${EGGS.breedCooldownHours} hour${EGGS.breedCooldownHours === 1 ? '' : 's'} after breeding` : 'they can breed again right away';
 function breedBlock(u) {   // why this Uni can't breed right now ('' = it can)
   if (u.lock) return 'In a trade';
   if (MY.breedBlock(u)) return MY.breedBlock(u);   // mythicals never breed
   if (u.lvl < EGGS.minBreedLevel) return `Needs Lv ${EGGS.minBreedLevel}`;
-  const left = (u.bredAt || 0) + EGGS.breedCooldownHours * 3600e3 - Date.now();
+  const left = (EGGS.breedCooldownHours || 0) > 0 ? (u.bredAt || 0) + EGGS.breedCooldownHours * 3600e3 - Date.now() : 0;   // 0 hours: no rest at all
   const min = Math.ceil(left / 60e3);
   return left > 0 ? `Resting ${Math.floor(min / 60)}h ${min % 60}m` : '';
 }
@@ -1593,7 +1594,7 @@ function pickParent(title, exclude) {
     const all = S.unis.filter((u) => u.uid !== exclude).sort((x, y) => y.lvl - x.lvl), ok = all.filter((u) => !breedBlock(u)), no = all.filter((u) => breedBlock(u));
     const body = openSheet(title, `${ok.length ? ok.map((u) => unisRow(u)).join('') : '<p class="note">None of your Unis can breed right now.</p>'}
       ${no.length ? `<h4>Not ready</h4>${no.map((u) => `<div class="eggwhy">${unisRow(u, 'disabled')}<span>${esc(breedBlock(u))}</span></div>`).join('')}` : ''}
-      <p class="note">Parents must be level ${EGGS.minBreedLevel} or higher, and each one rests ${EGGS.breedCooldownHours} hour${EGGS.breedCooldownHours === 1 ? '' : 's'} after breeding.</p>`);
+      <p class="note">Parents must be level ${EGGS.minBreedLevel} or higher, and ${restText()}.</p>`);
     body.querySelectorAll('.row:not(.disabled)').forEach((el) => el.onclick = () => { G.sheetCancel = null; closeSheet(); res(byUid(el.dataset.uid)); });
     G.sheetCancel = () => res(null);
   });
@@ -1610,7 +1611,7 @@ async function startBreed(first = null) {
     <div class="eggprev">${ART.egg(t.colour, t.spots, 54)}<div><b>${esc(t.label)}</b><div class="sub">Walk ${t.km} km to hatch · hatches at Lv ${t.hatchLevel}</div></div></div>
     <h4>Possible babies</h4>${outs.map((o) => `<div class="outcome"><div class="sprite">${ART.uni(SPECIES[o.sid])}</div><div class="info"><div class="name">${esc(SPECIES[o.sid].name)} <span class="sub">${Math.round(o.chance * 100)}%</span></div>
       <div class="types">${Object.entries(o.types).sort((x, y) => y[1] - x[1]).map(([k, p]) => `<span>${tag(k)} <small>${Math.round(p * 100)}%</small></span>`).join('')}</div></div></div>`).join('')}
-    <p class="note">The baby takes one type from each parent. Costs ${esc(costText())}. Both parents then rest ${EGGS.breedCooldownHours} hour${EGGS.breedCooldownHours === 1 ? '' : 's'}.</p></div>`;
+    <p class="note">The baby takes one type from each parent. Costs ${esc(costText())}.${(EGGS.breedCooldownHours || 0) > 0 ? ` Both parents then rest ${EGGS.breedCooldownHours} hour${EGGS.breedCooldownHours === 1 ? '' : 's'}.` : ''}</p></div>`;
   const go = await modal('Breed these two?', '', [{ label: 'Breed', value: 1, cls: 'gold' }, { label: 'Cancel', value: 0 }], html);
   if (!go) return showEggs();
   if (breedBlock(a) || breedBlock(b) || !canPay() || S.eggs.length >= EGGS.maxEggs) return toast("They can't breed right now");
@@ -1637,7 +1638,7 @@ function showEggs(keepScroll) {
         ${e ? `<div class="sub">${esc(t.label)} · ${eggFrom(e)}</div>${eggBar(e)}` : '<div class="sub">Empty. Tap an egg below to put it in.</div>'}</div>${e && eggDone(e) ? `<button class="btn gold" data-hatch="${e.id}">Hatch!</button>` : ''}</div>`; }).join('')}
     ${spare ? `<p class="note">You have ${spare} ${esc(EGGS.incubatorItem.name)}${spare > 1 ? 's' : ''} in your bag. Tap a waiting egg to start one.</p>` : ''}
     <h4>Eggs waiting</h4>${waiting.length ? `<div class="eggs">${waiting.map((e) => { const t = eggTier(e); return `<button class="eggcard" data-egg="${e.id}">${ART.egg(t.colour, t.spots, 56)}<span>${esc(t.label)}</span><span class="sub">${eggFrom(e)}</span></button>`; }).join('')}</div>` : '<p class="note">No eggs waiting. Breed two Unis or open chests to find eggs.</p>'}
-    <h4>How eggs work</h4><p class="note">Breeding two of your Unis makes an egg. The baby is one parent's species and takes one type from each parent, so it can end up with a mix of types its species never has. Bigger eggs need more walking. Each parent rests ${EGGS.breedCooldownHours} hour${EGGS.breedCooldownHours === 1 ? '' : 's'} after breeding.</p>`);
+    <h4>How eggs work</h4><p class="note">Breeding two of your Unis makes an egg. The baby is one parent's species and takes one type from each parent, so it can end up with a mix of types its species never has. Bigger eggs need more walking. ${(EGGS.breedCooldownHours || 0) > 0 ? `Each parent rests ${EGGS.breedCooldownHours} hour${EGGS.breedCooldownHours === 1 ? '' : 's'} after breeding.` : 'Parents can breed again right away.'}</p>`);
   body.scrollTop = sc; G.sheetRefresh = showEggs;
   body.querySelector('#eBreed').onclick = () => startBreed();
   body.querySelectorAll('[data-hatch]').forEach((b) => b.onclick = () => { const e = eggById(b.dataset.hatch); if (!e) return; if (G.busy || B) return toast('Finish what you are doing first'); closeSheet(); hatchEgg(e); });
