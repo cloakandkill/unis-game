@@ -65,7 +65,7 @@ export const allows = (o) => o.start < (X.S().amulet?.until ?? 0);
 /* ---------- using one ---------- */
 export async function use(id) {
   const s = X.S(), a = BY[id]; if (!a || !on() || !(s.items[id] > 0)) return false;
-  if (!X.located()) { X.toast('Amulets need your location, so Unis know where to find you.', 2800); return false; }
+  if (!X.located()) { X.toast('Amulets need your location, so Unis know where to find you. It stays in your bag.', 3200); return false; }
   if (!X.canCome(a)) { X.toast('Nothing this amulet calls can appear here. It stays in your bag.', 3000); return false; }
   const cur = active(), now = X.now(), add = minutesOf(a) * MIN;
   if (cur && cur.id === id && left() + MIN > maxMs(a)) { X.toast(`Your ${a.name} already has the longest time it can hold.`, 2800); return false; }
@@ -116,12 +116,14 @@ export async function winReward(who, land, say) {
 }
 /* the welcome gift: once for every player, when the map is free */
 async function gift() {
-  const s = X.S(), g = D().welcome; if (!on() || !g || !s || s.amuletGift || G_.giftBusy || !X.idle()) return;
+  const s = X.S(), g = D().welcome; if (!on() || !g || !s || s.amuletGift || G_.giftBusy) return;
+  if (!X.idle()) { G_.quiet = 0; return; }
+  G_.quiet = G_.quiet || Date.now(); if (Date.now() - G_.quiet < 5000) return;   // the map has been quiet for a moment, so the "What's new" pop-up goes first
   const got = resolve(g), id = Object.keys(got).find((k) => BY[k]); s.amuletGift = 1;
   for (const [k, n] of Object.entries(got)) if (ITEMS[k]) s.items[k] = (s.items[k] || 0) + n;
   X.save(); if (!id) return;
   const a = BY[id]; G_.giftBusy = true;
-  const v = await X.modal('An amulet for you!', `Use it and ${callsText(a)} come looking for you for ${minutesOf(a)} minutes, wherever you play. You can find more in chests, daily quests and boss fights.`, [{ label: 'Use it now', value: 1, cls: 'primary' }, { label: 'Keep it for later', value: 0 }], `<div style="margin:0 auto 8px">${amuletSvg({ art: a.art, colour: a.colour }, 120)}</div><div class="name" style="font-weight:700">${esc(a.name)}</div>`);
+  const v = await X.modal('An amulet for you!', `Use it and ${callsText(a)} come looking for you for ${minutesOf(a)} minutes, wherever you play. You can find more in chests, daily quests and boss fights.`, [{ label: 'Use it now', value: 1, cls: 'primary' }, { label: 'Keep it for later', value: 0 }], `<div style="margin:0 auto 8px">${amuletSvg({ art: a.art, colour: a.colour }, 120)}</div><div style="font-weight:700;font-size:18px;margin-bottom:14px">${esc(a.name)}</div>`);
   G_.giftBusy = false; if (v) use(id);
 }
 
@@ -140,8 +142,8 @@ const chips = (a) => { const m = a.attracts || {}; return [...(m.types || []).ma
 export const bagLine = (id) => { const a = BY[id]; return a ? `<div class="sub">${chips(a)} ${minutesOf(a)} min</div>` : ''; };
 const whereText = (a) => {
   const c = Object.keys(a.from?.chest || {}).filter((l) => LANDS[l]).map((l) => LANDS[l].name), w = [];
-  if (c.length) w.push(`chests of ${list(c)}`); if (c.length && (D().leaderChance || D().bossChance)) w.push('bosses there'); if (a.from?.any) w.push('daily quests');
-  return w.length ? `Found in ${list(w)}` : 'A special gift';
+  if (c.length) w.push(`${list(c)} chests${D().leaderChance || D().bossChance ? ' and bosses' : ''}`); if (a.from?.any) w.push('daily quests');
+  return w.length ? `From ${w.join(', ')}` : 'A special gift';
 };
 
 /* ---------- the Amulets page ---------- */
@@ -151,6 +153,7 @@ export function open() {
   const body = X.openSheet('Amulets', `${cur ? `<div class="row amuNow" style="--ac:${cur.colour}">${amuletSvg({ art: cur.art, colour: cur.colour }, 76)}<div class="info"><div class="name" style="font-size:18px">${esc(cur.name)}</div><div class="sub">${esc(callsText(cur))} are coming to you.</div><div class="bar"><i data-amubar style="width:${barPct()}%;background:${cur.colour}"></i></div><div class="sub"><b data-amuleft>${clock(L)}</b> left</div></div></div>` : ''}
     <p class="note">Use an amulet and extra Unis of its kind come looking for you, wherever you play. Only you see them. One works at a time, and its time keeps running while the game is closed.</p>
     ${owned.length ? `<h4>In your bag</h4>${owned.map(row).join('')}` : ''}${rest.length ? `<h4>${owned.length ? 'More to find' : 'Amulets to find'}</h4>${rest.map(row).join('')}` : ''}`);
+  body.scrollTop = 0;
   body.querySelectorAll('[data-amu]').forEach((b) => b.onclick = async () => { const had = active(); if (await use(b.dataset.amu)) { if (had?.id === b.dataset.amu) open(); else X.closeSheet(); } });
 }
 const barPct = () => { const c = X.S().amulet; return c ? Math.max(0, Math.min(100, left() / Math.max(1, c.until - c.at) * 100)) : 0; };
@@ -163,7 +166,7 @@ function ensureDom() {
 #amuBtn .in{position:absolute;inset:4px;border-radius:50%;background:var(--panel);display:grid;place-items:center}#amuBtn .amuPic{width:40px;height:40px;margin-top:-6px;display:block}
 #amuBtn .t{position:absolute;left:50%;bottom:-7px;transform:translateX(-50%);background:var(--panel);border:2px solid var(--line);border-radius:999px;font-size:11px;font-weight:700;line-height:15px;padding:0 6px;font-variant-numeric:tabular-nums;white-space:nowrap}
 #amuBtn.soon{animation:amuSoon 1s ease-in-out infinite}@keyframes amuSoon{50%{box-shadow:0 3px 0 var(--line),0 0 0 5px color-mix(in srgb,var(--ac) 55%,transparent)}}
-.amuRow .amuPic,.amuNow .amuPic{flex:none}.amuRow.none .amuPic{filter:grayscale(.7) opacity(.6)}.amuNow{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 20%,var(--panel2))}`;
+.amuRow .amuPic,.amuNow .amuPic{flex:none}.amuRow.none .amuPic{filter:grayscale(.4) opacity(.7)}.amuNow{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 20%,var(--panel2))}`;
   document.head.appendChild(st);
   const b = document.createElement('button'); b.id = 'amuBtn'; b.className = 'hidden'; b.type = 'button'; b.onclick = () => open();
   (document.getElementById('app') || document.body).insertBefore(b, document.getElementById('permCard') || null);
