@@ -6,33 +6,33 @@
    battle · catching · team/bag/dex sheets · friends & trading · boot
    ===================================================================== */
 import * as THREE from 'three';
-import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261224.1835';
-import { connect } from './net.js?v=20261224.1835';
-import { tickAnims } from './models.js?v=20261224.1835';
-import { FIREBASE, DEV } from './config.js?v=20261224.1835';
-import { DEV_TOOLS } from './dev-tools.js?v=20261224.1835';
-import * as DIAG from './diag.js?v=20261224.1835';
-import * as PERM from './perms.js?v=20261224.1835';
-import { resolveLandmarks } from './landmarks.js?v=20261224.1835';
-import * as OUT from './outfits.js?v=20261224.1835';
-import * as LEAD from './leaders.js?v=20261224.1835';   // land leaders (LEADERS in data.js)
-import * as AU from './audio.js?v=20261224.1835';   // music, Uni cries and sound effects, made in code (SOUND in data.js)
-import * as TU from './tutorial.js?v=20261224.1835';   // the short tutorial for new players (TUTORIAL in data.js)
-import * as PH from './photo.js?v=20261224.1835';   // AR photo mode (PHOTO in data.js)
-import * as QU from './quests.js?v=20261224.1835';   // daily quests (QUESTS in data.js)
-import * as STA from './status.js?v=20261224.1835';   // battle status effects: burn, poison, sleep, paralysis, freeze (STATUS in data.js)
-import * as PL from './places.js?v=20261224.1835';   // healing springs and boss platforms on the real map (REAL_PLACES in data.js)
-import * as RAID from './raids.js?v=20261224.1835';   // ritual bosses (RAIDS in data.js)
-import { WM } from './worldmap.js?v=20261224.1835';
-import { paintParkMap, themeOf } from './themes.js?v=20261224.1835';
-import * as EV from './events.js?v=20261224.1835';
-import * as EVO from './evolve.js?v=20261224.1835';
-import * as UB from './unibox.js?v=20261224.1835';
-import * as DEX from './unidex.js?v=20261224.1835';
-import * as SOC from './social.js?v=20261224.1835';
-import * as AUTH from './auth.js?v=20261224.1835';
-import * as MY from './mythic.js?v=20261224.1835';
-import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261224.1835';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
+import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261224.1841';
+import { connect } from './net.js?v=20261224.1841';
+import { tickAnims } from './models.js?v=20261224.1841';
+import { FIREBASE, DEV } from './config.js?v=20261224.1841';
+import { DEV_TOOLS } from './dev-tools.js?v=20261224.1841';
+import * as DIAG from './diag.js?v=20261224.1841';
+import * as PERM from './perms.js?v=20261224.1841';
+import { resolveLandmarks } from './landmarks.js?v=20261224.1841';
+import * as OUT from './outfits.js?v=20261224.1841';
+import * as LEAD from './leaders.js?v=20261224.1841';   // land leaders (LEADERS in data.js)
+import * as AU from './audio.js?v=20261224.1841';   // music, Uni cries and sound effects, made in code (SOUND in data.js)
+import * as TU from './tutorial.js?v=20261224.1841';   // the short tutorial for new players (TUTORIAL in data.js)
+import * as PH from './photo.js?v=20261224.1841';   // AR photo mode (PHOTO in data.js)
+import * as QU from './quests.js?v=20261224.1841';   // daily quests (QUESTS in data.js)
+import * as STA from './status.js?v=20261224.1841';   // battle status effects: burn, poison, sleep, paralysis, freeze (STATUS in data.js)
+import * as PL from './places.js?v=20261224.1841';   // healing springs and boss platforms on the real map (REAL_PLACES in data.js)
+import * as RAID from './raids.js?v=20261224.1841';   // ritual bosses (RAIDS in data.js)
+import { WM } from './worldmap.js?v=20261224.1841';
+import { paintParkMap, themeOf } from './themes.js?v=20261224.1841';
+import * as EV from './events.js?v=20261224.1841';
+import * as EVO from './evolve.js?v=20261224.1841';
+import * as UB from './unibox.js?v=20261224.1841';
+import * as DEX from './unidex.js?v=20261224.1841';
+import * as SOC from './social.js?v=20261224.1841';
+import * as AUTH from './auth.js?v=20261224.1841';
+import * as MY from './mythic.js?v=20261224.1841';
+import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261224.1841';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
 {
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -227,7 +227,12 @@ function landAt(x, y, m = 0) {
   return null;
 }
 const gpsMargin = () => (TUNING.gpsMargin ?? 25) * GEO.unitsPerMetre;
-const walkable = (x, y) => landAt(x, y) !== null;
+/* where the explorer can walk. The park map has paths (the lands and portals above); the real-world map
+   (away from the park) has none, so everywhere there is walkable, the same as walking with GPS. Inside the
+   park's own square on the real map the park's paths still count. */
+const realGround = (x, y) => !!G.real && !WM.inParkSquare(x, y);
+const parkWalkable = (x, y) => landAt(x, y) !== null;
+const walkable = (x, y) => realGround(x, y) || parkWalkable(x, y);
 /* the land that counts for spawns, chests and battles. In dev World GPS
    mode with a fixed land, that land is everywhere. */
 /* on the real-world map (GPS away from the park) the land at a spot comes
@@ -241,6 +246,7 @@ const tune = (k) => (G.real && WORLD_MAP.spawns?.[k] != null) ? WORLD_MAP.spawns
 /* hub-and-spoke routing: leave your world by its portal, cross the hub,
    enter the other world by its portal */
 function route(x, y) {
+  if (realGround(x, y) || realGround(G.px, G.py)) return [[x, y]];   // the real map: straight there (tap to walk outside the park)
   const from = landAt(G.px, G.py) || 'hub', to = landAt(x, y); if (!to) return null;
   const pts = [], portal = (id) => PORTALS.find((p) => p.land === id);
   if (from !== to && from !== 'hub' && portal(from)) pts.push(portal(from).to, portal(from).from);
@@ -278,7 +284,7 @@ async function buildMap() {
   const lms = typeof LANDMARK_MODELS === 'undefined' ? [] : resolveLandmarks(LANDMARK_MODELS, { toMap: geoToMap, portals: PORTALS, hub: [LANDS.hub.x, LANDS.hub.y] });
   const nearLm = (x, y, pad = 0) => lms.some((m) => dist(m.x, m.y, x, y) < m.clear * m.s + pad);
   const tf = painted.treeColour;
-  for (let i = 0; i < 1400 && scenery.length < 240; i++) { const x = R() * W, y = R() * W; if ([[0, 0], [30, 0], [-30, 0], [0, 30], [0, -30]].some(([a, b]) => walkable(x + a, y + b))) continue; if (dist(x, y, LANDS.hub.x, LANDS.hub.y) > 900 || nearLm(x, y, 15) || !painted.sceneryOk(x, y)) continue; scenery.push({ k: R() < .5 ? 'pine' : 'tree', x, y, s: .9 + R() * .7, f: tf, rot: R() * 6 }); }
+  for (let i = 0; i < 1400 && scenery.length < 240; i++) { const x = R() * W, y = R() * W; if ([[0, 0], [30, 0], [-30, 0], [0, 30], [0, -30]].some(([a, b]) => parkWalkable(x + a, y + b))) continue; if (dist(x, y, LANDS.hub.x, LANDS.hub.y) > 900 || nearLm(x, y, 15) || !painted.sceneryOk(x, y)) continue; scenery.push({ k: R() < .5 ? 'pine' : 'tree', x, y, s: .9 + R() * .7, f: tf, rot: R() * 6 }); }
   // 6. land decorations, kept off the walkways and landmarks
   const items = [];
   for (const [id, L] of Object.entries(LANDS)) {
@@ -2042,7 +2048,7 @@ async function startGame() {
     setSheetCancel: (cb) => { G.sheetCancel = cb; }, setSheetRefresh: (f) => { G.sheetRefresh = f; } });
   repair(S);
   G.px = S.pos?.[0] ?? PARK.start[0]; G.py = S.pos?.[1] ?? PARK.start[1];
-  if (!walkable(G.px, G.py)) { G.px = PARK.start[0]; G.py = PARK.start[1]; }
+  if (!parkWalkable(G.px, G.py)) { G.px = PARK.start[0]; G.py = PARK.start[1]; }
   G.bx = G.px - 30; G.by = G.py + 20; G.route = null;
   G.wild = []; G.chests = []; G.land = null; G.busy = false;
   document.documentElement.style.setProperty('--fc', LANDS[S.faction].colour);
@@ -2214,7 +2220,7 @@ function realSwitch(real) {
   const first = G.real === undefined, samePlace = WM.isParkFrame && G.lastFramePark;   // walking out of the park gate keeps what's around you
   G.real = real; G.land = undefined; WM.stickyLand = null;
   if (!first && !samePlace) { G.wild = []; G.chests = []; G.lastSpawn = G.t - 99; G.lastChest = G.t - 99; G.route = null; G.goal = null; }
-  if (!real && !walkable(G.px, G.py)) { G.px = PARK.start[0]; G.py = PARK.start[1]; G.bx = G.px - 30; G.by = G.py + 20; }   // back on the park map from far away
+  if (!real && !parkWalkable(G.px, G.py)) { G.px = PARK.start[0]; G.py = PARK.start[1]; G.bx = G.px - 30; G.by = G.py + 20; }   // back on the park map from far away
 }
 function geoToMap(lat, lon) {
   const E = (lon - GEO.anchorLon) * Math.cos(GEO.anchorLat * Math.PI / 180) * 111320, N = (lat - GEO.anchorLat) * 110850, a = GEO.rotation * Math.PI / 180, s = GEO.unitsPerMetre;
@@ -2513,7 +2519,7 @@ function ensureTut(kind) {
   const sp = pool[EV.hash32(S.code + kind) % pool.length];
   for (let i = 0; i < 24; i++) {
     const a = i * 2.4, d = (T.spawnMetres ?? 22) * U * (1 + (i % 4) * .15), x = G.px + Math.cos(a) * d, y = G.py + Math.sin(a) * d;
-    if (G.real ? !WM.spotOk(x, y, land) : !walkable(x, y)) continue;
+    if (G.real ? !WM.spotOk(x, y, land) : !parkWalkable(x, y)) continue;
     w = { x, y, sid: EVO.wildForm(sp.id, T.wildLevel ?? 3), lvl: T.wildLevel ?? 3, shiny: false, born: G.t, life: 1e9, land: (G.real ? null : landHere(x, y)) || land, keep: true, tut: kind };
     G.wild.push(w); return w;
   }

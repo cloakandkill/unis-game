@@ -29,7 +29,7 @@
    - Switching style disposes the old textures (see setWorldStyle).
    ===================================================================== */
 import * as THREE from 'three';
-import { mixHex, shadeHex, setInkColour, setModelTint } from './models.js?v=20261224.1835';
+import { mixHex, shadeHex, setInkColour, setModelTint } from './models.js?v=20261224.1841';
 
 const TAU = Math.PI * 2;
 const K = 0.1;                                   // map units -> 3D units
