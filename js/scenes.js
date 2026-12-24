@@ -8,13 +8,13 @@
    Map units (2000 x 2000) become 3D units at 1/10 scale.
    ===================================================================== */
 import * as THREE from 'three';
-import { SceneBackdrop, SceneLight, preloadScene, sceneQuality } from './battle-scenes.js?v=20261224.0910';   // the scenery behind battles and catches
-import { SCENE_SETTINGS } from './battle-scenes-data.js?v=20261224.0910';
-import { sizeOf, aura as mythicAura } from './mythic.js?v=20261224.0910';   // per-species / per-tier model size (RARITY[tier].scale) and the mythical glow
-import { uniModel, playerModel, chestModel, playAnim, hasAnims, buildCoin, blobShadow, glowSprite, sparkTexture, ringMesh, textSprite, buildScenery, mixHex, shadeHex, disposeTree, toonMat, plainUnis } from './models.js?v=20261224.0910';
-import { leaderFigure, ritualPlatform } from './leader-figures.js?v=20261224.0910';
-import { buildLandmarks } from './landmarks.js?v=20261224.0910';
-import { applySceneTheme, themeFrame, attachOverlay, labelStyle, fogMul, disableThemeShaders } from './themes.js?v=20261224.0910';
+import { SceneBackdrop, SceneLight, preloadScene, sceneQuality } from './battle-scenes.js?v=20261224.1803';   // the scenery behind battles and catches
+import { SCENE_SETTINGS } from './battle-scenes-data.js?v=20261224.1803';
+import { sizeOf, aura as mythicAura } from './mythic.js?v=20261224.1803';   // per-species / per-tier model size (RARITY[tier].scale) and the mythical glow
+import { uniModel, playerModel, chestModel, playAnim, hasAnims, buildCoin, blobShadow, glowSprite, sparkTexture, ringMesh, textSprite, buildScenery, mixHex, shadeHex, disposeTree, toonMat, plainUnis } from './models.js?v=20261224.1803';
+import { leaderFigure, ritualPlatform } from './leader-figures.js?v=20261224.1803';
+import { buildLandmarks } from './landmarks.js?v=20261224.1803';
+import { applySceneTheme, themeFrame, attachOverlay, labelStyle, fogMul, disableThemeShaders } from './themes.js?v=20261224.1803';
 
 const K = 0.1;   // map units -> 3D units
 
@@ -670,7 +670,25 @@ export class CatchView {
     this.overlayOk = !!session.domOverlayState;   // shown in the AR/camera check (dev tools)
     try { const viewer = await session.requestReferenceSpace('viewer'); const hs = await session.requestHitTestSource({ space: viewer }); if (x.ended) hs.cancel?.(); else x.hitSource = hs; } catch (e) { /* no floor finding: we place the Uni ahead of you after a moment */ }
   }
-  stopAR() { const s = this.xr?.session; if (s) s.end().catch(() => {}); }
+  /* end AR+ and wait for it to really end (at most 1.5 s), so the normal camera and stage are back after it */
+  stopAR() {
+    const x = this.xr; if (!x?.session) return Promise.resolve();
+    return new Promise((res) => {
+      if (x.ended) return res();
+      const t = setTimeout(res, 1500); x.session.addEventListener('end', () => { clearTimeout(t); setTimeout(res, 0); }, { once: true });
+      x.session.end().catch(() => { clearTimeout(t); res(); });
+    });
+  }
+  /* the normal (not AR+) view, the same every time: stage at the start, Uni shown, camera where it should be.
+     AR+ moves this.cam to the phone's pose and changes its lens, so it is put back here (or by the painted scene) */
+  resetView() {
+    if (Gfx.xrOn) return;
+    this.resetStage(); if (this.uni) { this.uni.root.visible = true; this.uni.root.scale.setScalar(1); }
+    this.cam.up.set(0, 1, 0); this.cam.zoom = 1; const r = screenRect(); if (r.width > 0 && r.height > 0) this.cam.aspect = r.width / r.height;
+    if (this.back.on) { this.back._asp = null; this.back.place(0); }
+    else { this.cam.position.set(0, 1.5, 0); this.cam.lookAt(0, 1, -7); this.cam.fov = 55; }
+    if (Gfx.cam === this.cam) Gfx.fit(); this.cam.updateProjectionMatrix(); this.cam.updateMatrixWorld(true);
+  }
   /* put the stage so the Uni's spot (stage 0,0,-7) is at `spot` on the real floor, facing you */
   placeAt(spot) {
     const k = (typeof TUNING !== 'undefined' && TUNING.ar?.scale) || .28, cam = this.camWorld();

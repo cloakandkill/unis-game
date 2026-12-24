@@ -167,6 +167,10 @@ A round ⚔ button sits on the map's bottom right, above any card at the bottom.
 ## Daily quests
 - Three a day, rewards and a streak, anywhere. Quests and rewards: `QUESTS` at the end of `js/data.js`; code: `js/quests.js`; guide: `docs/DAILY-QUESTS.md`. Players find them in Menu > Today.
 
+## AR catching (the catch screen)
+- Three modes: **AR+** (Android Chrome with Google's AR services: the Uni stands on your real floor), **AR** (the camera picture behind the Uni: iPhones and other phones) and **off** (the land's painted scene). The AR button switches; the choice is remembered (`S.arPref`).
+- One function, `catchSetup()` in js/game.js, puts the scene right every time: when the catch screen opens, after every AR switch (on, off, refused, failed), when the phone ends AR+ by itself, and when the game comes back from the background (it restarts a camera the phone stopped). It shows the Uni again, puts the stage back, and resets the 3D camera (`CatchView.resetView()` in js/scenes.js), because AR+ moves that camera to the phone's position. Change catch setup there, not in each switch.
+
 ## AR photo mode
 - Menu > Today > AR photo, or 📷 Photo on a Uni's page. Settings: `PHOTO` at the end of `js/data.js`; code: `js/photo.js`; guide: `docs/AR-PHOTO.md`.
 
@@ -178,6 +182,9 @@ Team → Unibox lists every Uni you own; sort by Recent, Power, Level, Name, Spe
 
 ## Developer tools
 Tap your name (top left) 7 times quickly, or hold it for about 2–3 seconds (`DEV.holdToOpenMs` in `js/config.js`), or tap the version line in Menu 7 times, and enter the password. From there you can switch faction and map style live (the "Map style (look only)" buttons redraw both the park map and the real-world map; use World GPS with a fixed land to see the real map), teleport to any land, fake or use real GPS, spawn any Uni (shiny or not, any level), place chests, give items, level the team, force the next spawn shiny, walk egg distance, unlock all outfits, change odds and show FPS. Add your own buttons in `js/dev-tools.js` (each is a label and a function; the notes at the top list what it can do).
+
+- **Tap to walk** is the first button in the panel. Turning it on closes the panel at once; tap the map where you want to go. "My GPS" at the top of the map turns it off. Every panel also has **Close** at the top and bottom, and tapping the dark area above a panel closes it.
+- Panels are sized to the part of the screen you can really see (`--vh` and `--kb`, set in js/game.js), so on iPhone Safari their top and the × stay on screen even while Safari's toolbars show or the keyboard is open.
 
 ## Saves
 Progress saves on the phone (and in Firebase when it's set up). New fields are filled in automatically when an older save loads, so you can add content without wiping players.

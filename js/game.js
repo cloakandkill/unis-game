@@ -6,32 +6,32 @@
    battle · catching · team/bag/dex sheets · friends & trading · boot
    ===================================================================== */
 import * as THREE from 'three';
-import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261224.0910';
-import { connect } from './net.js?v=20261224.0910';
-import { tickAnims } from './models.js?v=20261224.0910';
-import { FIREBASE, DEV } from './config.js?v=20261224.0910';
-import { DEV_TOOLS } from './dev-tools.js?v=20261224.0910';
-import * as DIAG from './diag.js?v=20261224.0910';
-import * as PERM from './perms.js?v=20261224.0910';
-import { resolveLandmarks } from './landmarks.js?v=20261224.0910';
-import * as OUT from './outfits.js?v=20261224.0910';
-import * as LEAD from './leaders.js?v=20261224.0910';   // land leaders (LEADERS in data.js)
-import * as AU from './audio.js?v=20261224.0910';   // music, Uni cries and sound effects, made in code (SOUND in data.js)
-import * as TU from './tutorial.js?v=20261224.0910';   // the short tutorial for new players (TUTORIAL in data.js)
-import * as PH from './photo.js?v=20261224.0910';   // AR photo mode (PHOTO in data.js)
-import * as QU from './quests.js?v=20261224.0910';   // daily quests (QUESTS in data.js)
-import * as STA from './status.js?v=20261224.0910';   // battle status effects: burn, poison, sleep, paralysis, freeze (STATUS in data.js)
-import * as PL from './places.js?v=20261224.0910';   // healing springs and boss platforms on the real map (REAL_PLACES in data.js)
-import * as RAID from './raids.js?v=20261224.0910';   // ritual bosses (RAIDS in data.js)
-import { WM } from './worldmap.js?v=20261224.0910';
-import { paintParkMap, themeOf } from './themes.js?v=20261224.0910';
-import * as EV from './events.js?v=20261224.0910';
-import * as EVO from './evolve.js?v=20261224.0910';
-import * as UB from './unibox.js?v=20261224.0910';
-import * as SOC from './social.js?v=20261224.0910';
-import * as AUTH from './auth.js?v=20261224.0910';
-import * as MY from './mythic.js?v=20261224.0910';
-import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261224.0910';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
+import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261224.1803';
+import { connect } from './net.js?v=20261224.1803';
+import { tickAnims } from './models.js?v=20261224.1803';
+import { FIREBASE, DEV } from './config.js?v=20261224.1803';
+import { DEV_TOOLS } from './dev-tools.js?v=20261224.1803';
+import * as DIAG from './diag.js?v=20261224.1803';
+import * as PERM from './perms.js?v=20261224.1803';
+import { resolveLandmarks } from './landmarks.js?v=20261224.1803';
+import * as OUT from './outfits.js?v=20261224.1803';
+import * as LEAD from './leaders.js?v=20261224.1803';   // land leaders (LEADERS in data.js)
+import * as AU from './audio.js?v=20261224.1803';   // music, Uni cries and sound effects, made in code (SOUND in data.js)
+import * as TU from './tutorial.js?v=20261224.1803';   // the short tutorial for new players (TUTORIAL in data.js)
+import * as PH from './photo.js?v=20261224.1803';   // AR photo mode (PHOTO in data.js)
+import * as QU from './quests.js?v=20261224.1803';   // daily quests (QUESTS in data.js)
+import * as STA from './status.js?v=20261224.1803';   // battle status effects: burn, poison, sleep, paralysis, freeze (STATUS in data.js)
+import * as PL from './places.js?v=20261224.1803';   // healing springs and boss platforms on the real map (REAL_PLACES in data.js)
+import * as RAID from './raids.js?v=20261224.1803';   // ritual bosses (RAIDS in data.js)
+import { WM } from './worldmap.js?v=20261224.1803';
+import { paintParkMap, themeOf } from './themes.js?v=20261224.1803';
+import * as EV from './events.js?v=20261224.1803';
+import * as EVO from './evolve.js?v=20261224.1803';
+import * as UB from './unibox.js?v=20261224.1803';
+import * as SOC from './social.js?v=20261224.1803';
+import * as AUTH from './auth.js?v=20261224.1803';
+import * as MY from './mythic.js?v=20261224.1803';
+import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261224.1803';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
 {
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -70,6 +70,14 @@ function toast(msg, ms = 2600) {
 function openSheet(title, html) { const cb = G.sheetCancel; G.sheetCancel = null; if (cb) cb(); G.sheetRefresh = null; G.sheetLocked = false; $('#sheetClose').classList.remove('hidden'); $('#sheetTitle').textContent = title; $('#sheetBody').innerHTML = html; $('#sheet').classList.remove('hidden'); return $('#sheetBody'); }
 function closeSheet() { $('#sheet').classList.add('hidden'); $('#sheetBody').innerHTML = ''; G.sheetRefresh = null; const cb = G.sheetCancel; G.sheetCancel = null; if (cb) cb(); }
 $('#sheetClose').onclick = closeSheet;
+/* phones: the height you can really see (on iPhone Safari 100vh is taller than the screen while its toolbars show,
+   which pushed the top of long panels, and their close button, off the screen) and the keyboard's height */
+(function fitViewport() {
+  const set = () => { const vv = window.visualViewport, h = vv ? vv.height : innerHeight, kb = vv ? Math.max(0, Math.round(innerHeight - vv.height - vv.offsetTop)) : 0;
+    document.documentElement.style.setProperty('--vh', (h / 100) + 'px'); document.documentElement.style.setProperty('--kb', (kb > 80 ? kb : 0) + 'px'); };
+  set(); addEventListener('resize', set); addEventListener('orientationchange', () => setTimeout(set, 300));
+  window.visualViewport?.addEventListener('resize', set); window.visualViewport?.addEventListener('scroll', set);
+})();
 $('#sheet').addEventListener('pointerdown', (e) => { if (e.target.id === 'sheet' && !G.sheetLocked) closeSheet(); });   // a locked sheet (pick your next Uni) must be answered
 
 /* modal(title, text, buttons) -> resolves with the chosen button's value.
@@ -1302,19 +1310,20 @@ function enterFullscreen() {
 function leaveFullscreen() { if (document.fullscreenElement && !CC.keepFullscreen) document.exitFullscreen?.().catch(() => {}); }
 function arError(text) { const el = $('#cErr'); if (!el) return; el.textContent = text || ''; el.classList.toggle('hidden', !text); }
 const THROW_HELP = () => TUNING.ar?.helpText || 'Hold the coin, then flick it up at the Uni';
-async function setAR(on) {
+async function setAR(on, camOnly = false) {
   if (CC.switching) return; CC.switching = true;
-  try { await setARNow(on); } finally { CC.switching = false; }
+  try { await setARNow(on, camOnly); } finally { CC.switching = false; catchSetup(); }
 }
-async function setARNow(on) {
-  const wasXR = !!VIEWS.catch?.xr; stopCam(); if (wasXR) VIEWS.catch.stopAR();
+async function setARNow(on, camOnly) {
+  const wasXR = !!VIEWS.catch?.xr; stopCam();
   CC.ar = false; CC.mode = 'off'; $('#catch').classList.remove('xr', 'cam'); arError('');
+  if (wasXR) await VIEWS.catch.stopAR();   // wait for AR+ to really end, so the normal camera and stage come back before the scene is set up
   if (!on) leaveFullscreen();
   if (on) {
     let denied = false, why = [];
     const note = DIAG.browserNote(); if (note) DIAG.logEvent('browser', note);
     if (!(GFX_OK && CC.xrOK && B)) enterFullscreen();   // must happen straight from the tap
-    if (GFX_OK && CC.xrOK && B) {
+    if (GFX_OK && CC.xrOK && B && !camOnly) {
       DIAG.logEvent('AR+', 'starting');
       try {
         CC.phase = 'place'; CC.msg = ''; $('#cHelp').textContent = 'Point your phone at the floor and move it slowly'; $('#cHelp').classList.remove('hidden');
@@ -1323,12 +1332,9 @@ async function setARNow(on) {
         await VIEWS.catch.startAR($('#catch'), () => { CC.phase = 'idle'; $('#cHelp').textContent = THROW_HELP(); flashMsg(`${SPECIES[B.foe.sid].name} appeared!`); },
           () => {   // the AR session ended (Back, the phone's back button, or AR off): carry on without the camera
             if (CC.mode !== 'xr') return;
-            CC.mode = 'off'; CC.ar = false; $('#catch').classList.remove('xr');
+            CC.mode = 'off'; CC.ar = false; $('#catch').classList.remove('xr'); S.arPref = false;
             if ($('#catch').classList.contains('hidden')) return;
-            if (CC.phase === 'place') CC.phase = 'idle';
-            $('#cHelp').textContent = THROW_HELP();
-            if (B) { VIEWS.catch.set(B.land, B.foe, false); $('#catch').style.background = VIEWS.catch.sky; }
-            $('#cAR').textContent = 'AR on'; updateCatchUi();
+            catchSetup();
           });
       } catch (e) {
         CC.mode = 'off'; CC.ar = false;
@@ -1355,10 +1361,29 @@ async function setARNow(on) {
     if ($('#catch').classList.contains('hidden')) { stopCam(); if (VIEWS.catch?.xr) VIEWS.catch.stopAR(); return; }   // the catch closed while the camera was starting
     if (!CC.ar) { leaveFullscreen(); arError(`Camera didn't open (${why.join(', ')})`); cameraHelp(denied, why); }
   }
-  S.arPref = CC.ar; $('#cAR').textContent = CC.ar ? 'AR off' : 'AR on';
-  if (GFX_OK && B && CC.mode !== 'xr') { VIEWS.catch.set(B.land, B.foe, CC.ar); $('#catch').style.background = CC.ar ? '#000' : VIEWS.catch.sky; }
-  if (CC.mode === 'xr') $('#catch').style.background = 'transparent';
+  S.arPref = CC.ar;
 }
+/* One setup for the catch scene, run every time it opens, after every AR switch (on, off, refused, failed),
+   when AR+ is ended by the phone, and when the game comes back from the background. It puts the Uni,
+   the stage and the camera back where they belong, so nothing is left over from the last mode. */
+function catchSetup() {
+  if (!B || $('#catch').classList.contains('hidden')) return;
+  if (CC.mode !== 'xr' && CC.phase === 'place') CC.phase = 'idle';   // "find the floor" only means something in AR+
+  if (CC.phase === 'idle') { CC.foeVisible = true; CC.uniScale = 1; CC.hit = null; jumpReset(); $('#cHelp').textContent = THROW_HELP(); }
+  if (GFX_OK) {
+    if (VIEW === 'catch' && !Gfx.xrOn) VIEWS.catch.attach($('#catch'));   // the 3D picture belongs to the catch screen again
+    if (CC.mode !== 'xr') { VIEWS.catch.set(B.land, B.foe, CC.ar); VIEWS.catch.resetView(); }
+    $('#catch').style.background = CC.mode === 'xr' ? 'transparent' : CC.ar ? '#000' : VIEWS.catch.sky;
+  }
+  $('#cAR').textContent = CC.ar ? 'AR off' : 'AR on'; updateCatchUi();
+}
+/* back from the background: the phone may have stopped the camera; restart it, then set the scene up again */
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden || !B || $('#catch').classList.contains('hidden')) return;
+  const tr = CC.stream?.getVideoTracks?.()[0];
+  if (CC.mode === 'cam' && (!tr || tr.readyState === 'ended')) { DIAG.logEvent('camera', 'stopped while away: restarting'); setAR(true, true); }
+  else { const v = $('#cVid'); if (CC.mode === 'cam' && v.paused) v.play().catch(() => {}); catchSetup(); }
+});
 /* explain why the camera didn't open, and offer to try again */
 async function cameraHelp(denied, why = []) {
   const note = DIAG.browserNote();
@@ -2387,6 +2412,7 @@ async function showDiag() {
 function showDev() {
   const opts = LAND_ORDER.flatMap((l) => Object.values(SPECIES).filter((u) => u.land === l)).map((u) => `<option value="${u.id}">${esc(LANDS[u.land].name)}: ${esc(u.name)}${u.evo?.stage ? ` (stage ${u.evo.stage})` : ''} (${RARITY[u.rarity].label})</option>`).join('');   // base Unis + evolved forms
   const body = openSheet('Developer tools', `
+    <div class="btns"><button class="btn ${DEVSTATE.fakeLoc ? '' : 'gold'}" id="dTapTop">${DEVSTATE.fakeLoc ? 'Back to live GPS' : 'Tap to walk'}</button><button class="btn" id="dCloseTop">Close</button></div>
     <h4>Map style (look only)</h4><div class="btns">${LAND_ORDER.map((l) => `<button class="btn" data-style="${l}">${esc(MAP_STYLES[l].name)}</button>`).join('')}<button class="btn" data-style="">My faction's</button></div>
     <h4>Switch my faction</h4><div class="btns">${LAND_ORDER.map((l) => `<button class="btn" data-fac="${l}">${esc(LANDS[l].faction)}</button>`).join('')}</div>
     <h4>Location</h4><p class="note">${gpsActive() ? 'Following GPS.' : DEVSTATE.fakeLoc ? 'Tap to walk is on: tap the map to move. The "My GPS" button at the top takes you back to live GPS.' : `GPS ${GPS.inPark ? 'in park' : 'away from the park'}${GPS.err ? ': ' + esc(GPS.err) : ''}.`}</p>
@@ -2409,11 +2435,12 @@ function showDev() {
     <div class="btns"><button class="btn" id="dOddsSet">Apply odds</button><button class="btn" id="dFps">${DEVSTATE.fps ? 'Hide' : 'Show'} FPS</button></div>
     <h4>More tools</h4><div class="btns">${DEV_TOOLS.map((t, i) => `<button class="btn" data-tool="${i}">${esc(t.label)}</button>`).join('') || '<span class="note">Add tools in js/dev-tools.js</span>'}</div>
     <h4>Password</h4><div class="btns"><button class="btn" id="dPw">Make a new password</button><button class="btn" id="dLock">Lock dev tools</button></div>
-    <h4>Danger</h4><div class="btns"><button class="btn danger" id="dReset">Erase save and restart</button></div>`);
+    <h4>Danger</h4><div class="btns"><button class="btn danger" id="dReset">Erase save and restart</button></div>
+    <div class="btns" style="margin-top:16px"><button class="btn primary" id="dCloseEnd">Close developer tools</button></div>`);
   const on = (sel, f) => body.querySelectorAll(sel).forEach((b) => b.onclick = () => f(b));
   on('[data-style]', async (b) => { DEVSTATE.style = b.dataset.style || null; toast('Redrawing the map...'); await buildMap(); toast(`Map style: ${MAP_STYLES[DEVSTATE.style || S.faction].name}`); });
   on('[data-fac]', async (b) => { S.faction = b.dataset.fac; DEVSTATE.style = null; save(); document.documentElement.style.setProperty('--fc', LANDS[S.faction].colour); await buildMap(); toast(`You're now ${LANDS[S.faction].faction}`); });
-  on('[data-tp]', (b) => devApi.teleport(b.dataset.tp));
+  on('[data-tp]', (b) => { devApi.teleport(b.dataset.tp); closeSheet(); updateLocHelp(); });
   on('[data-world]', (b) => { worldStart(b.dataset.world === 'park' ? null : b.dataset.world); toast(GPS.fix ? 'World GPS on' : 'World GPS on: waiting for your location'); showDev(); });
   on('#dWorldOff', () => { worldStop(); toast('World GPS off'); showDev(); });
   on('#dDiag', () => showDiag());
@@ -2424,7 +2451,10 @@ function showDev() {
   on('#dBadgesOff', () => { LEAD.devBadges(false); toast('Leader badges cleared (dev)'); });
   on('[data-pt]', (b) => { DEVSTATE.pretend.time = b.dataset.pt || undefined; G.wild = G.wild.filter((w) => w.keep); toast('Spawns now follow: ' + (b.dataset.pt || 'the real clock')); showDev(); });
   on('[data-pn]', (b) => { DEVSTATE.pretend.near = b.dataset.pn || undefined; G.wild = G.wild.filter((w) => w.keep); toast('Spawns now follow: ' + (b.dataset.pn || 'the real map')); showDev(); });
-  on('#dGps', () => { DEVSTATE.fakeLoc = !DEVSTATE.fakeLoc; if (GPS.fix) gpsFix(GPS.fix); updateModeChip(); showDev(); });
+  /* tap to walk: turning it on closes the panel straight away, so the next tap on the map walks (iPhone: no hunting for the close button) */
+  const devTap = () => { DEVSTATE.fakeLoc = !DEVSTATE.fakeLoc; G.route = null; if (GPS.fix) gpsFix(GPS.fix); updateModeChip(); updateLocHelp();
+    if (DEVSTATE.fakeLoc) { closeSheet(); toast('Tap to walk is on: tap the map where you want to go. "My GPS" at the top turns it off.', 3600); } else { closeSheet(); toast('Back on live GPS', 1800); } };
+  on('#dGps', devTap); on('#dTapTop', devTap); on('#dCloseTop', closeSheet); on('#dCloseEnd', closeSheet);
   on('#dGpsOff', () => { GPS.on = !GPS.on; if (GPS.on) startGps(); else if (GPS.fix) gpsFix(GPS.fix); updateModeChip(); showDev(); });
   const pickU = () => ({ sid: body.querySelector('#dUni').value, lvl: clamp(+body.querySelector('#dLvl').value || 5, 1, 100), shiny: body.querySelector('#dShiny').checked });
   on('#dSpawn', () => { const p = pickU(); devApi.spawn(p.sid, { level: p.lvl, shiny: p.shiny }); });
