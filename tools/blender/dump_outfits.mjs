@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const ctx = {};
 vm.createContext(ctx);
-vm.runInContext(fs.readFileSync(path.join(root, 'js', 'data.js'), 'utf8') + '\n;globalThis.__out = { OUTFITS, CHALLENGES, LANDS };', ctx);
+vm.runInContext(fs.readFileSync(path.join(root, 'js', 'data.js'), 'utf8') + '\n' + fs.readFileSync(path.join(root, 'js/holidays-data.js'), 'utf8') + '\n;globalThis.__out = { OUTFITS, CHALLENGES, LANDS };', ctx);
 const { OUTFITS, CHALLENGES, LANDS } = ctx.__out;
 const lands = Object.fromEntries(Object.entries(LANDS).map(([id, L]) => [id, { name: L.name, colour: L.colour }]));
 process.stdout.write(JSON.stringify({ outfits: OUTFITS, challenges: CHALLENGES, lands }, null, 1));

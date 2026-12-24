@@ -5,11 +5,14 @@ hat_<kind>, hair_<kind>, and horns / wings / tail / dorsal / ears / beard / beak
 Where things live:
   props.py    helpers + things to hold        growths.py  floating bits, plants, shells
   costume.py  clothes, chains, scenery, heads machines.py blocks, karts, rockets, pots
+  seasonal.py holiday parts: lights, wreaths, gifts, candy canes ...
 """
 from props import *
 from growths import *
 from costume import *
 from machines import *
+from seasonal import *   # holiday parts (docs/HOLIDAYS.md)
+import seasonal as _SEASON
 
 
 def nothing(u, *a): pass
@@ -193,6 +196,7 @@ EXTRA.update({('wings', k): wing_x for k in ('luna', 'fin', 'crystal', 'pixel', 
 EXTRA.update({('tail', k): tail_x for k in ('flamedragon', 'boltdragon', 'icedragon', 'gemdragon', 'cloudtail', 'lionflame', 'quill', 'scorpion', 'pig', 'stinger', 'boltfan', 'brickfan', 'pixeltail', 'featherfan')})
 EXTRA.update({('dorsal', k): dorsal_x for k in ('boltspike', 'iceshard', 'flame', 'cubes')})
 EXTRA.update({('beard', k): beard_x for k in ('longflame', 'pharaoh', 'mossbeard', 'braid')})
+EXTRA.update({('horns', k): f for k, f in _SEASON.HORNS.items()})
 EXTRA.update({('collar', k): collar_x for k in ('bell', 'rope')})
 EXTRA.update({('armour', k): armour_x for k in ('gem', 'lava')})
 EXTRA[('ears', 'feathercollar')] = ears_x

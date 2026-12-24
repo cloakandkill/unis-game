@@ -192,7 +192,7 @@ function loadLocal() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)
 function valid(s) { return s && s.v === 1 && Array.isArray(s.unis) && s.unis.length && LANDS[s.faction]; }
 /* make an old or remote save safe to use with the current data.js */
 function repair(s) {
-  s.unis.forEach(EVO.unpack); if (Array.isArray(s.eggs)) s.eggs.forEach((e) => e && EVO.unpack(e));   // classics are saved as base id + cl (js/evolve.js pack)
+  EVO.bringBack(s); s.unis.forEach(EVO.unpack); if (Array.isArray(s.eggs)) s.eggs.forEach((e) => e && EVO.unpack(e));   // classics are saved as base id + cl (js/evolve.js pack)
   s.unis = s.unis.filter((u) => SPECIES[u.sid]);
   s.unis.forEach((u) => { u.moves = (u.moves || []).filter((m) => MOVES[m]); if (!u.moves.length) u.moves = movesAt(u.sid, u.lvl); u.hp = clamp(u.hp ?? 0, 0, stats(u).hp); });
   s.party = (s.party || []).filter((id) => s.unis.some((u) => u.uid === id)).slice(0, TUNING.partySize);
@@ -863,6 +863,7 @@ function cellRoll(kind, C, fr, cx, cy, slot) {
     o.tier = pickWeighted(Object.keys(RARITY).filter((r) => pool.some((u) => u.rarity === r)), (r) => MY.tierWeight(r, ev.tier));
     o.sp = pickWeighted(pool.filter((u) => u.rarity === o.tier), (u) => (u.spawnWeight ?? 1) * ev.species(u)).id;
     o.lvlRoll = randi(-TUNING.wildLevelSpread, TUNING.wildLevelSpread); o.evoRoll = Math.random(); o.shinyBoost = ev.shiny;
+    const hu = EV.holidayWild(land, start, { park: atPark(), tier: o.tier }); if (hu) { o.sp = hu.id; o.tier = hu.rarity; }   // a holiday event may turn it into one of its Unis (js/holidays.js); last, so the normal rolls stay the same
     return o;
   });
 }
@@ -944,7 +945,7 @@ function spawnWild(near = true, landOnly = null, mythicOnly = false) {
     // pick the rarity tier first (RARITY weights are true percentages), then a Uni of that tier
     const ev = EV.spawnMods(land, pool);   // limited-time event boosts (all 1 when no event is on)
     const tier = pickWeighted(Object.keys(RARITY).filter((r) => pool.some((u) => u.rarity === r)), (r) => MY.tierWeight(r, ev.tier));   // events don't boost tiers marked events:false (mythical)
-    const sp = pickWeighted(pool.filter((u) => u.rarity === tier), (u) => (u.spawnWeight ?? 1) * ev.species(u));
+    const sp = (!mythicOnly && tier !== 'mythical' && EV.holidayWild(land, EV.now(), { park: atPark(), tier })) || pickWeighted(pool.filter((u) => u.rarity === tier), (u) => (u.spawnWeight ?? 1) * ev.species(u));   // a holiday Uni during its event
     const lvl = clamp(avgLevel() + (TUNING.wildLevelOffset || 0) + randi(-TUNING.wildLevelSpread, TUNING.wildLevelSpread) + (RARITY[tier].lvlBump || 0), 2, 100);
     const life = TUNING.wildLife * rand(1 - TUNING.wildLifeJitter, 1 + TUNING.wildLifeJitter);
     const w = { x, y, sid: EVO.wildForm(sp.id, lvl), lvl, shiny: rollShiny(ev.shiny), born: G.t, life, land };   // high-level spawns are sometimes evolved (EVOLUTIONS.wild)
@@ -1000,9 +1001,10 @@ async function openChest(c) {
   EV.afterChest(c, got);
   for (const [id, n] of Object.entries(got)) S.items[id] = (S.items[id] || 0) + n;
   const egg = chestEgg(c.land);   // rare wild egg
+  const gift = EV.giftPiece(c);   // a holiday gift may hold one of its outfit pieces
   const fit = OUT.chestFind(c.land);   // rare outfit piece (OUTFITS in data.js)
   S.stats.chests++; save(); EVO.onItems();
-  const list = Object.entries(got).map(([id, n]) => `<div class="row">${ART.item(ITEMS[id], 40)}<div class="info"><div class="name">${esc(ITEMS[id].name)} × ${n}</div></div></div>`).join('') + eggLootRow(egg) + OUT.chestFindRow(fit) + SOC.chestGift(c.land);
+  const list = Object.entries(got).map(([id, n]) => `<div class="row">${ART.item(ITEMS[id], 40)}<div class="info"><div class="name">${esc(ITEMS[id].name)} × ${n}</div></div></div>`).join('') + eggLootRow(egg) + OUT.chestFindRow(gift, 'In the gift') + OUT.chestFindRow(fit) + SOC.chestGift(c.land);
   await modal(`You opened a ${P.name}!`, '', [{ label: 'Nice', value: 1, cls: 'primary' }], `<div style="margin:6px auto">${P.art}</div>${P.note}<div style="text-align:left">${list}</div>`);
   G.busy = false;
 }
@@ -1916,6 +1918,7 @@ const restText = () => (EGGS.breedCooldownHours || 0) > 0 ? `each one rests ${EG
 function breedBlock(u) {   // why this Uni can't breed right now ('' = it can)
   if (u.lock) return 'In a trade';
   if (MY.breedBlock(u)) return MY.breedBlock(u);   // mythicals never breed
+  if (EV.holidayBreedBlock(SPECIES[u.sid])) return EV.holidayBreedBlock(SPECIES[u.sid]);   // seasonal Unis (HOLIDAY_SETTINGS.breedOnlyDuring)
   if (!atPark() && parkOnlyUni(u.sid)) return 'Breeds only at Epic';   // park exclusives (PARK_EXCLUSIVE)
   if (u.lvl < EGGS.minBreedLevel) return `Needs Lv ${EGGS.minBreedLevel}`;
   const left = (EGGS.breedCooldownHours || 0) > 0 ? (u.bredAt || 0) + EGGS.breedCooldownHours * 3600e3 - Date.now() : 0;   // 0 hours: no rest at all
@@ -2091,8 +2094,11 @@ async function startGame() {
   OUT.init({ S: () => S, save, toast, modal, openSheet, closeSheet, faction: () => LANDS[S.faction].colour,
     idle: () => !G.busy && VIEW === 'map' && uiIdle() });
   EV.init({ S: () => S, save, toast, modal, openSheet, closeSheet, land: () => G.land, burst: (colour) => { if (GFX_OK && VIEW === 'map') VIEWS.world.burstAt(G.px, G.py, colour, 60); },
-    idle: () => !G.busy && VIEW === 'map' && uiIdle() });
-  DEX.init({ S: () => S, SPECIES, toast, modal, openSheet, typeTags, rarityTag, parkOnly: parkOnlyUni });
+    idle: () => !G.busy && VIEW === 'map' && uiIdle(),
+    worldChanged: () => { G.gridCache?.clear(); G.wild = G.wild.filter((w) => !w.gid); G.chests = G.chests.filter((c) => !c.gid); },   // a holiday preview started or stopped: roll the shared spawns again
+    devWild: (sid) => { const i = G.wild.length, a = i * 2.4, d = 70 + (i % 5) * 14; G.wild.push({ x: G.px + Math.cos(a) * d, y: G.py + Math.sin(a) * d, sid, lvl: clamp(avgLevel(), 2, 100), shiny: false, born: G.t, life: 600, land: SPECIES[sid].land }); },
+    devGift: (ev) => { const a = Math.random() * 6; G.chests.push({ x: G.px + Math.cos(a) * 60, y: G.py + Math.sin(a) * 60, land: G.land || S.faction, die: Date.now() + 600e3, ev }); } });
+  DEX.init({ now: () => EV.now(), S: () => S, SPECIES, toast, modal, openSheet, typeTags, rarityTag, parkOnly: parkOnlyUni });
   EVO.init({ S: () => S, SPECIES, save, toast, modal, learnMove, stats, nameOf, byUid, pickUni,
     idle: () => UB.settled(!B && !G.busy && !G.hatching && VIEW === 'map' && uiIdle()),   // free for UNIBOX.evolvePrompt.settleMs
     setBusy: (b) => { if (b) { G.evoWasBusy = G.busy; G.busy = true; G.route = null; } else { G.busy = !!G.evoWasBusy; } },
@@ -2164,14 +2170,14 @@ async function connectDb() {
   }, () => { settled = true; clearTimeout(timer); GATE.open(); });
 }
 /* the online save arrived: use it, keep this phone's, or ask */
-const progressOf = (s) => (s?.unis?.length || 0) + (s?.stats?.caught || 0) + (s?.stats?.battles || 0) / 4 + (s?.stats?.hatched || 0);
+const progressOf = (s) => EVO.savedUnis(s).length + (s?.stats?.caught || 0) + (s?.stats?.battles || 0) / 4 + (s?.stats?.hatched || 0);
 async function settleRemote(remote) {
   // never swap saves under a battle, catch, hatch or open menu: wait until the map is quiet
   if (S && (B || G.busy || G.hatching || !uiIdle())) { setTimeout(() => settleRemote(remote), 1500); return; }
   let useRemote = false;
   let askSave = false; try { askSave = sessionStorage.getItem(AUTH.ASK_SAVE) === '1'; sessionStorage.removeItem(AUTH.ASK_SAVE); } catch (e) { }
   if (remote && !S) useRemote = true;
-  else if (remote && S && askSave && JSON.stringify(remote.unis) !== JSON.stringify(EVO.packSave(S).unis)) {
+  else if (remote && S && askSave && JSON.stringify(EVO.savedUnis(remote)) !== JSON.stringify(EVO.savedUnis(EVO.packSave(S)))) {
     // just switched accounts (a guest added a Google account or email that already had a game): always ask
     const n = (s) => `${s.name}: ${s.unis.length} Uni${s.unis.length === 1 ? '' : 's'}, ${s.stats?.caught || 0} caught`;
     useRemote = await modal('Which save do you want to keep?', `This account's online save (${n(remote)}) or the game on this phone (${n(S)}). The other one is replaced.`,

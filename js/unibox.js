@@ -100,7 +100,7 @@ function orders() {
   if (ORDER) return ORDER;
   const types = Object.keys(TYPES), rar = Object.keys(RARITY), lands = typeof LAND_ORDER !== 'undefined' ? [...LAND_ORDER, ...Object.keys(LANDS).filter((l) => !LAND_ORDER.includes(l))] : Object.keys(LANDS);
   const dex = new Map(), lines = new Map();   // the Unidex order; every form of a line shares a line number
-  for (const L of X.EVO.dexLands()) for (const l of [...L.lines, ...L.singles.map((u) => [u])]) for (const f of l) { dex.set(f.id, X.EVO.dexNo(f.id)); lines.set(f.id, X.EVO.dexNo(l[0].id)); }
+  for (const L of [...X.EVO.dexLands(), ...X.EVO.dexSeasons()]) for (const l of [...L.lines, ...L.singles.map((u) => [u])]) for (const f of l) { dex.set(f.id, X.EVO.dexNo(f.id)); lines.set(f.id, X.EVO.dexNo(l[0].id)); }
   ORDER = { type: (t) => { const i = types.indexOf(t); return i < 0 ? 99 : i; }, rar: (r) => { const i = rar.indexOf(r); return i < 0 ? 99 : i; }, land: (l) => { const i = lands.indexOf(l); return i < 0 ? 99 : i; }, dex: (sid) => dex.get(sid) ?? 1e7, line: (sid) => lines.get(sid) ?? 1e7 };
   return ORDER;
 }

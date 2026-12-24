@@ -2308,7 +2308,9 @@ OUTFITS.items.push(
 const EVO_FORMS = [];
 const CLASSIC_FORMS = [];   // the first tier: <baseId>_0
 const ALL_UNIS = [];
-(() => {
+/* list: base Unis; lines: rows like EVOLUTIONS.lines; classic: EVOLUTIONS.classic, or null for Unis without a classic first form
+   (the holiday Unis: js/holidays-data.js) */
+function buildEvolutions(list, lines, classic) {
   const E = EVOLUTIONS;
   const hx = (c) => { const n = parseInt(String(c).slice(1, 7), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
   const toHex = (a) => '#' + a.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
@@ -2331,7 +2333,7 @@ const ALL_UNIS = [];
   const HORNED = ["beast", "earth", "fire", "shadow"];
   const tintCols = (c, s) => {   // a little deeper and richer each stage
     if (!c) return c; const o = { ...c };
-    if (o.body_c && o.accent) o.body_c = mix(o.body_c, o.accent, 0.07 * s);
+    if (o.body_c && (o.tint || o.accent)) o.body_c = mix(o.body_c, o.tint || o.accent, 0.07 * s);   // tint: a Uni's own direction for its grown-up colour (optional, in `look`)
     if (o.body_c) o.body_c = mix(o.body_c, "#000000", 0.035 * s);
     if (o.accent) o.accent = mix(o.accent, "#ffffff", 0.04 * s);
     return o;
@@ -2376,8 +2378,8 @@ const ALL_UNIS = [];
   };
 
   const KEYS = ["hp", "atk", "def", "spd"];
-  const byId = Object.fromEntries(UNIS.map((u) => [u.id, u]));
-  for (const row of E.lines) {
+  const byId = Object.fromEntries(list.map((u) => [u.id, u]));
+  for (const row of lines) {
     const [baseId, n1, n2, n3, when, over] = row, sp = byId[baseId];
     if (!sp || sp.evo) continue;
     const names = [sp.name, n1, n2, n3];
@@ -2419,7 +2421,7 @@ const ALL_UNIS = [];
       EVO_FORMS.push(f); prev = f;
     }
     /* the classic first form */
-    const C = E.classic; if (!C) continue;
+    const C = classic; if (!C) continue;
     const own = C.forms?.[sp.id] || {}, fill = (o, x) => { const r = { ...o, ...(x || {}) }; for (const k in r) if (r[k] == null) delete r[k]; return r; }, cap = conds[0].level - 1;
     sp.evo.prev = sp.id + "_0";
     sp.evolve = { level: Math.max(2, Math.min(cap, C.levels?.[sp.id] ?? Math.max(C.minLevel ?? 1, Math.round(conds[0].level * (C.level ?? .5))))), item: null, time: null, walk: 0, move: null };
@@ -2430,8 +2432,9 @@ const ALL_UNIS = [];
     if (sp.flee != null) cf.flee = sp.flee;
     CLASSIC_FORMS.push(cf);
   }
-  ALL_UNIS.push(...UNIS, ...EVO_FORMS, ...CLASSIC_FORMS);
-})();
+}
+buildEvolutions(UNIS, EVOLUTIONS.lines, EVOLUTIONS.classic);
+ALL_UNIS.push(...UNIS, ...EVO_FORMS, ...CLASSIC_FORMS);
 /* =====================================================================
    SOCIAL — friends, friendship levels, chat, gifts, nearby, trades and
    friend battles (js/social.js, js/pvp.js; guide: docs/SOCIAL.md)

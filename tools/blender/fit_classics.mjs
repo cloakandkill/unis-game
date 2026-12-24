@@ -7,7 +7,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.
 globalThis.ProgressEvent ??= class extends Event { constructor(t, o = {}) { super(t); Object.assign(this, o); } }; globalThis.requestAnimationFrame = () => 0;
 const srv = http.createServer((q, r) => fs.createReadStream(path.join(root, q.url.split('?')[0])).on('error', () => r.end()).pipe(r)); await new Promise((r) => srv.listen(0, '127.0.0.1', r));
 const THREE = await import('three'), M = await import(path.join(root, 'js/models.js')), { MODEL_MANIFEST } = await import(MF);
-const ctx = {}; vm.createContext(ctx); vm.runInContext(fs.readFileSync(path.join(root, 'js/data.js'), 'utf8') + ';globalThis.A=ALL_UNIS', ctx); const by = Object.fromEntries(ctx.A.map((u) => [u.id, u]));
+const ctx = {}; vm.createContext(ctx); vm.runInContext(fs.readFileSync(path.join(root, 'js/data.js'), 'utf8') + '\n' + fs.readFileSync(path.join(root, 'js/holidays-data.js'), 'utf8') + ';globalThis.A=ALL_UNIS', ctx); const by = Object.fromEntries(ctx.A.map((u) => [u.id, u]));
 const ids = Object.keys(MODEL_MANIFEST).filter((k) => by[k]?.evo?.classic), all = ids.flatMap((k) => [k, by[k].evo.next]);
 for (const k of all) M.MODEL_FILES[k] = `http://127.0.0.1:${srv.address().port}/` + MODEL_MANIFEST[k].file; await M.preloadModels(all);
 const v = new THREE.Vector3(), tall = (id) => { const m = M.uniModel(by[id], {}); m.updateMatrixWorld(true); const ys = []; m.traverse((o) => { if (!o.isSkinnedMesh || o.material.side === THREE.BackSide) return; const n = o.geometry.attributes.position.count; for (let i = 0; i < n; i += 3) { o.getVertexPosition(i, v); v.applyMatrix4(o.matrixWorld); ys.push(v.y); } }); ys.sort((a, b) => a - b); return ys[Math.floor(ys.length * .985)]; };

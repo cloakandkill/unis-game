@@ -40,6 +40,7 @@ Nearly everything a designer would tune lives in **`js/data.js`**, with notes be
 | [docs/LANDMARKS.md](docs/LANDMARKS.md) | Moving or adding park landmarks |
 | [docs/WORLDMAP.md](docs/WORLDMAP.md) | The real-world map: map data and its licence, biomes (which Unis live where), colours, performance |
 | [docs/EVENTS.md](docs/EVENTS.md) | Limited-time land events: the schedule, adding an event, tuning |
+| [docs/HOLIDAYS.md](docs/HOLIDAYS.md) | Holiday events: dates, seasonal Unis, gifts, tasks and outfits, and how to preview one |
 | [docs/MYTHICALS.md](docs/MYTHICALS.md) | The five mythical Unis: odds, where they appear, adding one |
 | [docs/UNIBOX.md](docs/UNIBOX.md) | The Unibox, stats pages, Uni Power, turn order, evolve prompts |
 | [docs/MAP-THEMES.md](docs/MAP-THEMES.md) | Each faction's map look on the park map and the real streets |

@@ -62,7 +62,37 @@ export const firstForm = (sid, what = 'eggs') => { const b = baseOf(sid), C = E.
 export const pack = (o) => (o && isClassic(o.sid) ? { ...o, sid: baseOf(o.sid), cl: 1 } : o);
 export function unpack(o) { if (o && o.cl) { delete o.cl; const c = SP(o.sid)?.evo?.line === o.sid && classicOf(o.sid); if (c) o.sid = c; } return o; }
 export const sidOf = (o) => (o?.cl && SP(o.sid)?.evo?.line === o.sid && classicOf(o.sid)) || o?.sid;
-export const packSave = (s) => ({ ...s, unis: (s.unis || []).map(pack), eggs: (s.eggs || []).map(pack) });
+export const packSave = (s) => setAside({ ...s, unis: (s.unis || []).map(pack), eggs: (s.eggs || []).map(pack) });
+/* ---- holiday Unis and outfits in saves (js/holidays-data.js) ----
+   A phone that still runs a build from before a holiday doesn't know its Unis and pieces, and drops what it doesn't
+   know from the save. So they are written apart (s.guests, s.guestEggs, s.guestWear), where it leaves them alone,
+   and bringBack puts them in place again when the save is read (game.js repair). */
+const isGuest = (o) => !!(o && SP(o.sid)?.holiday);
+function setAside(s) {
+  const g = s.unis.filter(isGuest), rest = s.unis.filter((o) => !isGuest(o)), ge = s.eggs.filter(isGuest);
+  delete s.guests; delete s.guestEggs; delete s.guestWear;
+  if (g.length && rest.length) { s.unis = rest; s.guests = g; s.guestParty = (s.party || []).slice(); s.guestBuddy = s.buddy; } else { delete s.guestParty; delete s.guestBuddy; }   // a save always keeps at least one Uni in its usual place
+  if (ge.length) { s.eggs = s.eggs.filter((o) => !isGuest(o)); s.guestEggs = ge; }
+  const wear = Object.keys(s.wardrobe?.owned || {}).filter((id) => WEAR.has(id)); if (wear.length) s.guestWear = wear;
+  return s;
+}
+const WEAR = new Set((typeof HOLIDAYS !== 'undefined' ? HOLIDAYS : []).flatMap((H) => (H.outfits || []).map((o) => o.id)));
+export function bringBack(s) {
+  const have = new Set((s.unis || []).map((u) => u.uid));
+  const back = (Array.isArray(s.guests) ? s.guests : []).filter((u) => u && SP(u.sid) && !have.has(u.uid));
+  if (back.length) {
+    s.unis.push(...back);
+    // the team as it was, if an older build didn't change it meanwhile
+    const gone = new Set(back.map((u) => u.uid)), was = Array.isArray(s.guestParty) ? s.guestParty : [], now = s.party || [];
+    if (was.length && was.filter((id) => !gone.has(id)).join() === now.filter((id) => !gone.has(id)).join()) { s.party = was.slice(); if (s.guestBuddy) s.buddy = s.guestBuddy; }
+  }
+  if (Array.isArray(s.guestEggs) && s.guestEggs.length) { s.eggs = Array.isArray(s.eggs) ? s.eggs : []; const e = new Set(s.eggs.map((x) => x?.id)); s.eggs.push(...s.guestEggs.filter((x) => x && SP(x.sid) && !(x.id && e.has(x.id)))); }
+  if (Array.isArray(s.guestWear) && s.guestWear.length) { s.wardrobe = s.wardrobe && typeof s.wardrobe === 'object' ? s.wardrobe : {}; s.wardrobe.owned = s.wardrobe.owned && typeof s.wardrobe.owned === 'object' ? s.wardrobe.owned : {}; for (const id of s.guestWear) s.wardrobe.owned[id] = s.wardrobe.owned[id] || 1; }
+  for (const k of ['guests', 'guestEggs', 'guestWear', 'guestParty', 'guestBuddy']) delete s[k];
+  return s;
+}
+/* everything a saved game holds, wherever it is written (comparing two saves) */
+export const savedUnis = (s) => [...(s?.unis || []), ...(s?.guests || []).filter((g) => !(s.unis || []).some((u) => u.uid === g.uid))];
 /* a Uni joins you (caught, hatched, traded, starter): counts for exactly its own form (s.dex). s.caught is the older
    counter, by base id for classics; it stays so that phones with an older build open keep working. */
 export function gained(s, u) {
@@ -97,7 +127,7 @@ function repairCounts(s) {
 export const owned = (s, id) => +s?.dex?.[id] || 0;
 /* has this exact form been met (seen or caught)? */
 export const known = (s, id) => !!(s?.seen?.[id] || owned(s, id));
-export const foundCount = (s) => Object.keys(s?.dex || {}).filter((id) => s.dex[id] > 0 && SP(id)).length;
+export const foundCount = (s) => Object.keys(s?.dex || {}).filter((id) => s.dex[id] > 0 && SP(id) && !SP(id).holiday).length;   // out of the everyday Unidex; seasonal ones are extra
 function repairDex(s) {
   s.caught = s.caught || {}; s.dex = s.dex && typeof s.dex === 'object' ? s.dex : {};
   const atLeast = (id, n) => { if (n > 0 && !(s.dex[id] >= n)) s.dex[id] = n; };
@@ -109,11 +139,17 @@ function repairDex(s) {
 let LANDS_ = null, NO = null;
 export function dexLands() {
   if (LANDS_) return LANDS_;
-  const all = typeof ALL_UNIS !== 'undefined' ? ALL_UNIS : UNIS, extra = [...all, ...(typeof MYTHICALS !== 'undefined' ? MYTHICALS : [])].filter((u, i, a) => !u.evo && a.indexOf(u) === i);
+  const all = typeof ALL_UNIS !== 'undefined' ? ALL_UNIS : UNIS, extra = [...all, ...(typeof MYTHICALS !== 'undefined' ? MYTHICALS : [])].filter((u, i, a) => !u.evo && !u.holiday && a.indexOf(u) === i);
   LANDS_ = LAND_ORDER.map((id) => ({ id, lines: UNIS.filter((u) => u.land === id && u.evo?.next).map((u) => lineOf(u.id)), singles: extra.filter((u) => u.land === id).sort((a, b) => (b.rarity === 'mythical') - (a.rarity === 'mythical')) }));
   NO = new Map(); for (const L of LANDS_) for (const sp of [...L.lines.flat(), ...L.singles]) NO.set(sp.id, NO.size + 1);
+  SEASONS_ = (typeof HOLIDAYS !== 'undefined' ? HOLIDAYS : []).map((H) => ({ id: H.id, holiday: H, lines: HOLIDAY_UNIS.filter((u) => u.holiday === H.id).sort((a, b) => LAND_ORDER.indexOf(a.land) - LAND_ORDER.indexOf(b.land)).map((u) => lineOf(u.id)), singles: [] }));
+  for (const L of SEASONS_) for (const sp of L.lines.flat()) NO.set(sp.id, NO.size + 1);   // numbered after all the others, so no old number changes
   return LANDS_;
 }
+/* the seasonal Unis, holiday by holiday (js/holidays-data.js): listed after the lands and counted apart, so no land and
+   no whole-Unidex goal ever needs them. Same shape as dexLands, plus holiday: the event */
+let SEASONS_ = null;
+export function dexSeasons() { dexLands(); return SEASONS_; }
 export const dexNo = (id) => { dexLands(); return NO.get(id) ?? 9999; };
 /* a form's name that can wrap where it stops being like the others: Phantasm-eclipse */
 export function nameHtml(sp) {

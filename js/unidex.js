@@ -13,6 +13,7 @@
    tappable with bindLine(element).
    ===================================================================== */
 import * as EVO from './evolve.js?v=20261224.2316';
+import * as HOL from './holidays.js?v=20261224.2316';
 import * as UB from './unibox.js?v=20261224.2316';
 
 const D = typeof UNIDEX !== 'undefined' ? UNIDEX : {};
@@ -24,7 +25,7 @@ const CSS = `
 .dxLand h4{display:flex;justify-content:space-between;gap:8px;margin:14px 2px 8px}
 .dxLines{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:8px}
 .dxLine{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;padding:3px;border:2px solid color-mix(in srgb,var(--txt) 15%,transparent);border-radius:14px;background:var(--panel2);content-visibility:auto;contain-intrinsic-size:auto 112px}
-.dxLine.all{border-color:#e0a81a;box-shadow:0 0 0 1px #e0a81a inset}
+.s4 .dxLine{grid-template-columns:repeat(4,minmax(0,1fr))}.dxLine.all{border-color:#e0a81a;box-shadow:0 0 0 1px #e0a81a inset}
 .dxCell{position:relative;min-width:0;padding:12px 1px 4px;border:0;border-radius:10px;background:none;color:var(--txt);text-align:center;font-size:11px;line-height:1.15;touch-action:manipulation}
 .dxCell img{display:block;width:100%;max-width:64px;aspect-ratio:1;margin:0 auto 2px;pointer-events:none}
 .dxCell b{display:block;font-weight:700;overflow-wrap:anywhere}
@@ -42,8 +43,11 @@ export function show() {
   ensureCss(); const S = X.S(), lands = EVO.dexLands(), got = (l) => l.reduce((n, sp) => n + (EVO.owned(S, sp.id) ? 1 : 0), 0), row = (l, one) => `<div class="dxLine${got(l) === l.length ? ' all' : ''}${one ? ' one' : ''}">${l.map((sp) => cell(S, sp)).join('')}</div>`;
   const all = lands.flatMap((L) => [...L.lines.flat(), ...L.singles]);
   const count = (L) => { const l = [...L.lines.flat(), ...L.singles]; return `${got(l)}/${l.length}`; };
-  const body = X.openSheet(`Unidex · ${got(all)}/${all.length}`, `<div class="dxTop">${lands.map((L) => `<button data-land="${L.id}" style="border-color:${LANDS[L.id].colour}">${esc(LANDS[L.id].name)}<small>${count(L)}</small></button>`).join('')}</div>
-    <div id="dxAll">${lands.map((L) => `<section class="dxLand" id="dx_${L.id}"><h4 style="color:${LANDS[L.id].colour}"><span>${esc(LANDS[L.id].name)}</span><span>${count(L)}</span></h4><div class="dxLines">${L.lines.map((l) => row(l)).join('')}</div>${L.singles.length ? `<h4><span>${esc(D.singles || "Don't evolve")}</span></h4><div class="dxLines">${row(L.singles, true)}</div>` : ''}</section>`).join('')}</div>
+  const seasons = EVO.dexSeasons().filter((L) => L.lines.length), t = X.now(), on = (L) => HOL.isOn(L.id, t); seasons.sort((a, b) => on(b) - on(a));   // a holiday that's on comes first
+  const sAll = seasons.flatMap((L) => L.lines.flat());
+  const body = X.openSheet(`Unidex · ${got(all)}/${all.length}`, `<div class="dxTop">${lands.map((L) => `<button data-land="${L.id}" style="border-color:${LANDS[L.id].colour}">${esc(LANDS[L.id].name)}<small>${count(L)}</small></button>`).join('')}${seasons.length ? `<button data-land="season" style="border-color:${seasons[0].holiday.colour}">Seasonal<small>${got(sAll)}/${sAll.length}</small></button>` : ''}</div>
+    <div id="dxAll">${lands.map((L) => `<section class="dxLand" id="dx_${L.id}"><h4 style="color:${LANDS[L.id].colour}"><span>${esc(LANDS[L.id].name)}</span><span>${count(L)}</span></h4><div class="dxLines">${L.lines.map((l) => row(l)).join('')}</div>${L.singles.length ? `<h4><span>${esc(D.singles || "Don't evolve")}</span></h4><div class="dxLines">${row(L.singles, true)}</div>` : ''}</section>`).join('')}
+    ${seasons.length ? `<section class="dxLand" id="dx_season"><h4><span>Seasonal Unis</span><span>${got(sAll)}/${sAll.length}</span></h4><p class="note" style="margin-top:0">They come only during their holiday event and are counted apart, so your Unidex can be complete without them.</p>${seasons.map((L) => `<h4 style="color:${L.holiday.colour}"><span>${esc(L.holiday.name)}<small style="display:block;font-weight:600;color:var(--mute)">${esc(HOL.whenText(L.id, t))}</small></span><span>${count(L)}</span></h4><div class="dxLines s4">${L.lines.map((l) => row(l)).join('')}</div>`).join('')}</section>` : ''}</div>
     <p class="note">Each row is one evolution line, first form to final form. Grey: seen, not caught yet. Gold frame: you've had every form. ${ART.shinyBadge(14)} You've had a shiny one.</p>`);
   body.querySelectorAll('[data-land]').forEach((b) => b.onclick = () => { const sc = body.closest('.body') || body, el = body.querySelector('#dx_' + b.dataset.land); if (el) sc.scrollTop += el.getBoundingClientRect().top - sc.getBoundingClientRect().top - (body.querySelector('.dxTop')?.offsetHeight || 0); });
   body.querySelector('#dxAll').onclick = (e) => { const c = e.target.closest?.('[data-sid]'); if (c) entry(c.dataset.sid); };
@@ -52,6 +56,7 @@ export function show() {
 /* how to get a form you haven't met */
 export function hint(sp) {
   const S = X.S(), land = LANDS[sp.land].name, line = EVO.lineOf(sp.id), i = line.findIndex((f) => f.id === sp.id), prev = line[i - 1], park = X.parkOnly(sp.id) ? ', only at Epic Universe' : '';
+  if (sp.holiday && !(prev && EVO.known(S, prev.id))) return HOL.hintText(sp, X.now());
   if (sp.rarity === 'mythical') return `A Mythical of ${land}. It appears very rarely, and only inside the park`;
   if (sp.leader) return `Win against the land leader of ${land}${park}`;
   if (sp.raid) return `A group boss of ${land}: beat it with friends`;
@@ -67,7 +72,7 @@ export function entry(sid) {
   const n = EVO.owned(S, sid), line = EVO.lineOf(sid), i = line.findIndex((f) => f.id === sid), park = X.parkOnly(sid);
   X.modal(sp.name, sp.dex, [{ label: 'Close', value: 0 }], `<div>${ART.uni(sp, { size: 130 })}</div><div>${X.typeTags(sp)} ${X.rarityTag(sp)}</div>
     <div class="sub">No. ${EVO.dexNo(sid)}${line.length > 1 ? ` · form ${i + 1} of ${line.length}` : " · doesn't evolve"} · ${n ? `you've had ${n}` : 'seen, not caught yet'}</div>
-    <div class="sub">Lives in ${esc(LANDS[sp.land].name)}${park ? ` · ${esc((typeof PARK_EXCLUSIVE !== 'undefined' && PARK_EXCLUSIVE.label) || 'Only at Epic')}: caught only in the park` : ''}</div>${EVO.lineHtml(sp, { current: sid })}<div style="margin:8px 0">${ART.uni(sp, { shiny: true, size: 70 })}<div class="sub">Shiny colours</div></div>`);
+    ${sp.holiday ? `<div class="sub">${esc(HOL.hintText(sp, X.now()))}</div>` : ''}<div class="sub">Lives in ${esc(LANDS[sp.land].name)}${park ? ` · ${esc((typeof PARK_EXCLUSIVE !== 'undefined' && PARK_EXCLUSIVE.label) || 'Only at Epic')}: caught only in the park` : ''}</div>${EVO.lineHtml(sp, { current: sid })}<div style="margin:8px 0">${ART.uni(sp, { shiny: true, size: 70 })}<div class="sub">Shiny colours</div></div>`);
   setTimeout(() => { const box = document.querySelector('#modalBox'); if (box) bindLine(box, sid, () => box.querySelector('.btns .btn')?.click()); }, 0);
 }
 /* make the forms in an evolution chain tappable */

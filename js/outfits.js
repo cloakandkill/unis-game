@@ -13,6 +13,7 @@
    game.js only calls: init, repairOutfit, check, chestFind, chestFindRow,
    visit, publicLook, avatarSvg, openCustomize, devUnlockAll, menuRow.
    ===================================================================== */
+import * as HOL from './holidays.js?v=20261224.2316';   // holiday pieces: how to get them (docs/HOLIDAYS.md)
 import * as EVO from './evolve.js?v=20261224.2316';
 import * as THREE from 'three';
 import { setTrainerHooks, playerModel, dressPlayer, fetchGLTF, recolour, toonMat, outlineMat, blobShadow, disposeTree } from './models.js?v=20261224.2316';
@@ -56,6 +57,8 @@ export function repairOutfit(s) {
 function clean(o, ok) { const r = {}; if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) if (ok(k)) r[k] = v; return r; }
 const ownedIn = (s, id) => !!ITEM[id] && (ITEM[id].unlock === 'start' || !!s?.wardrobe?.owned?.[id]);
 export const owns = (id) => ownedIn(S(), id);
+export const item = (id) => ITEM[id] || null;
+export function reveal(id, why) { if (ITEM[id]) { QUEUE.push({ it: ITEM[id], why }); pump(); } }   // the "New outfit piece!" pop-up
 
 /* a look that only uses items that exist (and pass `ok`); missing slots get the default */
 function sanitizeLook(l, ok = () => true) {
@@ -254,10 +257,10 @@ export function chestFind(land) {
   setTimeout(() => X?.toast?.(`Rare find: ${pick.name}! Wear it from Customize.`, 3400), 400);
   return pick;
 }
-export function chestFindRow(it) {
+export function chestFindRow(it, label = 'Rare find') {
   if (!it) return '';
   const r = rarityOf(it);
-  return `<div class="row czFind">${iconHtml(it, 0, 44)}<div class="info"><div class="name">Rare find: ${esc(it.name)}</div><div class="sub"><span style="color:${r.colour}">${esc(r.label)}</span> outfit piece · ${esc(SLOT[it.slot]?.label || '')}</div></div></div>`;
+  return `<div class="row czFind">${iconHtml(it, 0, 44)}<div class="info"><div class="name">${esc(label)}: ${esc(it.name)}</div><div class="sub"><span style="color:${r.colour}">${esc(r.label)}</span> outfit piece · ${esc(SLOT[it.slot]?.label || '')}</div></div></div>`;
 }
 /* what other players see on your card */
 export const cleanLook = (look) => sanitizeLook(look);   // someone else's look from their public card, made safe to draw
@@ -345,6 +348,7 @@ function unlockText(it) {
   const u = it.unlock;
   if (u === 'start') return 'Yours from the start';
   if (u?.challenge) { const c = CH.find((x) => x.id === u.challenge); return c ? `Challenge: ${c.name} — ${c.desc}` : 'Challenge reward'; }
+  if (u?.holiday) return HOL.unlockText(it, Date.now());
   if (u?.raid) return 'A chance after beating a ritual boss';
   if (u?.leader) { const L = typeof LEADERS !== 'undefined' && LEADERS.list.find((x) => x.id === u.leader); return L ? `A chance after each fight with ${L.name} (only at Epic Universe: land leaders are in the park)` : 'Land leader reward (only at Epic Universe)'; }
   if (u?.chest) return u.chest === 'any' ? 'Rare find in any chest' : `Rare find in ${landName(u.chest)} chests (${(typeof LANDS !== 'undefined' && LANDS[u.chest]?.chest?.name) || 'chests'})`;

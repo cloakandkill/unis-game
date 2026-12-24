@@ -1649,6 +1649,253 @@ def shoes_webbed(P):
     each_foot(P, b)
 
 
+# ======================================================================
+# HOLIDAYS (js/holidays-data.js HOLIDAY_PARTS; how to add one: docs/HOLIDAYS.md)
+# ======================================================================
+FESTIVE = ('#ff4a4a', '#ffd23a', '#4ade80', '#4aa8ff', '#ff7ad0')   # little light bulbs, in turn
+
+def _bulbs(P, pts, bone, size=.045, cols=FESTIVE):
+    """a glowing light bulb at every point"""
+    for k, c in enumerate(pts):
+        v, f = blob(c, (size, size * 1.15, size), 3); P.add(v, f, P.C(cols[k % len(cols)]), bone, glow=True)
+
+def _fluff(P, y, rx, rz, tube, slot, bone='head', cz=-.02, n=11):
+    """a fluffy band: a ring with soft bumps"""
+    pts = [V((math.cos(TAU * i / 24) * rx, y, cz + math.sin(TAU * i / 24) * rz)) for i in range(24)]
+    v, f = sweep(pts, lambda t: tube * (1 + .16 * math.sin(t * TAU * n)), n=8, samples=48, closed=True); P.add(v, f, slot, bone)
+
+def _present(P, c, s, box, ribbon, bone='back', rot=(0, 0, 0), bow=True):
+    """a wrapped present: box, crossed ribbon and a bow"""
+    M = TRS(tuple(c), rot); s = V(s)
+    v, f = blob((0, 0, 0), s, 4, p=9); P.add(xform(v, M), f, box, bone)
+    for q in ((s.x * .2, s.y * 1.03, s.z * 1.03), (s.x * 1.03, s.y * 1.03, s.z * .2)):
+        v, f = blob((0, 0, 0), q, 4, p=9); P.add(xform(v, M), f, ribbon, bone)
+    if bow:
+        k = max(s.x, s.z)
+        for sg in (1, -1):
+            loop = [V((0, s.y, 0)), V((sg * k * .35, s.y + k * .5, 0)), V((sg * k * .8, s.y + k * .42, 0)), V((sg * k * .5, s.y + k * .06, 0))]
+            v, f = sweep([M @ p for p in loop], k * .13, n=6, samples=16, closed=True); P.add(v, f, ribbon, bone)
+        v, f = blob(M @ V((0, s.y + k * .08, 0)), (k * .2, k * .17, k * .2), 3); P.add(v, f, ribbon, bone)
+
+def _holly(P, c, size, bone, rot=(0, 0, 0), leaf='#2f9a4a', berry='#e8283a'):
+    M = TRS(tuple(c), rot)
+    for sg in (1, -1):
+        out = [(0, 0)]
+        for i in range(1, 6): out.append((i / 6 * size, (.26 if i % 2 else .15) * size))
+        out.append((size, 0)); out += [(x, -y) for x, y in reversed(out[1:-1])]
+        v, f = pillow([(x * sg, y) for x, y in (out if sg > 0 else out[::-1])], .02, .05); P.add(xform(v, M @ TRS((0, 0, 0), (0, 0, sg * .35))), f, P.C(leaf), bone)
+    for dx, dy in ((0, .05), (-.06, -.04), (.06, -.04)):
+        v, f = blob(M @ V((dx * size * 4, dy * size * 4, .035)), (size * .17,) * 3, 3); P.add(v, f, P.C(berry), bone)
+
+def hat_krampus(P):
+    """a warm fur-trimmed hood with a wild pelt fringe and two big curled horns"""
+    R = Matrix.Rotation(-math.pi / 2, 3, 'X')
+    def pos(th, ph, off): return head_pt(th, ph, off, R)
+    opening = lambda ph: math.pi - .92 - .12 * math.sin(ph) ** 2
+    v, f = polar_cap(opening, lambda th, ph: .1 + .05 * math.sin(th), 0.0, 30, 8, .03, pos); P.add(v, f, P.C('main'), 'head')
+    rim = [head_pt(opening(ph), ph, .12, R) for ph in [TAU * i / 20 for i in range(20)]]
+    rv, rf = sweep(rim, lambda t: .1 + .03 * math.sin(t * TAU * 9), n=8, samples=54, closed=True); P.add(rv, rf, P.C('trim'), 'head')
+    v, f = lathe([(1.45, .62), (1.62, .58), (1.82, .48)], 20, .85, cz=-.12, wobble=lambda a, y: 1 + (.05 * math.cos(a * 9) if y < 1.5 else 0)); P.add(v, f, P.C('main', -.08), 'spine')
+    for s in (1, -1):   # ram horns, ringed
+        path = [V((s * .3, 2.55, .12)), V((s * .5, 2.9, .06)), V((s * .85, 2.98, -.14)), V((s * 1.04, 2.7, -.22)), V((s * .98, 2.42, -.04)), V((s * .86, 2.42, .14))]
+        v, f = sweep(path, lambda t: .15 * (1 - t) ** .75 * (1 + .1 * math.sin(t * 46)) + .012, n=11, samples=40); P.add(v, f, P.C('detail'), 'head')
+        v, f = blob((s * .3, 2.55, .12), (.19, .1, .19), 4); P.add(v, f, P.C('trim'), 'head')
+    for x, L in ((-.13, .2), (0, .28), (.13, .2)):   # forelock
+        tuft(P, V((x, 2.62, .5)), (x * .8, -.2, 1), L, .08, bend=(0, -.12, 0), slot=P.C('trim', -.2))
+
+def hat_yulehelm(P):
+    """a Berk helm strung with lights, holly on the brow and candy-striped horns"""
+    dome(P, 2.14, .72, 2.82, P.C('main'), tilt=-.04)
+    _fluff(P, 2.18, .74, .72, .085, P.C('trim'))
+    v, f = sweep([V((0, 2.2, .72)), V((0, 2.55, .64)), V((0, 2.8, .2)), V((0, 2.8, -.25)), V((0, 2.5, -.7))], .045, n=6, samples=14, flat=.6); P.add(v, f, P.C('main', -.25), 'head')
+    for s in (1, -1):
+        path = [V((s * .62, 2.42, 0)), V((s * .9, 2.5, .02)), V((s * 1.05, 2.8, .04)), V((s * .99, 3.08, .02))]
+        for k in range(8):   # striped in rings
+            a, b = k / 8, (k + 1) / 8; pp = catmull(path, 33)[k * 4:k * 4 + 5]
+            v, f = sweep(pp, lambda t, a=a, b=b: .135 * (1 - (a + (b - a) * t)) ** .8 + .012, n=10, samples=4); P.add(v, f, P.C('detail') if k % 2 == 0 else P.C('#d8283a'), 'head')
+    wire = [V((math.cos(a) * .72, 2.5 + .06 * math.sin(a * 6), -.04 + math.sin(a) * .7)) for a in [TAU * i / 36 for i in range(36)]]
+    v, f = sweep(wire, .014, n=4, samples=60, closed=True); P.add(v, f, P.C('#1f5a34'), 'head')
+    _bulbs(P, [V((math.cos(a) * .745, 2.5 + .06 * math.sin(a * 6) - .03, -.04 + math.sin(a) * .725)) for a in [TAU * (i + .5) / 14 for i in range(14)]], 'head')
+    _holly(P, V((0, 2.33, .77)), .26, 'head', rot=(-.15, 0, 0))
+
+def hat_treehat(P):
+    """a wizard hat grown into a little decorated tree with a star on its tip"""
+    v, f = lathe([(2.17, .66), (2.2, .96), (2.23, 1.0), (2.26, .96), (2.28, .66)], 24, .95, cz=-.02); P.add(v, f, P.C('main', -.12), 'head')
+    tilt = lambda y: V((.16 * max(0, y - 2.5) ** 1.6, 0, -.02 - .14 * max(0, y - 2.4) ** 1.3))
+    tiers = [(2.24, 2.66, .72), (2.52, 2.96, .57), (2.82, 3.26, .41), (3.12, 3.56, .26)]
+    for k, (y0, y1, r) in enumerate(tiers):   # drooping, scalloped branches
+        c = tilt(y0)
+        v, f = lathe([(y0 + .06, r * .7), (y0, r), (y0 + .05, r * 1.0), (y0 + (y1 - y0) * .5, r * .62), (y1, r * .18 if k < 3 else .02)], 26, .96, cz=0,
+                     wobble=lambda a, y, y0=y0: 1 + (.06 * math.cos(a * 9) if y < y0 + .07 else 0))
+        P.add(xform(v, Matrix.Translation(c)), f, P.C('main', .06 * k), 'head')
+        n = (11, 9, 7, 5)[k]
+        _bulbs(P, [c + V((math.cos(a) * r * .93, y0 + .1, math.sin(a) * r * .9)) for a in [TAU * (i + k * .5) / n + .4 for i in range(n)]], 'head', size=.05 - .004 * k)
+    for k, (y0, y1, r) in enumerate(tiers[:3]):   # a garland round each tier
+        c = tilt(y0 + .24)
+        v, f = ring(0, r * .73, r * .7, .022, n=5, samples=30, cy_fn=None); P.add(xform(v, TRS((c.x, y0 + .23, c.z), (.1, 0, .12))), f, P.C('trim'), 'head')
+    c = tilt(3.62); v, f = pillow(_star(.2, .09), .035, .035); P.add(xform(v, TRS((c.x, 3.68, c.z), (-.12, 0, -.1))), f, P.C('detail'), 'head', glow=True)
+
+def hat_santa(P):
+    """the floppy hat: fluffy brim, folded-over tip and a pompom"""
+    path = [V((0, 2.2, -.02)), V((0, 2.72, -.08)), V((.2, 3.0, -.18)), V((.62, 2.92, -.24)), V((.86, 2.58, -.2))]
+    v, f = sweep(path, lambda t: .7 * (1 - t) ** .85 * (1 + .03 * math.sin(t * 30)) + .085, n=20, samples=22, up_hint=(0, 0, 1)); P.add(v, f, P.C('main'), 'head')
+    _fluff(P, 2.2, .73, .71, .125, P.C('trim'))
+    for k in range(9):
+        a = k * 2.39996; y = 1 - 2 * (k + .5) / 9; r = math.sqrt(1 - y * y)
+        v, f = blob(V((.88, 2.5, -.2)) + V((math.cos(a) * r, y, math.sin(a) * r)) * .07, (.1, .1, .1), 3); P.add(v, f, P.C('trim'), 'head')
+
+def hat_auroracrown(P):
+    """a circlet of ice antlers with an aurora running between them"""
+    y0 = 2.5; M = piv((-.08, 0, 0), (0, 2.5, 0))
+    v, f = lathe([(y0, .5), (y0 + .04, .53), (y0 + .1, .53), (y0 + .13, .5), (y0 + .1, .47), (y0 + .03, .47)], 28, 1.0, cz=-.04, cap0=False, cap1=False); P.add(v, f, P.C('main'), 'head', M=M)
+    for s in (1, -1):
+        beam = [V((s * .42, y0 + .06, .08)), V((s * .66, y0 + .34, -.02)), V((s * .74, y0 + .72, -.06)), V((s * .56, y0 + 1.04, .02))]
+        v, f = sweep(beam, lambda t: .055 * (1 - t) ** .6 + .01, n=7, samples=16); P.add(v, f, P.C('trim'), 'head', M=M)
+        cb = catmull(beam, 20)
+        for i, d, L in ((6, (s * .7, .75, .3), .26), (10, (s * .8, .6, -.1), .3), (14, (s * .6, .9, .2), .22)):
+            p0 = cb[i]; d = V(d).normalized()
+            v, f = sweep([p0, p0 + d * L * .5 + V((0, .02, 0)), p0 + d * L + V((0, .07, 0))], lambda t: .035 * (1 - t) ** .7 + .006, n=6, samples=8); P.add(v, f, P.C('trim'), 'head', M=M)
+            v, f = blob(p0 + d * L + V((0, .07, 0)), (.03, .045, .03), 3); P.add(v, f, P.C('detail'), 'head', M=M, glow=True)
+    for i in range(9):   # ice points round the front
+        a = math.pi * (.12 + .76 * i / 8); h = .2 if i == 4 else .13 if i % 2 == 0 else .08
+        c = V((math.cos(a) * .51, y0 + .1, -.04 + math.sin(a) * .51))
+        v, f = lathe([(0, .035), (h * .35, .045), (h, 0)], 5, 1.0); P.add(xform(v, M @ TRS(tuple(c))), f, P.C('detail'), 'head', glow=True)
+    # the aurora: a soft ribbon arching over from antler to antler
+    vs, fs = [], []; n = 26
+    for i in range(n + 1):
+        t = i / n; x = lerp(-.6, .6, t); y = y0 + .5 + .42 * math.sin(math.pi * t); z = -.18 + .07 * math.sin(t * TAU * 2)
+        h = .2 + .06 * math.sin(t * TAU * 1.5 + 1); vs += [V((x, y, z)), V((x * 1.03, y + h, z - .02))]
+    for i in range(n): q = 2 * i; fs += [(q, q + 2, q + 3, q + 1)]
+    P.add_split(vs, fs, lambda c: P.C('#5affc0') if c.x < -.2 else P.C('#7ad8ff') if c.x < .2 else P.C('#c08aff'), 'head', M=M, glow='sheer')
+    P.add_split(vs, [tuple(reversed(q)) for q in fs], lambda c: P.C('#5affc0') if c.x < -.2 else P.C('#7ad8ff') if c.x < .2 else P.C('#c08aff'), 'head', M=M, glow='sheer')
+
+def top_yulecoat(P):
+    """a heavy winter coat: fur hem, cuffs and collar, a broad belt and big round buttons"""
+    torso(P, _coat_prof(.38, .62), n=24, wobble=lambda a, y: 1 + .035 * math.cos(a * 3) * smooth01((.7 - y) / .4), skirt=.76)
+    sleeves(P, r0=.15, r1=.145, flare=.03, cuff=P.C('trim'), cuff_r=.2)
+    r = torso_r(.4) + .19
+    pts = [V((math.cos(TAU * i / 24) * r, .4, math.sin(TAU * i / 24) * r * .8)) for i in range(24)]
+    v, f = sweep(pts, lambda t: .075 * (1 + .14 * math.sin(t * TAU * 13)), n=8, samples=52, closed=True); P.add(v, f, P.C('trim'), skirt_bones(v))
+    _fluff(P, 1.53, .3, .27, .1, P.C('trim'), 'spine', cz=0, n=9)
+    zv, zf = sweep([torso_front(1.46, extra=.05), torso_front(1.0, extra=.06), V((0, .42, .53))], lambda t: .055 * (1 + .12 * math.sin(t * 40)), n=7, samples=24, flat=.7); P.add(zv, zf, P.C('trim'), skirt_bones(zv))
+    v, f = ring(.98, .5, .42, .055, flat=1.4, samples=26); P.add(v, f, P.C('#2a2228'), 'spine')
+    b, bf = blob(torso_front(.98, extra=.1), (.1, .08, .03), 3, p=5); P.add(b, bf, P.C('detail'), 'spine')
+    b, bf = blob(torso_front(.98, extra=.125), (.055, .04, .025), 3, p=5); P.add(b, bf, P.C('#2a2228'), 'spine')
+    for y in (1.32, 1.17, .78, .62):
+        b, bf = blob(torso_front(y, extra=.075) + V((.13, 0, -.02)), (.042, .042, .025), 3); P.add(b, bf, P.C('detail'), skirt_bones(b))
+
+def top_yulesweater(P):
+    """the festive jumper: zigzags, a band of dots and one big snowflake"""
+    n = 40
+    def slot(c):
+        a = math.atan2(c.z, c.x); k = int((a + math.pi) / (TAU / n))
+        tri = abs(((a + math.pi) / (TAU / 20)) % 1 - .5) * .09
+        if abs(c.y - (1.4 - tri)) < .026 or abs(c.y - (.9 + tri)) < .026: return P.C('trim')
+        if abs(c.y - 1.46) < .022 or abs(c.y - .84) < .02: return P.C('detail')
+        if abs(c.y - 1.32) < .016 and k % 2 == 0: return P.C('detail')
+        return P.C('main')
+    v, f = lathe([(.78, .46)] + [(y, r + .02) for y, r in TORSO[1:]], n, .8, samples=48); P.add_split(v, f, slot, 'spine')
+    c = torso_front(1.14, extra=.035); FM = TRS(tuple(c), (-.03, 0, 0))   # the snowflake on the front
+    for i in range(6):
+        A = FM @ TRS((0, 0, 0), (0, 0, TAU * i / 6))
+        v, f = sweep([A @ V((0, .02, 0)), A @ V((0, .17, -.012))], .017, n=5, samples=3, flat=.7); P.add(v, f, P.C('trim'), 'spine')
+        for sg in (1, -1):
+            v, f = sweep([A @ V((0, .09, 0)), A @ V((sg * .045, .135, -.008))], .012, n=5, samples=2, flat=.7); P.add(v, f, P.C('trim'), 'spine')
+    sleeves(P, r0=.14, r1=.13, cuff=P.C('trim'))
+    for s in (1, -1):   # a stripe round each arm
+        arm = 'arm.L' if s > 0 else 'arm.R'
+        for t, col in ((.42, 'detail'), (.5, 'trim')):
+            p, q = arm_at(s, t), arm_at(s, t + .05); d = q - p
+            v, f = ring(0, .142, .142, .016, n=5, samples=16, flat=1.6); P.add(xform(v, at(frame_from(d, V((0, 0, 1))), p)), f, P.C(col), arm)
+    hem(P, .8, .03, P.C('trim'), tube=.055)
+    collar(P, P.C('trim'), y=1.55, tube=.07, flat=1.7)
+
+def back_giftsack(P):
+    """a bulging sack slung on the back, presents poking out of the top"""
+    v, f = lathe([(.62, 0), (.64, .22), (.78, .36), (1.02, .41), (1.3, .34), (1.5, .24), (1.58, .23), (1.68, .32), (1.66, .27), (1.56, .19)], 24, .84, cz=-.62, cap1=False,
+                 wobble=lambda a, y: 1 + .05 * math.cos(a * 5 + 1) * (1 if y < 1.3 else 1.6)); P.add(v, f, P.C('main'), 'back')
+    v, f = ring(1.53, .25, .21, .032, cz=-.62, n=6, samples=22); P.add(v, f, P.C('detail'), 'back')
+    for sg in (1, -1):
+        v, f = sweep([V((.02 * sg, 1.52, -.85)), V((.07 * sg, 1.38, -.94)), V((.09 * sg, 1.26, -.96))], .02, n=5, samples=8); P.add(v, f, P.C('detail'), 'back')
+        v, f = blob((.09 * sg, 1.23, -.96), (.04, .05, .04), 3); P.add(v, f, P.C('detail'), 'back')
+    _present(P, V((-.12, 1.78, -.58)), (.14, .13, .13), P.C('trim'), P.C('detail'), rot=(.2, .5, .25))
+    _present(P, V((.15, 1.76, -.66)), (.11, .17, .11), P.C('#3a8f5a'), P.C('#fff4d8'), rot=(-.15, -.3, -.2))
+    v, f = sweep([V((.02, 1.6, -.76)), V((.02, 1.95, -.82)), V((.04, 2.08, -.9)), V((.06, 2.0, -.99))], .035, n=7, samples=16); P.add_split(v, f, lambda c: P.C('#e8283a') if int(c.y * 14 - c.z * 8) % 2 else P.C('#ffffff'), 'back')
+    # a patch
+    v, f = pillow([(-.1, -.09), (.1, -.1), (.09, .1), (-.09, .09)], .015, .04); P.add(xform(v, TRS((.16, .98, -.985), (0, math.pi - .28, .1))), f, P.C('trim', -.1), 'back')
+    _straps(P, P.C('detail', -.1))
+
+def back_yulelog(P):
+    """a yule log on the back: rough bark, greenery, ribbon, and an ember-bright heart"""
+    M = TRS((0, 1.16, -.6), (0, 0, math.pi / 2 + .22))
+    v, f = lathe([(-.56, .2), (-.5, .22), (0, .23), (.5, .22), (.56, .2)], 22, 1.0, samples=12, cap0=False, cap1=False, wobble=lambda a, y: 1 + .05 * math.cos(a * 8 + y * 3) + .03 * math.sin(y * 14 + a * 2)); P.add(xform(v, M), f, P.C('main'), 'back')
+    for sg in (1, -1):
+        for y, r, col, gl in ((.555, .205, 'trim', False), (.57, .13, '#ffb03a', True), (.585, .06, '#fff0a0', True)):
+            v, f = lathe([(0, r), (.012, r * .96), (.014, 0)], 18, 1.0); P.add(xform(v, M @ TRS((0, sg * y, 0), (0 if sg > 0 else math.pi, 0, 0))), f, P.C(col), 'back', glow=gl)
+    v, f = sweep([M @ V((.1, .2, -.1)), M @ V((.3, .26, -.16)), M @ V((.38, .34, -.16))], lambda t: .07 - .02 * t, n=8, samples=6); P.add(v, f, P.C('main', -.08), 'back')
+    for y in (-.3, .3):   # ribbon bands
+        v, f = ring(0, .245, .245, .03, n=5, samples=22, flat=2); P.add(xform(v, M @ TRS((0, y, 0))), f, P.C('detail'), 'back')
+    import random
+    rnd = random.Random(4)
+    for i in range(15):   # fir sprigs over the top
+        y = -.22 + .44 * i / 14; a = math.pi * (.62 + .5 * rnd.random()); p0 = M @ V((math.cos(a) * .2, y, math.sin(a) * .2)); d = (M.to_3x3() @ V((math.cos(a), (rnd.random() - .5) * 1.6, math.sin(a)))).normalized()
+        v, f = sweep([p0, p0 + d * .1, p0 + d * .2 + V((0, .02, 0))], lambda t: .045 * (1 - t) + .004, n=5, samples=6, flat=.5); P.add(v, f, P.C('#2f8a48', rnd.random() * .16 - .08), 'back')
+    _holly(P, M @ V((-.06, 0, -.27)), .2, 'back', rot=(0, math.pi, .3))
+    _straps(P, P.C('detail', -.2))
+
+def back_snowglobe(P):
+    """a snow globe with a lit cottage and a fir inside"""
+    c = V((0, 1.24, -.72)); G = Matrix.Translation(c)
+    v, f = lathe([(-.4, .3), (-.38, .33), (-.3, .31), (-.24, .25)], 22, 1.0, cap1=True); P.add(xform(v, G), f, P.C('main'), 'back')
+    v, f = ring(-.33, .325, .325, .022, n=5, samples=24); P.add(xform(v, G), f, P.C('detail'), 'back')
+    v, f = lathe([(-.245, .24), (-.18, .27), (-.12, .22), (-.08, .1), (-.07, 0)], 20, 1.0); P.add(xform(v, G), f, P.C('#ffffff'), 'back')   # snow inside
+    v, f = blob(c + V((.06, .0, -.03)), (.1, .08, .08), 4, p=8); P.add(v, f, P.C('trim'), 'back')   # cottage
+    v, f = lathe([(.06, .155), (.2, 0)], 4, .85); P.add(xform(v, G @ TRS((.06, 0, -.03), (0, math.pi / 4, 0))), f, P.C('main', -.1), 'back')
+    v, f = blob(c + V((.06, -.01, -.115)), (.032, .036, .01), 2, p=6); P.add(v, f, P.C('#ffd86a'), 'back', glow=True)
+    for k, (y, r) in enumerate(((-.08, .1), (.01, .08), (.09, .055))):
+        v, f = lathe([(y, r), (y + .11, 0)], 9, 1.0); P.add(xform(v, G @ TRS((-.12, 0, -.05))), f, P.C('#2f8a48', .05 * k), 'back')
+    for i in range(16):   # snow in the air
+        a = i * 2.39996; y = -.08 + .3 * ((i * 7) % 16) / 16; r = .2 * math.sqrt(max(.05, 1 - (y / .3) ** 2)) * (.6 + .4 * ((i * 5) % 7) / 7)
+        v, f = blob(c + V((math.cos(a) * r, y, math.sin(a) * r)), (.012,) * 3, 2); P.add(v, f, P.C('#ffffff'), 'back', glow=True)
+    v, f = blob(c, (.31, .31, .31), 6); P.add(v, f, P.C('#d8f0ff'), 'back', glow='sheer')
+    v, f = sweep([c + V((-.2, .16, -.2)), c + V((-.13, .24, -.17)), c + V((-.05, .28, -.14))], .012, n=5, samples=6); P.add(v, f, P.C('#ffffff'), 'back', glow=True)
+    _straps(P, P.C('main', -.2))
+
+def back_giftbox(P):
+    """a big wrapped present worn like a pack, lid slightly open and shining"""
+    c = V((0, 1.14, -.68)); M = TRS(tuple(c), (.06, 0, 0))
+    v, f = blob((0, -.06, 0), (.33, .3, .25), 5, p=10); P.add(xform(v, M), f, P.C('main'), 'back')
+    v, f = blob((0, .25, 0), (.31, .03, .23), 4, p=8); P.add(xform(v, M), f, P.C('#fff2a8'), 'back', glow=True)
+    L = M @ TRS((0, .34, -.01), (-.1, 0, .03))
+    v, f = blob((0, 0, 0), (.36, .075, .28), 5, p=10); P.add(xform(v, L), f, P.C('main', .1), 'back')
+    for q, b in (((.07, .078, .285), L), ((.365, .078, .06), L), ((.07, .303, .256), M @ TRS((0, -.06, 0))), ((.336, .303, .055), M @ TRS((0, -.06, 0)))):
+        v, f = blob((0, 0, 0), q, 4, p=10); P.add(xform(v, b), f, P.C('trim'), 'back')
+    for sg in (1, -1):
+        for w, h in ((.3, .24), (.18, .3)):
+            loop = [V((0, .07, 0)), V((sg * w * .45, .07 + h, .02)), V((sg * w, .07 + h * .8, 0)), V((sg * w * .65, .1, 0))]
+            v, f = sweep([L @ p for p in loop], .042, n=6, samples=18, closed=True, flat=1.6); P.add(v, f, P.C('trim'), 'back')
+    v, f = blob(L @ V((0, .1, 0)), (.07, .06, .07), 3); P.add(v, f, P.C('detail'), 'back')
+    for x, y in ((-.21, .1), (.21, -.02), (-.2, -.22), (.2, -.26), (.22, .16)):   # stars on the paper
+        v, f = pillow(_star(.055, .026), .012, .03); P.add(xform(v, M @ TRS((x, y - .02, -.252), (0, math.pi, x))), f, P.C('detail'), 'back', glow=True)
+    _straps(P, P.C('trim', -.1))
+
+def back_snowwings(P):
+    """wings made of frost: snowflake spars and glassy panes"""
+    for s in (1, -1):
+        mir = Matrix.Diagonal((s, 1, 1, 1)); base = TRS((s * .14, 1.36, -.44)) @ mir @ TRS((0, 0, 0), (0, .42, 0))
+        flip = (lambda fs: fs) if s > 0 else (lambda fs: [tuple(reversed(x)) for x in fs])
+        for a, L in ((1.12, 1.08), (.62, 1.2), (.12, 1.04), (-.42, .8)):
+            d = V((math.cos(a), math.sin(a), 0)); n = V((-math.sin(a), math.cos(a), 0))
+            v, f = sweep([base @ (d * .02), base @ (d * L)], lambda t: .034 * (1 - t) + .01, n=6, samples=10); P.add(v, f, P.C('main'), 'back')
+            for t in (.34, .56, .76):   # snowflake barbs
+                w = .27 * (1.12 - t) * L
+                for sg in (1, -1):
+                    v, f = sweep([base @ (d * L * t), base @ (d * (L * t + w * .75) + n * sg * w * .75)], lambda q: .02 * (1 - q) + .006, n=5, samples=4); P.add(v, f, P.C('main', .08), 'back')
+            out = [(0, 0), (.1 * L, .35 * L), (.075 * L, .68 * L), (0, .96 * L), (-.075 * L, .68 * L), (-.1 * L, .35 * L)]
+            v, f = pillow(out, .008, .06); P.add(xform(v, base @ TRS((0, 0, -.012), (0, 0, a - math.pi / 2))), flip(f), P.C('trim'), 'back', glow='sheer')
+            c = base @ (d * L); v, f = lathe([(-.075, 0), (0, .042), (.075, 0)], 6, 1.0); P.add(xform(v, Matrix.Translation(c)), f, P.C('detail'), 'back', glow=True)
+        v, f = blob(base @ V((0, 0, 0)), (.1, .12, .07), 3); P.add(v, f, P.C('detail'), 'back', glow=True)
+
 PARTS = {k: v for k, v in globals().items() if k.split('_')[0] in ('hair', 'hat', 'face', 'top', 'bottoms', 'shoes', 'back', 'neck') and callable(v) and '_' in k
          and k not in ('hair_cap', 'face_eyes')}
 
@@ -1856,6 +2103,12 @@ SAMPLE_LOOKS = {
     'mon_hunter':   dict(hair='hair_short', hairColour='#5a3a2a', skin='#e0a878', hat='mon_hunter_hat', face=None, top='mon_hunter_top', bottoms='mon_hunter_bottoms', shoes='mon_hunter_shoes', back='mon_hunter_back', neck=None),
     'mon_creature': dict(hair='hair_long', hairColour='#1e1a18', skin='#c9d3b8', hat=None, face='mon_creature_face', top='mon_creature_top', bottoms='mon_creature_bottoms', shoes='mon_creature_shoes', back=None, neck=None),
     'mon_bride':    dict(hair='hair_long', hairColour='#2a1d18', skin='#e8e0d8', hat='mon_bride_hat', face=None, top='mon_bride_top', bottoms='bottoms_trousers', shoes='mon_bride_shoes', back=None, neck=None),
+    # Winterlight Festival (js/holidays-data.js)
+    'win_gloom':  dict(hair='hair_short', hairColour='#2a1d18', skin='#ffe0c8', hat='win_gloom_hat', face=None, top='win_gloom_top', bottoms='bottoms_trousers', shoes='win_shoes', back='win_gloom_back', neck=None),
+    'win_dragon': dict(hair='hair_braids', hairColour='#c98a4a', skin='#e0a878', hat='win_dragon_hat', face=None, top='win_dragon_top', bottoms='win_bottoms', shoes='win_shoes', back='win_dragon_back', neck=None),
+    'win_arcane': dict(hair='hair_long', hairColour='#b8442a', skin='#ffd9bd', hat='win_arcane_hat', face='face_glasses', top='win_arcane_top', bottoms='win_bottoms', shoes='win_shoes', back='win_arcane_back', neck=None),
+    'win_pixel':  dict(hair='hair_spiky', hairColour='#5a3a2a', skin='#a46c44', hat='win_pixel_hat', face=None, top='win_pixel_top', bottoms='win_bottoms', shoes='win_shoes', back='win_pixel_back', neck=None),
+    'win_hub':    dict(hair='hair_long', hairColour='#f4e4b0', skin='#7d5032', hat='win_hub_hat', face=None, top='win_hub_top', bottoms='win_bottoms', shoes='win_shoes', back='win_hub_back', neck=None),
     'bat':    dict(hair='hair_bob', hairColour='#a956f0', hat='hat_batears', top='top_tee', bottoms='bottoms_stripes', shoes='shoes_boots', back='back_batwings', neck=None),
 }
 

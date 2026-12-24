@@ -4,7 +4,7 @@
 // Uni's name (Vampip, Vamplet, Vampdusk ...) or, for titles, its last word (Count Grimdusk, Duke Grimdusk).
 import fs from 'node:fs'; import path from 'node:path'; import vm from 'node:vm'; import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), ctx = {}; vm.createContext(ctx);
-vm.runInContext(fs.readFileSync(path.join(root, 'js/data.js'), 'utf8') + ';globalThis.D={ALL_UNIS,UNIS,LANDS,LAND_ORDER}', ctx);
+vm.runInContext(fs.readFileSync(path.join(root, 'js/data.js'), 'utf8') + '\n' + fs.readFileSync(path.join(root, 'js/holidays-data.js'), 'utf8') + ';globalThis.D={ALL_UNIS,UNIS,LANDS,LAND_ORDER}', ctx);
 const { ALL_UNIS, UNIS, LANDS, LAND_ORDER } = ctx.D, by = Object.fromEntries(ALL_UNIS.map((u) => [u.id, u])), bad = [], used = new Map();
 const shared = (a, b) => { let i = 0; while (i < a.length && a[i] === b[i]) i++; return i; };
 for (const u of ALL_UNIS) {
