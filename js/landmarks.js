@@ -14,7 +14,7 @@
    ===================================================================== */
 import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { toonMat, buildScenery, registerInk, registerTint } from './models.js?v=20261224.0832';
+import { toonMat, buildScenery, registerInk, registerTint } from './models.js?v=20261224.0904';
 
 const DIR = 'models/landmarks/';
 const DEG = Math.PI / 180;

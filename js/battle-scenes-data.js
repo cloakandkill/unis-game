@@ -119,7 +119,7 @@ export const BATTLE_SCENES = {
     birds: { kind: 'bird', colour: '#ffffff', count: 4, size: 0.7 },
     leader: { sky: { top: '#3a5ad8', middle: '#ff9a9a', horizon: '#ffe0a0' }, particles: { count: 44 } },
     boss: { sky: { top: '#1a0c4a', middle: '#6a2cb0', horizon: '#ff7ae0', stars: 1, disc: { kind: '', glowSize: 0 } }, lightning: 0.7,
-      light: { sky: '#f4e0ff', ground: '#5a4a90', rim: '#ff7ae8', rimPower: 2 }, particles: { kind: 'square', colours: ['#ff7ae8', '#7af0ff', '#ffffff'], count: 60, rise: 1.1, size: 0.11 } },
+      light: { sky: '#f4e0ff', ground: '#5a4a90', rim: '#ff7ae8', rimPower: 2 }, particles: { kind: 'square', colours: ['#7af0ff', '#ffffff'], count: 30, rise: 1.1, size: 0.09 } },
   },
 };
 

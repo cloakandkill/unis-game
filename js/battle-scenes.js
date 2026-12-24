@@ -13,7 +13,7 @@
    camera moves near things more than far ones.
    ===================================================================== */
 import * as THREE from 'three';
-import { BATTLE_SCENES, SCENE_SETTINGS as SET, SCENE_VIEWS } from './battle-scenes-data.js?v=20261224.0832';
+import { BATTLE_SCENES, SCENE_SETTINGS as SET, SCENE_VIEWS } from './battle-scenes-data.js?v=20261224.0904';
 
 const rgb = (h) => { const c = new THREE.Color(h); c.convertLinearToSRGB(); return new THREE.Vector3(c.r, c.g, c.b); };   // the shader works in plain screen colours
 const isObj = (o) => o && typeof o === 'object' && !Array.isArray(o);
@@ -70,10 +70,15 @@ function tidy(keep) {
   for (const [k, e] of PICS) if (drop.includes(e.land)) { e.dead = true; e.tex?.forEach((t) => t?.dispose()); PICS.delete(k); }
 }
 /* get a land's battle and catch pictures ready (called from the map when a wild Uni is near) */
-export function preloadScene(land) {
+export function preloadScene(land, renderer) {
   if (!hasScene(land)) return; const P = BATTLE_SCENES[land].pictures;
-  for (const k of ['battle', 'catch']) if (P[k]) picture(P[k], land);
+  for (const k of ['battle', 'catch']) if (P[k]) {
+    const e = picture(P[k], land); if (!renderer || e.warm) continue; e.warm = true;   // hand them to the graphics chip one by one, so opening the battle doesn't stutter
+    e.p.then((t) => t?.forEach((x, i) => { if (x) setTimeout(() => { if (!e.dead) try { renderer.initTexture(x); } catch (err) { /* it uploads on first use instead */ } }, 120 * (i + 1) + (k === 'catch' ? 400 : 0)); }));
+  }
+  if (renderer && !warmed) { warmed = true; BACKS.forEach((b, i) => setTimeout(() => { try { renderer.compileAsync?.(b.scene, b.cam)?.catch?.(() => {}); } catch (e) { /* compiled on first use instead */ } }, 300 + i * 400)); }
 }
+let warmed = false; const BACKS = [];
 /* ---------- one small texture of noise and stars, shared by every scene ---------- */
 let NOISE = null;
 function noiseTexture() {
@@ -205,7 +210,7 @@ export class SceneBackdrop {
     this.quad = new THREE.Mesh(tri, this.mat); this.quad.frustumCulled = false; this.quad.renderOrder = -1000; this.quad.visible = false; scene.add(this.quad);
     this.black = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1); this.black.needsUpdate = true;
     this.still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;   // the phone asks for less motion
-    this.off = new THREE.Vector3(); listeners.add(this._q = () => this.requality());
+    BACKS.push(this); this.off = new THREE.Vector3(); listeners.add(this._q = () => this.requality());
   }
   get on() { return this.quad.visible; }
   /* put up a land's scene. variant: '', 'leader' or 'boss'. returns its settings (null: no scene for this land) */
