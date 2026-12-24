@@ -89,7 +89,9 @@ the whole website is public.
 | in the park (within `GEO.parkRadiusMetres`, 700 m) | park map + real streets around it | each land's own | GPS |
 | near the park (parking lot, hotels, within `parkFrameMetres`, 3 km) | park map + real map, lined up | park lands inside the park; biomes outside | GPS |
 | anywhere else | real map only | biomes | GPS |
-| GPS off, location blocked, or dev "Fake location" | park map + real streets around the park | park lands | tap to walk |
+| tap to walk (dev tools, or a `PLAYER_PERKS.tapToWalk` player) | the same map live GPS would show: real map when away, park map at the park | as for GPS | taps; starts at the GPS spot |
+| GPS off or location blocked, with tap to walk | park map + real streets around the park | park lands | taps, from where the explorer is |
+| dev "Go to <land>" | park map, in that land | park lands | taps |
 | dev "World GPS: Park around me" | the park laid out around you (as before) | park lands | GPS |
 | dev "World GPS: All Dark Universe" (any land) | real map at your real spot, in that land's colours | only that land | GPS |
 
@@ -307,3 +309,18 @@ woods, parks or footpaths there may be no springs nearby; resting and the revive
 - Near the date line (180° longitude) tiles on the far side aren't placed.
 - If OpenFreeMap is down, the map shows plain ground and everything else keeps
   working (biomes fall back to your faction's land).
+
+## Tap to walk starts where you are
+
+Tap to walk (dev tools, or a player on `PLAYER_PERKS.tapToWalk`) starts the explorer at the player's real
+GPS spot, on the same map live GPS would show: the real map with its springs, boss platforms and Unis when
+they're away from the park, the park map when they're at it. After that, taps move the explorer and GPS
+doesn't. Setting: `TUNING.tapStart.atGps` (false: start where the explorer already is).
+
+- **No location yet** (just opened, or an iPhone still asking): the explorer stays put, the game says it's
+  finding them, and the first location moves them there ("Found you").
+- **Location refused:** it starts where the explorer is (the park entrance on a new game) and says
+  location is off.
+- **Switching it off** ("📍 My GPS"): back on live GPS from the real spot.
+- **Reload with it on** (perk players keep it on): it starts at the GPS spot again once the phone finds it.
+- **Dev "Go to <land>"** jumps into that land on the park map instead.

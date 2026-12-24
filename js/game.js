@@ -6,32 +6,32 @@
    battle · catching · team/bag/dex sheets · friends & trading · boot
    ===================================================================== */
 import * as THREE from 'three';
-import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261224.1808';
-import { connect } from './net.js?v=20261224.1808';
-import { tickAnims } from './models.js?v=20261224.1808';
-import { FIREBASE, DEV } from './config.js?v=20261224.1808';
-import { DEV_TOOLS } from './dev-tools.js?v=20261224.1808';
-import * as DIAG from './diag.js?v=20261224.1808';
-import * as PERM from './perms.js?v=20261224.1808';
-import { resolveLandmarks } from './landmarks.js?v=20261224.1808';
-import * as OUT from './outfits.js?v=20261224.1808';
-import * as LEAD from './leaders.js?v=20261224.1808';   // land leaders (LEADERS in data.js)
-import * as AU from './audio.js?v=20261224.1808';   // music, Uni cries and sound effects, made in code (SOUND in data.js)
-import * as TU from './tutorial.js?v=20261224.1808';   // the short tutorial for new players (TUTORIAL in data.js)
-import * as PH from './photo.js?v=20261224.1808';   // AR photo mode (PHOTO in data.js)
-import * as QU from './quests.js?v=20261224.1808';   // daily quests (QUESTS in data.js)
-import * as STA from './status.js?v=20261224.1808';   // battle status effects: burn, poison, sleep, paralysis, freeze (STATUS in data.js)
-import * as PL from './places.js?v=20261224.1808';   // healing springs and boss platforms on the real map (REAL_PLACES in data.js)
-import * as RAID from './raids.js?v=20261224.1808';   // ritual bosses (RAIDS in data.js)
-import { WM } from './worldmap.js?v=20261224.1808';
-import { paintParkMap, themeOf } from './themes.js?v=20261224.1808';
-import * as EV from './events.js?v=20261224.1808';
-import * as EVO from './evolve.js?v=20261224.1808';
-import * as UB from './unibox.js?v=20261224.1808';
-import * as SOC from './social.js?v=20261224.1808';
-import * as AUTH from './auth.js?v=20261224.1808';
-import * as MY from './mythic.js?v=20261224.1808';
-import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261224.1808';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
+import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261224.1813';
+import { connect } from './net.js?v=20261224.1813';
+import { tickAnims } from './models.js?v=20261224.1813';
+import { FIREBASE, DEV } from './config.js?v=20261224.1813';
+import { DEV_TOOLS } from './dev-tools.js?v=20261224.1813';
+import * as DIAG from './diag.js?v=20261224.1813';
+import * as PERM from './perms.js?v=20261224.1813';
+import { resolveLandmarks } from './landmarks.js?v=20261224.1813';
+import * as OUT from './outfits.js?v=20261224.1813';
+import * as LEAD from './leaders.js?v=20261224.1813';   // land leaders (LEADERS in data.js)
+import * as AU from './audio.js?v=20261224.1813';   // music, Uni cries and sound effects, made in code (SOUND in data.js)
+import * as TU from './tutorial.js?v=20261224.1813';   // the short tutorial for new players (TUTORIAL in data.js)
+import * as PH from './photo.js?v=20261224.1813';   // AR photo mode (PHOTO in data.js)
+import * as QU from './quests.js?v=20261224.1813';   // daily quests (QUESTS in data.js)
+import * as STA from './status.js?v=20261224.1813';   // battle status effects: burn, poison, sleep, paralysis, freeze (STATUS in data.js)
+import * as PL from './places.js?v=20261224.1813';   // healing springs and boss platforms on the real map (REAL_PLACES in data.js)
+import * as RAID from './raids.js?v=20261224.1813';   // ritual bosses (RAIDS in data.js)
+import { WM } from './worldmap.js?v=20261224.1813';
+import { paintParkMap, themeOf } from './themes.js?v=20261224.1813';
+import * as EV from './events.js?v=20261224.1813';
+import * as EVO from './evolve.js?v=20261224.1813';
+import * as UB from './unibox.js?v=20261224.1813';
+import * as SOC from './social.js?v=20261224.1813';
+import * as AUTH from './auth.js?v=20261224.1813';
+import * as MY from './mythic.js?v=20261224.1813';
+import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261224.1813';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
 {
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -575,7 +575,8 @@ function worldState() {
 }
 function update(dt) {
   G.t += dt;
-  const real = gpsActive() && !!GPS.real; if (real !== G.real) realSwitch(real);   // GPS on the real-world map, or the park map
+  const real = (gpsActive() || (tapOnGps() && !!GPS.map)) && !!GPS.real; if (real !== G.real) realSwitch(real);   // GPS on the real-world map, or the park map (tap to walk uses the same map as GPS)
+  tapStartAtGps();
   G.lastFramePark = WM.isParkFrame;
   const ox = G.px, oy = G.py;   // for egg walking distance
   // walk along the route
@@ -1727,7 +1728,7 @@ function showMenu() {
   AUTH.wireMenu(body);
   body.querySelector('#mGps')?.addEventListener('click', () => { setLocClosed(false); startGps(); closeSheet(); });
   body.querySelector('#mPerm').onclick = () => checkPerms();
-  body.querySelector('#mTap')?.addEventListener('click', () => { setTapWalk(!tapMode()); closeSheet(); toast(tapMode() ? 'Tap to walk is on: tap the map to move' : 'Back on live GPS'); });
+  body.querySelector('#mTap')?.addEventListener('click', () => { closeSheet(); setTapWalk(!tapMode()); if (!tapMode()) toast('Back on live GPS'); });
   let taps = 0; body.querySelector('#ver').onclick = () => { if (++taps >= 7) { taps = 0; askDev(); } };
   body.querySelector('#reset').onclick = async () => {
     const ok = await modal('Start over?', 'This erases your Unis and items.', [{ label: 'Erase and restart', value: 1, cls: 'danger' }, { label: 'Cancel', value: 0 }]);
@@ -2078,7 +2079,7 @@ async function startGame() {
     walkTo: (x, y) => setDest(x, y), startRaid, claimRaid, rollShiny: () => rollShiny(1), now: () => EV.now(), hash32: EV.hash32, prng: EV.prng,
     db: () => (dbReady && DB && UID ? DB : null), uid: () => UID });
   MY.init({ S: () => S, G, SPECIES, save, toast, avgLevel, inPark: () => !G.real && !WORLD.on && located(), landHere: () => landHere(G.px, G.py), view: () => (GFX_OK && VIEW === 'map' ? VIEWS.world : null) });
-  if (S.tapWalk && tapPerk()) DEVSTATE.fakeLoc = true;   // a tap-to-walk player left it on last time
+  if (S.tapWalk && tapPerk()) { DEVSTATE.fakeLoc = true; G.tapPlaced = false; G.tapWaited = true; }   // a tap-to-walk player left it on last time: they start at their GPS spot again once the phone finds it
   updateModeChip(); await buildMap(); show('map');
   if (located() && !shared()) for (let i = 0; i < 5; i++) spawnWild();
   syncClock(); setTimeout(syncClock, 20000);   // again once sign-in has finished
@@ -2201,7 +2202,7 @@ function worldGeoToMap(lat, lon) {
    floating origin may move; then everything on the map moves with it. */
 function mapFromGeo(lat, lon) {
   if (WORLD.on && !WORLD.land) { GPS.real = false; return worldGeoToMap(lat, lon); }
-  const park = geoToMap(lat, lon), real = GPS.on && !DEVSTATE.fakeLoc && ((WORLD.on && WORLD.land) || (park.metres >= GEO.parkRadiusMetres && WM.playAnywhere()));   // GPS off / fake location: exploring the park map
+  const park = geoToMap(lat, lon), real = GPS.on && (!DEVSTATE.fakeLoc || tapOnGps()) && ((WORLD.on && WORLD.land) || (park.metres >= GEO.parkRadiusMetres && WM.playAnywhere()));   // GPS off / fake location: exploring the park map
   GPS.real = !!real;
   if (!real) { WM.useParkFrame(); return park; }
   const r = WM.geoToMap(lat, lon); if (r.shift) shiftWorld(r.shift[0], r.shift[1]);
@@ -2293,9 +2294,31 @@ const tapAllowed = () => DEVSTATE.unlocked || tapPerk();
 const tapMode = () => DEVSTATE.fakeLoc && tapAllowed();
 const tapLabel = () => DEVSTATE.unlocked ? 'Tap to walk (dev)' : 'Tap to walk';
 function setTapWalk(on) {   // players on PLAYER_PERKS.tapToWalk (and dev mode): remembered with the game
-  DEVSTATE.fakeLoc = !!on && tapAllowed(); G.route = null;
+  DEVSTATE.fakeLoc = !!on && tapAllowed(); G.route = null; DEVSTATE.teleported = false; G.tapPlaced = false;
   if (S && tapPerk()) { S.tapWalk = DEVSTATE.fakeLoc; save(); }
-  if (GPS.fix) gpsFix(GPS.fix); updateModeChip();
+  if (GPS.fix) gpsFix(GPS.fix); updateModeChip(); updateLocHelp();
+  if (DEVSTATE.fakeLoc) tapStartNote();
+}
+/* Tap to walk starts where the player really is (TUNING.tapStart in data.js): on the real map when they're
+   away from the park, on the park map when they're there. It waits for the phone's first location; until
+   then (or if location is off) the explorer stays where it is and the player is told why. After the start,
+   taps move the explorer and GPS no longer does. A dev "Go to <land>" jump skips this (DEVSTATE.teleported). */
+const tapOnGps = () => tapMode() && !DEVSTATE.teleported && (typeof TUNING === 'undefined' || TUNING.tapStart?.atGps !== false);
+function tapStartAtGps() {
+  if (!tapOnGps() || G.tapPlaced || !GPS.map || G.real !== !!GPS.real) return;   // waits for a location, and for the map to switch first
+  const [x, y] = GPS.map; G.tapPlaced = true;
+  G.px = x; G.py = y; G.bx = x - 30; G.by = y + 20; G.route = null; G.goal = null; G.gAnchor = null;
+  if (GFX_OK) VIEWS.world.target.set(x * .1, 1.5, y * .1);
+  if (G.tapWaited) toast('Found you: tap to walk starts where you are now.', 2600);
+  G.tapWaited = false;
+}
+function tapStartNote() {
+  if (!tapOnGps()) return;
+  if (GPS.map) return toast('Tap to walk starts where you are: tap the map where you want to go. "My GPS" at the top turns it off.', 3600);
+  G.tapWaited = true;
+  if (GPS.blocked || GPS.errName === 'PERMISSION_DENIED' || !navigator.geolocation) return toast("Location is off for EPIC, so tap to walk starts here. Turn location on and you'll start where you are.", 4200);
+  if (!GPS.started && navigator.geolocation) startGps();   // this tap counts for the location prompt (iPhone needs one)
+  toast("Finding your location... tap to walk will start you there as soon as your phone finds it. You can tap to walk meanwhile.", 4200);
 }
 /* wild Unis, chests and mythicals only appear around a real position (live GPS, or dev tap-to-walk),
    never around the park entrance the map shows while the phone is still finding you */
@@ -2377,7 +2400,7 @@ const devApi = {
   forceShiny: (now = true) => { DEVSTATE.forceShiny = true; return now ? spawnWild(false) : false; },   // next wild spawn is shiny; spawns it close by now if it can
   walkKm: (km) => addWalk(km * 1000), eggHours: (h) => { for (const i of S.incubators) if (i.t) i.t -= h * 3600e3; eggClock(); save(); }, giveEgg: (tier, land) => giveEgg(tier, land),
   unlockAllOutfits: () => OUT.devUnlockAll(), outfits: OUT,
-  teleport: (lid) => { const L = LANDS[lid]; DEVSTATE.fakeLoc = true; G.px = L.x; G.py = L.y + (lid === 'hub' ? 160 : 0); G.bx = G.px - 30; G.by = G.py + 20; G.route = null; updateModeChip(); toast(`Teleported to ${L.name}`); },
+  teleport: (lid) => { const L = LANDS[lid]; DEVSTATE.fakeLoc = true; DEVSTATE.teleported = true; G.tapPlaced = true; if (GPS.fix) gpsFix(GPS.fix); G.px = L.x; G.py = L.y + (lid === 'hub' ? 160 : 0); G.bx = G.px - 30; G.by = G.py + 20; G.route = null; updateModeChip(); toast(`Teleported to ${L.name}`); },
 };
 async function showDiag() {
   const gps = { 'GPS mode': gpsActive() ? (WORLD.on ? 'World GPS' + (WORLD.land ? ' (' + LANDS[WORLD.land].name + ')' : ' (park around me)') : 'park GPS') : 'explore', 'GPS last fix': GPS.fixAt ? Math.round((Date.now() - GPS.fixAt) / 1000) + ' s ago, about ' + Math.round(GPS.acc || 0) + ' m accurate' : 'none yet',
@@ -2454,8 +2477,7 @@ function showDev() {
   on('[data-pt]', (b) => { DEVSTATE.pretend.time = b.dataset.pt || undefined; G.wild = G.wild.filter((w) => w.keep); toast('Spawns now follow: ' + (b.dataset.pt || 'the real clock')); showDev(); });
   on('[data-pn]', (b) => { DEVSTATE.pretend.near = b.dataset.pn || undefined; G.wild = G.wild.filter((w) => w.keep); toast('Spawns now follow: ' + (b.dataset.pn || 'the real map')); showDev(); });
   /* tap to walk: turning it on closes the panel straight away, so the next tap on the map walks (iPhone: no hunting for the close button) */
-  const devTap = () => { DEVSTATE.fakeLoc = !DEVSTATE.fakeLoc; G.route = null; if (GPS.fix) gpsFix(GPS.fix); updateModeChip(); updateLocHelp();
-    if (DEVSTATE.fakeLoc) { closeSheet(); toast('Tap to walk is on: tap the map where you want to go. "My GPS" at the top turns it off.', 3600); } else { closeSheet(); toast('Back on live GPS', 1800); } };
+  const devTap = () => { closeSheet(); setTapWalk(!DEVSTATE.fakeLoc); if (!DEVSTATE.fakeLoc) toast('Back on live GPS', 1800); };
   on('#dGps', devTap); on('#dTapTop', devTap); on('#dCloseTop', closeSheet); on('#dCloseEnd', closeSheet);
   on('#dGpsOff', () => { GPS.on = !GPS.on; if (GPS.on) startGps(); else if (GPS.fix) gpsFix(GPS.fix); updateModeChip(); showDev(); });
   const pickU = () => ({ sid: body.querySelector('#dUni').value, lvl: clamp(+body.querySelector('#dLvl').value || 5, 1, 100), shiny: body.querySelector('#dShiny').checked });

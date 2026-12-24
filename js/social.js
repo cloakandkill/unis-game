@@ -14,9 +14,9 @@
    game.js calls: init(ctx), start(db, uid), publish(), open(tab),
    onGps(lat, lon), chestGift(land), busy(), stop()
    ===================================================================== */
-import * as OUT from './outfits.js?v=20261224.1808';
-import * as PVP from './pvp.js?v=20261224.1808';
-import * as EVO from './evolve.js?v=20261224.1808';   // the classic first form in trades and player cards
+import * as OUT from './outfits.js?v=20261224.1813';
+import * as PVP from './pvp.js?v=20261224.1813';
+import * as EVO from './evolve.js?v=20261224.1813';   // the classic first form in trades and player cards
 
 const D = typeof SOCIAL !== 'undefined' ? SOCIAL : null;
 const $ = (s, el = document) => el.querySelector(s);
