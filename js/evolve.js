@@ -1,6 +1,6 @@
 /* =====================================================================
    EPIC / UNIS — EVOLUTIONS
-   Every Uni evolves three times (base -> stage 1 -> 2 -> final form).
+   Every Uni evolves four times (classic -> base -> stage 1 -> 2 -> final form).
    All the data lives in EVOLUTIONS at the end of data.js (guide:
    docs/EVOLUTIONS.md); the forms themselves are in EVO_FORMS and the
    game's SPECIES table holds both base Unis and forms.
@@ -21,13 +21,14 @@
    onWalk(km), repair(save). Saves gain only optional fields:
    u.buddyKm, u.evoSnooze, S.stats.evolved, S.stats.finalForms.
    ===================================================================== */
-import * as AU from './audio.js?v=20261224.1803';   // sounds (SOUND in data.js)
-import { DEV_TOOLS } from './dev-tools.js?v=20261224.1803';
+import * as AU from './audio.js?v=20261224.1808';   // sounds (SOUND in data.js)
+import { DEV_TOOLS } from './dev-tools.js?v=20261224.1808';
 
 const E = typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : { lines: [], times: {}, items: {}, wild: [1, 0, 0, 0] };
 const FORMS = typeof EVO_FORMS !== 'undefined' ? EVO_FORMS : [];
 let X = null;                       // hooks from game.js (see init)
-const SP = (id) => X?.SPECIES?.[id];
+const ALL = Object.fromEntries((typeof ALL_UNIS !== 'undefined' ? ALL_UNIS : []).map((u) => [u.id, u]));
+const SP = (id) => X?.SPECIES?.[id] || ALL[id];   // works before init too: saves are read first
 const S = () => X?.S?.();
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -49,7 +50,32 @@ const timeText = (k) => { const w = E.times[k]; return w ? `${w.label} (${fmtHou
 
 /* ------------------------------ lines ------------------------------ */
 export function baseOf(sid) { return SP(sid)?.evo?.line || sid; }
-export function lineOf(sid) { const b = SP(baseOf(sid)); if (!b) return []; const out = [b]; let n = b; while (n?.evo?.next && SP(n.evo.next)) { n = SP(n.evo.next); out.push(n); } return out; }
+/* the whole line, first form first: classic, base, stage 1, 2, 3 (a Uni without a classic starts at its base) */
+export function lineOf(sid) { const b = SP(baseOf(sid)); if (!b) return []; const out = [b]; let n = b; const c = classicOf(b.id); if (c) out.unshift(SP(c)); while (n?.evo?.next && SP(n.evo.next)) { n = SP(n.evo.next); out.push(n); } return out; }
+/* ---- the classic first form (EVOLUTIONS.classic): id <base>_0 ---- */
+export const isClassic = (sid) => !!SP(sid)?.evo?.classic;
+export const classicOf = (base) => (SP(base + '_0')?.evo?.classic ? base + '_0' : null);
+/* the form a line starts at: for = 'eggs' or 'starters' */
+export const firstForm = (sid, what = 'eggs') => { const b = baseOf(sid), C = E.classic; return (C && C.on !== false && C[what] !== false && classicOf(b)) || b; };
+/* Saves, trades and player cards store a classic as its base id plus cl: 1. A phone that still runs an older
+   build then shows the base Uni; with the _0 id it would not know the Uni and would drop it from the save. */
+export const pack = (o) => (o && isClassic(o.sid) ? { ...o, sid: baseOf(o.sid), cl: 1 } : o);
+export function unpack(o) { if (o && o.cl) { delete o.cl; const c = SP(o.sid)?.evo?.line === o.sid && classicOf(o.sid); if (c) o.sid = c; } return o; }
+export const sidOf = (o) => (o?.cl && SP(o.sid)?.evo?.line === o.sid && classicOf(o.sid)) || o?.sid;
+export const packSave = (s) => ({ ...s, unis: (s.unis || []).map(pack), eggs: (s.eggs || []).map(pack) });
+/* a Uni joins you (caught, hatched, traded, starter): dex counts. A classic also counts for its line's dex entry,
+   land and type totals, which are kept under the base id. */
+export function gained(s, u) {
+  for (const id of isClassic(u.sid) ? [u.sid, baseOf(u.sid)] : [u.sid]) s.caught[id] = (s.caught[id] || 0) + 1;
+  s.seen[u.sid] = 1; if (u.shiny) s.shinies[u.sid] = 1;
+}
+/* which form stands for a line in the dex: the base Uni once you've met it, its classic until then; null = nothing met yet */
+export function dexFace(s, base) {
+  const c = classicOf(base); if (s.seen?.[base] || !c) return s.seen?.[base] || s.caught?.[base] ? SP(base) : null;
+  return s.seen?.[c] || s.caught?.[c] ? SP(c) : s.caught?.[base] ? SP(base) : null;
+}
+/* has this exact form been met? (a base id can be in `caught` because of its classic) */
+export const known = (s, id) => !!(s?.seen?.[id] || (s?.caught?.[id] && !s?.caught?.[id + '_0']));
 export const stageOf = (sid) => SP(sid)?.evo?.stage || 0;
 export const nextOf = (sid) => { const n = SP(sid)?.evo?.next; return n ? SP(n) : null; };
 export const isFinal = (sid) => !!SP(sid)?.evo && !SP(sid).evo.next;
@@ -73,13 +99,17 @@ export function ruleText(f) {
 
 /* ------------------------------ wild spawns ------------------------------
    A wild Uni whose level reaches a stage's evolution level shows up as
-   that stage with chance EVOLUTIONS.wild[stage] (highest stage first). */
+   that stage with chance EVOLUTIONS.wild[stage] (highest stage first).
+   Below the level where a classic evolves it is always a classic, and
+   above it EVOLUTIONS.classic.wild of them are. */
 export function wildForm(sid, lvl, rnd = Math.random) {
-  const line = lineOf(sid); if (line.length < 2 || line[0].id !== sid) return sid;
+  if (baseOf(sid) !== sid) return sid;
+  const line = lineOf(sid).filter((f) => !f.evo?.classic), C = E.classic, c = C && C.on !== false && classicOf(sid);
   for (let s = line.length - 1; s >= 1; s--) {
     const f = line[s], p = E.wild?.[s] || 0;
     if (p > 0 && lvl >= (f.evolve?.level || 999) && rnd() < p) return f.id;
   }
+  if (c && (lvl < (line[0].evolve?.level || 0) || rnd() >= 1 - (C.wild ?? 0))) return c;   // the top of the roll, so it never overlaps the evolved forms (shared spawns use one roll)
   return sid;
 }
 
@@ -105,7 +135,8 @@ export async function evolve(u, opts = {}) {
     if (c.item && !opts.force) s.items[c.item] = Math.max(0, (s.items[c.item] || 0) - 1);
     u.sid = to.id; delete u.evoSnooze; u.buddyKm = 0; u.evolvedAt = Date.now();
     u.hp = Math.max(u.hp > 0 ? 1 : 0, u.hp + X.stats(u).hp - before);
-    s.caught[to.id] = (s.caught[to.id] || 0) + 1; s.seen[to.id] = 1; if (u.shiny) s.shinies[to.id] = 1;
+    s.caught[to.id] = isClassic(from.id) ? Math.max(1, s.caught[to.id] || 0) : (s.caught[to.id] || 0) + 1; s.seen[to.id] = 1;   // a classic was already counted under its base id
+    if (u.shiny) s.shinies[to.id] = 1;
     s.stats = s.stats || {}; s.stats.evolved = (s.stats.evolved || 0) + 1; if (!to.evo?.next) s.stats.finalForms = (s.stats.finalForms || 0) + 1;
     X.save(); done = true;
     if (!opts.instant) await finale(u, oldName, to);
@@ -204,7 +235,7 @@ function pump() {
     clearInterval(pumpTimer); pumpTimer = null;
     const u = X.byUid(QUEUE.shift());
     if (u && canEvolve(u)) {
-      const st = status(u), seen = S().seen?.[st.to.id] || S().caught?.[st.to.id];
+      const st = status(u), seen = known(S(), st.to.id);
       const v = await X.modal(`${X.nameOf(u)} can evolve!`, seen ? `It's ready to evolve into ${st.to.name}.` : "It's ready to evolve... something is happening to it!", [{ label: st.needs.some((n) => n.kind === 'item') ? `Evolve now (uses ${ITEMS[st.to.evolve.item]?.name || 'the item'})` : 'Evolve now', value: 'go', cls: 'primary' }, { label: 'Later', value: 0 }],
         `<div style="display:flex;align-items:center;justify-content:center;gap:6px"><div style="width:96px">${ART.uni(SP(u.sid), { shiny: u.shiny, noMarker: true })}</div><div style="font-size:26px">➜</div><div style="width:96px;${seen ? '' : 'filter:brightness(0) opacity(.75)'}">${ART.uni(st.to, { shiny: u.shiny, noMarker: true })}</div></div>${st.needs.some((n) => n.kind === 'item') ? `<p class="note">Uses 1 ${esc(ITEMS[st.to.evolve.item]?.name)}.</p>` : ''}`);
       if (v === 'go') await evolve(u); else { u.evoSnooze = u.lvl; X.save(); X.toast('You can evolve it later: tap Evolve on its stats page (Team or Unibox)'); }
@@ -254,8 +285,8 @@ export function lineHtml(sp, opts = {}) {
   const s = S(), line = lineOf(sp.id); if (line.length < 2) return '';
   const cur = opts.current;
   const cells = line.map((f, i) => {
-    const known = !!(s?.seen?.[f.id] || s?.caught?.[f.id]);
-    return `${i ? `<div class="evoArrow"><span>➜</span><small>${esc(ruleText(f))}</small></div>` : ''}<div class="evoCell${f.id === cur ? ' cur' : ''}">${mini(f, opts.shiny, opts.size || 54, known || f.id === cur)}<small>${known || f.id === cur ? esc(f.name) : '???'}</small></div>`;
+    const met = known(s, f.id);
+    return `${i ? `<div class="evoArrow"><span>➜</span><small>${esc(ruleText(f))}</small></div>` : ''}<div class="evoCell${f.id === cur ? ' cur' : ''}">${mini(f, opts.shiny, opts.size || 54, met || f.id === cur)}<small>${met || f.id === cur ? esc(f.name) : '???'}</small></div>`;
   }).join('');
   return `<div class="evoLine">${cells}</div>`;
 }
@@ -268,7 +299,7 @@ export function uniBlock(u) {
   const st = status(u);
   let h = `<h4>Evolution</h4>${lineHtml(SP(u.sid), { current: u.sid, shiny: u.shiny, size: 50 })}`;
   if (!st) return h + `<p class="note">${esc(SP(u.sid).name)} is a final form.</p>`;
-  const seen = S()?.seen?.[st.to.id] || S()?.caught?.[st.to.id];
+  const seen = known(S(), st.to.id);
   h += `<p class="note" style="margin-bottom:2px">Next: <b>${seen ? esc(st.to.name) : '???'}</b></p><ul class="evoNeeds">${st.needs.map((n) => `<li class="${n.met ? 'ok' : 'no'}">${n.met ? '✔' : '✘'} ${esc(n.text)}</li>`).join('')}</ul>`;
   if (st.locked) h += `<p class="note">It can't evolve while it's in a trade.</p>`;
   return h + `<div class="btns"><button class="btn ${st.ok ? 'primary' : ''}" id="evoBtn" ${st.ok ? '' : 'disabled'}>Evolve</button></div>`;

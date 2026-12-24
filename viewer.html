@@ -19,7 +19,7 @@ async function show() {
   dist = Math.max(9, cols * 3.6 / (2 * Math.tan(.26) * Math.min(1.9, innerWidth / innerHeight)) + 2); $('info').dataset.ms = Math.round(performance.now() - t0);
 }
 for (const u of all) $('who').append(new Option(u.name + (u.evo?.stage ? ' (' + u.evo.stage + ')' : ''), u.id)); for (const c of ['Idle', 'Walk', 'Attack', 'Hit', 'Happy']) $('clip').append(new Option(c, c)); $('who').value = ids[0]; $('clip').value = clip;
-$('who').onchange = () => { const l = by[$('who').value].evo?.line || $('who').value.replace(/_\d$/, ''); ids = [l, l + '_1', l + '_2', l + '_3'].filter((i) => by[i]); show(); }; $('clip').onchange = () => { clip = $('clip').value; row.children.forEach((m) => M.playAnim(m, clip)); }; $('shiny').onclick = () => { shiny = !shiny; show(); }; $('spin').onclick = () => { spin = !spin; $('spin').textContent = spin ? 'Stop turning' : 'Turn'; };
+$('who').onchange = () => { const l = by[$('who').value].evo?.line || $('who').value.replace(/_\d$/, ''); ids = [l + '_0', l, l + '_1', l + '_2', l + '_3'].filter((i) => by[i]); show(); }; $('clip').onchange = () => { clip = $('clip').value; row.children.forEach((m) => M.playAnim(m, clip)); }; $('shiny').onclick = () => { shiny = !shiny; show(); }; $('spin').onclick = () => { spin = !spin; $('spin').textContent = spin ? 'Stop turning' : 'Turn'; };
 let drag = null; $('c').onpointerdown = (e) => { drag = e.clientX; }; addEventListener('pointermove', (e) => { if (drag !== null) { yaw += (e.clientX - drag) * .01; drag = e.clientX; spin = false; } }); addEventListener('pointerup', () => { drag = null; });
 await show(); let last = performance.now(), frames = 0, acc = 0, worst = 0;
 R.setAnimationLoop((t) => {

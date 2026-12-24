@@ -102,7 +102,7 @@ function orders() {
   const base = new Map(); UNIS.forEach((u, i) => base.set(u.id, i));
   const all = typeof ALL_UNIS !== 'undefined' ? ALL_UNIS : UNIS;
   const dex = new Map();
-  all.forEach((sp, i) => { const b = base.get(sp.evo?.line || sp.id); dex.set(sp.id, (b != null ? b : UNIS.length + i) * 10 + (sp.evo?.stage || 0)); });
+  all.forEach((sp, i) => { const b = base.get(sp.evo?.line || sp.id); dex.set(sp.id, (b != null ? b : UNIS.length + i) * 10 + (sp.evo?.classic ? -.5 : sp.evo?.stage || 0)); });
   ORDER = { type: (t) => { const i = types.indexOf(t); return i < 0 ? 99 : i; }, rar: (r) => { const i = rar.indexOf(r); return i < 0 ? 99 : i; }, land: (l) => { const i = lands.indexOf(l); return i < 0 ? 99 : i; }, dex: (sid) => dex.get(sid) ?? 1e7 };
   return ORDER;
 }
@@ -350,7 +350,7 @@ function evoHtml(u) {
   const E = evoState(u), line = X.EVO.lineHtml(X.SPECIES[u.sid], { current: u.sid, shiny: u.shiny, size: 50 });
   if (X.SPECIES[u.sid].rarity === 'mythical') return `<h4>Evolution</h4><p class="note">Mythical Unis don't evolve: ${esc(X.SPECIES[u.sid].name)} is already as strong as its kind gets. Level it up to raise its Uni Power.</p>`;
   if (!E) return line ? `<h4>Evolution</h4>${line}<p class="note">${esc(X.SPECIES[u.sid].name)} is a final form.</p>` : `<h4>Evolution</h4><p class="note">${esc(X.SPECIES[u.sid].name)} doesn't evolve.</p>`;
-  const S = X.S(), seen = S.seen?.[E.st.to.id] || S.caught?.[E.st.to.id];
+  const S = X.S(), seen = X.EVO.known(S, E.st.to.id);
   const where = (id) => { const it = typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS.items?.[id] : null; return it?.land && LANDS[it.land] ? ` Found in ${LANDS[it.land].name} chests.` : it?.land === 'any' ? ' Found in chests in every land.' : ''; };
   let h = `<div class="ubEvo"><h4>Evolution</h4>${line}<p class="note" style="margin-bottom:2px">Next: <b>${seen ? esc(E.st.to.name) : '???'}</b></p>
     <ul>${E.st.needs.map((n) => `<li class="need ${n.met ? 'ok' : 'no'}">${n.met ? '✔' : '✘'} ${esc(n.text)}${!n.met && n.kind === 'item' ? esc(where(n.item)) : ''}</li>`).join('')}</ul>`;

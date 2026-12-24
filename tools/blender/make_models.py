@@ -1773,7 +1773,7 @@ def write_manifest(entries):
              'export const MODEL_MANIFEST = {']
     for k in sorted(entries):
         e = entries[k]
-        lines.append('  %s: { file: %s, anims: %s, tris: %d, kb: %d },' % (json.dumps(k), json.dumps(e['file']), json.dumps(e['anims']), e['tris'], e['kb']))
+        lines.append('  %s: { file: %s, anims: %s, tris: %d, kb: %d%s },' % (json.dumps(k), json.dumps(e['file']), json.dumps(e['anims']), e['tris'], e['kb'], ''.join(', %s: %s' % (x, e[x]) for x in ('r', 'w', 'fit') if x in e)))
     lines.append('};')
     with open(MANIFEST, 'w') as f: f.write('\n'.join(lines) + '\n')
 
@@ -1804,7 +1804,7 @@ def main(argv):
     lines = set(x for x in a.lines.split(',') if x)
     if lines: only |= {sp['id'] for sp in data['unis'] if sp.get('line', sp['id']) in lines}
     for sp in data['unis']:
-        if only and sp['id'] not in only: continue
+        if only and not {sp['id'], sp['id'][:-2]} & only: continue   # vamplet or vamplet_0
         if a.starters and not sp['starter']: continue
         if a.evolved and not sp.get('stage'): continue
         if a.base and sp.get('stage'): continue
@@ -1816,8 +1816,6 @@ def main(argv):
     stage_of = {sp['id']: sp.get('stage', 0) for sp in data['unis']}
     # keep previous manifest entries for models not rebuilt this run
     entries = read_manifest()
-    valid = {sp['id'] for sp in data['unis']} | {'player'} | {'chest_' + l for l in data['lands']}
-    entries = {k: v for k, v in entries.items() if k in valid}
     t0 = time.time()
     for kind, key, mk, anims in jobs:
         t = time.time()
@@ -1827,18 +1825,20 @@ def main(argv):
             print('[models] %-14s %5d tris %4d KB  %s  (%.1fs)  (via make_outfits.py)' % (key, info['tris'], info['kb'], ','.join(info['anims']), time.time() - t), flush=True)
             continue
         m = mk()
-        info = build_one(kind, key, m, anims, os.path.join(OUT_DIR, key + '.glb'), a.previews or None, PREVIEW_VIEWS[:max(1, min(4, a.views))])
+        path = os.path.join(OUT_DIR, 'classic', key[:-2] + '.glb') if kind == 'uni' else os.path.join(OUT_DIR, key + '.glb')
+        info = build_one(kind, key, m, anims, path, a.previews or None, PREVIEW_VIEWS[:max(1, min(4, a.views))])
+        if kind == 'uni': info['file'] += '?v=' + __import__('hashlib').md5(open(path, 'rb').read()).hexdigest()[:6]   # changes with the file, so phones never keep an old one
         entries[key] = info
         print('[models] %-14s %5d tris %4d KB  %s  (%.1fs)' % (key, info['tris'], info['kb'], ','.join(info['anims']), time.time() - t), flush=True)
     # compress: evolved forms always, the rest with --squash (needs: npm install --prefix tools/blender)
-    sq = [os.path.join(ROOT, entries[k]['file']) for kind, k, _, _ in jobs if kind != 'player' and (a.squash or stage_of.get(k, 0) > 0)]
+    sq = [os.path.join(ROOT, entries[k]['file'].split('?')[0]) for kind, k, _, _ in jobs if kind == 'uni' or (a.squash and kind != 'player')]
     if sq:
         try:
             out = subprocess.run(['node', os.path.join(HERE, 'squash_glb.mjs')] + sq, cwd=ROOT, capture_output=True, text=True)
             done = 0
             for line in out.stdout.splitlines():
                 if not line.startswith('{'): continue
-                r = json.loads(line); k = os.path.splitext(os.path.basename(r['file']))[0]
+                r = json.loads(line); k = os.path.splitext(os.path.basename(r['file']))[0]; k += '_0' if 'classic' in r['file'].replace(os.sep, '/').split('/') else ''
                 if 'after' in r and k in entries: entries[k]['kb'] = round(r['after'] / 1024); done += 1
                 elif 'error' in r: print('[models] squash failed', k, r['error'])
             print('[models] compressed %d files%s' % (done, '' if out.returncode == 0 else ' (some failed: %s)' % out.stderr.strip()[-300:]))

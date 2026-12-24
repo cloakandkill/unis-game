@@ -11,7 +11,7 @@ Where things are:
 | Game logic | `js/mythic.js`: spawning, cooldown, saving, banner, aura, battle and dex hooks, dev tools |
 | Hooks in other files | `js/game.js` (calls to `MY.*`), `js/scenes.js` (`sizeOf`, `aura`), `js/dev-tools.js` |
 | 3D models | `models/unis/<id>.glb`, designed in `js/uni-shapes.js` (docs/MODELS.md) |
-| Menu pictures | `models/unis/pics/`, made from the 3D model |
+| Icons | `icons/unis/`, drawn from the 3D model (docs/ICONS.md) |
 | Balance | `node tools/balance-sim.mjs` section 8 |
 
 ## The five
@@ -101,7 +101,7 @@ The base stats are about 108-122 each. Legendaries are 66-92 and final-form lege
 3. Add its design to `js/uni-shapes.js` (no `grow`, mythicals don't evolve). Give it a big outline and something glowing: `aura`, `orbits`, `runes`, `hat:crescent`, `hat:starcrown`.
 4. Make its model and pictures (docs/MODELS.md):
    - `python3 tools/unis/make_unis.py --only <id>`
-   - `xvfb-run -a node tools/unis/look.mjs --ids=<id> --pics`
+   - `xvfb-run -a node tools/unis/look.mjs --ids=<id> --icons`
 5. Run `node tools/balance-sim.mjs` and read section 8. With two mythicals in one land, they share the mythical tier.
 
 ## Tuning

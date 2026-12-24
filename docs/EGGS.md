@@ -35,7 +35,7 @@ You never need to touch `game.js` to tune eggs.
 
 - **Species:** the first parent's species `firstParentChance` of the time
   (0.5 = a coin flip), otherwise the second parent's. An evolved parent
-  counts as the **base form of its line**: two final forms make a base
+  counts as the **first form of its line** (its classic, docs/EVOLUTIONS.md): two final forms make a classic
   Uni egg (see docs/EVOLUTIONS.md).
 - **Types:** the baby takes one type from each parent, picked at random from
   that parent's own types. A Fire/Shadow parent and a Water parent can make

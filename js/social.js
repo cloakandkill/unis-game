@@ -14,8 +14,9 @@
    game.js calls: init(ctx), start(db, uid), publish(), open(tab),
    onGps(lat, lon), chestGift(land), busy(), stop()
    ===================================================================== */
-import * as OUT from './outfits.js?v=20261224.1803';
-import * as PVP from './pvp.js?v=20261224.1803';
+import * as OUT from './outfits.js?v=20261224.1808';
+import * as PVP from './pvp.js?v=20261224.1808';
+import * as EVO from './evolve.js?v=20261224.1808';   // the classic first form in trades and player cards
 
 const D = typeof SOCIAL !== 'undefined' ? SOCIAL : null;
 const $ = (s, el = document) => el.querySelector(s);
@@ -89,7 +90,7 @@ export function publish(force = false) {
   const name = String(s.name || 'Explorer').slice(0, 14);
   const card = { name, nl: name.toLowerCase(), faction: String(s.faction).slice(0, 12), code: String(s.code || '').slice(0, 6), level: clamp(Math.max(1, ...s.unis.map((u) => u.lvl | 0)), 1, 100),
     caught: Math.max(0, s.stats?.caught | 0), dex: Object.keys(s.caught || {}).length, pvp: Math.max(0, soc().pvpWins | 0),
-    buddy: b ? { sid: b.sid, shiny: !!b.shiny, lvl: b.lvl } : null, look: OUT.publicLook(), v: 2 };
+    buddy: b ? EVO.pack({ sid: b.sid, shiny: !!b.shiny, lvl: b.lvl }) : null, look: OUT.publicLook(), v: 2 };
   if (card.code.length !== 6) return;
   const key = JSON.stringify(card), due = Date.now() - F.lastCardAt > (D.heartbeatMinutes || 4) * 60000 - 5000;
   if (key === F.lastCard && !(force && due)) return;
@@ -536,7 +537,7 @@ const tradeCost = (fid) => Math.max(0, perksOf(fid).tradeCost | 0);
 const costLabel = (n) => (n ? `${n} ${ITEMS[costItem()]?.name || 'coins'}${n > 1 ? 's' : ''}` : 'free');
 function pay(n) { const s = S(), k = costItem(); if ((s.items[k] || 0) < n) return false; s.items[k] -= n; return true; }
 function logTrade(fid, gave, got) {
-  const so = soc(); const lite = (u) => (u ? { sid: u.sid, lvl: u.lvl, shiny: !!u.shiny, nick: u.nick || '' } : null);
+  const so = soc(); const lite = (u) => (u ? { sid: EVO.sidOf(u), lvl: u.lvl, shiny: !!u.shiny, nick: u.nick || '' } : null);
   so.tradeLog = [{ at: Date.now(), fid, who: nameOf(fid), gave: lite(gave), got: lite(got) }, ...so.tradeLog].slice(0, D.trade?.historyKeep || 40);
 }
 async function offerTrade(fid) {
@@ -565,7 +566,7 @@ async function acceptTrade(id) {
   catch (e) { return toast("Couldn't finish the trade right now"); }
   pay(cost);
   s.unis = s.unis.filter((x) => x !== mine); s.party = s.party.filter((x) => x !== mine.uid);
-  X.adopt(incomingU); s.caught[incomingU.sid] = (s.caught[incomingU.sid] || 0) + 1; s.seen[incomingU.sid] = 1; if (incomingU.shiny) s.shinies[incomingU.sid] = 1;
+  X.adopt(incomingU); EVO.gained(s, incomingU);
   s.trades.push(id); s.trades = s.trades.slice(-60); logTrade(t.from, mine, incomingU); X.repair(s); X.save(); award(t.from, 'trade');
   X.closeSheet(); await X.showReveal(incomingU, 'Trade complete!');
 }
@@ -581,7 +582,7 @@ async function processTrades() {
     if (t.status === 'accepted' && !s.trades.includes(id)) {
       const got = X.fromSnap(t.reply); s.trades.push(id); s.trades = s.trades.slice(-60);
       if (mine) { s.unis = s.unis.filter((x) => x !== mine); s.party = s.party.filter((x) => x !== mine.uid); }
-      if (got) { X.adopt(got); s.caught[got.sid] = (s.caught[got.sid] || 0) + 1; s.seen[got.sid] = 1; if (got.shiny) s.shinies[got.sid] = 1; }
+      if (got) { X.adopt(got); EVO.gained(s, got); }
       logTrade(t.to, mine || t.offer, got); delete soc().tradeCost[id];
       X.repair(s); X.save(); DB.doc(`trades/${id}`).delete().catch(() => {}); award(t.to, 'trade');
       if (got) toast(`Trade complete! You got ${SPECIES()[got.sid].name}`);
@@ -735,7 +736,7 @@ function friendsTab() {
 function friendPage(fid) {
   const p = card(fid), pr = pairOf(fid); if (!pr) return friendsTab();
   const lv = levelOf(ptsOf(fid)), rec = soc().rec[fid] || { w: 0, l: 0 }, perks = lv.perks || {}, friends = pr.st === 'friends';
-  const sp = p?.buddy && SPECIES()[p.buddy.sid];
+  const sp = p?.buddy && SPECIES()[EVO.sidOf(p.buddy)];
   return `<button class="btn socBack" data-back="1">‹ Back</button>
     <div class="socProfile" style="--pc:${landOf(p)?.colour || '#9aa4ad'}"><div class="socBig">${portrait(fid, 120)}${sp ? `<div class="socBuddy">${ART.uni(sp, { shiny: !!p.buddy.shiny })}</div>` : ''}</div>
       <div class="socPName">${esc(nameOf(fid))}</div><div>${factionTag(p)} <span class="sub">#${esc(p?.code || '')}</span></div><div class="sub">${esc(seenText(p))}${isNear(fid) ? ' · <b class="socNear">Nearby</b>' : ''}</div></div>
@@ -765,7 +766,7 @@ function playTab() {
   const tr = Object.entries(F.trades), fr = friendsList();
   const inc = tr.filter(([, t]) => t.to === UID && t.status === 'offered'), out = tr.filter(([, t]) => t.from === UID && t.status === 'offered');
   const log = soc().tradeLog;
-  const mini = (u) => (u && SPECIES()[u.sid] ? `<span class="socMini">${ART.uni(SPECIES()[u.sid], { shiny: !!u.shiny })}<span>${esc(u.nick || SPECIES()[u.sid].name)}${u.shiny ? '✦' : ''}<small> Lv${esc(u.lvl)}</small></span></span>` : '<span class="socMini">?</span>');
+  const mini = (u) => (u && SPECIES()[u.sid] ? `<span class="socMini">${ART.uni(SPECIES()[EVO.sidOf(u)], { shiny: !!u.shiny })}<span>${esc(u.nick || SPECIES()[EVO.sidOf(u)].name)}${u.shiny ? '✦' : ''}<small> Lv${esc(u.lvl)}</small></span></span>` : '<span class="socMini">?</span>');
   return `<div class="socPlayHead"><div class="sub">Battles and trades work at any distance with friends.</div>
       <div class="btns"><button class="btn gold" id="socNewBattle" ${fr.length ? '' : 'disabled'}>Challenge a friend</button><button class="btn" id="socNewTrade" ${fr.length ? '' : 'disabled'}>Trade with a friend</button></div></div>
     ${PVP.panelHtml()}
@@ -775,7 +776,7 @@ function playTab() {
 }
 function tradeUniCard(t) {
   if (!t || !SPECIES()[t.sid]) return '';
-  const sp = SPECIES()[t.sid];
+  const sp = SPECIES()[EVO.sidOf(t)];
   return `<div class="row" style="background:transparent;border-style:dashed"><div class="sprite">${ART.uni(sp, { shiny: !!t.shiny })}</div><div class="info"><div class="name">${esc(t.nick || sp.name)}${t.shiny ? ART.shinyBadge(16) : ''} <span class="sub">Lv ${esc(t.lvl)}</span></div><div class="sub"><span class="rar" style="color:${RARITY[sp.rarity].colour}">${RARITY[sp.rarity].label}</span></div></div></div>`;
 }
 function findTab() {
@@ -793,7 +794,7 @@ function drawFind() {
   if (!s.res) { box.innerHTML = ''; return; }
   if (!s.res.length) { box.innerHTML = `<div class="socEmpty"><p><b>Nobody called “${esc(s.q)}” yet</b></p><p class="note">Check the spelling, or ask for their 6-letter friend code (Social > Find on their phone).</p></div>`; return; }
   box.innerHTML = s.res.map(([id, p]) => {
-    const pr = pairOf(id); const sp = p.buddy && SPECIES()[p.buddy.sid];
+    const pr = pairOf(id); const sp = p.buddy && SPECIES()[EVO.sidOf(p.buddy)];
     const st = pr?.st === 'friends' ? '<span class="socTagOk">Friends</span>' : pr?.st === 'pending' ? (pr.by === UID ? '<span class="sub">Requested</span>' : `<button class="btn primary" data-accept="${esc(id)}">Accept</button>`) : `<button class="btn gold" data-add="${esc(id)}">Add</button>`;
     return `<div class="row socRow">${portrait(id, 52, p)}${sp ? `<div class="sprite socBud">${ART.uni(sp, { shiny: !!p.buddy.shiny })}</div>` : ''}<div class="info"><div class="name">${esc(p.name)} ${factionTag(p)}</div><div class="sub">#${esc(p.code)} · Lv ${esc(p.level)} · ${esc(p.caught)} caught${p.pvp ? ` · ${esc(p.pvp)} battle wins` : ''}</div><div class="sub">${esc(seenText(p))}</div></div><div class="socActs">${st}</div></div>`;
   }).join('');

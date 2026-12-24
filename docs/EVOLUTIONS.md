@@ -1,13 +1,39 @@
 # Evolutions
 
-Every Uni evolves three times. The Uni you catch is the **base form**; it can
-become **stage 1**, then **stage 2**, then its **final form** (stage 3). That
-makes 151 lines of 4 = 604 species (151 base + 453 evolved forms). Each form
-has its own name, model, portrait, stats, moves and dex entry.
+Every Uni has five forms, so it evolves four times: **classic** (the first
+design of each Uni) → **base** → **stage 1** → **stage 2** → **final form**
+(stage 3). That makes 151 lines of 5 = 755 species. Each form has its own
+name, model, icon, stats and dex text. Mythicals, the land leaders' own Unis
+and the group bosses don't evolve and have no classic.
 
 All of it comes from `EVOLUTIONS` at the end of `js/data.js`: one row per line.
-The evolved forms are built from the base Uni by code in the same section, so
+The other forms are built from the base Uni by code in the same section, so
 adding or changing a line is a one-line edit.
+
+## The classic first form
+
+All of it is `EVOLUTIONS.classic` in `js/data.js`:
+
+| setting | now | what it does |
+| --- | --- | --- |
+| `on` | `true` | `false`: no new classics appear. The ones players own stay and still evolve |
+| `prefix`, `names` | `"Classic"` | "Classic Vamplet", or your own: `names: { vamplet: "Vampbun" }` |
+| `stats` | 0.88 | base stats, compared with the base Uni |
+| `size` | 0.85 | height, compared with the base Uni |
+| `level`, `minLevel`, `levels` | 0.5, 6 | evolves at half the level the base Uni evolves at (Lv 14 to 32 gives Lv 7 to 16), or an exact one: `levels: { vamplet: 10 }` |
+| `wild` | 0.4 | below that level every wild Uni is a classic; from that level on, 40% are |
+| `eggs`, `starters` | `true` | eggs hatch classics; new players start with one |
+| `catchMult` | 1 | catch chance |
+| `forms` | 3 entries | a different look or shiny for one classic: `{ howlpup: { look: { ears: "bat" }, shiny: { body_c: "#5ad8a0" } } }` (the words are in the PARTS LIST at the top of `data.js`) |
+
+Ids are `<baseId>_0`. In a save, a trade and a player card a classic is stored as its base id
+plus `cl: 1`, so a phone that still has an older build open shows the base Uni and never loses it
+(`pack` / `unpack` in `js/evolve.js`).
+
+**Unidex:** a classic counts for its line's entry, and for land, type and "species caught" challenges.
+Until you meet the base Uni, the classic stands for the line. **Auto battle** fights classics of any line you've caught.
+
+After changing a classic's look: `python3 tools/blender/make_models.py --only howlpup` and `node tools/blender/fit_classics.mjs` (docs/MODELS.md), then its icons (docs/ICONS.md).
 
 ## How it plays
 
@@ -53,7 +79,7 @@ adding or changing a line is a one-line edit.
 
 ## Wild evolved forms
 
-`EVOLUTIONS.wild = [1, 0.06, 0.015, 0]`: when a wild Uni's level is at or above
+Classics: see above. For the rest, `EVOLUTIONS.wild = [1, 0.06, 0.015, 0]`: when a wild Uni's level is at or above
 a stage's evolution level, it shows up as that stage 6% (stage 1) or 1.5%
 (stage 2) of the time. Final forms never spawn: you raise them. Evolved forms
 are harder to catch (`catchMult`: x0.8, x0.6, x0.45). The simulator
@@ -62,8 +88,8 @@ levels below your unevolved lead wins about half its fights.
 
 ## Breeding, trades, saves
 
-- **Eggs** always hatch the **base form** of a line, whichever forms the
-  parents are (`EVO.baseOf` in `rollChild`/`breedOutcomes`). Types still
+- **Eggs** always hatch the **first form** of a line (its classic), whichever forms the
+  parents are (`EVO.firstForm` in `rollChild`/`breedOutcomes`). Types still
   come one from each parent, so a final form's extra type can pass down.
 - **Trades** send the species id (`vamplet_2`), so evolved forms trade like
   any Uni. Both players need this version of the game.
@@ -130,7 +156,7 @@ The full guide is docs/MODELS.md.
 
 ```sh
 python3 tools/unis/make_unis.py --lines vamplet          # one line (base and 3 forms)
-xvfb-run -a node tools/unis/look.mjs --lines=vamplet --pics     # its menu pictures
+xvfb-run -a node tools/unis/look.mjs --lines=vamplet --icons     # its icons, normal and shiny
 ```
 
 A phone only downloads the forms it shows. If a file is missing, the game draws a simple stand-in.

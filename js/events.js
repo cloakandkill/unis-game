@@ -15,7 +15,7 @@
    worldFrame, menuRow, openEvents, devHtml, devWire, diagRows.
    ===================================================================== */
 import * as THREE from 'three';
-import { glowSprite, sparkTexture, chestModel, disposeTree, ringMesh } from './models.js?v=20261224.1803';
+import { glowSprite, sparkTexture, chestModel, disposeTree, ringMesh } from './models.js?v=20261224.1808';
 
 const SET = Object.assign({ seed: 'epic-events-1', windowUTC: [12, 4], perDay: [3, 5], minGapMinutes: 20, stepMinutes: 5, enabled: true },
   typeof EVENT_SETTINGS !== 'undefined' ? EVENT_SETTINGS : {});

@@ -5,7 +5,8 @@ Every Uni, every evolution, the explorer and the five land chests have a real 3D
 | what | made by | files |
 | --- | --- | --- |
 | **Unis and evolutions** (619) | `tools/unis/make_unis.py` from **`js/uni-shapes.js`** | `models/unis/<id>.glb` |
-| Unis' menu pictures | `tools/unis/look.mjs --pics` | `models/unis/pics/<id>.webp`, `<id>-s.webp` (shiny) |
+| the 151 classic first forms | `tools/blender/make_models.py` from `look` in `js/data.js` | `models/classic/<baseId>.glb` |
+| 2D icons | `tools/unis/look.mjs --icons` | `icons/unis/<id>.webp`, `<id>-s.webp` (shiny): docs/ICONS.md |
 | the five chests | `tools/blender/make_models.py` | `models/chest_<land>.glb` |
 | the explorer and outfits | `tools/blender/make_outfits.py` | `models/player.glb`, `models/outfit/` (docs/OUTFITS.md) |
 
@@ -27,22 +28,23 @@ python3 tools/unis/make_unis.py --lines howlpup --out /tmp/try      # a try-out,
 xvfb-run -a node tools/unis/look.mjs --lines=howlpup --models=/tmp/try --views=0.4,1.6,3.1 --out=/tmp/howlpup.png
 ```
 
-4. Happy with it? Build it for real, then redo its menu pictures:
+4. Happy with it? Build it for real, then redo its icons:
 
 ```sh
 python3 tools/unis/make_unis.py --lines howlpup
-xvfb-run -a node tools/unis/look.mjs --lines=howlpup --pics
+xvfb-run -a node tools/unis/look.mjs --lines=howlpup --icons
 ```
 
-Colours are **not** in this file: they are the Uni's `look` and `shiny` in `js/data.js`.
-Changing a colour there needs no new model, only new menu pictures.
+Colours are **not** in this file: they are the Uni's `look` and `shiny` in `js/data.js`
+(and `SHINY_PAINT` there, which gives fixed `#hex` colours a shiny version).
+Changing a colour there needs no new model, only new icons.
 
 One-time setup: Python 3 with `numpy` and `scikit-image`, Node, then
 `npm install --prefix tools/unis` and `npm install --prefix tools/blender`.
 Pictures on Linux also need `xvfb`. Blender is not needed for Unis.
 
 Build everything: `python3 tools/unis/make_unis.py` (about 3 minutes on 4 cores), then
-`xvfb-run -a node tools/unis/look.mjs --pics`. Other filters: `--only id,id_3`, `--land gloom`, `--stage 0`.
+`xvfb-run -a node tools/unis/look.mjs --icons`. Other filters: `--only id,id_3`, `--land gloom`, `--stage 0`.
 
 ## Add a new Uni
 
@@ -205,12 +207,21 @@ Both win over the generated file. Requirements:
 ## Size and speed
 
 - A Uni is about 95 KB and 9,500 triangles, with one or two meshes and an outline. A phone only downloads the Unis it shows.
-- Menu pictures are about 5 KB each and load as they scroll into view.
+- Icons are about 10 KB each and load as they scroll into view.
 - Heavier than 200 KB? Use fewer hard pieces, or a smaller number of repeated bits.
 - Every file has a code after its name in the manifest (`?v=...`). It changes with the file, so phones never show an old model.
 
-## The chests and the old generator
+## Classic first forms and chests
 
-`tools/blender/make_models.py` (Blender) made the first Unis and still makes the five chests:
-`python3 tools/blender/make_models.py --only chest_gloom --squash`. Don't use it for Unis any more; it would put the old look back.
-`tools/blender/squash_glb.mjs` compresses files and `node tools/blender/test_runtime.mjs` checks that every model loads, recolours and moves.
+The classics are the first, round designs. They are built from the Uni's `look` (body, ears, horns ... the PARTS LIST at the
+top of `js/data.js`), so changing one is a word in `EVOLUTIONS.classic.forms` (docs/EVOLUTIONS.md):
+
+```sh
+python3 -m pip install bpy                                  # once: Blender as a Python module (Python 3.13)
+python3 tools/blender/make_models.py --only howlpup         # one classic
+node tools/blender/fit_classics.mjs                         # then measure it, so it stays shorter than the base Uni
+python3 tools/blender/make_models.py --only chest_gloom --squash    # one chest
+```
+
+This tool only makes classics, chests and the explorer; every other form is made by `tools/unis`.
+`node tools/blender/test_runtime.mjs` checks that every model loads, recolours and moves.

@@ -17,7 +17,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { MODEL_MANIFEST } from './model-manifest.js?v=20261224.1803';
+import { MODEL_MANIFEST } from './model-manifest.js?v=20261224.1808';
 
 /* Hand-made files that override the generated ones: { player: "models/my-player.glb", chest_gloom: "models/coffin.glb" } */
 export const MODEL_FILES = {};
@@ -495,7 +495,7 @@ export async function loadModelFile(url) { const e = await fetchGLTF(url).p; con
 
 const RECOLOURED = new Map();      // url|mesh|palette -> BufferGeometry with our colours
 function paletteColours(slots, colours) {
-  const one = (src, fb) => src[0] === '#' ? src : (colours[src] || fb || '#ff00ff');
+  const one = (src, fb) => src[0] === '#' ? (colours[src] || src) : (colours[src] || fb || '#ff00ff');
   return slots.map(([src, shade, fb]) => {
     const mixd = /^(.+)>(.+):([\d.]+)$/.exec(src);   // 'body_c>accent:0.4' = 40% of the way from one colour to the other
     const base = mixd ? mixHex(one(mixd[1], fb), one(mixd[2], fb), +mixd[3]) : one(src, fb); return new THREE.Color(shade ? shadeHex(base, shade) : base);

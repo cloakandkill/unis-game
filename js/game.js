@@ -6,32 +6,32 @@
    battle · catching · team/bag/dex sheets · friends & trading · boot
    ===================================================================== */
 import * as THREE from 'three';
-import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261224.1803';
-import { connect } from './net.js?v=20261224.1803';
-import { tickAnims } from './models.js?v=20261224.1803';
-import { FIREBASE, DEV } from './config.js?v=20261224.1803';
-import { DEV_TOOLS } from './dev-tools.js?v=20261224.1803';
-import * as DIAG from './diag.js?v=20261224.1803';
-import * as PERM from './perms.js?v=20261224.1803';
-import { resolveLandmarks } from './landmarks.js?v=20261224.1803';
-import * as OUT from './outfits.js?v=20261224.1803';
-import * as LEAD from './leaders.js?v=20261224.1803';   // land leaders (LEADERS in data.js)
-import * as AU from './audio.js?v=20261224.1803';   // music, Uni cries and sound effects, made in code (SOUND in data.js)
-import * as TU from './tutorial.js?v=20261224.1803';   // the short tutorial for new players (TUTORIAL in data.js)
-import * as PH from './photo.js?v=20261224.1803';   // AR photo mode (PHOTO in data.js)
-import * as QU from './quests.js?v=20261224.1803';   // daily quests (QUESTS in data.js)
-import * as STA from './status.js?v=20261224.1803';   // battle status effects: burn, poison, sleep, paralysis, freeze (STATUS in data.js)
-import * as PL from './places.js?v=20261224.1803';   // healing springs and boss platforms on the real map (REAL_PLACES in data.js)
-import * as RAID from './raids.js?v=20261224.1803';   // ritual bosses (RAIDS in data.js)
-import { WM } from './worldmap.js?v=20261224.1803';
-import { paintParkMap, themeOf } from './themes.js?v=20261224.1803';
-import * as EV from './events.js?v=20261224.1803';
-import * as EVO from './evolve.js?v=20261224.1803';
-import * as UB from './unibox.js?v=20261224.1803';
-import * as SOC from './social.js?v=20261224.1803';
-import * as AUTH from './auth.js?v=20261224.1803';
-import * as MY from './mythic.js?v=20261224.1803';
-import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261224.1803';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
+import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261224.1808';
+import { connect } from './net.js?v=20261224.1808';
+import { tickAnims } from './models.js?v=20261224.1808';
+import { FIREBASE, DEV } from './config.js?v=20261224.1808';
+import { DEV_TOOLS } from './dev-tools.js?v=20261224.1808';
+import * as DIAG from './diag.js?v=20261224.1808';
+import * as PERM from './perms.js?v=20261224.1808';
+import { resolveLandmarks } from './landmarks.js?v=20261224.1808';
+import * as OUT from './outfits.js?v=20261224.1808';
+import * as LEAD from './leaders.js?v=20261224.1808';   // land leaders (LEADERS in data.js)
+import * as AU from './audio.js?v=20261224.1808';   // music, Uni cries and sound effects, made in code (SOUND in data.js)
+import * as TU from './tutorial.js?v=20261224.1808';   // the short tutorial for new players (TUTORIAL in data.js)
+import * as PH from './photo.js?v=20261224.1808';   // AR photo mode (PHOTO in data.js)
+import * as QU from './quests.js?v=20261224.1808';   // daily quests (QUESTS in data.js)
+import * as STA from './status.js?v=20261224.1808';   // battle status effects: burn, poison, sleep, paralysis, freeze (STATUS in data.js)
+import * as PL from './places.js?v=20261224.1808';   // healing springs and boss platforms on the real map (REAL_PLACES in data.js)
+import * as RAID from './raids.js?v=20261224.1808';   // ritual bosses (RAIDS in data.js)
+import { WM } from './worldmap.js?v=20261224.1808';
+import { paintParkMap, themeOf } from './themes.js?v=20261224.1808';
+import * as EV from './events.js?v=20261224.1808';
+import * as EVO from './evolve.js?v=20261224.1808';
+import * as UB from './unibox.js?v=20261224.1808';
+import * as SOC from './social.js?v=20261224.1808';
+import * as AUTH from './auth.js?v=20261224.1808';
+import * as MY from './mythic.js?v=20261224.1808';
+import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261224.1808';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
 {
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -153,10 +153,11 @@ async function learnMove(u, m, say) {
 }
 
 /* =============================== saving =============================== */
+const saveJson = () => JSON.stringify(EVO.packSave(S));   // what is written to the phone and to the online save
 let saveTimer = null, remoteBusy = false, remoteDirty = false;
 function save() {
   if (!S) return; S.savedAt = Date.now(); S.pos = [Math.round(G.px), Math.round(G.py)];
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { /* storage off */ }
+  try { localStorage.setItem(SAVE_KEY, saveJson()); } catch (e) { /* storage off */ }
   remoteDirty = true; clearTimeout(saveTimer); saveTimer = setTimeout(pushRemote, 2500);
   publishProfile(); OUT.check();
 }
@@ -164,7 +165,7 @@ let remoteFails = 0, SAVE_ERR = '';
 async function pushRemote() {
   if (!DB || !UID || !dbReady || !remoteDirty || remoteBusy || !S) return;
   remoteBusy = true; remoteDirty = false;
-  try { await DB.doc(`saves/${UID}`).set({ json: JSON.stringify(S), at: S.savedAt }); remoteFails = 0; SAVE_ERR = ''; }
+  try { await DB.doc(`saves/${UID}`).set({ json: saveJson(), at: S.savedAt }); remoteFails = 0; SAVE_ERR = ''; }
   catch (e) {
     // Firestore error codes use dashes ('permission-denied'). Keep retrying, but back off so a
     // missing rule or a too-big save doesn't send a write every few seconds forever.
@@ -181,6 +182,7 @@ function loadLocal() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)
 function valid(s) { return s && s.v === 1 && Array.isArray(s.unis) && s.unis.length && LANDS[s.faction]; }
 /* make an old or remote save safe to use with the current data.js */
 function repair(s) {
+  s.unis.forEach(EVO.unpack); if (Array.isArray(s.eggs)) s.eggs.forEach((e) => e && EVO.unpack(e));   // classics are saved as base id + cl (js/evolve.js pack)
   s.unis = s.unis.filter((u) => SPECIES[u.sid]);
   s.unis.forEach((u) => { u.moves = (u.moves || []).filter((m) => MOVES[m]); if (!u.moves.length) u.moves = movesAt(u.sid, u.lvl); u.hp = clamp(u.hp ?? 0, 0, stats(u).hp); });
   s.party = (s.party || []).filter((id) => s.unis.some((u) => u.uid === id)).slice(0, TUNING.partySize);
@@ -361,7 +363,7 @@ const AUTO = { on: false, fight: null, restUntil: 0, back: null, n: 0 };
 const ABset = () => (typeof AUTO_BATTLE !== 'undefined' && AUTO_BATTLE) || { on: false };
 function autoOk(w) {
   const sp = SPECIES[w.sid], A = ABset();
-  return !!sp && !w.auto && !w.tut && !(A.skipShiny !== false && w.shiny) && !(A.skipRarities || ['mythical']).includes(sp.rarity) && !(A.skipNew !== false && !S.caught[w.sid]);
+  return !!sp && !w.auto && !w.tut && !(A.skipShiny !== false && w.shiny) && !(A.skipRarities || ['mythical']).includes(sp.rarity) && !(A.skipNew !== false && !S.caught[EVO.isClassic(w.sid) ? EVO.baseOf(w.sid) : w.sid]);   // a classic counts as caught when you have its line
 }
 function updateAutoBtn() {
   const b = $('#autoBtn'); if (!b) return;
@@ -517,7 +519,7 @@ function friendsOnMap() {
     let x = f.exact ? geoToMapQuiet(f.box.lat, f.box.lon).x : m.x, y = f.exact ? geoToMapQuiet(f.box.lat, f.box.lon).y : m.y;   // an exact spot (about 5 m) is drawn where it is
     const gap = f.exact ? (N.exact?.gapMetres ?? 4) * GEO.unitsPerMetre : gapRough, d = dist(x, y, G.px, G.py);
     if (d < gap) { const a = d > .01 ? Math.atan2(y - G.py, x - G.px) : hash01(f.fid) * Math.PI * 2; x = G.px + Math.cos(a) * gap; y = G.py + Math.sin(a) * gap; }
-    const bud = f.buddy && SPECIES[f.buddy.sid] ? { sid: f.buddy.sid, shiny: !!f.buddy.shiny } : null;
+    const bud = f.buddy && SPECIES[f.buddy.sid] ? { sid: EVO.sidOf(f.buddy), shiny: !!f.buddy.shiny } : null;
     const key = JSON.stringify([f.look, bud, f.faction, !!f.exact]);
     let o = FRIENDS.objs.get(f.fid);
     if (!o || o.key !== key) { o = { friend: true, fid: f.fid, key, exact: !!f.exact, look: OUT.cleanLook(f.look), colour: LANDS[f.faction]?.colour || '#9aa4ad', buddy: bud }; FRIENDS.objs.set(f.fid, o); }
@@ -640,7 +642,7 @@ function update(dt) {
   regen(dt);
   G.wild = G.wild.filter((w) => w.keep || w.auto || w.gid || (G.t - w.born < (w.life || TUNING.wildLife) && dist(w.x, w.y, G.px, G.py) < TUNING.despawnDist));
   // save position every few seconds of walking
-  if (G.moving && G.t - (G.lastPosSave || 0) > 6) { G.lastPosSave = G.t; try { S.pos = [Math.round(G.px), Math.round(G.py)]; localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { } }
+  if (G.moving && G.t - (G.lastPosSave || 0) > 6) { G.lastPosSave = G.t; try { S.pos = [Math.round(G.px), Math.round(G.py)]; localStorage.setItem(SAVE_KEY, saveJson()); } catch (e) { } }
 }
 /* ---------- the Constellation Carousel: free team healing ----------
    Tap it when you're close (TUNING.carousel.reach). With onlyWhenAllFainted
@@ -1581,8 +1583,8 @@ async function caught() {
   const foe = B.foe, sp = SPECIES[foe.sid];
   // keep it straight away (and save), so closing the page during the celebration can't lose it
   foe.hp = Math.max(1, foe.hp); foe.nick = ''; foe.caughtAt = Date.now(); foe.caughtLand = B.land;
-  adopt(foe); S.caught[foe.sid] = (S.caught[foe.sid] || 0) + 1; S.stats.caught++;
-  if (foe.shiny) { S.shinies[foe.sid] = 1; S.stats.shinies++; }
+  adopt(foe); EVO.gained(S, foe); S.stats.caught++;
+  if (foe.shiny) S.stats.shinies++;
   TU.on('caught', { tut: B.tut }); save();
   // celebrate in the catch view, then straight to the summary and the map (the battle screen is not shown again)
   await sleep(1600);
@@ -1665,11 +1667,11 @@ function showBag() {
 function showDex() {
   const total = UNIS.length, got = UNIS.filter((u) => S.caught[u.id]).length;
   const body = openSheet(`Unidex · ${got}/${total} caught`, LAND_ORDER.map((lid) => `<h4 style="color:${LANDS[lid].colour}">${esc(LANDS[lid].name)}</h4><div class="grid">${UNIS.filter((u) => u.land === lid).map((sp) => {
-    const seen = S.seen[sp.id] || S.caught[sp.id];
-    return `<button class="card ${seen ? '' : 'unseen'}" data-sid="${sp.id}">${S.caught[sp.id] ? `<span class="cnt">×${S.caught[sp.id]}</span>` : ''}${ART.uni(sp, { shiny: !!S.shinies[sp.id] })}<div style="font-weight:600">${seen ? esc(sp.name) : '???'}</div>${rarityTag(sp)}${parkOnlyTag(sp)}</button>`;
+    const face = EVO.dexFace(S, sp.id), seen = !!face, art = face || sp;   // only the classic met so far: it stands for the line
+    return `<button class="card ${seen ? '' : 'unseen'}" data-sid="${sp.id}">${S.caught[sp.id] ? `<span class="cnt">×${S.caught[sp.id]}</span>` : ''}${ART.uni(art, { shiny: !!S.shinies[art.id] })}<div style="font-weight:600">${seen ? esc(art.name) : '???'}</div>${rarityTag(sp)}${parkOnlyTag(sp)}</button>`;
   }).join('')}</div>`).join('') + MY.dexHtml(S, rarityTag, ART, esc) + `<p class="note">${ART.shinyBadge(14)} marks a species you've caught a shiny of.</p>`);
   body.querySelectorAll('[data-sid]').forEach((el) => el.onclick = () => {
-    const sp = SPECIES[el.dataset.sid]; if (!S.seen[sp.id] && !S.caught[sp.id]) return toast(parkOnlyUni(sp.id) ? `Find it in ${LANDS[sp.land].name}, only at Epic Universe` : 'Find it in ' + LANDS[sp.land].name);
+    const base = SPECIES[el.dataset.sid], sp = EVO.dexFace(S, base.id) || base; if (sp === base && !S.seen[sp.id] && !S.caught[sp.id]) return toast(parkOnlyUni(sp.id) ? `Find it in ${LANDS[sp.land].name}, only at Epic Universe` : 'Find it in ' + LANDS[sp.land].name);
     modal(sp.name, sp.dex, [{ label: 'Close', value: 0 }], `<div>${ART.uni(sp, { size: 140 })}</div><div>${typeTags(sp)} ${rarityTag(sp)}</div><div class="sub">Lives in ${esc(LANDS[sp.land].name)}${parkOnlyUni(sp.id) ? ` · ${esc(PARK_EXCLUSIVE.label || 'Only at Epic')}: caught only in the park` : ''}</div>${EVO.lineHtml(sp)}<div style="margin-top:8px">${ART.uni(sp, { shiny: true, size: 70 })}<div class="sub">Shiny colours</div></div>`);
   });
 }
@@ -1871,12 +1873,12 @@ function chestEgg(land) {
   const pool = UNIS.filter((u) => u.land === land && (atPark() || !parkOnlyUni(u.id))); if (!pool.length) return null;   // park exclusives hatch only from chests in the park
   const r = pickWeighted([...new Set(pool.map((u) => u.rarity))], (x) => EGGS.chestRarityWeights[x] ?? 1), list = pool.filter((u) => u.rarity === r);
   const sp = list[randi(0, list.length - 1)];
-  return makeEgg({ sid: sp.id, tier: tierFor(sp.rarity), shiny: rollEggShiny(0), from: 'chest', land });
+  return makeEgg({ sid: EVO.firstForm(sp.id), tier: tierFor(sp.rarity), shiny: rollEggShiny(0), from: 'chest', land });
 }
 function giveEgg(tier, land) {   // dev tool
   const lid = LANDS[land] ? land : landHere(G.px, G.py) || S.faction, pool = UNIS.filter((u) => u.land === lid && (!tier || tierFor(u.rarity) === tier));
   if (!pool.length || S.eggs.length >= EGGS.maxEggs) { toast('No room for an egg'); return null; }
-  const sp = pool[randi(0, pool.length - 1)], e = makeEgg({ sid: sp.id, tier: tier || tierFor(sp.rarity), shiny: rollEggShiny(0), from: 'chest', land: lid });
+  const sp = pool[randi(0, pool.length - 1)], e = makeEgg({ sid: EVO.firstForm(sp.id), tier: tier || tierFor(sp.rarity), shiny: rollEggShiny(0), from: 'chest', land: lid });
   save(); toast(`Added a ${eggTier(e).label}`); return e;
 }
 function eggLootRow(e) {
@@ -1902,7 +1904,7 @@ const breedTier = (a, b) => tierFor(RAR_ORDER[Math.max(RAR_ORDER.indexOf(SPECIES
 function breedOutcomes(a, b) {
   const out = new Map();
   for (const [p, q, ch] of [[a, b, EGGS.firstParentChance], [b, a, 1 - EGGS.firstParentChance]]) {
-    if (ch <= 0) continue; const bs = EVO.baseOf(p.sid), tp = typesOf(p), tq = typesOf(q), o = out.get(bs) || { sid: bs, chance: 0, types: {} };   // eggs hatch the base form of a line
+    if (ch <= 0) continue; const bs = EVO.firstForm(p.sid), tp = typesOf(p), tq = typesOf(q), o = out.get(bs) || { sid: bs, chance: 0, types: {} };   // eggs hatch the base form of a line
     o.chance += ch; out.set(bs, o);
     for (const x of tp) for (const y of tq) { const k = x === y ? x : `${x}/${y}`; o.types[k] = (o.types[k] || 0) + ch / (tp.length * tq.length); }
   }
@@ -1914,7 +1916,7 @@ function rollChild(a, b) {
   const [p, q] = Math.random() < EGGS.firstParentChance ? [a, b] : [b, a];
   const tp = typesOf(p), tq = typesOf(q), t1 = tp[randi(0, tp.length - 1)], t2 = tq[randi(0, tq.length - 1)];
   let move = null;
-  const bs = EVO.baseOf(p.sid);   // eggs hatch the base form of a line
+  const bs = EVO.firstForm(p.sid);   // eggs hatch the first form of a line
   if (EGGS.inheritMove && t2 !== t1 && !SPECIES[bs].types.includes(t2)) { const ms = q.moves.filter((m) => MOVES[m]?.type === t2); if (ms.length) move = ms[randi(0, ms.length - 1)]; }
   return { sid: bs, types: t1 === t2 ? [t1] : [t1, t2], move };
 }
@@ -1997,7 +1999,7 @@ async function hatchEgg(e) {
   if (e.types) u.types = e.types;
   if (e.move && MOVES[e.move] && !u.moves.includes(e.move)) { if (u.moves.length >= 4) u.moves.shift(); u.moves.push(e.move); }
   u.hatchedAt = Date.now(); u.caughtLand = (e.land && LANDS[e.land]) ? e.land : landHere(G.px, G.py) || SPECIES[u.sid].land;   // chest eggs: the chest's land; bred eggs: where it hatched
-  adopt(u); S.caught[u.sid] = (S.caught[u.sid] || 0) + 1; S.seen[u.sid] = 1; if (u.shiny) { S.shinies[u.sid] = 1; S.stats.shinies++; } S.stats.hatched++;
+  adopt(u); EVO.gained(S, u); if (u.shiny) S.stats.shinies++; S.stats.hatched++;
   const got = []; for (const [id, n] of Object.entries(t.reward || {})) if (ITEMS[id] && n > 0) { S.items[id] = (S.items[id] || 0) + n; got.push(`${ITEMS[id].name} × ${n}`); }
   save();   // saved before the show, so nothing is lost if the page closes
   try { await eggAnim(e, t); await showReveal(u, e.from === 'bred' ? 'Your egg hatched!' : 'Your wild egg hatched!'); }
@@ -2035,7 +2037,7 @@ function showOnboard() {
     S = newSave(name, pickFac);
     const pool = UNIS.filter((u) => u.land === pickFac && u.starter);
     const sp = pool[randi(0, pool.length - 1)];
-    const u = adopt(Object.assign(makeUni(sp.id, TUNING.startLevel, Math.random() < 1 / SHINY.odds), { caughtLand: sp.land, starter: true })); S.caught[sp.id] = 1; S.seen[sp.id] = 1; if (u.shiny) { S.shinies[sp.id] = 1; S.stats.shinies++; }
+    const u = adopt(Object.assign(makeUni(EVO.firstForm(sp.id, 'starters'), TUNING.startLevel, Math.random() < 1 / SHINY.odds), { caughtLand: sp.land, starter: true })); EVO.gained(S, u); if (u.shiny) S.stats.shinies++;
     $('#onboard').classList.add('hidden');
     await showReveal(u, `Your ${LANDS[pickFac].faction} starter is...`);
     save(); startGame();
@@ -2088,7 +2090,7 @@ async function startGame() {
    Friends, requests, search, chat, gifts, nearby, friendship levels, trades at any
    distance and friend battles live in js/social.js and js/pvp.js (docs/SOCIAL.md).
    This is the only place they get things from the game. */
-const tradeSnap = (u) => ({ sid: u.sid, types: u.types || null, lvl: u.lvl, xp: u.xp, moves: u.moves, shiny: !!u.shiny, nick: u.nick || '', ot: u.ot || S.name, uid: u.uid, caughtLand: u.caughtLand || SPECIES[u.sid].land });   // 10 keys (firestore.rules allows 12)
+const tradeSnap = (u) => EVO.pack({ sid: u.sid, types: u.types || null, lvl: u.lvl, xp: u.xp, moves: u.moves, shiny: !!u.shiny, nick: u.nick || '', ot: u.ot || S.name, uid: u.uid, caughtLand: u.caughtLand || SPECIES[u.sid].land });   // 10 keys, 11 for a classic (firestore.rules allows 12)
 SOC.init({ onTrade: () => { if (AUTO.on) { AUTO.trade = true; pauseAuto(); } }, S: () => S, save, toast, modal, openSheet, closeSheet, setSheetCancel: (cb) => { G.sheetCancel = cb; }, pickUni,
   fromSnap, tradeSnap, adopt, repair, showReveal, nameOf, stats, typesOf, cleanTypes, power: UB.power,
   giveXP: (u, amt) => giveXP(u, amt, async (t) => toast(t)).then(() => save()),
@@ -2099,7 +2101,7 @@ const publishProfile = () => SOC.publish();
 const showFriends = (tab) => SOC.open(tab);
 /* a Uni that arrives from another player is checked against data.js before it's kept */
 function fromSnap(t) {
-  if (!t || !SPECIES[t.sid]) return null;
+  if (!t || !SPECIES[t.sid]) return null; t = { ...t, sid: EVO.sidOf(t) };
   const u = makeUni(t.sid, clamp(Math.round(+t.lvl || 1), 1, 100), t.shiny === true);
   u.xp = clamp(Math.round(+t.xp || 0), 0, TUNING.xpCurve(u.lvl) - 1);
   const mv = (Array.isArray(t.moves) ? t.moves : []).filter((m) => MOVES[m]).slice(0, 4); if (mv.length) u.moves = mv;
@@ -2140,7 +2142,7 @@ async function settleRemote(remote) {
   let useRemote = false;
   let askSave = false; try { askSave = sessionStorage.getItem(AUTH.ASK_SAVE) === '1'; sessionStorage.removeItem(AUTH.ASK_SAVE); } catch (e) { }
   if (remote && !S) useRemote = true;
-  else if (remote && S && askSave && JSON.stringify(remote.unis) !== JSON.stringify(S.unis)) {
+  else if (remote && S && askSave && JSON.stringify(remote.unis) !== JSON.stringify(EVO.packSave(S).unis)) {
     // just switched accounts (a guest added a Google account or email that already had a game): always ask
     const n = (s) => `${s.name}: ${s.unis.length} Uni${s.unis.length === 1 ? '' : 's'}, ${s.stats?.caught || 0} caught`;
     useRemote = await modal('Which save do you want to keep?', `This account's online save (${n(remote)}) or the game on this phone (${n(S)}). The other one is replaced.`,
@@ -2161,7 +2163,7 @@ async function settleRemote(remote) {
   }
   dbReady = true;
   if (useRemote) {
-    S = repair(remote); S.savedAt = Date.now(); try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { }
+    S = repair(remote); S.savedAt = Date.now(); try { localStorage.setItem(SAVE_KEY, saveJson()); } catch (e) { }
     $('#onboard').classList.add('hidden'); if (!$('#sheet').classList.contains('hidden')) closeSheet(); toast('Loaded your online save'); startGame();
   } else if (S) { remoteDirty = true; pushRemote(); startFriends(); }
   publishProfile(); GATE.open();
@@ -2410,7 +2412,7 @@ async function showDiag() {
   };
 }
 function showDev() {
-  const opts = LAND_ORDER.flatMap((l) => Object.values(SPECIES).filter((u) => u.land === l)).map((u) => `<option value="${u.id}">${esc(LANDS[u.land].name)}: ${esc(u.name)}${u.evo?.stage ? ` (stage ${u.evo.stage})` : ''} (${RARITY[u.rarity].label})</option>`).join('');   // base Unis + evolved forms
+  const opts = LAND_ORDER.flatMap((l) => Object.values(SPECIES).filter((u) => u.land === l)).map((u) => `<option value="${u.id}">${esc(LANDS[u.land].name)}: ${esc(u.name)}${u.evo?.classic ? ' (first form)' : u.evo?.stage ? ` (stage ${u.evo.stage})` : ''} (${RARITY[u.rarity].label})</option>`).join('');   // base Unis + evolved forms
   const body = openSheet('Developer tools', `
     <div class="btns"><button class="btn ${DEVSTATE.fakeLoc ? '' : 'gold'}" id="dTapTop">${DEVSTATE.fakeLoc ? 'Back to live GPS' : 'Tap to walk'}</button><button class="btn" id="dCloseTop">Close</button></div>
     <h4>Map style (look only)</h4><div class="btns">${LAND_ORDER.map((l) => `<button class="btn" data-style="${l}">${esc(MAP_STYLES[l].name)}</button>`).join('')}<button class="btn" data-style="">My faction's</button></div>
@@ -2459,7 +2461,7 @@ function showDev() {
   const pickU = () => ({ sid: body.querySelector('#dUni').value, lvl: clamp(+body.querySelector('#dLvl').value || 5, 1, 100), shiny: body.querySelector('#dShiny').checked });
   on('#dSpawn', () => { const p = pickU(); devApi.spawn(p.sid, { level: p.lvl, shiny: p.shiny }); });
   on('#dBattle', () => { const p = pickU(); const w = devApi.spawn(p.sid, { level: p.lvl, shiny: p.shiny }); closeSheet(); if (w) startBattle(w); });
-  on('#dGive', () => { const p = pickU(); const u = adopt(makeUni(p.sid, p.lvl, p.shiny)); S.caught[p.sid] = (S.caught[p.sid] || 0) + 1; S.seen[p.sid] = 1; if (p.shiny) S.shinies[p.sid] = 1; save(); toast(`${SPECIES[p.sid].name} added`); });
+  on('#dGive', () => { const p = pickU(); const u = adopt(makeUni(p.sid, p.lvl, p.shiny)); EVO.gained(S, u); save(); toast(`${SPECIES[p.sid].name} added`); });
   on('[data-chest]', (b) => { G.chests.push({ x: G.px + 40, y: G.py + 40, land: b.dataset.chest }); toast('Chest placed next to you'); });
   on('#dItems', () => { for (const k of Object.keys(ITEMS)) S.items[k] = (S.items[k] || 0) + 10; save(); toast('Added 10 of every item'); });
   on('#dLevel', () => { partyUnis().forEach((u) => { for (let i = 0; i < 5; i++) { u.lvl = Math.min(100, u.lvl + 1); for (const [l, m] of SPECIES[u.sid].learnset) if (l === u.lvl && !u.moves.includes(m) && u.moves.length < 4) u.moves.push(m); } u.hp = stats(u).hp; }); save(); toast('Team leveled up'); });
@@ -2493,12 +2495,12 @@ function openPhoto(u) {
 function ensureTut(kind) {
   let w = G.wild.find((x) => x.tut === kind); if (w) return w;
   const T = TUTORIAL, U = GEO.unitsPerMetre, land = S.faction;
-  const pool = UNIS.filter((u) => u.land === land && u.rarity === 'common' && !parkOnlyUni(u.id) && !S.unis.some((m) => m.sid === u.id)); if (!pool.length) return null;
+  const pool = UNIS.filter((u) => u.land === land && u.rarity === 'common' && !parkOnlyUni(u.id) && !S.unis.some((m) => EVO.baseOf(m.sid) === u.id)); if (!pool.length) return null;
   const sp = pool[EV.hash32(S.code + kind) % pool.length];
   for (let i = 0; i < 24; i++) {
     const a = i * 2.4, d = (T.spawnMetres ?? 22) * U * (1 + (i % 4) * .15), x = G.px + Math.cos(a) * d, y = G.py + Math.sin(a) * d;
     if (G.real ? !WM.spotOk(x, y, land) : !walkable(x, y)) continue;
-    w = { x, y, sid: sp.id, lvl: T.wildLevel ?? 3, shiny: false, born: G.t, life: 1e9, land: (G.real ? null : landHere(x, y)) || land, keep: true, tut: kind };
+    w = { x, y, sid: EVO.wildForm(sp.id, T.wildLevel ?? 3), lvl: T.wildLevel ?? 3, shiny: false, born: G.t, life: 1e9, land: (G.real ? null : landHere(x, y)) || land, keep: true, tut: kind };
     G.wild.push(w); return w;
   }
   return null;

@@ -80,8 +80,12 @@ const RARITY = {
             uses this one number. The dev panel can change it until
             reload, and has a "Force next spawn shiny" tool for testing.
    marker : colour of the sparkle badge shown everywhere a shiny is drawn
-   Each Uni's `shiny` block below sets its alternate colours.          */
-const SHINY = { odds: 4096, marker: "#ffd84a", label: "Shiny" };
+   greyTint : how colourful the automatic shiny of a grey, white or
+            black Uni is (0-1), so it never looks like the normal one
+   Each Uni's `shiny` block below sets its alternate colours.
+   `icon` and `shinyIcon` (any Uni) point to 2D icons of your own:
+   docs/ICONS.md.                                                      */
+const SHINY = { odds: 4096, marker: "#ffd84a", label: "Shiny", greyTint: 0.5 };
 
 /* ---------- Types & matchups ------------------------------------------
    TYPE_CHART[attacker][defender] = multiplier. Missing pairs are 1.
@@ -1011,9 +1015,10 @@ const AUTO_MOVES = {
 
 (() => {
   const hx = (c) => { const n = parseInt(c.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
-  const shift = (c, deg) => {   // hue-shift a colour for automatic shinies
-    let [r, g, b] = hx(c).map((v) => v / 255); const mx = Math.max(r, g, b), mn = Math.min(r, g, b); let h = 0, s = 0; const l = (mx + mn) / 2;
+  const shift = (c, deg, body) => {   // hue-shift a colour for automatic shinies; a grey, white or black body also gets real colour (SHINY.greyTint), or its shiny would look the same
+    let [r, g, b] = hx(c).map((v) => v / 255); const mx = Math.max(r, g, b), mn = Math.min(r, g, b); let h = 0, s = 0, l = (mx + mn) / 2;
     if (mx !== mn) { const d = mx - mn; s = l > .5 ? d / (2 - mx - mn) : d / (mx + mn); h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h /= 6; }
+    if (body && mx - mn < .16) { s = Math.max(s, SHINY.greyTint ?? .5); l = Math.max(.3, Math.min(.8, l)); }
     h = (h + deg / 360) % 1; const q = l < .5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q;
     const f = (t) => { t = (t + 1) % 1; return t < 1 / 6 ? p + (q - p) * 6 * t : t < .5 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p; };
     return '#' + [f(h + 1 / 3), f(h), f(h - 1 / 3)].map((v) => Math.round(v * 255).toString(16).padStart(2, '0')).join('');
@@ -1031,9 +1036,43 @@ const AUTO_MOVES = {
     const sc = shinyCols ? shinyCols.split(' ') : null, deg = 140 + (id.length * 37) % 120;
     UNIS.push({ id, name, land, types: ts, rarity, dex, base: { hp, atk, def, spd }, learnset: learn || autoLearn(ts),
       look: { body, ears, horns, wings, tail, top, pattern, mouth, eyes, extras: extras ? extras.split(',') : [], body_c, belly, accent, eye, extra },
-      shiny: sc ? { body_c: sc[0], belly: sc[1], accent: sc[2] } : { body_c: shift(body_c, deg), belly: shift(belly, deg), accent: shift(accent, deg), extra: extra ? shift(extra, deg) : undefined } });
+      shiny: sc ? { body_c: sc[0], belly: sc[1], accent: sc[2] } : { body_c: shift(body_c, deg, true), belly: shift(belly, deg), accent: shift(accent, deg), extra: extra ? shift(extra, deg) : undefined } });
   }
 })();
+
+/* ---------- Extra shiny colours ------------------------------------------
+   A shiny swaps the Uni's own colours (body_c, belly, accent, extra). Unis
+   that wear a lot, or are mostly hair and cloth, hardly change that way, so
+   this swaps their FIXED colours too: the "#hex" from js/uni-shapes.js on
+   the left, its shiny colour on the right. It works for the whole line and
+   for the 3D model and the icon (then redo the icons: docs/ICONS.md).    */
+const SHINY_PAINT = {
+  phantomime:  { "#1a1420": "#2f4f9a", "#15101c": "#e9e2ff", "#a81a34": "#1f8fd0", "#0c0a10": "#1c2f5c", "#d81a3a": "#3ab8f0" },
+  stitchbelle: { "#c8407a": "#2f9fc8", "#fff8f4": "#cfe0ff", "#e8a0c8": "#ffd84a", "#ead8ee": "#d8e8f6", "#f4eef8": "#bfe8ff" },
+  boltlet:     { "#fdfdff": "#ffd977", "#d8a63a": "#6a5ad8", "#ffe14a": "#7fe0ff", "#e8c35a": "#6a5ad8" },
+  olympa:      { "#fdfdff": "#ffe3a0", "#ffe9a0": "#c8b8ff", "#ffe14a": "#8ae8ff", "#d8a63a": "#7a5ad8" },
+  hermey:      { "#a8642a": "#2f3a5a", "#fdfdff": "#ffe08a", "#8a5a32": "#3a6a8a", "#e8c35a": "#58c8e0" },
+  valkyrlet:   { "#ffd86a": "#e8627a", "#fdfdff": "#ffe6b0", "#8a94a4": "#c89a4a" },
+  hadeskid:    { "#1d1830": "#e8e4f8", "#d4d6f2": "#f2d8dc", "#8af0c0": "#ff8a5a" },
+  igorlet:     { "#f2f0ea": "#9fd4ea", "#8a5a3a": "#5c3f8a", "#e8e4dc": "#ff9a4a", "#4a4458": "#2f4a4a" },
+  jekkle:      { "#4a3a5a": "#9a2f3f", "#3a2a24": "#cfd6e4", "#2a2433": "#4a1f2a", "#c85aff": "#5affc8" },
+  hearthling:  { "#ff9a2a": "#8ab4ff", "#6a5a4a": "#3f5a8a", "#6a4a32": "#d8dcea", "#4a3a32": "#2a3a5a", "#ff8a2a": "#5ac8ff", "#a9b2bf": "#d8b45a" },
+  tengulet:    { "#f4f0e4": "#2f4a6a", "#2a2a4a": "#e8c35a", "#2a2a3a": "#e8f0ff", "#1a1a24": "#e8e8f8", "#3a3a5a": "#4a8ab0" },
+  pharaun:     { "#2b5ad9": "#c83a6a", "#e8c35a": "#dfe6f2", "#2b8ad9": "#ff8ab0", "#cdbb8e": "#8fb0c4", "#3fd0c9": "#ffb03a", "#fff8e6": "#e4f2ff" },
+  bonebun:     { "#c8c0ae": "#8fb8d8", "#2a2a3a": "#d8e8ff", "#6a3a8a": "#e8a02a", "#e8e0d0": "#a8d0ee", "#6af0d8": "#ff9ad0" },
+  puffsnap:    { "#3a4a6a": "#a83a5a", "#e8402a": "#2a9ae8", "#ffb02a": "#6af0d8", "#a9b2bf": "#e8c35a", "#ff9a3a": "#ffd84a" },
+  cryptmouse:  { "#6a4a8a": "#2f9a7a", "#9aa4ad": "#e0b84a", "#e8a8b8": "#ffd0a0", "#d8a0a8": "#e8b890" },
+  athenowl:    { "#d8a63a": "#d8e4f4", "#7a7a90": "#5a8a6a" },
+  thothy:      { "#d8a63a": "#4ac8d8", "#e8c35a": "#4ac8d8" },
+  minotot:     { "#a83a2a": "#2f6ad0", "#5a3420": "#e8e0d0", "#c89a5a": "#c8d4e4", "#e8c35a": "#dfe8f4" },
+  ghoulie:     { "#5a4a5a": "#a85a3a", "#7aa87a": "#a88ac8", "#6a8a6a": "#7a5a9a", "#c8d8c0": "#ffb070", "#3a2f45": "#8a3a2a", "#5a4a6a": "#c8703a" },
+  bogwing:     { "#d8f4e0": "#ffe0f0", "#5a8a6a": "#a84a8a" },
+  mermidge:    { "#ff9ad0": "#5ae0c8", "#a8f0ff": "#ffd0e8" },
+  lavablob:    { "#ffb02a": "#7af0ff", "#5a2a1a": "#1f3a6a", "#4a2a22": "#23345a", "#ffd84a": "#c0f6ff" },
+  leprechling: { "#e8702a": "#e8e0f4", "#1f6a2a": "#5a1f6a" },
+  thunderowl:  { "#4a5a9a": "#a8623a", "#ffe14a": "#8ae8ff" },
+};
+for (const u of UNIS) if (SHINY_PAINT[u.id] && u.shiny) Object.assign(u.shiny, SHINY_PAINT[u.id]);
 
 /* ---------- Tuning ------------------------------------------------------
    Gameplay numbers that aren't tied to one Uni or item. Distances are in
@@ -1939,8 +1978,9 @@ const EVENTS = [
 /* =====================================================================
    EVOLUTIONS                                  (guide: docs/EVOLUTIONS.md)
    ---------------------------------------------------------------------
-   Every Uni in UNIS is the first stage of a line and evolves three times:
-     base  ->  stage 1  ->  stage 2  ->  stage 3 (final form)
+   Every Uni in UNIS has a line of five forms, so it evolves four times:
+     classic  ->  base  ->  stage 1  ->  stage 2  ->  stage 3 (final form)
+   The classic form is the first design of each Uni (see `classic` below).
    The evolved forms are made from the base Uni by the code below (look,
    stats, moves and types grow with each stage), so a line only needs one
    row in EVOLUTIONS.lines:
@@ -1975,6 +2015,31 @@ const EVOLUTIONS = {
      from the highest stage down). 0 = never in the wild. Final forms
      never spawn: you have to raise them. */
   wild: [1, 0.06, 0.015, 0],
+  /* THE CLASSIC FORM: the first tier of every line, in the Uni's first
+     design. Its id is <baseId>_0 and its model models/classic/<baseId>.glb.
+     Everything here is optional to change; docs/EVOLUTIONS.md explains it. */
+  classic: {
+    on: true,             // false = no new classic Unis appear (the ones players own stay)
+    prefix: "Classic",    // its name is "Classic Vamplet" ...
+    names: {},            // ... unless you give it its own: { vamplet: "Vampbun" }
+    stats: 0.88,          // base stats, compared with the base Uni
+    size: 0.85,           // height, compared with the base Uni
+    level: 0.5,           // it evolves at this share of the level the base Uni evolves at (Lv 16 -> Lv 8) ...
+    minLevel: 6,          // ... but never below this level
+    levels: {},           // or an exact level for one line: { vamplet: 10 }
+    wild: 0.4,            // below that level every wild Uni is a classic; at or above it, this share are
+    eggs: true,           // eggs hatch classics
+    starters: true,       // new players start with a classic
+    catchMult: 1,         // catch chance x this
+    dex: ["This is how {name} looked when the park first opened. It is small, round and very sure of itself.", "The first {name} anyone ever drew in a field book looked just like this.", "Every {name} starts out this shape. The rest comes with practice."],
+    /* a different look or shiny for one classic: { look: { ... }, shiny: { ... } } replaces only the fields you give.
+       These three were redrawn, so they no longer look like the famous film monster. */
+    forms: {
+      stitchkin:   { look: { body: "round", top: "sprout", ears: "round", pattern: "stitches", extras: ["scarf"], extra: "#c86a8a", mouth: "smile" }, shiny: { extra: "#ffd84a" } },
+      stitchbelle: { look: { body: "egg", ears: "long", pattern: "stitches", extras: ["bowtie"], mouth: "smile", body_c: "#d8a8c0", belly: "#f4dce4", accent: "#7a3a5a" }, shiny: { body_c: "#8ac4e4", belly: "#dcf0fa", accent: "#2f5a7a" } },
+      titanstitch: { look: { body: "square", top: null, horns: "ram", ears: "round", pattern: "stitches", extras: ["collar"], eyes: "sleepy" } },
+    },
+  },
   /* evolved forms are harder to catch: catch chance x this per stage */
   catchMult: [1, 0.8, 0.6, 0.45],
   /* local-time windows for time-of-day evolutions (24 h clock, from <= hour < to;
@@ -2191,9 +2256,11 @@ OUTFITS.items.push(
    EVO_FORMS  every evolved form, in the same shape as a UNIS entry, plus
               evo: { line, stage, prev, next } and evolve: { level, item,
               time, walk } (what it takes to evolve INTO this form)
-   ALL_UNIS   UNIS + EVO_FORMS (use this to look up any species id)
+   CLASSIC_FORMS  the classic first form of each line (evo.classic is true, evo.stage is 0)
+   ALL_UNIS   UNIS + EVO_FORMS + CLASSIC_FORMS (use this to look up any species id)
    Base Unis get evo: { line, stage: 0, next } too.                      */
 const EVO_FORMS = [];
+const CLASSIC_FORMS = [];   // the first tier: <baseId>_0
 const ALL_UNIS = [];
 (() => {
   const E = EVOLUTIONS;
@@ -2305,8 +2372,19 @@ const ALL_UNIS = [];
       if (over && over[s]) Object.assign(f, over[s]);
       EVO_FORMS.push(f); prev = f;
     }
+    /* the classic first form */
+    const C = E.classic; if (!C) continue;
+    const own = C.forms?.[sp.id] || {}, fill = (o, x) => { const r = { ...o, ...(x || {}) }; for (const k in r) if (r[k] == null) delete r[k]; return r; }, cap = conds[0].level - 1;
+    sp.evo.prev = sp.id + "_0";
+    sp.evolve = { level: Math.max(2, Math.min(cap, C.levels?.[sp.id] ?? Math.max(C.minLevel ?? 1, Math.round(conds[0].level * (C.level ?? .5))))), item: null, time: null, walk: 0, move: null };
+    const cf = { id: sp.id + "_0", name: C.names?.[sp.id] || (C.prefix + " " + sp.name), land: sp.land, types: [...sp.types], rarity: sp.rarity,
+      dex: C.dex[h % C.dex.length].replace(/\{name\}/g, sp.name), base: Object.fromEntries(KEYS.map((k) => [k, Math.max(1, Math.round(sp.base[k] * (C.stats ?? .88)))])), learnset: sp.learnset.map((x) => [...x]),
+      look: fill(sp.look, own.look), shiny: sp.shiny ? fill(sp.shiny, own.shiny) : undefined, catch: Math.round((sp.catch ?? RARITY[sp.rarity].catch) * (C.catchMult ?? 1) * 10000) / 10000,
+      evo: { line: sp.id, stage: 0, classic: true, prev: null, next: sp.id } };
+    if (sp.flee != null) cf.flee = sp.flee;
+    CLASSIC_FORMS.push(cf);
   }
-  ALL_UNIS.push(...UNIS, ...EVO_FORMS);
+  ALL_UNIS.push(...UNIS, ...EVO_FORMS, ...CLASSIC_FORMS);
 })();
 /* =====================================================================
    SOCIAL — friends, friendship levels, chat, gifts, nearby, trades and

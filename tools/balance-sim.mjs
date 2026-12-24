@@ -19,7 +19,7 @@ const D = vm.runInNewContext(fs.readFileSync(dataPath, 'utf8') +
   ";({RARITY,SHINY,TYPES,TYPE_CHART,MOVES,ITEMS,START_ITEMS,LANDS,PARK,PORTALS,UNIS,TUNING,EVO_FORMS:typeof EVO_FORMS!=='undefined'?EVO_FORMS:[],EVOLUTIONS:typeof EVOLUTIONS!=='undefined'?EVOLUTIONS:null,MYTHICALS:typeof MYTHICALS!=='undefined'?MYTHICALS:[],MYTHIC:typeof MYTHIC!=='undefined'?MYTHIC:{},ALL_UNIS:typeof ALL_UNIS!=='undefined'?ALL_UNIS:UNIS,UNIBOX:typeof UNIBOX!=='undefined'?UNIBOX:null})", {});
 const { RARITY, SHINY, TYPE_CHART, MOVES, ITEMS, START_ITEMS, LANDS, PARK, PORTALS, UNIS, TUNING, EVO_FORMS, EVOLUTIONS, MYTHICALS, MYTHIC, ALL_UNIS, UNIBOX } = D;
 const { powerCalc, firstMover } = await import('../js/unibox.js');   // the game's own Uni Power + turn-order code (no copy to keep in step)
-const SPECIES = Object.fromEntries([...UNIS, ...EVO_FORMS, ...MYTHICALS].map((u) => [u.id, u]));   // base Unis + evolved forms + mythicals
+const SPECIES = Object.fromEntries([...ALL_UNIS, ...MYTHICALS].map((u) => [u.id, u]));   // base Unis + evolved forms + mythicals
 
 /* ---------- helpers (MIRROR game.js) ---------- */
 const random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
