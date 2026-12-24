@@ -14,8 +14,8 @@
    visit, publicLook, avatarSvg, openCustomize, devUnlockAll, menuRow.
    ===================================================================== */
 import * as THREE from 'three';
-import { setTrainerHooks, playerModel, dressPlayer, fetchGLTF, recolour, toonMat, outlineMat, blobShadow, disposeTree } from './models.js?v=20261224.0502';
-import { OUTFIT_MANIFEST, OUTFIT_ICONS } from './outfit-manifest.js?v=20261224.0502';
+import { setTrainerHooks, playerModel, dressPlayer, fetchGLTF, recolour, toonMat, outlineMat, blobShadow, disposeTree } from './models.js?v=20261224.0509';
+import { OUTFIT_MANIFEST, OUTFIT_ICONS } from './outfit-manifest.js?v=20261224.0509';
 
 const D = typeof OUTFITS !== 'undefined' ? OUTFITS : { slots: [], items: [], parts: {}, skinTones: [], hairColours: [], eyeColours: [], defaultLook: {} };
 const CH = typeof CHALLENGES !== 'undefined' ? CHALLENGES : [];
@@ -189,6 +189,7 @@ function goalOf(c) {
   if (c.goal === 'all') { const [, arg] = String(c.stat).split(':'); return SPECIES_LIST().filter((u) => u.land === arg).length || 1; }
   return +c.goal || 1;
 }
+export const statOf = (stat) => statValue(stat);   // also used by daily quests (js/quests.js)
 export function progress(c) { const g = goalOf(c), v = statValue(c.stat); return { value: Math.min(v, g), goal: g, done: !!S()?.wardrobe?.done?.[c.id] || v >= g }; }
 const rewardsOf = (c) => D.items.filter((i) => i.unlock?.challenge === c.id);
 

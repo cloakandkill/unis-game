@@ -6,29 +6,30 @@
    battle · catching · team/bag/dex sheets · friends & trading · boot
    ===================================================================== */
 import * as THREE from 'three';
-import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261224.0502';
-import { connect } from './net.js?v=20261224.0502';
-import { tickAnims } from './models.js?v=20261224.0502';
-import { FIREBASE, DEV } from './config.js?v=20261224.0502';
-import { DEV_TOOLS } from './dev-tools.js?v=20261224.0502';
-import * as DIAG from './diag.js?v=20261224.0502';
-import * as PERM from './perms.js?v=20261224.0502';
-import { resolveLandmarks } from './landmarks.js?v=20261224.0502';
-import * as OUT from './outfits.js?v=20261224.0502';
-import * as LEAD from './leaders.js?v=20261224.0502';   // land leaders (LEADERS in data.js)
-import * as AU from './audio.js?v=20261224.0502';   // music, Uni cries and sound effects, made in code (SOUND in data.js)
-import * as STA from './status.js?v=20261224.0502';   // battle status effects: burn, poison, sleep, paralysis, freeze (STATUS in data.js)
-import * as PL from './places.js?v=20261224.0502';   // healing springs and boss platforms on the real map (REAL_PLACES in data.js)
-import * as RAID from './raids.js?v=20261224.0502';   // ritual bosses (RAIDS in data.js)
-import { WM } from './worldmap.js?v=20261224.0502';
-import { paintParkMap, themeOf } from './themes.js?v=20261224.0502';
-import * as EV from './events.js?v=20261224.0502';
-import * as EVO from './evolve.js?v=20261224.0502';
-import * as UB from './unibox.js?v=20261224.0502';
-import * as SOC from './social.js?v=20261224.0502';
-import * as AUTH from './auth.js?v=20261224.0502';
-import * as MY from './mythic.js?v=20261224.0502';
-import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261224.0502';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
+import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261224.0509';
+import { connect } from './net.js?v=20261224.0509';
+import { tickAnims } from './models.js?v=20261224.0509';
+import { FIREBASE, DEV } from './config.js?v=20261224.0509';
+import { DEV_TOOLS } from './dev-tools.js?v=20261224.0509';
+import * as DIAG from './diag.js?v=20261224.0509';
+import * as PERM from './perms.js?v=20261224.0509';
+import { resolveLandmarks } from './landmarks.js?v=20261224.0509';
+import * as OUT from './outfits.js?v=20261224.0509';
+import * as LEAD from './leaders.js?v=20261224.0509';   // land leaders (LEADERS in data.js)
+import * as AU from './audio.js?v=20261224.0509';   // music, Uni cries and sound effects, made in code (SOUND in data.js)
+import * as QU from './quests.js?v=20261224.0509';   // daily quests (QUESTS in data.js)
+import * as STA from './status.js?v=20261224.0509';   // battle status effects: burn, poison, sleep, paralysis, freeze (STATUS in data.js)
+import * as PL from './places.js?v=20261224.0509';   // healing springs and boss platforms on the real map (REAL_PLACES in data.js)
+import * as RAID from './raids.js?v=20261224.0509';   // ritual bosses (RAIDS in data.js)
+import { WM } from './worldmap.js?v=20261224.0509';
+import { paintParkMap, themeOf } from './themes.js?v=20261224.0509';
+import * as EV from './events.js?v=20261224.0509';
+import * as EVO from './evolve.js?v=20261224.0509';
+import * as UB from './unibox.js?v=20261224.0509';
+import * as SOC from './social.js?v=20261224.0509';
+import * as AUTH from './auth.js?v=20261224.0509';
+import * as MY from './mythic.js?v=20261224.0509';
+import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261224.0509';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
 {
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -639,7 +640,6 @@ function update(dt) {
 const allFainted = () => { const p = partyUnis(); return p.length > 0 && p.every((u) => u.hp <= 0); };
 const carouselReachable = () => !(WORLD.on && WORLD.land) && !G.real;
 function healAtCarousel() {
-  AU.sfx('heal');
   const C = TUNING.carousel || {};
   if (dist(G.px, G.py, PARK.heal[0], PARK.heal[1]) > (C.reach || 280)) {
     if (!tapMode()) return toast(`Walk closer to the carousel: about ${Math.round(dist(G.px, G.py, PARK.heal[0], PARK.heal[1]) / GEO.unitsPerMetre)} m away`, 2000);
@@ -647,20 +647,19 @@ function healAtCarousel() {
   }
   if (C.onlyWhenAllFainted && !allFainted()) return toast('The carousel heals your team when every Uni has fainted. Yours can still battle!', 2600);
   if (!partyUnis().some((u) => u.hp < stats(u).hp)) { if (GFX_OK) VIEWS.world.burstAt(PARK.heal[0], PARK.heal[1], '#9ad0ff', 30); return toast('Your team is already at full health.', 2000); }
-  partyUnis().forEach((u) => u.hp = stats(u).hp); S.wipedAt = 0; save(); updateHealGuide();
+  partyUnis().forEach((u) => u.hp = stats(u).hp); S.wipedAt = 0; S.stats.healed = (S.stats.healed || 0) + 1; AU.sfx('heal'); save(); updateHealGuide();
   if (GFX_OK) { VIEWS.world.burstAt(PARK.heal[0], PARK.heal[1], '#ffe9a0', 90); VIEWS.world.spinCarousel?.(); setTimeout(() => VIEWS.world.burstAt(PARK.heal[0], PARK.heal[1], '#9ad0ff', 70), 450); setTimeout(() => VIEWS.world.burstAt(PARK.heal[0], PARK.heal[1], '#ff9ad6', 70), 900); }
   toast('The carousel spins and its lights glow... your team is fully healed!', 3200);
 }
 /* ---------- healing springs on the real map (js/places.js, REAL_PLACES.heal): tap one in reach, or walk onto it ---------- */
 function healAtSpring(h) {
-  AU.sfx('heal');
   const reach = h.reach || 90, d = dist(G.px, G.py, h.x, h.y);
   if (d > reach) {
     if (!tapMode()) return toast(`Walk closer to the ${h.name.toLowerCase()}: about ${Math.round(d / GEO.unitsPerMetre)} m away`, 2000);
     setDest(h.x, h.y); return toast(`Walking to the ${h.name.toLowerCase()}...`, 1500);
   }
   if (!partyUnis().some((u) => u.hp < stats(u).hp)) { if (GFX_OK) VIEWS.world.burstAt(h.x, h.y, '#9ad0ff', 30); return toast('Your team is already at full health.', 2000); }
-  partyUnis().forEach((u) => u.hp = stats(u).hp); S.wipedAt = 0; save(); updateHealGuide(); G.healedAt = G.t;
+  partyUnis().forEach((u) => u.hp = stats(u).hp); S.wipedAt = 0; S.stats.healed = (S.stats.healed || 0) + 1; AU.sfx('heal'); save(); updateHealGuide(); G.healedAt = G.t;
   if (GFX_OK) { VIEWS.world.burstAt(h.x, h.y, '#ffe9a0', 70); setTimeout(() => VIEWS.world.burstAt(h.x, h.y, h.colour, 60), 450); }
   toast(`The ${h.name.toLowerCase()} sparkles... your team is fully healed!`, 3000);
 }
@@ -1002,7 +1001,7 @@ function startRaid(s, raid, g) {
   const lead = partyUnis().find((u) => u.hp > 0); if (!lead) return;
   if (RAID.left(g) <= 0) { toast('That boss has already been beaten.'); return; }
   if (!$('#sheet').classList.contains('hidden')) closeSheet();
-  G.busy = true; G.route = null; S.stats.battles++;
+  G.busy = true; G.route = null; S.stats.battles++; S.stats.raidBattles = (S.stats.raidBattles || 0) + 1;
   const foe = makeUni(raid.boss, RAID.bossLevel(), false); S.seen[foe.sid] = 1;
   B = { foe, me: lead, land: s.p.land, st: { me: { atk: 0, def: 0, spd: 0 }, foe: { atk: 0, def: 0, spd: 0 } }, over: false, berry: false, raid: { s, raid, g } };
   raidSync();
@@ -1187,7 +1186,7 @@ async function doMove(side, mId) {
   const ms = STA.moveStatus(mv, mId);   // a status side effect, or a status move (STATUS_MOVES / effect.status)
   if (ms && D.hp > 0 && Math.random() < ms.chance) {
     const msg = STA.inflict(D, ms.k, Math.random, typesOf, !!(B.raid && side === 'me'));
-    if (msg) { AU.sfx('status'); if (GFX_OK) VIEWS.battle.buff(other, STA.info(ms.k).colour); updateBoxes(); await say(STA.fill(msg, who(D, other))); }
+    if (msg) { AU.sfx('status'); if (side === 'me') S.stats.statusLanded = (S.stats.statusLanded || 0) + 1; if (GFX_OK) VIEWS.battle.buff(other, STA.info(ms.k).colour); updateBoxes(); await say(STA.fill(msg, who(D, other))); }
     else if (!(mv.power > 0)) await say(`${who(D, other)} wasn't affected.`);
   }
 }
@@ -1473,7 +1472,7 @@ function catchStep(dt) {
       if (c.result === 'reach' && hitD < U.r * 1.05) {
         let mult = 1, word = '';
         if (hitD < U.r * c.ringAt) { const r = c.ringAt; word = r < .45 ? 'Excellent!' : r < .72 ? 'Great!' : 'Nice!'; mult = r < .45 ? TUNING.ringBonus.excellent : r < .72 ? TUNING.ringBonus.great : TUNING.ringBonus.nice; }
-        CC.hit = { x: c.x1, y: U.y - U.r * .2, p: catchChance(mult), shakes: 0 }; CC.msg = word; CC.phase = 'suck'; CC.pt = 0; AU.sfx('suck');
+        CC.hit = { x: c.x1, y: U.y - U.r * .2, p: catchChance(mult), shakes: 0 }; CC.msg = word; CC.phase = 'suck'; CC.pt = 0; AU.sfx('suck'); if (word === 'Great!' || word === 'Excellent!') S.stats.goodThrows = (S.stats.goodThrows || 0) + 1;
       } else { CC.phase = 'miss'; CC.pt = 0; CC.msg = ''; CC.missWord = c.result === 'short' ? 'Too short!' : c.result === 'over' ? 'Too far!' : 'Missed!'; }
     }
   } else if (CC.phase === 'miss') {
@@ -1676,6 +1675,7 @@ function showMenu() {
   const body = openSheet('Menu', `<div class="row" style="display:block"><div class="name" style="font-size:18px">${esc(S.name)}</div><div class="sub">${esc(L.faction)} · ${esc(L.name)} · Map style: ${esc(MAP_STYLES[S.faction].name)}</div>
     <div class="sub">Caught ${S.stats.caught} · Shinies ${S.stats.shinies} · Battles ${S.stats.battles} · Chests ${S.stats.chests}</div></div>
     <div class="btns"><button class="btn" id="goSettings">⚙ Settings</button></div>
+    <h4>Today</h4>${QU.menuRow()}
     <h4>Explorer</h4>${OUT.menuRow()}
     <h4>Leader badges</h4>${LEAD.menuRow()}
     <h4>Eggs</h4>${eggsButton()}
@@ -1687,7 +1687,7 @@ function showMenu() {
     <h4>About</h4><p class="note">All Unis, moves, items, lands, chests, rarities and shiny odds live in js/data.js, with notes at the top on how to add more.</p>
     <p class="note" id="ver" style="user-select:none">EPIC web build ${esc(window.EPIC_BUILD || 'dev')}</p>
     <div class="btns" style="margin-top:12px"><button class="btn danger" id="reset">Start a new game</button></div>`);
-  body.querySelector('#goSettings').onclick = showSettings;
+  body.querySelector('#goSettings').onclick = showSettings; QU.wireMenu(body);
   body.querySelector('#goEggs').onclick = showEggs; body.querySelector('#goLook').onclick = () => OUT.openCustomize(); body.querySelector('#goEvents').onclick = () => EV.openEvents();
   AUTH.wireMenu(body);
   body.querySelector('#mGps')?.addEventListener('click', () => { setLocClosed(false); startGps(); closeSheet(); });
@@ -2020,6 +2020,7 @@ async function startGame() {
   G.wild = []; G.chests = []; G.land = null; G.busy = false;
   document.documentElement.style.setProperty('--fc', LANDS[S.faction].colour);
   $('#mename').textContent = S.name; $('#medot').textContent = S.name[0]?.toUpperCase() || '?';
+  QU.init({ S: () => S, save, toast, openSheet, closeSheet, stat: (k) => OUT.statOf(k), sfx: (n) => AU.sfx(n) });
   OUT.init({ S: () => S, save, toast, modal, openSheet, closeSheet, faction: () => LANDS[S.faction].colour,
     idle: () => !G.busy && VIEW === 'map' && uiIdle() });
   EV.init({ S: () => S, save, toast, modal, openSheet, closeSheet, land: () => G.land, burst: (colour) => { if (GFX_OK && VIEW === 'map') VIEWS.world.burstAt(G.px, G.py, colour, 60); },
@@ -2446,7 +2447,7 @@ function musicTick() {
 function boot() {
   window.__epicBooted = true;
   document.addEventListener('pointerdown', () => AU.unlock(), { passive: true });   // phones only allow sound after a tap
-  setInterval(musicTick, 700);
+  setInterval(musicTick, 700); setInterval(() => { if (S) QU.tick(); }, 2000);
   initGfx(); watchHud();   // keeps the map's top and bottom pieces from overlapping
   S = loadLocal();
   if (S) { $('#boot')?.remove(); startGame(); }

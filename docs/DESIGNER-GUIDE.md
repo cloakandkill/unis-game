@@ -163,6 +163,9 @@ A round ⚔ button sits on the map's bottom right, above any card at the bottom.
 ## Sound (music, Uni cries, effects)
 - All made in code by `js/audio.js`; settings, themes, cries and effects in `SOUND` at the end of `js/data.js`. Players set volumes in Menu > Settings > Sound. Full guide: `docs/SOUND.md`.
 
+## Daily quests
+- Three a day, rewards and a streak, anywhere. Quests and rewards: `QUESTS` at the end of `js/data.js`; code: `js/quests.js`; guide: `docs/DAILY-QUESTS.md`. Players find them in Menu > Today.
+
 ## Unibox and stats
 Team → Unibox lists every Uni you own; sort by Recent, Power, Level, Name, Species, Type, Rarity or Land caught in (tap a sort again to flip it), search and filter, tap a Uni for its stats page (stats, moves, Uni Power, evolution needs with Evolve / Use item buttons, team, buddy, favourite, rename, release). In battle, higher Agility moves first. Details: docs/UNIBOX.md.
 

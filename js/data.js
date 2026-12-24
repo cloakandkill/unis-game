@@ -3081,3 +3081,45 @@ const SOUND = {
     tap:       [{ wave: "sine", from: 900, to: 1200, dur: 0.05, vol: 0.15 }],
   },
 };
+
+/* ===================== DAILY QUESTS =====================
+   Three quests a day, the same all day for a player, doable anywhere (inside or outside the park).
+   Code: js/quests.js. Guide: docs/DAILY-QUESTS.md.
+   A quest watches a counter and is done when the counter has gone up by n since the quest appeared.
+   stat: the counter (the same names as outfit challenges: caught, wins, km, chests, autoBattles, evolved,
+     hatched, battles, caughtType:<type>, caughtRarity:<rarity>, plus goodThrows, statusLanded,
+     friendBattles, raidBattles, healed)
+   text: what the player reads ({n} is the number, {type} the type)   n: [lowest, highest]   step: for km
+   types: pick one of these for {type}   easy: can be the first quest of the day   weight: how often it comes up
+   reward: items given when it's done (item ids from ITEMS)   on: false leaves it out */
+const QUESTS = {
+  on: true,
+  perDay: 3,
+  resetHour: 0,            // the hour (player's own time) when new quests arrive; 0 = midnight
+  swapsPerDay: 1,          // how many unfinished quests a player can swap for another each day
+  firstAlwaysEasy: true,   // the first quest is always one marked easy
+  pool: [
+    { id: "catch",     text: "Catch {n} Unis",                          stat: "caught",            n: [4, 7], easy: true, reward: { coin_ancient: 4, stardust: 1 } },
+    { id: "catchType", text: "Catch {n} {type} Unis",                   stat: "caughtType:{type}", n: [2, 3], types: ["shadow", "fire", "water", "nature", "wind", "earth", "arcane", "pixel", "beast"], reward: { coin_gilded: 2, stardust: 1 } },
+    { id: "wins",      text: "Win {n} battles",                         stat: "wins",              n: [3, 6], easy: true, reward: { tonic: 2, stardust: 1 } },
+    { id: "walk",      text: "Walk {n} km",                             stat: "km",                n: [1, 2], step: 0.5, reward: { lure: 1, stardust: 2 } },
+    { id: "chests",    text: "Open {n} chests",                         stat: "chests",            n: [2, 4], easy: true, reward: { berry: 3, coin_ancient: 2 } },
+    { id: "auto",      text: "Finish {n} auto battles",                 stat: "autoBattles",       n: [5, 10], reward: { stardust: 2 } },
+    { id: "throws",    text: "Make {n} Great or Excellent throws",      stat: "goodThrows",        n: [3, 5], reward: { coin_gilded: 2, berry: 2 } },
+    { id: "status",    text: "Burn, poison, freeze, paralyse or put to sleep {n} Unis in battle", stat: "statusLanded", n: [2, 4], reward: { elixir: 1, stardust: 1 } },
+    { id: "heal",      text: "Heal your team at a healing spot",        stat: "healed",            n: [1, 1], weight: 0.6, reward: { tonic: 2 } },
+    { id: "evolve",    text: "Evolve a Uni",                            stat: "evolved",           n: [1, 1], weight: 0.5, reward: { stardust: 3 } },
+    { id: "friend",    text: "Have a battle with a friend",             stat: "friendBattles",     n: [1, 1], weight: 0.5, reward: { coin_gilded: 3 } },
+    { id: "boss",      text: "Fight a group boss",                      stat: "raidBattles",       n: [1, 1], weight: 0.5, reward: { feather: 1, stardust: 2 } },
+  ],
+  /* the reward for finishing all three in a day, by streak day; after the last it starts again at the first */
+  streak: [
+    { label: "Day 1:", items: { coin_ancient: 5 } },
+    { label: "Day 2:", items: { stardust: 3 } },
+    { label: "Day 3:", items: { scroll_lullaby: 1 } },
+    { label: "Day 4:", items: { coin_gilded: 4 } },
+    { label: "Day 5:", items: { scroll_static: 1, stardust: 2 } },
+    { label: "Day 6:", items: { incubator: 1 } },
+    { label: "Day 7, a full week:", items: { coin_relic: 2, scroll_cinder: 1, ambrosia: 1 } },
+  ],
+};

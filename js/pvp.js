@@ -19,7 +19,7 @@
    Everything a battle needs from data.js: UNIS, MOVES, TYPE_CHART, ITEMS
    (scrolls), SOCIAL.battle.
    ===================================================================== */
-import * as STA from './status.js?v=20261224.0502';   // burn, poison, sleep, paralysis, freeze (pure; every roll comes from the shared seed)
+import * as STA from './status.js?v=20261224.0509';   // burn, poison, sleep, paralysis, freeze (pure; every roll comes from the shared seed)
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -353,6 +353,7 @@ function reward(id, d, res) {
   const xp = Math.round(xpBase * (1 + perk));
   const s = H.X.S();
   if (xp && s) for (const uid of mine) { const u = s.unis.find((x) => x.uid === uid); if (u) H.X.giveXP(u, xp); }
+  if (res !== 'none' && s) { s.stats = s.stats || {}; s.stats.friendBattles = (s.stats.friendBattles || 0) + 1; }   // daily quests count these
   if (res !== 'none') { H.award(fid, 'battle'); if (res === 'win') H.award(fid, 'battleWin'); }
   so.rec = so.rec || {}; const r = so.rec[fid] = so.rec[fid] || { w: 0, l: 0 };
   if (res === 'win') { r.w++; so.pvpWins = (so.pvpWins || 0) + 1; } else if (res === 'loss') r.l++;
