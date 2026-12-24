@@ -30,6 +30,7 @@ The counters are the same ones outfit challenges use, plus some added for quests
 | `healed` | the team heals at the carousel or a healing spot |
 | `friendBattles` | a friend battle ends |
 | `raidBattles` | the player joins a group boss fight |
+| `photos` | the player takes an AR photo |
 
 ## Add or change a quest
 

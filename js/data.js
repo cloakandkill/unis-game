@@ -3079,6 +3079,7 @@ const SOUND = {
     hatch:     [{ wave: "noise", filter: ["highpass", 1500], dur: 0.08, vol: 0.4 }, { at: 0.12, wave: "noise", filter: ["highpass", 1500], dur: 0.08, vol: 0.4 }, { at: 0.3, instr: "celesta", note: 79, dur: 0.2, vol: 0.35 }, { at: 0.42, instr: "celesta", note: 84, dur: 0.5, vol: 0.35 }],
     item:      [{ instr: "chip", note: 88, dur: 0.06, vol: 0.3 }, { at: 0.06, instr: "chip", note: 93, dur: 0.15, vol: 0.3 }],
     tap:       [{ wave: "sine", from: 900, to: 1200, dur: 0.05, vol: 0.15 }],
+    shutter:   [{ wave: "noise", filter: ["bandpass", 3000, 1.5], dur: 0.05, vol: 0.5 }, { at: 0.07, wave: "noise", filter: ["bandpass", 2200, 1.5], dur: 0.06, vol: 0.4 }],
   },
 };
 
@@ -3110,6 +3111,7 @@ const QUESTS = {
     { id: "heal",      text: "Heal your team at a healing spot",        stat: "healed",            n: [1, 1], weight: 0.6, reward: { tonic: 2 } },
     { id: "evolve",    text: "Evolve a Uni",                            stat: "evolved",           n: [1, 1], weight: 0.5, reward: { stardust: 3 } },
     { id: "friend",    text: "Have a battle with a friend",             stat: "friendBattles",     n: [1, 1], weight: 0.5, reward: { coin_gilded: 3 } },
+    { id: "photo",     text: "Take an AR photo of your Unis",            stat: "photos",            n: [1, 1], weight: 0.6, reward: { berry: 2, stardust: 1 } },
     { id: "boss",      text: "Fight a group boss",                      stat: "raidBattles",       n: [1, 1], weight: 0.5, reward: { feather: 1, stardust: 2 } },
   ],
   /* the reward for finishing all three in a day, by streak day; after the last it starts again at the first */
@@ -3122,4 +3124,21 @@ const QUESTS = {
     { label: "Day 6:", items: { incubator: 1 } },
     { label: "Day 7, a full week:", items: { coin_relic: 2, scroll_cinder: 1, ambrosia: 1 } },
   ],
+};
+
+/* ===================== AR PHOTO MODE =====================
+   Menu > Today > AR photo, or 📷 Photo on a Uni's page. Code: js/photo.js. Guide: docs/AR-PHOTO.md. */
+const PHOTO = {
+  on: true,
+  maxInShot: 4,          // Unis (and the explorer) in one picture
+  explorer: true,        // offer "Me" to put your explorer, in your outfit, in the picture
+  uniScale: 0.45,        // starting size of a Uni (times its normal size in the catch view)
+  explorerScale: 0.9,
+  minScale: 0.35, maxScale: 3,   // how small and big players can make them
+  distance: 3.6,         // how far in front of the camera they start (metres in the scene)
+  farthest: 9,           // how far away they can be dragged
+  cameraHeight: 1.4, fov: 68,
+  watermark: true, watermarkText: "EPIC",   // the small line in the corner with the Unis' names
+  quality: 0.92,         // JPEG quality of the saved picture (0 to 1)
+  shareText: "My Unis in EPIC",
 };

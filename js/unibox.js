@@ -388,6 +388,7 @@ export function showUni(u, back = LAST_BACK) {
       ${inParty ? (S.party.length > 1 ? '<button class="btn" id="toBox">Remove from team</button>' : '') : `<button class="btn primary" id="toParty" ${S.party.length >= size ? 'disabled' : ''}>${S.party.length >= size ? `Team full (${size})` : 'Add to team'}</button>`}
       ${inParty && S.party.indexOf(u.uid) > 0 ? '<button class="btn" id="toLead">Lead the team</button>' : ''}
       ${u.uid !== S.buddy ? '<button class="btn gold" id="mkBuddy">Make buddy</button>' : ''}
+      ${X.photo ? '<button class="btn" id="photoMe">📷 Photo</button>' : ''}
       <button class="btn" id="favMe">${u.fav ? '★ Unfavourite' : '☆ Favourite'}</button>
       ${S.unis.length > 1 && sp.rarity !== 'mythical' ? '<button class="btn" id="breedMe">Breed</button>' : ''}
       ${rel === '' ? `<button class="btn danger" id="release">Release${rw ? ` (+${rw.n} ${esc(ITEMS[rw.item].name)}${rw.n > 1 ? 's' : ''})` : ''}</button>` : ''}
@@ -398,6 +399,7 @@ export function showUni(u, back = LAST_BACK) {
   on('setNick', () => { u.nick = body.querySelector('#nick').value.trim().slice(0, 14); X.save(); again(); });
   on('mkBuddy', async () => { await act(u, 'buddy'); again(); });
   on('favMe', async () => { await act(u, 'fav'); again(); });
+  on('photoMe', () => { X.closeSheet(); X.photo(u); });   // AR photo mode with this Uni in the shot (js/photo.js)
   on('toBox', async () => { await act(u, 'out'); again(); });
   on('toParty', async () => { await act(u, 'in'); again(); });
   on('toLead', async () => { await act(u, 'lead'); again(); });

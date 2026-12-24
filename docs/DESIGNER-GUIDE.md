@@ -166,6 +166,9 @@ A round ⚔ button sits on the map's bottom right, above any card at the bottom.
 ## Daily quests
 - Three a day, rewards and a streak, anywhere. Quests and rewards: `QUESTS` at the end of `js/data.js`; code: `js/quests.js`; guide: `docs/DAILY-QUESTS.md`. Players find them in Menu > Today.
 
+## AR photo mode
+- Menu > Today > AR photo, or 📷 Photo on a Uni's page. Settings: `PHOTO` at the end of `js/data.js`; code: `js/photo.js`; guide: `docs/AR-PHOTO.md`.
+
 ## Unibox and stats
 Team → Unibox lists every Uni you own; sort by Recent, Power, Level, Name, Species, Type, Rarity or Land caught in (tap a sort again to flip it), search and filter, tap a Uni for its stats page (stats, moves, Uni Power, evolution needs with Evolve / Use item buttons, team, buddy, favourite, rename, release). In battle, higher Agility moves first. Details: docs/UNIBOX.md.
 

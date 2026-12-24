@@ -158,6 +158,27 @@ h4{margin:14px 0 8px;font-size:15px;color:var(--mute);font-weight:600}
 .bb.mv small.dmg{font-size:12px;font-weight:800;opacity:1}   /* rough damage line on move buttons */
 .btypes{display:inline-flex;gap:3px;flex-wrap:wrap;vertical-align:middle}.btypes .tag{font-size:10px;padding:0 6px;line-height:15px;text-shadow:none}
 #foeBox .btypes,#meBox .btypes,#pvFoeBox .btypes,#pvMeBox .btypes{display:flex;margin:1px 0 2px}
+/* AR photo mode (js/photo.js) */
+#photo{position:fixed;inset:0;z-index:75;background:#000;overflow:hidden;touch-action:none;user-select:none}
+#photo.hidden,#photo .hidden{display:none!important}
+#phVid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#phHost{position:absolute;inset:0;touch-action:none}
+#phFlash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+#phFlash.go{animation:phFlash .35s ease-out}
+@keyframes phFlash{0%{opacity:.9}100%{opacity:0}}
+#photo .phTop{position:absolute;top:calc(env(safe-area-inset-top) + 10px);left:10px;right:10px;display:flex;gap:8px;align-items:center;pointer-events:none}
+#photo .phTop .btn{pointer-events:auto;min-width:44px}
+#phHint{flex:1;color:#fff;font-weight:700;font-size:13px;text-align:center;text-shadow:0 1px 3px #000}
+#photo .phSide{position:absolute;right:10px;top:calc(env(safe-area-inset-top) + 70px);display:flex;flex-direction:column;gap:8px}
+#photo .phSide .btn{font-size:13px;padding:8px 10px;opacity:.92}
+#photo .phBottom{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 12px);display:flex;flex-direction:column;align-items:center;gap:10px}
+#phShot{width:72px;height:72px;border-radius:50%;border:6px solid #fff;background:rgba(255,255,255,.35);box-shadow:0 2px 8px rgba(0,0,0,.5)}
+#phShot:active{transform:scale(.92)}
+#phChips{display:flex;gap:6px;overflow-x:auto;max-width:100%;padding:0 10px}
+.phChip{flex:none;border:2.5px solid var(--line);border-radius:999px;background:var(--panel);color:var(--ink);font-weight:700;padding:6px 12px;font-size:13px;opacity:.75}
+.phChip.on{background:#ffe14d;opacity:1}
+#phResult{position:absolute;inset:0;background:rgba(10,6,16,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px}
+#phImg{max-width:100%;max-height:70vh;border-radius:12px;border:3px solid #fff}
 .stChip{display:inline-block;font-size:10px;font-weight:800;color:#fff;border-radius:6px;padding:0 6px;line-height:15px;margin:0 0 2px;text-shadow:0 1px 1px rgba(0,0,0,.35);animation:stPop .35s ease-out}@keyframes stPop{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
 .bb.sw{flex-direction:column;gap:2px;font-size:16px;line-height:1.1}.bb.sw small{font-size:12px}
 .hpTxt{font-size:11px;font-weight:700;opacity:.8}
@@ -366,9 +387,9 @@ input,textarea,select,[contenteditable],.selectable,.diag{-webkit-user-select:te
 <div id="modal" class="hidden"><div class="box" id="modalBox"></div></div>
 <div id="reveal" class="hidden"></div>
 
-<script>window.EPIC_BUILD = '20261224.0509';</script>
-<script src="js/data.js?v=20261224.0509"></script>
-<script src="js/art.js?v=20261224.0509"></script>
-<script type="module" src="js/game.js?v=20261224.0509"></script>
+<script>window.EPIC_BUILD = '20261224.0520';</script>
+<script src="js/data.js?v=20261224.0520"></script>
+<script src="js/art.js?v=20261224.0520"></script>
+<script type="module" src="js/game.js?v=20261224.0520"></script>
 </body>
 </html>

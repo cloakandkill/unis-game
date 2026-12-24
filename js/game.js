@@ -6,30 +6,31 @@
    battle · catching · team/bag/dex sheets · friends & trading · boot
    ===================================================================== */
 import * as THREE from 'three';
-import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261224.0509';
-import { connect } from './net.js?v=20261224.0509';
-import { tickAnims } from './models.js?v=20261224.0509';
-import { FIREBASE, DEV } from './config.js?v=20261224.0509';
-import { DEV_TOOLS } from './dev-tools.js?v=20261224.0509';
-import * as DIAG from './diag.js?v=20261224.0509';
-import * as PERM from './perms.js?v=20261224.0509';
-import { resolveLandmarks } from './landmarks.js?v=20261224.0509';
-import * as OUT from './outfits.js?v=20261224.0509';
-import * as LEAD from './leaders.js?v=20261224.0509';   // land leaders (LEADERS in data.js)
-import * as AU from './audio.js?v=20261224.0509';   // music, Uni cries and sound effects, made in code (SOUND in data.js)
-import * as QU from './quests.js?v=20261224.0509';   // daily quests (QUESTS in data.js)
-import * as STA from './status.js?v=20261224.0509';   // battle status effects: burn, poison, sleep, paralysis, freeze (STATUS in data.js)
-import * as PL from './places.js?v=20261224.0509';   // healing springs and boss platforms on the real map (REAL_PLACES in data.js)
-import * as RAID from './raids.js?v=20261224.0509';   // ritual bosses (RAIDS in data.js)
-import { WM } from './worldmap.js?v=20261224.0509';
-import { paintParkMap, themeOf } from './themes.js?v=20261224.0509';
-import * as EV from './events.js?v=20261224.0509';
-import * as EVO from './evolve.js?v=20261224.0509';
-import * as UB from './unibox.js?v=20261224.0509';
-import * as SOC from './social.js?v=20261224.0509';
-import * as AUTH from './auth.js?v=20261224.0509';
-import * as MY from './mythic.js?v=20261224.0509';
-import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261224.0509';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
+import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261224.0520';
+import { connect } from './net.js?v=20261224.0520';
+import { tickAnims } from './models.js?v=20261224.0520';
+import { FIREBASE, DEV } from './config.js?v=20261224.0520';
+import { DEV_TOOLS } from './dev-tools.js?v=20261224.0520';
+import * as DIAG from './diag.js?v=20261224.0520';
+import * as PERM from './perms.js?v=20261224.0520';
+import { resolveLandmarks } from './landmarks.js?v=20261224.0520';
+import * as OUT from './outfits.js?v=20261224.0520';
+import * as LEAD from './leaders.js?v=20261224.0520';   // land leaders (LEADERS in data.js)
+import * as AU from './audio.js?v=20261224.0520';   // music, Uni cries and sound effects, made in code (SOUND in data.js)
+import * as PH from './photo.js?v=20261224.0520';   // AR photo mode (PHOTO in data.js)
+import * as QU from './quests.js?v=20261224.0520';   // daily quests (QUESTS in data.js)
+import * as STA from './status.js?v=20261224.0520';   // battle status effects: burn, poison, sleep, paralysis, freeze (STATUS in data.js)
+import * as PL from './places.js?v=20261224.0520';   // healing springs and boss platforms on the real map (REAL_PLACES in data.js)
+import * as RAID from './raids.js?v=20261224.0520';   // ritual bosses (RAIDS in data.js)
+import { WM } from './worldmap.js?v=20261224.0520';
+import { paintParkMap, themeOf } from './themes.js?v=20261224.0520';
+import * as EV from './events.js?v=20261224.0520';
+import * as EVO from './evolve.js?v=20261224.0520';
+import * as UB from './unibox.js?v=20261224.0520';
+import * as SOC from './social.js?v=20261224.0520';
+import * as AUTH from './auth.js?v=20261224.0520';
+import * as MY from './mythic.js?v=20261224.0520';
+import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261224.0520';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
 {
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -193,7 +194,7 @@ function initGfx() {
   VIEWS.world = new WorldView(o); VIEWS.battle = new BattleView(o); VIEWS.catch = new CatchView(o);
   WM.attach(VIEWS.world, WM.hooks);   // the real-world map (js/worldmap.js)
 }
-function show(view) { VIEW = view; if (view !== 'map') pauseAuto(); updateLocHelp(); if (!GFX_OK) return; ({ map: () => VIEWS.world.attach(mapHost), battle: () => VIEWS.battle.attach($('#bTop')), catch: () => VIEWS.catch.attach($('#catch')) })[view](); }
+function show(view) { VIEW = view; if (view !== 'map') pauseAuto(); updateLocHelp(); if (!GFX_OK) return; ({ photo: () => PH.attach(), map: () => VIEWS.world.attach(mapHost), battle: () => VIEWS.battle.attach($('#bTop')), catch: () => VIEWS.catch.attach($('#catch')) })[view](); }
 
 /* ---------- where am I? ----------
    Lands are ovals (LANDS[id].area); portal paths join the hub to each
@@ -551,6 +552,7 @@ function frame(now) {
       VIEWS.world.sync(worldState()); VIEWS.world.frame(dt); WM.frame(dt, { px: G.px, py: G.py, real: !!G.real, overlay: WORLD.on && !WORLD.land }); EV.worldFrame(VIEWS.world, dt, G.land); }
     else if (VIEW === 'battle') VIEWS.battle.frame(dt);
     else if (VIEW === 'catch') VIEWS.catch.frame(dt);
+    else if (VIEW === 'photo') PH.frame(dt);
     if (!Gfx.xrOn || VIEW === 'catch') Gfx.draw();   // while an AR+ session is closing, don't paint the battle into the camera view
   }
   devFrame(raw);
@@ -1675,7 +1677,7 @@ function showMenu() {
   const body = openSheet('Menu', `<div class="row" style="display:block"><div class="name" style="font-size:18px">${esc(S.name)}</div><div class="sub">${esc(L.faction)} · ${esc(L.name)} · Map style: ${esc(MAP_STYLES[S.faction].name)}</div>
     <div class="sub">Caught ${S.stats.caught} · Shinies ${S.stats.shinies} · Battles ${S.stats.battles} · Chests ${S.stats.chests}</div></div>
     <div class="btns"><button class="btn" id="goSettings">⚙ Settings</button></div>
-    <h4>Today</h4>${QU.menuRow()}
+    <h4>Today</h4>${QU.menuRow()}${typeof PHOTO !== 'undefined' && PHOTO.on !== false && GFX_OK ? `<div class="row" id="goPhoto" style="cursor:pointer"><div class="info"><div class="name">📷 AR photo</div><div class="sub">Pose your team in the real world and save or share the picture</div></div></div>` : ''}
     <h4>Explorer</h4>${OUT.menuRow()}
     <h4>Leader badges</h4>${LEAD.menuRow()}
     <h4>Eggs</h4>${eggsButton()}
@@ -1687,7 +1689,7 @@ function showMenu() {
     <h4>About</h4><p class="note">All Unis, moves, items, lands, chests, rarities and shiny odds live in js/data.js, with notes at the top on how to add more.</p>
     <p class="note" id="ver" style="user-select:none">EPIC web build ${esc(window.EPIC_BUILD || 'dev')}</p>
     <div class="btns" style="margin-top:12px"><button class="btn danger" id="reset">Start a new game</button></div>`);
-  body.querySelector('#goSettings').onclick = showSettings; QU.wireMenu(body);
+  body.querySelector('#goSettings').onclick = showSettings; QU.wireMenu(body); body.querySelector('#goPhoto')?.addEventListener('click', () => { closeSheet(); openPhoto(); });
   body.querySelector('#goEggs').onclick = showEggs; body.querySelector('#goLook').onclick = () => OUT.openCustomize(); body.querySelector('#goEvents').onclick = () => EV.openEvents();
   AUTH.wireMenu(body);
   body.querySelector('#mGps')?.addEventListener('click', () => { setLocClosed(false); startGps(); closeSheet(); });
@@ -2011,7 +2013,7 @@ function showOnboard() {
 
 /* =============================== start =============================== */
 async function startGame() {
-  UB.init({ S: () => S, SPECIES, TUNING, EVO, save, toast, modal, openSheet, closeSheet, stats, typesOf, nameOf, nameHtml, typeTags, rarityTag, uniSvg, byUid, repair, startBreed, showTeam,
+  UB.init({ photo: (u) => openPhoto(u), S: () => S, SPECIES, TUNING, EVO, save, toast, modal, openSheet, closeSheet, stats, typesOf, nameOf, nameHtml, typeTags, rarityTag, uniSvg, byUid, repair, startBreed, showTeam,
     setSheetCancel: (cb) => { G.sheetCancel = cb; }, setSheetRefresh: (f) => { G.sheetRefresh = f; } });
   repair(S);
   G.px = S.pos?.[0] ?? PARK.start[0]; G.py = S.pos?.[1] ?? PARK.start[1];
@@ -2020,6 +2022,7 @@ async function startGame() {
   G.wild = []; G.chests = []; G.land = null; G.busy = false;
   document.documentElement.style.setProperty('--fc', LANDS[S.faction].colour);
   $('#mename').textContent = S.name; $('#medot').textContent = S.name[0]?.toUpperCase() || '?';
+  PH.init({ S: () => S, save, toast, show, species: SPECIES, party: () => partyUnis(), nameOf, colour: () => LANDS[S.faction].colour, land: () => G.land || S.faction, lands: LANDS, sfx: (n) => AU.sfx(n) });
   QU.init({ S: () => S, save, toast, openSheet, closeSheet, stat: (k) => OUT.statOf(k), sfx: (n) => AU.sfx(n) });
   OUT.init({ S: () => S, save, toast, modal, openSheet, closeSheet, faction: () => LANDS[S.faction].colour,
     idle: () => !G.busy && VIEW === 'map' && uiIdle() });
@@ -2440,6 +2443,13 @@ function devFrame(dt) {
 }
 
 /* which music plays: the land you are in, or the battle you are in (SOUND.music in data.js) */
+/* AR photo mode (js/photo.js): only from the map, never during a battle */
+function openPhoto(u) {
+  if (!GFX_OK) return toast('Photos need 3D graphics, which this phone has turned off.', 2400);
+  if (B || VIEW !== 'map') return toast('Finish what you are doing first.', 1600);
+  if (!partyUnis().length) return toast('Catch a Uni first!', 1600);
+  PH.open(u);
+}
 function musicTick() {
   const inBattle = B && !B.over, land = (inBattle ? B.land : null) || G.land || null;
   AU.music(inBattle ? (B.raid ? 'raid' : B.boss ? 'leader' : 'battle') : (G.land || 'roam'), land);
