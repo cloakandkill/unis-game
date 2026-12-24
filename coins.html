@@ -7,8 +7,9 @@
 #bar{position:fixed;top:8px;left:8px;right:8px;display:flex;gap:6px;flex-wrap:wrap;z-index:9}#bar select,#bar label{font:inherit;padding:6px 8px;border-radius:8px;border:0;background:#fff}
 #stage{position:relative;height:100vh}</style></head><body>
 <div id="bar"><select id="land" aria-label="The Uni's land"></select><label>Health <input id="hp" type="range" min="1" max="100" value="100"></label><label><input id="all" type="checkbox"> One of every coin</label></div>
-<div id="stage"><div id="catch"><div id="cBot"><button class="btn" id="cBerry">Berry × 2</button><button class="btn gold" id="cCoin"></button></div><div id="cPick"></div></div></div>
+<div id="err" style="position:fixed;top:60px;left:8px;right:8px;color:#fff;z-index:9;font-size:13px"></div><div id="stage"><div id="catch"><div id="cBot"><button class="btn" id="cBerry">Berry × 2</button><button class="btn gold" id="cCoin"></button></div><div id="cPick"></div></div></div>
 <script src="js/data.js"></script>
+<script>addEventListener('error', (e) => { document.getElementById('err').textContent = 'Could not start: ' + e.message; }); addEventListener('unhandledrejection', (e) => { document.getElementById('err').textContent = 'Could not start: ' + (e.reason?.message || e.reason); });</script>
 <script type="module">
 const css = await fetch('index.html', { cache: 'no-store' }).then((r) => r.text()).then((t) => [...t.matchAll(/<style>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n'));
 const st = document.createElement('style'); st.textContent = css + '\n#catch{position:absolute;inset:0;display:block!important;background:transparent}'; document.head.append(st);
