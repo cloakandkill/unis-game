@@ -14,11 +14,11 @@
    game.js only calls: init, repair, the boost functions above,
    worldFrame, menuRow, openEvents, devHtml, devWire, diagRows.
    ===================================================================== */
-import * as HOL from './holidays.js?v=20261224.2319';   // holiday events (js/holidays-data.js, docs/HOLIDAYS.md)
-import * as OUT from './outfits.js?v=20261224.2319';
-import * as EVO from './evolve.js?v=20261224.2319';
+import * as HOL from './holidays.js?v=20261224.2324';   // holiday events (js/holidays-data.js, docs/HOLIDAYS.md)
+import * as OUT from './outfits.js?v=20261224.2324';
+import * as EVO from './evolve.js?v=20261224.2324';
 import * as THREE from 'three';
-import { glowSprite, sparkTexture, chestModel, disposeTree, ringMesh, toonMat, outlineMat } from './models.js?v=20261224.2319';
+import { glowSprite, sparkTexture, chestModel, disposeTree, ringMesh, toonMat, outlineMat } from './models.js?v=20261224.2324';
 
 const SET = Object.assign({ seed: 'epic-events-1', windowUTC: [12, 4], perDay: [3, 5], minGapMinutes: 20, stepMinutes: 5, enabled: true },
   typeof EVENT_SETTINGS !== 'undefined' ? EVENT_SETTINGS : {});
