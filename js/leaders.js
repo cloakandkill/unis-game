@@ -16,7 +16,7 @@
        skipped quietly: the fights themselves never need the database.
    Your wins are saved in your own game only (S.leaders).
    ===================================================================== */
-import { damageRange, rulesFrom, typeChips } from './pvp.js?v=20261224.2316';
+import { damageRange, rulesFrom, typeChips } from './pvp.js?v=20261224.2319';
 
 let X = null;   // context from game.js (see init)
 const D = () => (typeof LEADERS !== 'undefined' ? LEADERS : { list: [] });
@@ -129,6 +129,7 @@ export async function onWin(L, say) {
   await say(`${L.name}: “${L.winLine}”`);
   if (first) { st.badges[L.id] = Date.now(); X.save(); await say(`You got the ${L.badge.name}!`); if (L.final) await say('You are now a Champion of Celestial Park!'); }
   for (const [k, a, b] of D().winCoins || []) { if (!X.ITEMS[k]) continue; const n = rndi(a, b); X.S().items[k] = (X.S().items[k] || 0) + n; await say(`You got ${n} ${X.ITEMS[k].name}${n > 1 ? 's' : ''}.`); }
+  await X.amulet?.('leader', L.land, say);   // AMULETS.leaderChance
   if (Math.random() < (D().pieceOnWin ?? .5)) await givePiece(L, say);
   X.save();
   const ex = X.SPECIES[L.exclusive];

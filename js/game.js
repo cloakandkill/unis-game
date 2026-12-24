@@ -6,34 +6,35 @@
    battle · catching · team/bag/dex sheets · friends & trading · boot
    ===================================================================== */
 import * as THREE from 'three';
-import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261224.2316';
-import { connect } from './net.js?v=20261224.2316';
-import { tickAnims } from './models.js?v=20261224.2316';
-import { FIREBASE, DEV } from './config.js?v=20261224.2316';
-import { DEV_TOOLS } from './dev-tools.js?v=20261224.2316';
-import * as DIAG from './diag.js?v=20261224.2316';
-import * as PERM from './perms.js?v=20261224.2316';
-import { resolveLandmarks } from './landmarks.js?v=20261224.2316';
-import * as OUT from './outfits.js?v=20261224.2316';
-import * as LEAD from './leaders.js?v=20261224.2316';   // land leaders (LEADERS in data.js)
-import * as AU from './audio.js?v=20261224.2316';   // music, Uni cries and sound effects, made in code (SOUND in data.js)
-import * as TU from './tutorial.js?v=20261224.2316';   // the short tutorial for new players (TUTORIAL in data.js)
-import * as PH from './photo.js?v=20261224.2316';   // AR photo mode (PHOTO in data.js)
-import * as NW from './news.js?v=20261224.2316';   // News: patch notes and the "What's new" pop-up after an update (js/patch-notes.js)
-import * as QU from './quests.js?v=20261224.2316';   // daily quests (QUESTS in data.js)
-import * as STA from './status.js?v=20261224.2316';   // battle status effects: burn, poison, sleep, paralysis, freeze (STATUS in data.js)
-import * as PL from './places.js?v=20261224.2316';   // healing springs and boss platforms on the real map (REAL_PLACES in data.js)
-import * as RAID from './raids.js?v=20261224.2316';   // ritual bosses (RAIDS in data.js)
-import { WM } from './worldmap.js?v=20261224.2316';
-import { paintParkMap, themeOf } from './themes.js?v=20261224.2316';
-import * as EV from './events.js?v=20261224.2316';
-import * as EVO from './evolve.js?v=20261224.2316';
-import * as UB from './unibox.js?v=20261224.2316';
-import * as DEX from './unidex.js?v=20261224.2316';
-import * as SOC from './social.js?v=20261224.2316';
-import * as AUTH from './auth.js?v=20261224.2316';
-import * as MY from './mythic.js?v=20261224.2316';
-import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261224.2316';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
+import * as AMU from './amulets.js?v=20261224.2319';   // amulets that call Unis of a kind (AMULETS in data.js)
+import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261224.2319';
+import { connect } from './net.js?v=20261224.2319';
+import { tickAnims } from './models.js?v=20261224.2319';
+import { FIREBASE, DEV } from './config.js?v=20261224.2319';
+import { DEV_TOOLS } from './dev-tools.js?v=20261224.2319';
+import * as DIAG from './diag.js?v=20261224.2319';
+import * as PERM from './perms.js?v=20261224.2319';
+import { resolveLandmarks } from './landmarks.js?v=20261224.2319';
+import * as OUT from './outfits.js?v=20261224.2319';
+import * as LEAD from './leaders.js?v=20261224.2319';   // land leaders (LEADERS in data.js)
+import * as AU from './audio.js?v=20261224.2319';   // music, Uni cries and sound effects, made in code (SOUND in data.js)
+import * as TU from './tutorial.js?v=20261224.2319';   // the short tutorial for new players (TUTORIAL in data.js)
+import * as PH from './photo.js?v=20261224.2319';   // AR photo mode (PHOTO in data.js)
+import * as NW from './news.js?v=20261224.2319';   // News: patch notes and the "What's new" pop-up after an update (js/patch-notes.js)
+import * as QU from './quests.js?v=20261224.2319';   // daily quests (QUESTS in data.js)
+import * as STA from './status.js?v=20261224.2319';   // battle status effects: burn, poison, sleep, paralysis, freeze (STATUS in data.js)
+import * as PL from './places.js?v=20261224.2319';   // healing springs and boss platforms on the real map (REAL_PLACES in data.js)
+import * as RAID from './raids.js?v=20261224.2319';   // ritual bosses (RAIDS in data.js)
+import { WM } from './worldmap.js?v=20261224.2319';
+import { paintParkMap, themeOf } from './themes.js?v=20261224.2319';
+import * as EV from './events.js?v=20261224.2319';
+import * as EVO from './evolve.js?v=20261224.2319';
+import * as UB from './unibox.js?v=20261224.2319';
+import * as DEX from './unidex.js?v=20261224.2319';
+import * as SOC from './social.js?v=20261224.2319';
+import * as AUTH from './auth.js?v=20261224.2319';
+import * as MY from './mythic.js?v=20261224.2319';
+import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261224.2319';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
 {
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -200,7 +201,7 @@ function repair(s) {
   if (!s.unis.some((u) => u.uid === s.buddy)) s.buddy = s.party[0];
   for (const k of Object.keys(s.items || {})) if (!ITEMS[k]) delete s.items[k];
   s.trades = s.trades || []; s.shinies = s.shinies || {};
-  repairEggs(s); OUT.repairOutfit(s); EV.repair(s); EVO.repair(s); UB.repair(s, SPECIES);
+  AMU.repair(s); repairEggs(s); OUT.repairOutfit(s); EV.repair(s); EVO.repair(s); UB.repair(s, SPECIES);
   return s;
 }
 
@@ -587,7 +588,7 @@ function frame(now) {
 }
 function worldState() {
   const b = byUid(S.buddy);
-  return { clash: AUTO.on || AUTO.back ? clashState() : null, friends: friendsOnMap(), leaders: G.real ? [] : LEAD.mapSpots(), raids: G.real ? RAID.decorate(PL.raids()) : RAID.mapSpots(), heals: G.real ? PL.heals() : [], px: G.px, py: G.py, dir: G.dir, moving: G.moving, bx: G.bx, by: G.by, buddy: b ? { sid: b.sid, shiny: b.shiny } : null, wild: G.wild, chests: G.chests, dest: G.route && !G.goal ? G.dest : null, colour: LANDS[S.faction].colour, reach: TUNING.reach };
+  return { clash: AUTO.on || AUTO.back ? clashState() : null, friends: friendsOnMap(), leaders: G.real ? [] : LEAD.mapSpots(), raids: G.real ? RAID.decorate(PL.raids()) : RAID.mapSpots(), heals: G.real ? PL.heals() : [], px: G.px, py: G.py, dir: G.dir, moving: G.moving, bx: G.bx, by: G.by, buddy: b ? { sid: b.sid, shiny: b.shiny } : null, wild: G.wild, chests: G.chests, dest: G.route && !G.goal ? G.dest : null, colour: LANDS[S.faction].colour, reach: TUNING.reach, amulet: AMU.auraColour() };
 }
 function update(dt) {
   G.t += dt;
@@ -647,13 +648,15 @@ function update(dt) {
   if (land !== G.land) { G.land = land; $('#landname').textContent = land ? LANDS[land].name : 'Off the paths'; fitLandName(); $('#landchip').style.setProperty('--lc', land ? LANDS[land].colour : '#888'); if (G.t > 1 && land) toast(`Entering ${LANDS[land].name}`, 1800); if (landAt(G.px, G.py) || !G.real || WORLD_MAP.biomeCountsAsVisit) OUT.visit(land); }
   // carousel: free healing (tap it), resting, and the arrow pointing to it
   if (!TUNING.carousel?.onlyWhenAllFainted && carouselReachable() && dist(G.px, G.py, PARK.heal[0], PARK.heal[1]) < (TUNING.carousel?.walkOnto ?? 120) && partyUnis().some((u) => u.hp < stats(u).hp) && G.t - (G.healedAt || 0) > 20) { G.healedAt = G.t; healAtCarousel(); }
+  if (G.t - (G.amuAt || 0) > .5) { G.amuAt = G.t; AMU.tick(); }
   restTick(); if (G.t - (G.guideAt || 0) > .25) { G.guideAt = G.t; updateHealGuide(); }
   if (G.t - (G.locAt || 0) > 1.5) { G.locAt = G.t; updateLocHelp(); updateBuildBar(); }
   // spawns
   if (!G.real) LEAD.poll(); RAID.resume();   // land leaders are in the park only (Jaden, Dec 24)
   if (G.real && G.t - (G.placesAt || 0) > 1) { G.placesAt = G.t; springTick(); }   // leader fight effects; ritual boss hits that didn't send before a reload   // effects where other players are fighting a leader
   if (shared()) { if (G.t - (G.gridAt || 0) > 1) { G.gridAt = G.t; worldGridTick(); } localExtrasTick(); }   // the shared world (SHARED_WORLD in data.js)
-  else { if (located() && G.t - G.lastSpawn > tune('spawnEvery') / DEVSTATE.spawnBoost / EV.spawnRate(G.land)) { G.lastSpawn = G.t; if (G.wild.length < tune('maxWild') + EV.extraWild(G.land)) spawnWild(); }   // EV: limited-time events (js/events.js)
+  else { if (AMU.layer() && G.t - (G.gridAt || 0) > 1) { G.gridAt = G.t; worldGridTick(true); }   // amulets call Unis with the shared world off too
+    if (located() && G.t - G.lastSpawn > tune('spawnEvery') / DEVSTATE.spawnBoost / EV.spawnRate(G.land)) { G.lastSpawn = G.t; if (G.wild.length < tune('maxWild') + EV.extraWild(G.land)) spawnWild(); }   // EV: limited-time events (js/events.js)
     chestsTick(); }
   MY.tick();   // mythical: expiry, and back on the map after a reload
   regen(dt);
@@ -759,11 +762,11 @@ function layoutHud() {
   let b = appH - (nav.getBoundingClientRect().top - top0);
   const lift = (el) => { if (!vis(el)) return; set(el, 'bottom', `${Math.round(b + 6)}px`); b += el.getBoundingClientRect().height + 6; };
   lift($('#permCard')); lift($('#locHelp')); lift($('#hint'));
-  const ab = $('#autoBtn'); if (vis(ab)) set(ab, 'bottom', `${Math.round(b + 6)}px`);   // the ⚔ button sits above whatever is at the bottom
+  for (const el of [$('#autoBtn'), $('#amuBtn')]) if (vis(el)) set(el, 'bottom', `${Math.round(b + 6)}px`);   // the ⚔ button (right) and the amulet button (left) sit above whatever is at the bottom
 }
 function watchHud() {
   let queued = false; const go = () => { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; layoutHud(); }); };
-  const ids = ['#hud', '#updBar', '#healGuide', '#syncGps', '#permCard', '#locHelp', '#hint', '#nav', '#autoBtn'];
+  const ids = ['#hud', '#updBar', '#healGuide', '#syncGps', '#permCard', '#locHelp', '#hint', '#nav', '#autoBtn', '#amuBtn'];
   if (typeof ResizeObserver !== 'undefined') { const ro = new ResizeObserver(go); for (const id of ids) if ($(id)) ro.observe($(id)); }
   if (typeof MutationObserver !== 'undefined') { const mo = new MutationObserver(go); for (const id of ids) if ($(id)) mo.observe($(id), { attributes: true, attributeFilter: ['class'], childList: true, subtree: id === '#hud' }); const c = document.querySelector('.thCompass'); if (c) mo.observe(c, { attributes: true, attributeFilter: ['style'] }); }
   addEventListener('resize', go); setInterval(go, 2000);   // and now and then, for anything missed (the compass is made later)
@@ -836,7 +839,7 @@ function gridFrame() {
 }
 /* the spawn of one cell in one slot, or null. Same answer on every phone. */
 function cellRoll(kind, C, fr, cx, cy, slot) {
-  const id = `${kind}:${fr.mode}:${cx}:${cy}:${slot}`, seed = EV.hash32(SHARED_WORLD.seed + '|' + id + (kind === 'f' ? '|' + (S.code || '') : ''));   // f: your faction boost, seeded for you only
+  const amu = AMU.ofKind(kind), id = `${kind}:${fr.mode}:${cx}:${cy}:${slot}`, seed = EV.hash32(SHARED_WORLD.seed + '|' + id + (kind === 'f' || amu ? '|' + (S.code || '') : ''));   // f: your faction boost, amu: your amulet (js/amulets.js): seeded for you only
   return withSeed(seed, () => {
     const slotMs = C.slotMinutes * 60e3, phase = (EV.hash32(`${kind}:${fr.mode}:${cx}:${cy}`) % 1000) / 1000 * slotMs;
     const t0 = slot * slotMs + phase, life = rand(C.life[0], C.life[1]) * slotMs, start = t0 + Math.random() * (slotMs - life);
@@ -849,29 +852,31 @@ function cellRoll(kind, C, fr, cx, cy, slot) {
       const m = WM.geoToMapNow(lat, lon); x = m.x; y = m.y;
       if (!WM.scoresAt(x, y)) return 'wait';   // its map tile hasn't loaded yet: decide once it has (so every phone sees the same place)
     }
-    const land = kind === 'f' ? (S.faction in LANDS ? S.faction : null) : spawnLandAt(x, y); if (!land) return null;
-    if (kind === 'f' && fr.mode === 'p' && !landAt(x, y)) return null;   // park map: only on walkable ground
-    const rate = kind !== 'c' ? EV.spawnRate(land) * (1 + EV.extraWild(land) / Math.max(1, tune('maxWild'))) : EV.chestRate(land);
+    const land = amu ? amu.land || S.faction : kind === 'f' ? (S.faction in LANDS ? S.faction : null) : spawnLandAt(x, y); if (!land) return null;
+    if ((kind === 'f' || amu) && fr.mode === 'p' && !landAt(x, y)) return null;   // park map: only on walkable ground
+    const rate = amu ? 1 : kind !== 'c' ? EV.spawnRate(land) * (1 + EV.extraWild(land) / Math.max(1, tune('maxWild'))) : EV.chestRate(land);
     if (r1 >= (fr.mode === 'r' ? C.realChance ?? C.chance : C.chance) * rate) return null;
-    if (fr.mode === 'r' && !WM.spotOk(x, y, land)) return null;
+    if (fr.mode === 'r' && !amu && !WM.spotOk(x, y, land)) return null;
     const o = { id, land, start, die: start + life, x, y, lat, lon };
     if (kind === 'c') return EV.markChest(o);
     if (kind === 'f') o.boost = true;
-    const noT = (G.real && WORLD_MAP.outsideSpawns?.noTiers) || [];
-    const pool = UNIS.filter((u) => u.land === land && !noT.includes(u.rarity) && u.rarity !== 'mythical' && !MY.isMythic(u.id) && (atPark() || !parkOnlyUni(u.id))); if (!pool.length) return null;   // park exclusives only on the park map
-    const ev = EV.spawnMods(land, pool);
+    const pool = UNIS.filter((u) => (amu ? amuletCalls(amu, u) : u.land === land && wildOk(u))); if (!pool.length) return null;
+    const ev = amu ? { tier: () => 1, species: () => 1, shiny: 1 } : EV.spawnMods(land, pool);   // events don't change what an amulet calls
     o.tier = pickWeighted(Object.keys(RARITY).filter((r) => pool.some((u) => u.rarity === r)), (r) => MY.tierWeight(r, ev.tier));
     o.sp = pickWeighted(pool.filter((u) => u.rarity === o.tier), (u) => (u.spawnWeight ?? 1) * ev.species(u)).id;
+    if (amu) { o.land = SPECIES[o.sp].land; if (fr.mode === 'r' && !WM.spotOk(x, y, o.land)) return null; }   // it brings its own land's look; the spot has to suit it
     o.lvlRoll = randi(-TUNING.wildLevelSpread, TUNING.wildLevelSpread); o.evoRoll = Math.random(); o.shinyBoost = ev.shiny;
     return o;
   });
 }
-/* the cells around me, both kinds: add what's due, drop what's over or out of range */
-function worldGridTick() {
+const kindOf = (w) => w.gid.slice(0, w.gid.indexOf(':'));   // 'u' shared Uni, 'c' shared chest, 'f' faction boost, 'a-<id>' called by an amulet
+/* the cells around me, every kind: add what's due, drop what's over or out of range */
+function worldGridTick(amuletOnly = false) {
   if (!S || !located()) return;
   const now = worldNow(), fr = gridFrame(); pruneGone(now);
-  const FB = SHARED_WORLD.factionBoost;
-  for (const [kind, C, list] of [['u', SHARED_WORLD.unis, G.wild], ['c', SHARED_WORLD.chests, G.chests], ...(FB && FB.on !== false ? [['f', FB, G.wild]] : [])]) {
+  const FB = SHARED_WORLD.factionBoost, AL = AMU.layer();
+  if (G.wild.some((w) => AMU.isCalled(w.gid) && kindOf(w) !== AL?.kind && !w.auto)) G.wild = G.wild.filter((w) => !AMU.isCalled(w.gid) || kindOf(w) === AL?.kind || w.auto);   // another amulet (or none): the ones the last one called wander off
+  for (const [kind, C, list] of [...(amuletOnly ? [] : [['u', SHARED_WORLD.unis, G.wild], ['c', SHARED_WORLD.chests, G.chests], ...(FB && FB.on !== false ? [['f', FB, G.wild]] : [])]), ...(AL ? [[AL.kind, AL.C, G.wild]] : [])]) {
     const want = new Map(), slotMs = C.slotMinutes * 60e3, n = Math.ceil(C.radiusMetres / C.cellMetres);
     let cx0, cy0, cells = [];
     if (fr.mode === 'p') { const cs = C.cellMetres * fr.upm; cx0 = Math.floor(G.px / cs); cy0 = Math.floor(G.py / cs); for (let dy = -n; dy <= n; dy++) for (let dx = -n; dx <= n; dx++) cells.push([cx0 + dx, cy0 + dy]); }
@@ -884,19 +889,19 @@ function worldGridTick() {
       for (const s of [slot, slot - 1]) {
         const id = `${kind}:${fr.mode}:${cx}:${cy}:${s}`; if (S.gone?.[id]) continue;
         let o = G.gridCache?.get(id); if (o === undefined || o === 'wait') { o = cellRoll(kind, C, fr, cx, cy, s); (G.gridCache ||= new Map()).set(id, o); }
-        if (!o || o === 'wait' || o.start > now || o.die <= now) continue;
+        if (!o || o === 'wait' || o.start > now || o.die <= now || (AL && kind === AL.kind && !AMU.allows(o))) continue;
         if (fr.mode === 'r') { const m = WM.geoToMapNow(o.lat, o.lon); o.x = m.x; o.y = m.y; }
         if (dist(o.x, o.y, G.px, G.py) > C.radiusMetres * GEO.unitsPerMetre) continue;
         want.set(id, o);
       }
     }
     // reconcile: keep the objects already on the map (animations), add the new, drop the rest
-    const have = new Map(list.filter((w) => w.gid && w.gid[0] === kind).map((w) => [w.gid, w]));
+    const have = new Map(list.filter((w) => w.gid && kindOf(w) === kind).map((w) => [w.gid, w]));
     for (const [id, o] of want) {
       if (have.has(id)) continue;   // already out: each phone moves it by itself from here (wandering near its spawn spot; map shifts are applied in realSwitch/origin moves)
       list.push(kind !== 'c' ? sharedWild(o, now) : { x: o.x, y: o.y, land: o.land, die: o.die, ev: o.ev, gid: id });
     }
-    for (let i = list.length - 1; i >= 0; i--) if (list[i].gid && list[i].gid[0] === kind && !want.has(list[i].gid)) list.splice(i, 1);
+    for (let i = list.length - 1; i >= 0; i--) if (list[i].gid && kindOf(list[i]) === kind && !want.has(list[i].gid)) list.splice(i, 1);
   }
   if (G.gridCache?.size > 4000) G.gridCache.clear();   // the cache refills itself
 }
@@ -905,7 +910,7 @@ function sharedWild(o, now) {
   const lvl = clamp(avgLevel() + (TUNING.wildLevelOffset || 0) + o.lvlRoll + (RARITY[o.tier].lvlBump || 0), 2, 100);
   const sid = EVO.wildForm(o.sp, lvl, () => o.evoRoll);
   const shiny = withSeed(EV.hash32(o.id + '|' + (S.code || '')), () => rollShiny(o.shinyBoost));   // each player rolls their own shiny
-  return { x: o.x, y: o.y, sid, lvl, shiny, land: o.land, gid: o.id, dieMs: o.die, born: G.t - (now - o.start) / 1000, life: (o.die - o.start) / 1000 };
+  return { x: o.x, y: o.y, sid, lvl, shiny, land: o.land, gid: o.id, under: AMU.underColour(o.id), dieMs: o.die, born: G.t - (now - o.start) / 1000, life: (o.die - o.start) / 1000 };
 }
 /* on your phone only: dev-tool spawn boost, and a chance for your own mythical (MY: js/mythic.js) */
 function localExtrasTick() {
@@ -928,6 +933,10 @@ async function syncClock() {
 /* park exclusives (PARK_EXCLUSIVE in data.js): caught only on the park map; never in the wild, chest eggs or breeding outside it */
 const atPark = () => !G.real && !WORLD.on;
 const parkOnlyUni = (sid) => { const b = EVO.baseOf(sid) || sid; return (typeof PARK_EXCLUSIVE !== 'undefined' && (PARK_EXCLUSIVE.unis || []).includes(b)) || !!SPECIES[b]?.leader; };   // + land leaders' Unis (leaders are in the park only)
+/* may this Uni (a base form) turn up in the wild where the player is, right now? The shared world, lanterns,
+   the faction boost and amulets all ask here, so a rule added here holds for all of them. Mythicals have their own roll (js/mythic.js). */
+const wildOk = (u) => !((G.real && WORLD_MAP.outsideSpawns?.noTiers) || []).includes(u.rarity) && u.rarity !== 'mythical' && !MY.isMythic(u.id) && (atPark() || !parkOnlyUni(u.id));   // park exclusives only on the park map
+const amuletCalls = (a, u) => AMU.matches(a, u) && wildOk(u) && (atPark() || !(AMULETS.notOutside || []).includes(u.rarity));   // an amulet follows the same rules, and calls no Legendaries outside the park
 const parkOnlyTag = (sp) => parkOnlyUni(sp.id) ? ` <span class="tag" style="background:#3a2a6a">${esc(PARK_EXCLUSIVE.label || 'Only at Epic')}</span>` : '';
 function rollShiny(boost = 1) { if (DEVSTATE.forceShiny) { DEVSTATE.forceShiny = false; return true; } return Math.random() < boost / SHINY.odds; }   // boost: event shiny factor
 function spawnWild(near = true, landOnly = null, mythicOnly = false) {
@@ -940,7 +949,7 @@ function spawnWild(near = true, landOnly = null, mythicOnly = false) {
     if (G.real && !WM.spotOk(x, y, land)) continue;   // not inside a building or (unless it's a water land) in a lake
     if (G.wild.some((w) => dist(w.x, w.y, x, y) < TUNING.spawnSpacing)) continue;
     const noT = (G.real && WORLD_MAP.outsideSpawns?.noTiers) || [];   // outside the park some tiers (mythicals) never spawn
-    let pool = MY.pool(land, UNIS.filter((u) => u.land === land && !noT.includes(u.rarity) && (atPark() || !parkOnlyUni(u.id))), noT); if (mythicOnly) pool = pool.filter((u) => u.rarity === 'mythical'); if (!pool.length) continue;   // land-exclusive spawns (+ the land's mythical when one may appear: js/mythic.js)
+    let pool = MY.pool(land, UNIS.filter((u) => u.land === land && wildOk(u)), noT); if (mythicOnly) pool = pool.filter((u) => u.rarity === 'mythical'); if (!pool.length) continue;   // land-exclusive spawns (+ the land's mythical when one may appear: js/mythic.js)
     // pick the rarity tier first (RARITY weights are true percentages), then a Uni of that tier
     const ev = EV.spawnMods(land, pool);   // limited-time event boosts (all 1 when no event is on)
     const tier = pickWeighted(Object.keys(RARITY).filter((r) => pool.some((u) => u.rarity === r)), (r) => MY.tierWeight(r, ev.tier));   // events don't boost tiers marked events:false (mythical)
@@ -997,7 +1006,7 @@ async function openChest(c) {
   for (const [id, mn, mx] of P.always) got[id] = (got[id] || 0) + randi(mn, mx);
   const rolls = randi(P.rolls[0], P.rolls[1]);
   for (let i = 0; i < rolls; i++) { const [id, , mn, mx] = pickWeighted(P.loot, (r) => r[1]); got[id] = (got[id] || 0) + randi(mn, mx); }
-  EV.afterChest(c, got);
+  EV.afterChest(c, got); AMU.chestFind(c.land, got);   // now and then an amulet
   for (const [id, n] of Object.entries(got)) S.items[id] = (S.items[id] || 0) + n;
   const egg = chestEgg(c.land);   // rare wild egg
   const fit = OUT.chestFind(c.land);   // rare outfit piece (OUTFITS in data.js)
@@ -1641,8 +1650,8 @@ function useItemOn(k, u) {
 }
 function itemRow(k, battle) {
   const it = ITEMS[k], n = S.items[k] || 0;
-  const can = battle ? ['heal', 'revive', 'escape', 'catch'].includes(it.kind) : ['heal', 'revive', 'teach', 'xp', 'lure', 'incubator', 'evolve'].includes(it.kind);
-  return `<div class="row">${ART.item(it, 42)}<div class="info"><div class="name">${esc(it.name)} <span class="sub">× ${n}</span></div><div class="sub">${esc(it.desc)}</div></div>${can && n > 0 ? `<button class="btn" data-use="${k}">Use</button>` : ''}</div>`;
+  const can = battle ? ['heal', 'revive', 'escape', 'catch'].includes(it.kind) : ['heal', 'revive', 'teach', 'xp', 'lure', 'incubator', 'evolve', 'amulet'].includes(it.kind) && (it.kind !== 'amulet' || AMU.on());
+  return `<div class="row">${ART.item(it, 42)}<div class="info"><div class="name">${esc(it.name)} <span class="sub">× ${n}</span></div>${it.kind === 'amulet' ? AMU.bagLine(k) : ''}<div class="sub">${esc(it.desc)}</div></div>${can && n > 0 ? `<button class="btn" data-use="${k}">Use</button>` : ''}</div>`;
 }
 function pickUni(title, ok) {
   return new Promise((res) => {
@@ -1657,6 +1666,7 @@ async function useFromBag(k) {
   const it = ITEMS[k];
   if (it.kind === 'incubator') return showEggs();
   if (it.kind === 'evolve') return EVO.useItem(k);
+  if (it.kind === 'amulet') { if (await AMU.use(k)) closeSheet(); return; }
   if (it.kind === 'lure') { S.items[k]--; let n = 0; for (let i = 0; i < it.amount; i++) if (spawnWild(false, landHere(G.px, G.py))) n++; save(); closeSheet(); toast(`The lantern glows... ${n} Unis came to look!`); return; }
   const u = await pickUni(`Use ${it.name} on...`, (x) => {
     if (it.kind === 'heal') return x.hp > 0 && x.hp < stats(x).hp;
@@ -1694,9 +1704,10 @@ const showUnibox = () => UB.showUnibox();
 const showUni = (u, back) => UB.showUni(u, back);
 function showBag() {
   const keys = Object.keys(ITEMS).filter((k) => S.items[k] > 0);
-  const groups = [['Coins', ['catch']], ['Healing', ['heal', 'revive']], ['Scrolls', ['teach']], ['Evolution', ['evolve']], ['Other', ['xp', 'lure', 'escape', 'berry', 'incubator']]];
+  const groups = [['Coins', ['catch']], ['Healing', ['heal', 'revive']], ['Scrolls', ['teach']], ['Evolution', ['evolve']], ['Amulets', ['amulet']], ['Other', ['xp', 'lure', 'escape', 'berry', 'incubator']]];
   const body = openSheet('Bag', groups.map(([t, kinds]) => { const ks = keys.filter((k) => kinds.includes(ITEMS[k].kind)); return ks.length ? `<h4>${t}</h4>${ks.map((k) => itemRow(k, false)).join('')}` : ''; }).join('') || '<p class="note">Your bag is empty. Open chests on the map to fill it.</p>');
   body.querySelectorAll('[data-use]').forEach((b) => b.onclick = () => useFromBag(b.dataset.use));
+  if (AMU.on()) { const b = document.createElement('button'); b.className = 'btn'; b.id = 'goAmulets'; b.style.cssText = 'display:block;margin:12px auto 0'; b.textContent = 'All amulets'; b.onclick = () => AMU.open(); body.append(b); }
 }
 const showDex = () => DEX.show();   // js/unidex.js
 /* ---------- Settings (Menu > Settings) ----------
@@ -2087,7 +2098,10 @@ async function startGame() {
   G.newsFrom = G.newsFrom || Date.now();
   NW.init({ S: () => S, save, toast, openSheet, card, esc, idle: () => !B && !G.busy && !G.hatching && VIEW === 'map' && uiIdle() && !TU.active() && !$('#boot'),
     ready: () => dbReady || G.offlineSave || Date.now() - G.newsFrom > 12000 });   // the online save (which knows what this player has read) comes first, if it's quick
-  QU.init({ S: () => S, save, toast, openSheet, closeSheet, stat: (k) => OUT.statOf(k), sfx: (n) => AU.sfx(n) });
+  AMU.init({ S: () => S, save, toast, modal, openSheet, closeSheet, now: worldNow, located: () => located(), sfx: (n) => AU.sfx(n), nameOf: (id) => SPECIES[id]?.name || id,
+    canCome: (a) => UNIS.some((u) => amuletCalls(a, u)), idle: () => !G.busy && !B && !G.hatching && !TU.active() && VIEW === 'map' && uiIdle(),
+    burst: (colour) => { G.gridAt = 0; if (GFX_OK && VIEW === 'map') { VIEWS.world.burstAt(G.px, G.py, colour, 90); setTimeout(() => VIEWS.world.burstAt(G.px, G.py, '#ffffff', 40), 350); } } });
+  QU.init({ S: () => S, save, toast, openSheet, closeSheet, stat: (k) => OUT.statOf(k), sfx: (n) => AU.sfx(n), reward: (items, r) => AMU.resolve(items, r) });
   OUT.init({ S: () => S, save, toast, modal, openSheet, closeSheet, faction: () => LANDS[S.faction].colour,
     idle: () => !G.busy && VIEW === 'map' && uiIdle() });
   EV.init({ S: () => S, save, toast, modal, openSheet, closeSheet, land: () => G.land, burst: (colour) => { if (GFX_OK && VIEW === 'map') VIEWS.world.burstAt(G.px, G.py, colour, 60); },
@@ -2097,13 +2111,13 @@ async function startGame() {
     idle: () => UB.settled(!B && !G.busy && !G.hatching && VIEW === 'map' && uiIdle()),   // free for UNIBOX.evolvePrompt.settleMs
     setBusy: (b) => { if (b) { G.evoWasBusy = G.busy; G.busy = true; G.route = null; } else { G.busy = !!G.evoWasBusy; } },
     refresh: (u) => { if (u && !$('#sheet').classList.contains('hidden')) showUni(u); } });
-  LEAD.init({ S: () => S, save, toast, modal, openSheet, closeSheet, makeUni, SPECIES, MOVES, ITEMS, LANDS, GEO, G, partyUnis, stats, typesOf, dist, uniSvg, OUT, tapMode,
+  LEAD.init({ S: () => S, save, toast, modal, openSheet, closeSheet, makeUni, SPECIES, MOVES, ITEMS, LANDS, GEO, G, partyUnis, stats, typesOf, dist, uniSvg, OUT, tapMode, amulet: AMU.winReward,
     walkTo: (x, y) => setDest(x, y), startLeader, rollShiny: () => rollShiny(1),
     resolveLandmarks: () => (typeof LANDMARK_MODELS === 'undefined' ? [] : resolveLandmarks(LANDMARK_MODELS, { toMap: geoToMap, portals: PORTALS, hub: [LANDS.hub.x, LANDS.hub.y] })),
     db: () => (dbReady && DB && UID ? DB : null), uid: () => UID });
   PL.init({ WM, G, hash32: EV.hash32, prng: EV.prng, located: () => located(), real: () => !!G.real, inParkSquare: (x, y) => WM.inParkSquare(x, y, 0),
     toMap: (lat, lon) => WM.geoToMapNow(lat, lon), fromMap: (x, y) => WM.mapToGeo(x, y), upm: () => GEO.unitsPerMetre, landColour: (l) => LANDS[l]?.colour || '#7af0a0' });
-  RAID.init({ S: () => S, save, toast, openSheet, closeSheet, makeUni, SPECIES, ITEMS, LANDS, GEO, G, partyUnis, dist, uniSvg, OUT, tapMode, extraSpots: () => (G.real ? PL.raids() : []),
+  RAID.init({ S: () => S, save, toast, openSheet, closeSheet, makeUni, SPECIES, ITEMS, LANDS, GEO, G, partyUnis, dist, uniSvg, OUT, tapMode, amulet: AMU.winReward, extraSpots: () => (G.real ? PL.raids() : []),
     walkTo: (x, y) => setDest(x, y), startRaid, claimRaid, rollShiny: () => rollShiny(1), now: () => EV.now(), hash32: EV.hash32, prng: EV.prng,
     db: () => (dbReady && DB && UID ? DB : null), uid: () => UID });
   MY.init({ S: () => S, G, SPECIES, save, toast, avgLevel, inPark: () => !G.real && !WORLD.on && located(), landHere: () => landHere(G.px, G.py), view: () => (GFX_OK && VIEW === 'map' ? VIEWS.world : null) });
@@ -2426,6 +2440,7 @@ const devApi = {
   spawn: (sid, o = {}) => { if (!SPECIES[sid]) return; if (MY.isMythic(sid)) MY.clear(); const w = { x: G.px + 50, y: G.py - 20, sid, lvl: o.level || avgLevel(), shiny: !!o.shiny, born: G.t, keep: true, land: landHere(G.px, G.py) || SPECIES[sid].land }; G.wild.push(w); MY.onSpawn(w, { dev: true }); if (!MY.isMythic(sid)) toast(`${SPECIES[sid].name} appeared next to you`); return w; },
   mythic: MY,
   forceShiny: (now = true) => { DEVSTATE.forceShiny = true; return now ? spawnWild(false) : false; },   // next wild spawn is shiny; spawns it close by now if it can
+  amulets: AMU,
   walkKm: (km) => addWalk(km * 1000), eggHours: (h) => { for (const i of S.incubators) if (i.t) i.t -= h * 3600e3; eggClock(); save(); }, giveEgg: (tier, land) => giveEgg(tier, land),
   unlockAllOutfits: () => OUT.devUnlockAll(), outfits: OUT,
   teleport: (lid) => { const L = LANDS[lid]; DEVSTATE.fakeLoc = true; DEVSTATE.teleported = true; G.tapPlaced = true; if (GPS.fix) gpsFix(GPS.fix); G.px = L.x; G.py = L.y + (lid === 'hub' ? 160 : 0); G.bx = G.px - 30; G.by = G.py + 20; G.route = null; updateModeChip(); toast(`Teleported to ${L.name}`); },
