@@ -156,6 +156,10 @@ A round ⚔ button sits on the map's bottom right, above any card at the bottom.
 - Code for the look: `clashState()` in `js/game.js` feeds `WorldView.clashFighter / clashFoe / clashFx` in `js/scenes.js`. Pictures: `/mnt/project-files/epic-screens/auto-battle/`.
 - Settings: `AUTO_BATTLE` at the end of `js/data.js` (`on: false` removes the button). Code: the "auto battle" section of `js/game.js` (`simAuto` works out the fight, `finishAuto` applies it). Save stat: `stats.autoBattles`.
 
+## Battle status effects (burn, poison, sleep, paralysis, freeze)
+- One set of rules for every kind of battle (wild, leaders, group bosses, friend and auto battles). Numbers and messages: `STATUS` and `STATUS_MOVES` in `js/data.js`; code: `js/status.js`. Full guide: `docs/BATTLE-EFFECTS.md`.
+- Four status moves (Lullaby, Toxic Spores, Cinder Spit, Static Fuzz) come from scrolls in land chests.
+
 ## Unibox and stats
 Team → Unibox lists every Uni you own; sort by Recent, Power, Level, Name, Species, Type, Rarity or Land caught in (tap a sort again to flip it), search and filter, tap a Uni for its stats page (stats, moves, Uni Power, evolution needs with Evolve / Use item buttons, team, buddy, favourite, rename, release). In battle, higher Agility moves first. Details: docs/UNIBOX.md.
 

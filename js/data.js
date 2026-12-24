@@ -147,7 +147,7 @@ const LANDS = {
     battleBg: ["#1d2a5a", "#e8c35a"],
     chest: { name: "Starlit Urn", body: "#f2efe6", trim: "#d4a520", glow: "#fff2b0",
       loot: [["coin_ancient", 22, 2, 3], ["coin_gilded", 12, 1, 2], ["coin_sun", 10, 1, 2], ["tonic", 14, 1, 2],
-             ["ambrosia", 4, 1, 1], ["feather", 8, 1, 1], ["stardust", 12, 1, 2], ["scroll_sunflare", 3, 1, 1], ["scroll_blessing", 4, 1, 1]] },
+             ["ambrosia", 4, 1, 1], ["feather", 8, 1, 1], ["stardust", 12, 1, 2], ["scroll_sunflare", 3, 1, 1], ["scroll_blessing", 4, 1, 1], ["scroll_cinder", 3, 1, 1]] },
   },
   gloom: {
     name: "Dark Universe", faction: "Monster", motto: "Classic monsters after dark",
@@ -156,7 +156,7 @@ const LANDS = {
     battleBg: ["#120c1e", "#4a3570"],
     chest: { name: "Coffin Chest", body: "#2b2233", trim: "#9b7bd0", glow: "#c9a8ff",
       loot: [["coin_ancient", 22, 2, 3], ["coin_moon", 12, 1, 2], ["coin_gilded", 7, 1, 1], ["tea", 12, 1, 2],
-             ["tonic", 8, 1, 2], ["feather", 5, 1, 1], ["smoke", 6, 1, 1], ["berry", 9, 1, 2], ["stardust", 6, 1, 1], ["scroll_dread", 4, 1, 1]] },
+             ["tonic", 8, 1, 2], ["feather", 5, 1, 1], ["smoke", 6, 1, 1], ["berry", 9, 1, 2], ["stardust", 6, 1, 1], ["scroll_dread", 4, 1, 1], ["scroll_lullaby", 3, 1, 1]] },
   },
   dragon: {
     name: "Isle of Berk", faction: "Dragon Tamer", motto: "Viking cliffs and wild dragons",
@@ -165,7 +165,7 @@ const LANDS = {
     battleBg: ["#3c6d8f", "#c9a066"],
     chest: { name: "Longship Chest", body: "#8a5a32", trim: "#c9c9c9", glow: "#ffb070",
       loot: [["coin_ancient", 22, 2, 3], ["coin_scale", 12, 1, 2], ["coin_gilded", 7, 1, 1], ["fish", 12, 1, 2],
-             ["tonic", 8, 1, 2], ["feather", 5, 1, 1], ["berry", 9, 1, 2], ["lure", 5, 1, 1], ["stardust", 6, 1, 1], ["scroll_inferno", 3, 1, 1], ["scroll_cyclone", 3, 1, 1]] },
+             ["tonic", 8, 1, 2], ["feather", 5, 1, 1], ["berry", 9, 1, 2], ["lure", 5, 1, 1], ["stardust", 6, 1, 1], ["scroll_inferno", 3, 1, 1], ["scroll_cyclone", 3, 1, 1], ["scroll_spores", 3, 1, 1]] },
   },
   arcane: {
     name: "Wizarding World", faction: "Wizard", motto: "Magical beasts of folklore",
@@ -174,7 +174,7 @@ const LANDS = {
     battleBg: ["#2c1f45", "#b08ad8"],
     chest: { name: "Spellbook Trunk", body: "#5a2f6e", trim: "#e2c262", glow: "#f2a8ff",
       loot: [["coin_ancient", 22, 2, 3], ["coin_rune", 12, 1, 2], ["coin_gilded", 5, 1, 1], ["coin_relic", 2, 1, 1], ["tart", 12, 1, 2],
-             ["tonic", 8, 1, 2], ["feather", 5, 1, 1], ["stardust", 8, 1, 2], ["berry", 9, 1, 2], ["scroll_rune", 4, 1, 1], ["scroll_bloom", 3, 1, 1]] },
+             ["tonic", 8, 1, 2], ["feather", 5, 1, 1], ["stardust", 8, 1, 2], ["berry", 9, 1, 2], ["scroll_rune", 4, 1, 1], ["scroll_bloom", 3, 1, 1], ["scroll_lullaby", 3, 1, 1]] },
   },
   pixel: {
     name: "Super Nintendo World", faction: "Gamer", motto: "Bouncy heroes from a bright game world",
@@ -183,7 +183,7 @@ const LANDS = {
     battleBg: ["#5fb8ff", "#5ccb4c"],
     chest: { name: "Loot Cube", body: "#3ad0f6", trim: "#1a4aa8", glow: "#b0f4ff",
       loot: [["coin_ancient", 22, 2, 3], ["coin_pixel", 12, 1, 2], ["coin_gilded", 7, 1, 1], ["bouncyberry", 12, 1, 2],
-             ["tonic", 8, 1, 2], ["feather", 5, 1, 1], ["berry", 9, 1, 2], ["stardust", 8, 1, 2], ["lure", 5, 1, 1], ["scroll_glitch", 4, 1, 1]] },
+             ["tonic", 8, 1, 2], ["feather", 5, 1, 1], ["berry", 9, 1, 2], ["stardust", 8, 1, 2], ["lure", 5, 1, 1], ["scroll_glitch", 4, 1, 1], ["scroll_static", 3, 1, 1]] },
   },
 };
 /* Order the lands appear in the faction picker */
@@ -503,6 +503,59 @@ const MOVES = {
   verdict:     { name: "Thunder Verdict", type: "divine", power: 75, acc: 90 },    // 80 -> 75: top of the middle tier
   blessing:    { name: "Blessing",        type: "divine", power: 0,  acc: 100, effect: { heal: 0.5 }, anyone: true },
   sunflare:    { name: "Sun Flare",       type: "divine", power: 95, acc: 85 },
+
+  // status moves (Dec 24): any Uni can learn them from a scroll (chests, daily quest streaks)
+  lullaby:     { name: "Lullaby",         type: "arcane", power: 0,  acc: 75,  effect: { status: "sleep" },     anyone: true },
+  toxicspores: { name: "Toxic Spores",    type: "nature", power: 0,  acc: 90,  effect: { status: "poison" },    anyone: true },
+  cinderspit:  { name: "Cinder Spit",     type: "fire",   power: 0,  acc: 85,  effect: { status: "burn" },      anyone: true },
+  staticfuzz:  { name: "Static Fuzz",     type: "pixel",  power: 0,  acc: 90,  effect: { status: "paralysis" }, anyone: true },
+};
+
+/* ---------- Battle status effects (Dec 24; js/status.js, guide: docs/BATTLE-EFFECTS.md) ----------
+   One status at a time per Uni. Every battle uses them: wild, leaders, group bosses, friend
+   battles and auto battles. Messages: {u} becomes the Uni's name.
+   tick       : share of max HP lost at the end of each turn (burn, poison)
+   damageMult : the Uni's own hits do this much damage (burn)
+   speedMult  : its Agility is multiplied by this (paralysis)
+   skip       : chance it can't move on a turn (paralysis)
+   turns      : [min, max] turns it sleeps, then wakes by itself
+   thaw       : chance each turn to thaw; thawTypes: a move of these types thaws it at once
+   immune     : Unis of these types can't get it
+   catchMult  : a wild Uni with this status is this much easier to catch                                                */
+const STATUS = {
+  clearAfterBattle: true,          // statuses end with the battle (nothing carries onto the map)
+  bossImmune: ["sleep", "freeze"], // group bosses fight the whole group: they can't be put to sleep or frozen
+  list: {
+    burn:      { label: "Burned",    short: "BRN", icon: "🔥", colour: "#e8642a", tick: 1 / 16, damageMult: 0.75, catchMult: 1.1, immune: ["fire"],
+                 get: "{u} was burned!", hurt: "{u} is hurt by its burn!" },
+    poison:    { label: "Poisoned",  short: "PSN", icon: "☠", colour: "#9a4fd0", tick: 1 / 8, catchMult: 1.1, immune: ["pixel"],
+                 get: "{u} was poisoned!", hurt: "{u} is hurt by poison!" },
+    sleep:     { label: "Asleep",    short: "SLP", icon: "💤", colour: "#6a7ab0", catchMult: 1.6, turns: [1, 3],
+                 get: "{u} fell asleep!", still: "{u} is fast asleep.", end: "{u} woke up!" },
+    paralysis: { label: "Paralysed", short: "PAR", icon: "⚡", colour: "#d4b020", speedMult: 0.5, skip: 0.25, catchMult: 1.3, immune: ["earth"],
+                 get: "{u} is paralysed! It may not be able to move.", still: "{u} is paralysed! It can't move!" },
+    freeze:    { label: "Frozen",    short: "FRZ", icon: "❄", colour: "#5ab8e0", thaw: 0.25, thawTypes: ["fire"], catchMult: 1.6, immune: ["water", "fire"],
+                 get: "{u} was frozen solid!", still: "{u} is frozen solid!", end: "{u} thawed out!" },
+  },
+};
+/* chances for existing moves to cause a status when they hit (move id -> { status, chance }).
+   Add a line to give any move a status side effect. */
+const STATUS_MOVES = {
+  ember:      { status: "burn",      chance: 0.1 },
+  flamedash:  { status: "burn",      chance: 0.2 },
+  inferno:    { status: "burn",      chance: 0.3 },
+  leafflick:  { status: "poison",    chance: 0.1 },
+  rootgrab:   { status: "poison",    chance: 0.2 },
+  bloomburst: { status: "poison",    chance: 0.2 },
+  tidecrash:  { status: "freeze",    chance: 0.1 },
+  maelstrom:  { status: "freeze",    chance: 0.15 },
+  sparkle:    { status: "sleep",     chance: 0.1 },
+  runestorm:  { status: "sleep",     chance: 0.1 },
+  dreadpulse: { status: "sleep",     chance: 0.1 },
+  bitblast:   { status: "paralysis", chance: 0.1 },
+  combojump:  { status: "paralysis", chance: 0.15 },
+  megaglitch: { status: "paralysis", chance: 0.25 },
+  verdict:    { status: "paralysis", chance: 0.2 },
 };
 
 /* ---------- Items ------------------------------------------------------
@@ -547,6 +600,10 @@ const ITEMS = {
 
   scroll_dread:    { name: "Scroll: Dread Pulse",  kind: "teach", move: "dreadpulse", icon: "scroll", colour: "#5b3a8c", desc: "Teaches Dread Pulse to a Shadow Uni." },
   scroll_inferno:  { name: "Scroll: Inferno Roar", kind: "teach", move: "inferno",    icon: "scroll", colour: "#e8562a", desc: "Teaches Inferno Roar to a Fire Uni." },
+  scroll_lullaby:  { name: "Scroll: Lullaby",      kind: "teach", move: "lullaby",     icon: "scroll", colour: "#6a7ab0", desc: "Teaches Lullaby (puts the foe to sleep) to any Uni." },
+  scroll_spores:   { name: "Scroll: Toxic Spores", kind: "teach", move: "toxicspores", icon: "scroll", colour: "#9a4fd0", desc: "Teaches Toxic Spores (poisons the foe) to any Uni." },
+  scroll_cinder:   { name: "Scroll: Cinder Spit",  kind: "teach", move: "cinderspit",  icon: "scroll", colour: "#e8642a", desc: "Teaches Cinder Spit (burns the foe) to any Uni." },
+  scroll_static:   { name: "Scroll: Static Fuzz",  kind: "teach", move: "staticfuzz",  icon: "scroll", colour: "#d4b020", desc: "Teaches Static Fuzz (paralyses the foe) to any Uni." },
   scroll_cyclone:  { name: "Scroll: Cyclone",      kind: "teach", move: "cyclone",    icon: "scroll", colour: "#7fc8c8", desc: "Teaches Cyclone to a Wind Uni." },
   scroll_rune:     { name: "Scroll: Rune Storm",   kind: "teach", move: "runestorm",  icon: "scroll", colour: "#c24fc8", desc: "Teaches Rune Storm to an Arcane Uni." },
   scroll_bloom:    { name: "Scroll: Bloom Burst",  kind: "teach", move: "bloomburst", icon: "scroll", colour: "#3fa34d", desc: "Teaches Bloom Burst to a Nature Uni." },

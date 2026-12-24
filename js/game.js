@@ -6,27 +6,28 @@
    battle · catching · team/bag/dex sheets · friends & trading · boot
    ===================================================================== */
 import * as THREE from 'three';
-import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261224.0426';
-import { connect } from './net.js?v=20261224.0426';
-import { tickAnims } from './models.js?v=20261224.0426';
-import { FIREBASE, DEV } from './config.js?v=20261224.0426';
-import { DEV_TOOLS } from './dev-tools.js?v=20261224.0426';
-import * as DIAG from './diag.js?v=20261224.0426';
-import * as PERM from './perms.js?v=20261224.0426';
-import { resolveLandmarks } from './landmarks.js?v=20261224.0426';
-import * as OUT from './outfits.js?v=20261224.0426';
-import * as LEAD from './leaders.js?v=20261224.0426';   // land leaders (LEADERS in data.js)
-import * as PL from './places.js?v=20261224.0426';   // healing springs and boss platforms on the real map (REAL_PLACES in data.js)
-import * as RAID from './raids.js?v=20261224.0426';   // ritual bosses (RAIDS in data.js)
-import { WM } from './worldmap.js?v=20261224.0426';
-import { paintParkMap, themeOf } from './themes.js?v=20261224.0426';
-import * as EV from './events.js?v=20261224.0426';
-import * as EVO from './evolve.js?v=20261224.0426';
-import * as UB from './unibox.js?v=20261224.0426';
-import * as SOC from './social.js?v=20261224.0426';
-import * as AUTH from './auth.js?v=20261224.0426';
-import * as MY from './mythic.js?v=20261224.0426';
-import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261224.0426';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
+import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261224.0449';
+import { connect } from './net.js?v=20261224.0449';
+import { tickAnims } from './models.js?v=20261224.0449';
+import { FIREBASE, DEV } from './config.js?v=20261224.0449';
+import { DEV_TOOLS } from './dev-tools.js?v=20261224.0449';
+import * as DIAG from './diag.js?v=20261224.0449';
+import * as PERM from './perms.js?v=20261224.0449';
+import { resolveLandmarks } from './landmarks.js?v=20261224.0449';
+import * as OUT from './outfits.js?v=20261224.0449';
+import * as LEAD from './leaders.js?v=20261224.0449';   // land leaders (LEADERS in data.js)
+import * as STA from './status.js?v=20261224.0449';   // battle status effects: burn, poison, sleep, paralysis, freeze (STATUS in data.js)
+import * as PL from './places.js?v=20261224.0449';   // healing springs and boss platforms on the real map (REAL_PLACES in data.js)
+import * as RAID from './raids.js?v=20261224.0449';   // ritual bosses (RAIDS in data.js)
+import { WM } from './worldmap.js?v=20261224.0449';
+import { paintParkMap, themeOf } from './themes.js?v=20261224.0449';
+import * as EV from './events.js?v=20261224.0449';
+import * as EVO from './evolve.js?v=20261224.0449';
+import * as UB from './unibox.js?v=20261224.0449';
+import * as SOC from './social.js?v=20261224.0449';
+import * as AUTH from './auth.js?v=20261224.0449';
+import * as MY from './mythic.js?v=20261224.0449';
+import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261224.0449';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
 {
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -106,7 +107,7 @@ function makeUni(sid, lvl, shiny) {
   const u = { uid: null, sid, lvl, xp: 0, moves: movesAt(sid, lvl), shiny: !!shiny, nick: '', ot: '', caughtAt: Date.now(), hp: 0 };
   u.hp = stats(u).hp; return u;
 }
-function adopt(u) { u.uid = 'u' + (S.nextUid++); u.ot = u.ot || S.name; if (!u.caughtLand || !LANDS[u.caughtLand]) u.caughtLand = landHere(G.px, G.py) || SPECIES[u.sid].land;   // land caught in (UB.caughtFill rules, docs/UNIBOX.md)
+function adopt(u) { delete u.status; u.uid = 'u' + (S.nextUid++); u.ot = u.ot || S.name; if (!u.caughtLand || !LANDS[u.caughtLand]) u.caughtLand = landHere(G.px, G.py) || SPECIES[u.sid].land;   // land caught in (UB.caughtFill rules, docs/UNIBOX.md)
   S.unis.push(u); if (S.party.length < TUNING.partySize) S.party.push(u.uid); if (!S.buddy) S.buddy = u.uid; return u; }
 const byUid = (id) => S.unis.find((u) => u.uid === id);
 const partyUnis = () => S.party.map(byUid).filter(Boolean);
@@ -411,11 +412,15 @@ function simAuto(w) {
   const team = partyUnis().filter((u) => u.hp > 0).map((u) => ({ u, hp: u.hp }));
   const bi = team.findIndex((t) => t.u.uid === S.buddy); if (bi > 0) team.unshift(...team.splice(bi, 1));   // your buddy goes first (it's the one shown running over)
   const log = [], foeMax = foe.hp;
-  const hitOf = (a, d, m) => {
-    const mv = MOVES[m]; if (!mv || !(mv.power > 0) || Math.random() * 100 >= mv.acc) return 0;
+  const hitOf = (a, d, m) => {   // statuses (js/status.js) work here too: skipped turns, weaker burned hits, new statuses
+    const mv = MOVES[m]; if (!mv || STA.beforeMove(a, Math.random, mv).skip || Math.random() * 100 >= mv.acc) return 0;
+    const ms = STA.moveStatus(mv, m); if (ms && Math.random() < ms.chance) STA.inflict(d, ms.k, Math.random, typesOf);
+    if (!(mv.power > 0)) return 0;
     const stab = typesOf(a).includes(mv.type) ? 1.25 : 1, crit = Math.random() < 1 / 16 ? 1.5 : 1;
-    return damageOf(a.lvl, mv.power, stats(a).atk, stats(d).def, stab, effOf(mv.type, d), crit, rand(.85, 1));
+    STA.onHit(d, mv);
+    return Math.round(damageOf(a.lvl, mv.power, stats(a).atk, stats(d).def, stab, effOf(mv.type, d), crit, rand(.85, 1)) * STA.damageMult(a));
   };
+  const tickOf = (u, hp) => STA.endTurn({ ...u, hp }, stats(u).hp).dmg || 0;
   const bestMove = (a, d) => { let bm = null, bv = 0; for (const m of a.moves) { const r = damageRange(R, a, d, m); const v = r ? r.max * (MOVES[m].acc / 100) : 0; if (v > bv) { bv = v; bm = m; } } return bm; };
   const foeMoves = foe.moves.filter((m) => MOVES[m]?.power > 0);
   let i = 0, fhp = foe.hp, turns = 0;
@@ -426,8 +431,10 @@ function simAuto(w) {
       if (side === 'me') { const m = bestMove(me.u, foe), d = m ? hitOf(me.u, foe, m) : 0; fhp -= d; log.push({ side, d, i, fhp: Math.max(0, fhp), mhp: me.hp }); }
       else if (foeMoves.length) { const d = hitOf(foe, me.u, foeMoves[randi(0, foeMoves.length - 1)]); me.hp = Math.max(0, me.hp - d); log.push({ side, d, i, fhp: Math.max(0, fhp), mhp: me.hp }); }
     }
+    if (fhp > 0) fhp -= tickOf(foe, fhp); if (me.hp > 0) me.hp = Math.max(0, me.hp - tickOf(me.u, me.hp));   // burn and poison
     if (me.hp <= 0) i++;
   }
+  for (const t of team) delete t.u.status;   // statuses end with the fight
   return { won: fhp <= 0, wiped: i >= team.length, turns, team, log, foeMax };
 }
 function autoTick() {
@@ -1056,12 +1063,12 @@ async function battleIntro() {
   if (B === b && !b.over) menu(b.bonus ? 'bonus' : 'main');
 }
 /* Agility decides who moves first (UB.firstMover); said at the start and whenever a new Uni comes in */
-const agiOf = (side) => stats(B[side]).spd * STAGE(B.st[side].spd);
+const agiOf = (side) => stats(B[side]).spd * STAGE(B.st[side].spd) * STA.speedMult(B[side]);   // paralysis halves it
 async function sayOrder() { if (B && UB.announce()) await say(UB.orderText(nameOf(B.me), foeName(), agiOf('me'), agiOf('foe')).replace(/^the wild/, 'The wild')); }
 function infoBox(u, mine) {
   const st = stats(u), pct = clamp(u.hp / st.hp * 100, 0, 100), col = pct > 50 ? '#3fc85a' : pct > 20 ? '#f0b400' : '#e8402a';
   const first = B && UB.fasterSide(agiOf('me'), agiOf('foe')) === (mine ? 'me' : 'foe');   // Uni Power + who moves first (higher Agility)
-  return `<div class="nm">${nameHtml(u)}<span>Lv${u.lvl}</span></div>${typeChips(typesOf(u))}${mine ? '' : `<div class="rar" data-r="${SPECIES[u.sid].rarity}" style="color:${RARITY[SPECIES[u.sid].rarity].colour}">${RARITY[SPECIES[u.sid].rarity].label}</div>`}${UB.battleLine(u, first)}
+  return `<div class="nm">${nameHtml(u)}<span>Lv${u.lvl}</span></div>${typeChips(typesOf(u))}${STA.chip(u)}${mine ? '' : `<div class="rar" data-r="${SPECIES[u.sid].rarity}" style="color:${RARITY[SPECIES[u.sid].rarity].colour}">${RARITY[SPECIES[u.sid].rarity].label}</div>`}${UB.battleLine(u, first)}
     <div class="hpl">HP<div class="bar"><i style="width:${pct}%;background:${col}"></i></div></div>
     ${mine ? `<div class="hpn">${Math.max(0, u.hp)} / ${st.hp}</div><div class="bar xp" style="height:5px"><i style="width:${u.xp / TUNING.xpCurve(u.lvl) * 100}%"></i></div>` : ''}`;
 }
@@ -1133,6 +1140,7 @@ async function turn(action) {
   if (meFirst) { await mine(); if (await checkFaint()) return; await theirs(); }
   else { await theirs(); if (await checkFaint()) return; await mine(); }
   if (await checkFaint()) return;
+  await statusTicks(); if (await checkFaint()) return;   // burn and poison
   menu('main');
 }
 function foeChoice() {
@@ -1144,7 +1152,10 @@ function foeChoice() {
 async function doMove(side, mId) {
   const A = side === 'me' ? B.me : B.foe, D = side === 'me' ? B.foe : B.me;
   const aSt = B.st[side], dSt = B.st[side === 'me' ? 'foe' : 'me'], mv = MOVES[mId];
-  const other = side === 'me' ? 'foe' : 'me', tc = TYPES[mv.type].colour;
+  const other = side === 'me' ? 'foe' : 'me', tc = TYPES[mv.type].colour, who = (u, s2) => `${s2 === 'foe' ? (B.boss ? B.boss.L.name + "'s " : B.raid ? 'The boss ' : 'The wild ') : ''}${nameOf(u)}`;
+  const pre = STA.beforeMove(A, Math.random, mv);   // asleep, frozen or too paralysed to move? (js/status.js)
+  if (pre.msg) { if (pre.skip && GFX_OK) VIEWS.battle.buff(side, STA.info(A.status?.k)?.colour || '#9aa4ad'); updateBoxes(); await say(STA.fill(pre.msg, who(A, side))); }
+  if (pre.skip) return;
   await say(`${side === 'foe' ? (B.boss ? B.boss.L.name + "'s " : 'The wild ') : ''}${nameOf(A)} used ${mv.name}!`);
   if (Math.random() * 100 >= mv.acc) { await say('It missed!'); return; }
   if (mv.power > 0) {
@@ -1152,12 +1163,13 @@ async function doMove(side, mId) {
     const as = stats(A), ds = stats(D), L = A.lvl;
     const atk = as.atk * STAGE(aSt.atk), def = ds.def * STAGE(dSt.def);
     const stab = typesOf(A).includes(mv.type) ? 1.25 : 1, eff = effOf(mv.type, D), crit = Math.random() < 1 / 16 ? 1.5 : 1;
-    let dmg = damageOf(L, mv.power, atk, def, stab, eff, crit, rand(.85, 1));
+    let dmg = Math.max(1, Math.round(damageOf(L, mv.power, atk, def, stab, eff, crit, rand(.85, 1)) * STA.damageMult(A)));   // a burn weakens its hits
     if (B.raid && side === 'foe') dmg = Math.max(1, Math.round(dmg * (RAIDS.bossDamage ?? .6)));   // the boss fights the whole group at once
     if (B.raid && side === 'me') { RAID.hit(B.raid.g, dmg, ds.hp); raidSync(); }   // your hit goes on the shared HP bar
     else D.hp = Math.max(0, D.hp - dmg); updateBoxes(); if (GFX_OK) await VIEWS.battle.hit(other, tc); else await sleep(380);
     if (crit > 1) await say('A critical hit!');
     if (eff > 1) await say("It's super effective!"); else if (eff < 1) await say("It's not very effective...");
+    { const thaw = STA.onHit(D, mv); if (thaw && D.hp > 0) { updateBoxes(); await say(STA.fill(thaw, who(D, other))); } }
     if (mv.effect?.drain && !(B.raid && side === 'foe')) { const h = Math.max(1, Math.floor(dmg * mv.effect.drain)); A.hp = Math.min(stats(A).hp, A.hp + h); updateBoxes(); await say(`${nameOf(A)} drained some energy!`); }
   }
   const ef = mv.effect || {};
@@ -1168,6 +1180,22 @@ async function doMove(side, mId) {
   const label = { atk: 'attack', def: 'defence', spd: 'agility' };
   if (ef.buff) { aSt[ef.buff] = clamp(aSt[ef.buff] + ef.stages, -4, 4); await say(`${nameOf(A)}'s ${label[ef.buff]} rose${ef.stages > 1 ? ' sharply' : ''}!`); }
   if (ef.debuff) { dSt[ef.debuff] = clamp(dSt[ef.debuff] - ef.stages, -4, 4); await say(`${nameOf(D)}'s ${label[ef.debuff]} fell${ef.stages > 1 ? ' sharply' : ''}!`); }
+  const ms = STA.moveStatus(mv, mId);   // a status side effect, or a status move (STATUS_MOVES / effect.status)
+  if (ms && D.hp > 0 && Math.random() < ms.chance) {
+    const msg = STA.inflict(D, ms.k, Math.random, typesOf, !!(B.raid && side === 'me'));
+    if (msg) { if (GFX_OK) VIEWS.battle.buff(other, STA.info(ms.k).colour); updateBoxes(); await say(STA.fill(msg, who(D, other))); }
+    else if (!(mv.power > 0)) await say(`${who(D, other)} wasn't affected.`);
+  }
+}
+/* end of a turn: burn and poison hurt (js/status.js). On a group boss the damage goes on the shared bar. */
+async function statusTicks() {
+  for (const side of ['me', 'foe']) {
+    const U = B[side]; if (!U || U.hp <= 0) continue;
+    const r = STA.endTurn(U, stats(U).hp); if (!r.dmg) continue;
+    if (B.raid && side === 'foe') { RAID.hit(B.raid.g, r.dmg, stats(U).hp); raidSync(); } else U.hp = Math.max(0, U.hp - r.dmg);
+    updateBoxes(); if (GFX_OK) VIEWS.battle.buff(side, STA.info(U.status.k)?.colour || '#9aa4ad');
+    await say(STA.fill(r.msg, `${side === 'foe' ? (B.boss ? B.boss.L.name + "'s " : B.raid ? 'The boss ' : 'The wild ') : ''}${nameOf(U)}`));
+  }
 }
 async function checkFaint() {
   if (B.foe.hp <= 0 && B.raid) { await raidWin(); return true; }
@@ -1204,7 +1232,7 @@ async function checkFaint() {
   }
   return false;
 }
-async function endBattle() { if (B?.bonus) S.items.coin_summit = 0; if (B?.raid) clearInterval(G.raidTimer); MY.battleEnd(B); B.over = true; save(); await sleep(300); $('#battle').classList.add('hidden'); $('#catch').classList.add('hidden'); B = null; G.busy = false; show('map'); }
+async function endBattle() { if (B?.bonus) S.items.coin_summit = 0; if (STATUS.clearAfterBattle !== false) for (const u of S.unis) if (u.status) delete u.status;   /* statuses end with the battle */ if (B?.raid) clearInterval(G.raidTimer); MY.battleEnd(B); B.over = true; save(); await sleep(300); $('#battle').classList.add('hidden'); $('#catch').classList.add('hidden'); B = null; G.busy = false; show('map'); }
 async function tryRun() {
   const base = RARITY[SPECIES[B.foe.sid].rarity].run ?? .7;
   const ok = Math.random() < clamp(base * (stats(B.me).spd / Math.max(1, stats(B.foe).spd)) + .1, .2, .98);
@@ -1351,7 +1379,8 @@ function catchChance(ringMult = 1) {
   const sp = SPECIES[B.foe.sid], R = RARITY[sp.rarity], it = ITEMS[S.coinSel] || ITEMS.coin_ancient;
   const hpF = 1 + (TUNING.lowHpCatchBonus - 1) * Math.pow(hpLoss(B.foe), TUNING.lowHpCatchCurve);   // weaker = easier
   const landF = it.land && it.land === sp.land ? (it.landBonus || 1) : 1;
-  return clamp((sp.catch ?? R.catch) * hpF * it.mult * landF * ringMult * (B.berry ? B.berry.mult : 1) * DEVSTATE.catchBoost * EV.catchFactor(B.land), .01, .97);
+  const stF = (B.foe.status && STATUS.list[B.foe.status.k]?.catchMult) || 1;   // asleep or frozen: much easier to catch
+  return clamp((sp.catch ?? R.catch) * hpF * it.mult * landF * ringMult * stF * (B.berry ? B.berry.mult : 1) * DEVSTATE.catchBoost * EV.catchFactor(B.land), .01, .97);
 }
 function updateCatchUi() {
   const it = ITEMS[S.coinSel]; const p = catchChance();

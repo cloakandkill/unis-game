@@ -19,6 +19,7 @@
    Everything a battle needs from data.js: UNIS, MOVES, TYPE_CHART, ITEMS
    (scrolls), SOCIAL.battle.
    ===================================================================== */
+import * as STA from './status.js?v=20261224.0449';   // burn, poison, sleep, paralysis, freeze (pure; every roll comes from the shared seed)
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -65,7 +66,7 @@ export function typeChips(types) {
 }
 
 export function newState(ta, tb, R) {
-  const side = (t) => ({ team: t.map((u) => { const mx = R.stats(u).hp; return { ...u, hp: mx, max: mx }; }), act: 0, st: { atk: 0, def: 0, spd: 0 } });
+  const side = (t) => ({ team: t.map((u) => { const mx = R.stats(u).hp; return { ...u, hp: mx, max: mx, status: null }; }), act: 0, st: { atk: 0, def: 0, spd: 0 } });
   return { a: side(ta), b: side(tb), turn: 0, need: { a: 'pick', b: 'pick' }, over: false, winner: null };
 }
 const other = (s) => (s === 'a' ? 'b' : 'a');
@@ -89,6 +90,9 @@ export function applyTurn(st, ca, cb, rng, R) {
   const doSwitch = (s, i) => { st[s].act = i; st[s].st = { atk: 0, def: 0, spd: 0 }; ev.push({ t: 'switch', s, i }); };
   const doMove = (s, m) => {
     const o = other(s), A = cur(st, s), D = cur(st, o), mv = R.moves[m];
+    const pre = STA.beforeMove(A, rng, mv);   // asleep, frozen or too paralysed to move?
+    if (pre.msg) ev.push({ t: 'st', s, msg: pre.msg, end: !!pre.cleared });
+    if (pre.skip) return;
     ev.push({ t: 'use', s, m });
     if (!mv) { ev.push({ t: 'miss', s }); return; }
     if (rng() * 100 >= mv.acc) { ev.push({ t: 'miss', s }); return; }
@@ -97,8 +101,9 @@ export function applyTurn(st, ca, cb, rng, R) {
       const atk = as.atk * STAGE(st[s].st.atk), def = ds.def * STAGE(st[o].st.def);
       const stab = R.typesOf(A).includes(mv.type) ? 1.25 : 1, eff = effOf(R, mv.type, D), crit = rng() < 1 / 16 ? 1.5 : 1;
       const roll = 0.85 + rng() * 0.15;
-      const dmg = damageOf(L, mv.power, atk, def, stab, eff, crit, roll);
+      const dmg = Math.max(1, Math.round(damageOf(L, mv.power, atk, def, stab, eff, crit, roll) * STA.damageMult(A)));
       D.hp = Math.max(0, D.hp - dmg); ev.push({ t: 'dmg', s: o, hp: D.hp, dmg, crit: crit > 1, eff, type: mv.type });
+      const thaw = STA.onHit(D, mv); if (thaw && D.hp > 0) ev.push({ t: 'st', s: o, msg: thaw, end: true });
       if (mv.effect?.drain) { const h = Math.max(1, Math.floor(dmg * mv.effect.drain)); A.hp = Math.min(A.max, A.hp + h); ev.push({ t: 'drain', s, hp: A.hp }); }
       if (D.hp <= 0) ev.push({ t: 'faint', s: o });
     }
@@ -106,10 +111,16 @@ export function applyTurn(st, ca, cb, rng, R) {
     if (ef.heal && A.hp > 0) { A.hp = Math.min(A.max, A.hp + Math.floor(A.max * ef.heal)); ev.push({ t: 'heal', s, hp: A.hp }); }
     if (ef.buff) { st[s].st[ef.buff] = Math.max(-4, Math.min(4, st[s].st[ef.buff] + ef.stages)); ev.push({ t: 'stat', s, stat: ef.buff, d: ef.stages }); }
     if (ef.debuff && D.hp > 0) { st[o].st[ef.debuff] = Math.max(-4, Math.min(4, st[o].st[ef.debuff] - ef.stages)); ev.push({ t: 'stat', s: o, stat: ef.debuff, d: -ef.stages }); }
+    const ms = STA.moveStatus(mv, m);   // a status side effect (or a status move)
+    if (ms && D.hp > 0) { if (rng() < ms.chance) { const msg = STA.inflict(D, ms.k, rng, R.typesOf); if (msg) ev.push({ t: 'st', s: o, msg, k: ms.k }); else if (!(mv.power > 0)) ev.push({ t: 'st', s: o, msg: "{u} wasn't affected." }); } }
+  };
+  const tick = (s) => {   // end of the turn: burn and poison
+    const U = cur(st, s), r = STA.endTurn(U, U.max); if (!r.dmg) return;
+    U.hp = Math.max(0, U.hp - r.dmg); ev.push({ t: 'st', s, msg: r.msg, hp: U.hp }); if (U.hp <= 0) ev.push({ t: 'faint', s });
   };
   if (st.need.a === 'pick' && st.need.b === 'pick') {
     const pri = (a) => (a.k === 'switch' ? 9 : R.moves[a.m]?.effect?.priority || 0);
-    const spd = (s) => R.stats(cur(st, s)).spd * STAGE(st[s].st.spd);
+    const spd = (s) => R.stats(cur(st, s)).spd * STAGE(st[s].st.spd) * STA.speedMult(cur(st, s));
     let first; const pa = pri(act.a), pb = pri(act.b);
     if (pa !== pb) first = pa > pb ? 'a' : 'b';
     else { const sa = spd('a'), sb = spd('b'); first = sa === sb ? (rng() < 0.5 ? 'a' : 'b') : sa > sb ? 'a' : 'b'; }
@@ -120,6 +131,7 @@ export function applyTurn(st, ca, cb, rng, R) {
       if (act[s].k === 'switch') doSwitch(s, act[s].i);
       else if (act[s].k === 'move' && cur(st, other(s)).hp > 0) doMove(s, act[s].m);
     }
+    for (const s of [first, other(first)]) if (cur(st, s).hp > 0) tick(s);
   } else {
     for (const s of ['a', 'b']) if (st.need[s] === 'replace' && act[s].k === 'switch') doSwitch(s, act[s].i);
   }
@@ -144,7 +156,7 @@ let VER = null;
 export function dataVersion() {
   if (VER) return VER;
   const u = (typeof ALL_UNIS !== 'undefined' ? ALL_UNIS : UNIS).map((x) => [x.id, x.base, x.types, x.learnset]);
-  VER = fnv(JSON.stringify([u, MOVES, TYPE_CHART])).toString(16).padStart(8, '0');
+  VER = fnv(JSON.stringify([u, MOVES, TYPE_CHART, typeof STATUS !== 'undefined' ? STATUS : null, typeof STATUS_MOVES !== 'undefined' ? STATUS_MOVES : null])).toString(16).padStart(8, '0');
   return VER;
 }
 /* species in the same evolution family (if data.js has EVOLUTIONS, whatever its shape) */
@@ -474,7 +486,7 @@ function infoBox(u, mine, sd) {
   const pct = Math.max(0, Math.min(100, (u.hp / u.max) * 100)), col = pct > 50 ? '#3fc85a' : pct > 20 ? '#f0b400' : '#e8402a';
   const dots = sd.team.map((x, i) => `<i class="pvDot ${x.hp > 0 ? '' : 'out'} ${i === sd.act ? 'on' : ''}"></i>`).join('');
   const pw = H?.X?.power ? H.X.power(u) : 0;   // Uni Power (view only: never part of the battle maths)
-  return `<div class="nm">${esc(uName(u))}${u.shiny ? ART.shinyBadge(14) : ''}<span>Lv${u.lvl}</span></div>${typeChips(R().typesOf(u))}${pw ? `<div style="font-size:12px;font-weight:800;color:#c27a00">⚡${pw.toLocaleString('en-US')} Power</div>` : ''}<div class="hpl">HP<div class="bar"><i style="width:${pct}%;background:${col}"></i></div></div>${mine ? `<div class="hpn">${u.hp} / ${u.max}</div>` : ''}<div class="pvDots">${dots}</div>`;
+  return `<div class="nm">${esc(uName(u))}${u.shiny ? ART.shinyBadge(14) : ''}<span>Lv${u.lvl}</span></div>${typeChips(R().typesOf(u))}${STA.chip(u)}${pw ? `<div style="font-size:12px;font-weight:800;color:#c27a00">⚡${pw.toLocaleString('en-US')} Power</div>` : ''}<div class="hpl">HP<div class="bar"><i style="width:${pct}%;background:${col}"></i></div></div>${mine ? `<div class="hpn">${u.hp} / ${u.max}</div>` : ''}<div class="pvDots">${dots}</div>`;
 }
 function drawSides(id, vs) {
   const d = docOf(id), s = mySide(d), f = other(s);
@@ -518,6 +530,7 @@ async function playTurns(id) {
         if (e.t === 'switch') { tmp[e.s].act = e.i; tmp[e.s].st = { atk: 0, def: 0, spd: 0 }; drawSides(id, tmp); await say(e.s === s ? `Go, ${uName(cur(tmp, e.s))}!` : `${H.name(foeUid(d))} sent out ${uName(cur(tmp, e.s))}!`); }
         else if (e.t === 'use') { const spr = $(e.s === s ? '#pvMeSpr' : '#pvFoeSpr', el); spr.classList.add(e.s === s ? 'lungeR' : 'lungeL'); setTimeout(() => spr.classList.remove('lungeR', 'lungeL'), 220); await say(`${who(e.s)}${uName(cur(tmp, e.s))} used ${MOVES[e.m]?.name || e.m}!`); }
         else if (e.t === 'miss') await say('It missed!');
+        else if (e.t === 'st') { const U = cur(tmp, e.s); if (e.k) U.status = { k: e.k, t: 0 }; else if (e.end) U.status = null; if (e.hp != null) U.hp = e.hp; drawSides(id, tmp); await say(`${who(e.s)}${STA.fill(e.msg, uName(cur(tmp, e.s)))}`); }
         else if (e.t === 'dmg') {
           cur(tmp, e.s).hp = e.hp; drawSides(id, tmp); const spr = $(e.s === s ? '#pvMeSpr' : '#pvFoeSpr', el); spr.classList.add('shake'); setTimeout(() => spr.classList.remove('shake'), 400);
           await sleep(350);

@@ -14,8 +14,8 @@
    game.js calls: init(ctx), start(db, uid), publish(), open(tab),
    onGps(lat, lon), chestGift(land), busy(), stop()
    ===================================================================== */
-import * as OUT from './outfits.js?v=20261224.0426';
-import * as PVP from './pvp.js?v=20261224.0426';
+import * as OUT from './outfits.js?v=20261224.0449';
+import * as PVP from './pvp.js?v=20261224.0449';
 
 const D = typeof SOCIAL !== 'undefined' ? SOCIAL : null;
 const $ = (s, el = document) => el.querySelector(s);
