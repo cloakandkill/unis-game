@@ -19,7 +19,8 @@
    Everything a battle needs from data.js: UNIS, MOVES, TYPE_CHART, ITEMS
    (scrolls), SOCIAL.battle.
    ===================================================================== */
-import * as STA from './status.js?v=20261224.0815';   // burn, poison, sleep, paralysis, freeze (pure; every roll comes from the shared seed)
+import { sceneCss } from './battle-scenes-data.js?v=20261224.0832';   // the scenery behind a friend battle
+import * as STA from './status.js?v=20261224.0832';   // burn, poison, sleep, paralysis, freeze (pure; every roll comes from the shared seed)
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -499,6 +500,7 @@ function drawSides(id, vs) {
   $('#pvFoeSpr', el).classList.toggle('faint', foe.hp <= 0); $('#pvMeSpr', el).classList.toggle('faint', me.hp <= 0);
   const [b1, b2] = LANDS[H.X.S()?.faction]?.battleBg || ['#6a8ac8', '#cfe0f0'];
   $('#pvTop', el).style.setProperty('--b1', b1); $('#pvTop', el).style.setProperty('--b2', b2);
+  const bg = sceneCss(H.X.S()?.faction), top = $('#pvTop', el); if (bg && top.dataset.bg !== bg.background) { top.dataset.bg = bg.background; Object.assign(top.style, bg); }
 }
 function drawTimer(d) {
   const t = $('#pvTimer', el); if (!t) return;

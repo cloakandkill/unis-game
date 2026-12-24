@@ -31,6 +31,7 @@ Most changes are edits to **`js/data.js`**. It's a plain list of tables; each ha
 | How the GPS lines up with the real park | `GEO` (anchor point, rotation, units per metre; `maxAccuracyMetres` ignores vague fixes) |
 | Sharper or faster 3D on phones | `TUNING.graphics.maxPixelRatio` (lower = faster) |
 | Map look per faction (park map and real streets: paper, ink, patterns, decorations, fonts, light, fog, outlines) | `MAP_STYLES[id].theme` and `WORLD_MAP.palette[id]` (docs/MAP-THEMES.md) |
+| Battle and catch backgrounds: sky, moon, clouds, mist, light, particles, pictures, leader and boss versions | `js/battle-scenes-data.js` (docs/BATTLE-SCENES.md) |
 | The real-world map away from the park: which land's Unis live where (water, parks, shops...), spawn density, colours, building heights, draw distance | `WORLD_MAP` (docs/WORLDMAP.md) |
 
 ## Battle screen: types and rough damage

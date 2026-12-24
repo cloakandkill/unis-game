@@ -8,11 +8,13 @@
    Map units (2000 x 2000) become 3D units at 1/10 scale.
    ===================================================================== */
 import * as THREE from 'three';
-import { sizeOf, aura as mythicAura } from './mythic.js?v=20261224.0815';   // per-species / per-tier model size (RARITY[tier].scale) and the mythical glow
-import { uniModel, playerModel, chestModel, playAnim, hasAnims, buildCoin, blobShadow, glowSprite, sparkTexture, ringMesh, textSprite, buildScenery, mixHex, shadeHex, disposeTree, toonMat, plainUnis } from './models.js?v=20261224.0815';
-import { leaderFigure, ritualPlatform } from './leader-figures.js?v=20261224.0815';
-import { buildLandmarks } from './landmarks.js?v=20261224.0815';
-import { applySceneTheme, themeFrame, attachOverlay, labelStyle, fogMul, disableThemeShaders } from './themes.js?v=20261224.0815';
+import { SceneBackdrop, SceneLight, preloadScene, sceneQuality } from './battle-scenes.js?v=20261224.0832';   // the scenery behind battles and catches
+import { SCENE_SETTINGS } from './battle-scenes-data.js?v=20261224.0832';
+import { sizeOf, aura as mythicAura } from './mythic.js?v=20261224.0832';   // per-species / per-tier model size (RARITY[tier].scale) and the mythical glow
+import { uniModel, playerModel, chestModel, playAnim, hasAnims, buildCoin, blobShadow, glowSprite, sparkTexture, ringMesh, textSprite, buildScenery, mixHex, shadeHex, disposeTree, toonMat, plainUnis } from './models.js?v=20261224.0832';
+import { leaderFigure, ritualPlatform } from './leader-figures.js?v=20261224.0832';
+import { buildLandmarks } from './landmarks.js?v=20261224.0832';
+import { applySceneTheme, themeFrame, attachOverlay, labelStyle, fogMul, disableThemeShaders } from './themes.js?v=20261224.0832';
 
 const K = 0.1;   // map units -> 3D units
 
@@ -45,7 +47,7 @@ export const Gfx = {
   /* run fn every frame; uses the AR session's clock while AR is on */
   loop(fn) { this.r.setAnimationLoop(fn); },
   get xrOn() { return !!this.r?.xr?.isPresenting; },
-  attach(host, scene, cam) { this.host = host; this.scene = scene; this.cam = cam; if (this.r.domElement.parentNode !== host) host.prepend(this.r.domElement); this.fit(); },
+  attach(host, scene, cam) { this.host = host; this.scene = scene; this.cam = cam; if (!this.xrOn && Math.abs(this.r.getPixelRatio() - this.pr) > .01) this.r.setPixelRatio(this.pr); if (this.r.domElement.parentNode !== host) host.prepend(this.r.domElement); this.fit(); },
   fit() { if (!this.host || this.xrOn) return; const w = this.host.clientWidth || innerWidth, h = this.host.clientHeight || innerHeight; this.r.setSize(w, h, false); if (this.cam) { this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); } },
   draw() { if (this.r && this.scene && this.cam) this.r.render(this.scene, this.cam); },
   get canvas() { return this.r?.domElement; },
@@ -219,6 +221,12 @@ export class WorldView {
       const age = this.t - U.born; U.root.scale.setScalar(Math.min(1, age * 3));
       if (U.shadow) U.shadow.position.y = 0;
       if (state.clash?.foe === w) this.clashFoe(U, state.clash, state);   // auto battle: it leaps at your fighter
+    }
+    // fetch the battle and catch pictures of the nearest wild Uni's land before you walk up to it
+    if (this.t > (this._pre || 0)) {
+      this._pre = this.t + 1.5; let best = (SCENE_SETTINGS.preloadMetres || 120) * (typeof GEO !== 'undefined' ? GEO.unitsPerMetre : 2), land = null;
+      for (const w of state.wild) { const d = Math.hypot(w.x - state.px, w.y - state.py); if (d < best) { best = d; land = w.land || this.o.species[w.sid]?.land; } }
+      if (land) preloadScene(land);
     }
     // chests
     for (const c of state.chests) {
@@ -499,20 +507,23 @@ export class WorldView {
 export class BattleView {
   constructor(opts) {
     this.o = opts; this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(38, 1, .1, 200);
-    this.cam.position.set(-3.4, 2.6, 7.6); this.cam.lookAt(.6, 1.1, -1.2);
-    this.scene.add(new THREE.HemisphereLight(0xffffff, 0x887799, 1.7)); const d = new THREE.DirectionalLight(0xffffff, 1.5); d.position.set(4, 8, 6); this.scene.add(d);
+    this.back = new SceneBackdrop(this.scene, 'battle', this.cam); this.light = new SceneLight(this.scene, 'battle', { hemi: 1.7, key: 1.5, at: [4, 8, 6], ground: '#887799', z: -1.2 });   // js/battle-scenes.js
     this.sparks = new Sparks(this.scene, 200); this.t = 0; this.fx = [];
     this.groundMat = toonGround();
     this.ground = new THREE.Mesh(new THREE.CircleGeometry(30, 40), this.groundMat); this.ground.rotation.x = -Math.PI / 2; this.scene.add(this.ground);
-    this.padFoe = pad(); this.padFoe.position.set(2.4, .02, -3.2); this.padMe = pad(); this.padMe.position.set(-1.6, .02, 1.8); this.scene.add(this.padFoe, this.padMe);
+    const V = this.back.V; this.padFoe = pad(); this.padFoe.position.set(...V.foe); this.padMe = pad(); this.padMe.position.set(...V.me); this.scene.add(this.padFoe, this.padMe);
   }
-  set(land, foe, me) {
-    const L = this.o.lands[land]; this.groundMat.color.set(mixHex(L.ground, '#ffffff', .15));
-    this.scene.fog = new THREE.Fog(L.battleBg[1], 18, 60);
+  /* variant: '' (wild), 'leader' or 'boss': special versions of the land's scene */
+  set(land, foe, me, variant = '') {
+    const L = this.o.lands[land], S = this.back.set(land, variant, L.ground); this.light.set(S, Gfx.r); if (!S) this.back.place(0);
+    this.ground.visible = this.padFoe.visible = this.padMe.visible = !S; this.groundMat.color.set(mixHex(L.ground, '#ffffff', .15));   // a land without a scene keeps the plain ground
+    this.scene.fog = S ? null : new THREE.Fog(L.battleBg[1], 18, 60);
     for (const k of ['foe', 'me']) if (this[k]) { this.scene.remove(this[k].root); disposeTree(this[k].root); this[k] = null; }
-    this.foe = this.make(foe, this.padFoe.position, Math.PI * .1 - .5); this.me = this.make(me, this.padMe.position, Math.PI + .9);
+    this.foe = this.make(foe, this.padFoe.position, Math.PI * .1 - .5); if (S && this.foe.size < 1.3) this.foe.sizer.scale.multiplyScalar(this.back.V.foeScale || 1); this.me = this.make(me, this.padMe.position, Math.PI + .9); this.frameUp();
   }
-  setMe(me) { if (this.me) { this.scene.remove(this.me.root); disposeTree(this.me.root); } this.me = this.make(me, this.padMe.position, Math.PI + .9); }
+  /* big Unis (mythicals, bosses) get a wider shot */
+  frameUp() { this.back.wide(1 + Math.max(0, Math.max(this.foe?.size || 1, this.me?.size || 1) - 1) * .5); }
+  setMe(me) { if (this.me) { this.scene.remove(this.me.root); disposeTree(this.me.root); } this.me = this.make(me, this.padMe.position, Math.PI + .9); this.frameUp(); }
   make(u, at, rotY) {
     const sp = this.o.species[u.sid], root = new THREE.Group(), model = uniModel(sp, { shiny: u.shiny }), size = sizeOf(sp, 'battle'), sizer = new THREE.Group();
     sizer.scale.setScalar(size); root.add(sizer); model.scale.setScalar(1.15); sizer.add(model, blobShadow(1.2)); root.position.copy(at); model.rotation.y = rotY;
@@ -521,7 +532,7 @@ export class BattleView {
     const au = mythicAura(sp, 'battle'); if (au) { o.aura = au; sizer.add(au); }
     this.scene.add(root); return o;
   }
-  attach(host) { Gfx.attach(host, this.scene, this.cam); }
+  attach(host) { Gfx.attach(host, this.scene, this.cam); sceneScreen(this.back); }
   tween(dur, fn) { return new Promise((res) => this.fx.push({ t: 0, dur, fn, res })); }
   async lunge(side) {
     const a = this[side], b = this[side === 'me' ? 'foe' : 'me']; if (!a || !b) return;
@@ -538,12 +549,12 @@ export class BattleView {
   }
   async buff(side, colour) { const o = this[side]; if (!o) return; this.sparks.burst(o.base.clone().add(new THREE.Vector3(0, .4, 0)), colour, 26, 3, 1); await this.tween(.5, (k) => { o.off.y = Math.sin(k * Math.PI) * .5; }); }
   async faint(side) { const o = this[side]; if (!o) return; await this.tween(.6, (k) => { o.off.y = -k * 1.2; o.fade = 1 - k; }); }
-  frame(dt) {
-    this.t += dt; this.sparks.step(dt);
+  frame(dt, raw) {
+    this.t += dt; this.sparks.step(dt); this.back.frame(dt, raw); this.light.check(); sceneScreen(this.back);
     this.fx = this.fx.filter((f) => { f.t += dt; const k = Math.min(1, f.t / f.dur); f.fn(k); if (k >= 1) { f.res(); return false; } return true; });
     for (const o of [this.foe, this.me]) {
       if (!o) continue;
-      o.root.position.copy(o.base).add(o.off);
+      o.root.position.copy(o.base).add(o.off); if (this.light.real) SceneLight.cast(o.model);
       if (!hasAnims(o.model)) o.model.scale.y = o.model.scale.x * (1 + Math.sin((this.t + o.phase) * 3) * .04);
       o.root.scale.setScalar(Math.max(.001, o.fade));
       o.root.visible = o.flash < .5;
@@ -551,6 +562,12 @@ export class BattleView {
       if (o.aura) o.aura.userData.tick(this.t);
     }
   }
+}
+/* the light version draws battles and catches a little softer; the map keeps its own sharpness */
+function sceneScreen(back) {
+  const r = Gfx.r; if (!r || Gfx.xrOn) return; const want = back.on && sceneQuality() === 'light' ? Math.min(Gfx.pr || 1, SCENE_SETTINGS.light?.pixelRatio || 1.25) : Gfx.pr || 1;
+  if (Gfx.scene === back.scene && Math.abs(r.getPixelRatio() - want) > .01) { r.setPixelRatio(want); Gfx.fit(); }
+  back.sized(r.domElement?.height || innerHeight);
 }
 function toonGround() { return new THREE.MeshLambertMaterial({ color: '#9ac87a' }); }
 function pad() { const g = new THREE.Group(); const a = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 2, .16, 32), new THREE.MeshLambertMaterial({ color: '#ffffff', transparent: true, opacity: .55 })); a.position.y = .08; g.add(a); return g; }
@@ -572,7 +589,7 @@ export class CatchView {
   constructor(opts) {
     this.o = opts; this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(55, 1, .05, 200);
     this.cam.position.set(0, 1.5, 0); this.cam.lookAt(0, 1, -7);
-    this.scene.add(new THREE.HemisphereLight(0xffffff, 0x8888aa, 1.8)); const d = new THREE.DirectionalLight(0xffffff, 1.4); d.position.set(2, 6, 3); this.scene.add(d);
+    this.back = new SceneBackdrop(this.scene, 'catch', this.cam); this.light = new SceneLight(this.scene, 'catch', { hemi: 1.8, key: 1.4, at: [2, 6, 3], ground: '#8888aa', z: -7 });   // js/battle-scenes.js
     this.stage = new THREE.Group(); this.scene.add(this.stage);
     this.sparks = new Sparks(this.stage, 220); this.t = 0;
     this.groundMat = new THREE.MeshLambertMaterial({ color: '#9ac87a' });
@@ -586,8 +603,9 @@ export class CatchView {
     this.coins = {}; this.xr = null;
   }
   set(land, foe, ar) {
-    const L = this.o.lands[land];
-    this.groundMat.color.set(mixHex(L.ground, '#ffffff', .1)); this.ground.visible = !ar; this.scene.fog = ar ? null : new THREE.Fog(L.battleBg[1], 15, 60);
+    const L = this.o.lands[land], S = this.back.set(ar ? null : land, '', L.ground); this.light.set(S, Gfx.r);   // with AR on, your camera is the backdrop
+    this.groundMat.color.set(mixHex(L.ground, '#ffffff', .1)); this.ground.visible = !ar && !S; this.scene.fog = ar || S ? null : new THREE.Fog(L.battleBg[1], 15, 60);
+    if (!S && !Gfx.xrOn) { this.cam.position.set(0, 1.5, 0); this.cam.lookAt(0, 1, -7); this.cam.fov = 55; this.cam.updateProjectionMatrix(); }
     if (this.uni) { this.stage.remove(this.uni.root); disposeTree(this.uni.root); }
     const sp = this.o.species[foe.sid], root = new THREE.Group(), model = uniModel(sp, { shiny: foe.shiny }), size = sizeOf(sp, 'catch'), sizer = new THREE.Group();
     sizer.scale.setScalar(size); root.add(sizer); model.scale.setScalar(1.3); sizer.add(model, blobShadow(1.4));   // game.js sets model/root scale every frame; the size lives on the sizer
@@ -598,7 +616,7 @@ export class CatchView {
   }
   resetStage() { this.stage.position.set(0, 0, 0); this.stage.rotation.set(0, 0, 0); this.stage.scale.setScalar(1); this.stage.updateMatrixWorld(true); }
   coin(colour) { if (!this.coins[colour]) { const c = buildCoin(colour); c.scale.setScalar(1); this.coins[colour] = c; } return this.coins[colour]; }
-  attach(host) { Gfx.attach(host, this.scene, this.cam); }
+  attach(host) { Gfx.attach(host, this.scene, this.cam); sceneScreen(this.back); }
   /* the camera that is really drawing: the phone's AR camera, or ours */
   liveCam() { if (Gfx.xrOn) { const c = Gfx.r.xr.getCamera(); return c.cameras?.[0] || c; } return this.cam; }
   camWorld() { const c = this.liveCam(); return new THREE.Vector3().setFromMatrixPosition(c.matrixWorld); }
@@ -655,8 +673,9 @@ export class CatchView {
     this.sparks.burst(new THREE.Vector3(0, 1, -7), '#ffffff', 40, 5, .8);
     this.xr.onPlaced?.();
   }
-  frame(dt) {
-    this.t += dt; this.sparks.step(dt); if (this.uni?.halo) this.uni.halo.userData.spin(this.t, 1.9, 2.2); if (this.uni?.aura) this.uni.aura.userData.tick(this.t);
+  frame(dt, raw) {
+    this.t += dt; if (!this.xr) { this.back.frame(dt, raw); sceneScreen(this.back); } this.light.check(); if (this.light.real && this.uni) SceneLight.cast(this.uni.model);
+    this.sparks.step(dt); if (this.uni?.halo) this.uni.halo.userData.spin(this.t, 1.9, 2.2); if (this.uni?.aura) this.uni.aura.userData.tick(this.t);
     const x = this.xr; if (!x || x.placed) return;
     x.since += dt; const fr = Gfx.r.xr.getFrame(), ref = Gfx.r.xr.getReferenceSpace();
     const hits = fr && x.hitSource ? fr.getHitTestResults(x.hitSource) : [];
