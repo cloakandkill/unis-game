@@ -182,11 +182,12 @@ A round ⚔ button sits on the map's bottom right, above any card at the bottom.
 - Three a day, rewards and a streak, anywhere. Quests and rewards: `QUESTS` at the end of `js/data.js`; code: `js/quests.js`; guide: `docs/DAILY-QUESTS.md`. Players find them in Menu > Today.
 
 ## Coins in the catch screen
-- The coin button (bottom right) shows the coin in hand, what it's good at, and a coloured line: green "Your best coin for this Uni", blue "Ancient Coin does just as well here" (a rarer coin would be wasted), or orange "Moonsilver Coin works better here".
-- Tapping it opens the coin list: every coin you have, best first, with what it's good at and its chance for this Uni (Easy to Very hard, plus a bar). Tap a coin to hold it.
-- The chances come from the game's own catch math (`catchChance()` in js/game.js), so land coins, the Uni's health, sleep or freeze, berries, events and holiday Unis all count.
-- **What a coin is good at:** the `good` text on each coin in `ITEMS` (js/data.js). A new coin with no `good` text gets one written from its `mult` and `land`.
-- **Settings:** `TUNING.coinMenu.tieWithin` (0.01): coins this close to the best chance count as just as good, and the most common of them gets "Best". `bars: false` hides the bars.
+- **Coin button** (bottom right): the coin's colour, short name, how many you have, and one mark: ✓ your best coin for this Uni, = a commoner coin does just as well (save this one), ↑ a better coin is in your bag. No mark when you only have one kind.
+- **Coin list** (tap the button): one row per coin, best chance first. Each row shows what the coin is good at as a symbol (a land coin shows that land's faction emblem, the same picture as the Faction pages, so it changes when the emblem does; other coins show 1 to 3 stars), the coin and count, and its chance for this Uni as a bar. The best row has a green edge and a ✓. Tap a row to hold that coin.
+- The chances come from the game's own catch math (`catchChance()` in js/game.js): land coins, the Uni's health, sleep or freeze, berries, events and holiday Unis all count.
+- **Words:** what a coin is good at, in words, is the `good` text on each coin in `ITEMS` (js/data.js). It shows in the Bag, and screen readers read it in the list. `stars` sets a coin's stars (otherwise from `mult`).
+- **Settings:** `TUNING.coinMenu.tieWithin` (0.01): coins this close to the best chance count as just as good, and the most common of them gets the ✓. `bars: false` shows Easy/Medium/Hard words instead of bars.
+- **Preview:** open `coins.html` on the website (for example `coins.html?land=gloom`) to see the button and list with the game's real code and styles, without a battle. Drawing code: js/coin-menu.js.
 
 ## AR catching (the catch screen)
 - Three modes: **AR+** (Android Chrome with Google's AR services: the Uni stands on your real floor), **AR** (the camera picture behind the Uni: iPhones and other phones) and **off** (the land's painted scene). The AR button switches; the choice is remembered (`S.arPref`).

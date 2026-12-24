@@ -6,36 +6,37 @@
    battle · catching · team/bag/dex sheets · friends & trading · boot
    ===================================================================== */
 import * as THREE from 'three';
-import * as AMU from './amulets.js?v=20261224.2348';   // amulets that call Unis of a kind (AMULETS in data.js)
-import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261224.2348';
-import { connect } from './net.js?v=20261224.2348';
-import { tickAnims } from './models.js?v=20261224.2348';
-import { FIREBASE, DEV } from './config.js?v=20261224.2348';
-import { DEV_TOOLS } from './dev-tools.js?v=20261224.2348';
-import * as DIAG from './diag.js?v=20261224.2348';
-import * as PERM from './perms.js?v=20261224.2348';
-import { resolveLandmarks } from './landmarks.js?v=20261224.2348';
-import * as OUT from './outfits.js?v=20261224.2348';
-import * as LEAD from './leaders.js?v=20261224.2348';   // land leaders (LEADERS in data.js)
-import * as AU from './audio.js?v=20261224.2348';   // music, Uni cries and sound effects, made in code (SOUND in data.js)
-import * as TU from './tutorial.js?v=20261224.2348';   // the short tutorial for new players (TUTORIAL in data.js)
-import * as PH from './photo.js?v=20261224.2348';   // AR photo mode (PHOTO in data.js)
-import * as NW from './news.js?v=20261224.2348';   // News: patch notes and the "What's new" pop-up after an update (js/patch-notes.js)
-import * as QU from './quests.js?v=20261224.2348';   // daily quests (QUESTS in data.js)
-import * as STA from './status.js?v=20261224.2348';   // battle status effects: burn, poison, sleep, paralysis, freeze (STATUS in data.js)
-import * as PL from './places.js?v=20261224.2348';   // healing springs and boss platforms on the real map (REAL_PLACES in data.js)
-import * as RAID from './raids.js?v=20261224.2348';   // ritual bosses (RAIDS in data.js)
-import { WM } from './worldmap.js?v=20261224.2348';
-import { paintParkMap, themeOf } from './themes.js?v=20261224.2348';
-import * as EV from './events.js?v=20261224.2348';
-import * as EVO from './evolve.js?v=20261224.2348';
-import * as UB from './unibox.js?v=20261224.2348';
-import * as DEX from './unidex.js?v=20261224.2348';
-import * as SOC from './social.js?v=20261224.2348';
-import * as AUTH from './auth.js?v=20261224.2348';
-import * as MY from './mythic.js?v=20261224.2348';
-import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261224.2348';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
-import * as FAC from './factions.js?v=20261224.2348';   // faction points, missions, ranks, best faction and leaderboards (js/factions-data.js)
+import * as AMU from './amulets.js?v=20261224.2351';   // amulets that call Unis of a kind (AMULETS in data.js)
+import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261224.2351';
+import { connect } from './net.js?v=20261224.2351';
+import { tickAnims } from './models.js?v=20261224.2351';
+import { FIREBASE, DEV } from './config.js?v=20261224.2351';
+import { DEV_TOOLS } from './dev-tools.js?v=20261224.2351';
+import * as DIAG from './diag.js?v=20261224.2351';
+import * as PERM from './perms.js?v=20261224.2351';
+import { resolveLandmarks } from './landmarks.js?v=20261224.2351';
+import * as OUT from './outfits.js?v=20261224.2351';
+import * as LEAD from './leaders.js?v=20261224.2351';   // land leaders (LEADERS in data.js)
+import * as AU from './audio.js?v=20261224.2351';   // music, Uni cries and sound effects, made in code (SOUND in data.js)
+import * as TU from './tutorial.js?v=20261224.2351';   // the short tutorial for new players (TUTORIAL in data.js)
+import * as PH from './photo.js?v=20261224.2351';   // AR photo mode (PHOTO in data.js)
+import * as NW from './news.js?v=20261224.2351';   // News: patch notes and the "What's new" pop-up after an update (js/patch-notes.js)
+import * as QU from './quests.js?v=20261224.2351';   // daily quests (QUESTS in data.js)
+import * as STA from './status.js?v=20261224.2351';   // battle status effects: burn, poison, sleep, paralysis, freeze (STATUS in data.js)
+import * as PL from './places.js?v=20261224.2351';   // healing springs and boss platforms on the real map (REAL_PLACES in data.js)
+import * as RAID from './raids.js?v=20261224.2351';   // ritual bosses (RAIDS in data.js)
+import { WM } from './worldmap.js?v=20261224.2351';
+import { paintParkMap, themeOf } from './themes.js?v=20261224.2351';
+import * as EV from './events.js?v=20261224.2351';
+import * as EVO from './evolve.js?v=20261224.2351';
+import * as UB from './unibox.js?v=20261224.2351';
+import * as DEX from './unidex.js?v=20261224.2351';
+import * as SOC from './social.js?v=20261224.2351';
+import * as AUTH from './auth.js?v=20261224.2351';
+import * as MY from './mythic.js?v=20261224.2351';
+import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261224.2351';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
+import * as FAC from './factions.js?v=20261224.2351';   // faction points, missions, ranks, best faction and leaderboards (js/factions-data.js)
+import * as COINS from './coin-menu.js?v=20261224.2351';   // the catch screen's coin button and coin list (drawing only; the odds come from catchChance below)
 {
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1455,34 +1456,10 @@ $('#cCoin').onclick = () => { if (CC.phase !== 'idle') return; if (!coinKinds().
    the Uni's health, sleep or freeze, berries, events). Coins within TUNING.coinMenu.tieWithin of the best
    are just as good; of those the most common one (lowest mult) is marked Best, so rare coins aren't wasted.
    What a coin is good at: ITEMS[id].good in data.js (coinGood() writes one if it's missing). */
-const chanceWord = (p) => p > .5 ? 'Easy' : p > .3 ? 'Medium' : p > .15 ? 'Hard' : 'Very hard';
-function coinGood(k) {
-  const it = ITEMS[k]; if (!it) return '';
-  if (it.good) return it.good;
-  if (it.land) return `Best on ${LANDS[it.land]?.name || it.land} Unis`;
-  return it.mult > 1 ? 'Stronger pull on any Uni' : 'Everyday coin';
-}
-function coinRank() {
-  const tie = TUNING.coinMenu?.tieWithin ?? .01;
-  const list = coinKinds().map((k) => ({ k, p: catchChance(1, k), mult: ITEMS[k].mult || 1 }));
-  const top = Math.max(...list.map((c) => c.p));
-  const good = list.filter((c) => c.p >= top - tie).sort((a, b) => a.mult - b.mult);
-  return { list, top, best: good[0]?.k, ties: new Set(good.map((c) => c.k)) };
-}
-function coinTag(k, r = coinRank()) {   // the line under the coin's name: is it the one to use here?
-  if (k === r.best) return { cls: 'ok', text: r.ties.size > 1 ? 'Best here: rarer coins do no better' : 'Your best coin for this Uni' };
-  if (r.ties.has(k)) return { cls: 'save', text: `${ITEMS[r.best].name} does just as well here` };
-  return { cls: 'warn', text: `${ITEMS[r.best].name} works better here` };
-}
+const { chanceWord, coinGood } = COINS;
+function coinRank() { return COINS.rankCoins(coinKinds().map((k) => ({ k, p: catchChance(1, k), mult: ITEMS[k].mult || 1 })), TUNING.coinMenu?.tieWithin ?? .01); }
 function openCoinPick() {
-  const box = $('#cPick'), r = coinRank(), bars = TUNING.coinMenu?.bars !== false;
-  const order = [...r.list].sort((a, b) => b.p - a.p || a.mult - b.mult);
-  box.innerHTML = `<div class="cpHead">Pick a coin <small>chance for this ${esc(SPECIES[B.foe.sid].name)}</small></div>` + order.map((c) => {
-    const it = ITEMS[c.k], tag = c.k === r.best ? '<b class="cpBest">Best</b>' : r.ties.has(c.k) ? '<b class="cpSame">Same</b>' : '';
-    return `<button class="cpRow${c.k === S.coinSel ? ' on' : ''}" data-coin="${c.k}"><span class="cpDot" style="background:${it.colour || '#c9a04a'}"></span>`
-      + `<span class="cpText"><span class="cpName">${esc(it.name)} <small>× ${S.items[c.k] || 0}</small> ${tag}</span><small class="cpGood">${esc(coinGood(c.k))}</small></span>`
-      + `<span class="cpOdds">${chanceWord(c.p)}${bars ? `<i style="width:${Math.round(Math.max(.06, c.p / Math.max(r.top, .01)) * 100)}%"></i>` : ''}</span></button>`;
-  }).join('');
+  const box = $('#cPick'); box.innerHTML = COINS.rowsHtml(coinRank(), S.coinSel, S.items, TUNING.coinMenu?.bars !== false);
   box.querySelectorAll('[data-coin]').forEach((b) => b.onclick = () => { S.coinSel = b.dataset.coin; closeCoinPick(); updateCatchUi(); });
   box.classList.remove('hidden'); CC.pickOpen = true; $('#cHelp').classList.add('pickHide');
 }
@@ -1502,9 +1479,8 @@ function catchChance(ringMult = 1, coin = S.coinSel) {   // coin: which coin to 
 }
 function updateCatchUi() {
   const it = ITEMS[S.coinSel]; const p = catchChance();
-  const tag = it && coinKinds().length ? coinTag(S.coinSel) : null;
-  $('#cCoin').innerHTML = `<span class="ccName">${it ? esc(it.name) : 'No coins'} × ${S.items[S.coinSel] || 0} <span class="ccMore">▴</span></span>`
-    + (it ? `<small class="ccGood">${esc(coinGood(S.coinSel))}</small>` : '') + (tag ? `<small class="ccTag ${tag.cls}">${esc(tag.text)}</small>` : '');
+  const btn = COINS.buttonHtml(S.coinSel, S.items[S.coinSel] || 0, it && coinKinds().length ? coinRank() : null);
+  $('#cCoin').innerHTML = btn.html; $('#cCoin').setAttribute('aria-label', btn.label);
   if (CC.pickOpen) openCoinPick();
   const bk = Object.keys(ITEMS).find((x) => ITEMS[x].kind === 'berry'); $('#cBerry').textContent = B.berry ? 'Calmed' : `${ITEMS[bk]?.name || 'Berry'} × ${S.items[bk] || 0}`;
   const word = chanceWord(p);
@@ -1696,7 +1672,7 @@ function useItemOn(k, u) {
 function itemRow(k, battle) {
   const it = ITEMS[k], n = S.items[k] || 0;
   const can = battle ? ['heal', 'revive', 'escape', 'catch'].includes(it.kind) : ['heal', 'revive', 'teach', 'xp', 'lure', 'incubator', 'evolve', 'amulet'].includes(it.kind) && (it.kind !== 'amulet' || AMU.on());
-  return `<div class="row">${ART.item(it, 42)}<div class="info"><div class="name">${esc(it.name)} <span class="sub">× ${n}</span></div>${it.kind === 'amulet' ? AMU.bagLine(k) : ''}<div class="sub">${esc(it.desc)}</div></div>${can && n > 0 ? `<button class="btn" data-use="${k}">Use</button>` : ''}</div>`;
+  return `<div class="row">${ART.item(it, 42)}<div class="info"><div class="name">${esc(it.name)} <span class="sub">× ${n}</span></div>${it.kind === 'amulet' ? AMU.bagLine(k) : ''}${it.kind === 'catch' ? `<div class="sub"><b>${esc(coinGood(k))}</b></div>` : ''}<div class="sub">${esc(it.desc)}</div></div>${can && n > 0 ? `<button class="btn" data-use="${k}">Use</button>` : ''}</div>`;
 }
 function pickUni(title, ok) {
   return new Promise((res) => {

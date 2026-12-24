@@ -577,8 +577,10 @@ const STATUS_MOVES = {
    lure    : calls `amount` extra wild Unis around you
    escape  : guaranteed escape from a battle
    berry   : feed during a catch: catch chance x`mult`, flee chance x`flee`
-   good    : (coins) a few words shown on the catch screen's coin button and coin list: what this coin
-             is good at. Leave it out and the game writes one from mult and land.
+   good    : (coins) what this coin is good at, in a few words. Shown in the Bag (the catch screen shows a
+             symbol instead: the land's faction emblem for land coins, stars for the rest). Leave it out and
+             the game writes one from mult and land.
+   stars   : (coins without a land) 1 to 3 stars in the catch screen's coin list; left out = from mult
    icon    : coin | potion | feather | scroll | dust | lantern | smoke |
              berry | food | cake  (drawn in art.js)                    */
 const ITEMS = {
@@ -1089,7 +1091,7 @@ const TUNING = {
   reach: 110,             // how close you must be to tap a Uni or chest
   tapStart: { atGps: true },
   parkLeave: { show: true, edgeMetres: 100 },   // "You've left the park" shows once when your GPS goes from inside the park (GEO.parkRadiusMetres) to outside it, never when you open the game away from it. edgeMetres: a band around the edge where nothing changes, so GPS wobble can't repeat it (a vaguer fix uses its own accuracy). show:false turns it off
-  coinMenu: { tieWithin: 0.01, bars: true },   // catch screen coin list: coins whose catch chance is within tieWithin of the best count as just as good (the most common of them gets the "Best" tag, so rarer coins aren't wasted); bars: show each coin's chance as a bar
+  coinMenu: { tieWithin: 0.01, bars: true },   // catch screen coin button and list (js/coin-menu.js): coins within tieWithin of the best chance count as just as good, and the most common of them gets the tick so rarer coins aren't wasted; bars: false shows Easy/Hard words instead of bars
   hud: { gap: 6, landNameMinPx: 10 },   // top of the map: space between pieces (the compass sits this far under your name), and the smallest text a long land name may shrink to before it's cut   // tap to walk (dev tools, PLAYER_PERKS.tapToWalk) starts at the player's real GPS spot, on the real map when away from the park; false: it starts where the explorer already is
 
   /* --- wild spawns --- */

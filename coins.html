@@ -1,0 +1,33 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>EPIC coin menu preview</title><meta name="robots" content="noindex">
+<!-- Preview of the catch screen's coin button and coin list, drawn by the game's own code (js/coin-menu.js)
+     and styles (copied from index.html when this page opens). Pick a Uni land and its health to see how
+     the ranking changes. coins.html?land=gloom&hp=100  ·  &all=1 gives you one of every coin.
+     The chances here are for a plain Uni of that land (no berries, sleep or events); the game uses the real ones. -->
+<style>html,body{margin:0;min-height:100%;font:15px/1.3 system-ui,sans-serif;color:#2a2433;background:#7a8a96}
+#bar{position:fixed;top:8px;left:8px;right:8px;display:flex;gap:6px;flex-wrap:wrap;z-index:9}#bar select,#bar label{font:inherit;padding:6px 8px;border-radius:8px;border:0;background:#fff}
+#stage{position:relative;height:100vh}</style></head><body>
+<div id="bar"><select id="land" aria-label="The Uni's land"></select><label>Health <input id="hp" type="range" min="1" max="100" value="100"></label><label><input id="all" type="checkbox"> One of every coin</label></div>
+<div id="stage"><div id="catch"><div id="cBot"><button class="btn" id="cBerry">Berry × 2</button><button class="btn gold" id="cCoin"></button></div><div id="cPick"></div></div></div>
+<script src="js/data.js"></script>
+<script type="module">
+const css = await fetch('index.html', { cache: 'no-store' }).then((r) => r.text()).then((t) => [...t.matchAll(/<style>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n'));
+const st = document.createElement('style'); st.textContent = css + '\n#catch{position:absolute;inset:0;display:block!important;background:transparent}'; document.head.append(st);
+const v = await fetch('version.json', { cache: 'no-store' }).then((r) => r.json()).then((j) => j.build).catch(() => '1');
+const C = await import('./js/coin-menu.js?v=' + v);
+const $ = (i) => document.getElementById(i), q = new URLSearchParams(location.search);
+for (const id of Object.keys(LANDS)) $('land').append(new Option(LANDS[id].name + ' Uni', id));
+$('land').value = q.get('land') || 'gloom'; $('hp').value = q.get('hp') || 100; $('all').checked = q.get('all') === '1';
+const mine = { coin_ancient: 24, coin_gilded: 3, coin_relic: 1, coin_moon: 2, coin_scale: 2 };
+let sel = 'coin_ancient', open = true;
+function draw() {
+  const counts = $('all').checked ? Object.fromEntries(Object.keys(ITEMS).filter((k) => ITEMS[k].kind === 'catch' && !ITEMS[k].bonusOnly).map((k) => [k, mine[k] || 1])) : mine;
+  const land = $('land').value, hpF = 1 + (TUNING.lowHpCatchBonus - 1) * Math.pow(1 - $('hp').value / 100, TUNING.lowHpCatchCurve), base = RARITY.rare.catch;
+  const r = C.rankCoins(Object.keys(counts).map((k) => { const it = ITEMS[k]; return { k, mult: it.mult || 1, p: Math.min(.97, base * hpF * it.mult * (it.land === land ? it.landBonus || 1 : 1)) }; }), TUNING.coinMenu?.tieWithin ?? .01);
+  if (!counts[sel]) sel = Object.keys(counts)[0];
+  const b = C.buttonHtml(sel, counts[sel], r); $('cCoin').innerHTML = b.html; $('cCoin').setAttribute('aria-label', b.label);
+  $('cPick').innerHTML = C.rowsHtml(r, sel, counts, TUNING.coinMenu?.bars !== false); $('cPick').classList.toggle('hidden', !open);
+  $('cPick').querySelectorAll('[data-coin]').forEach((x) => x.onclick = () => { sel = x.dataset.coin; draw(); });
+}
+$('cCoin').onclick = () => { open = !open; draw(); }; for (const i of ['land', 'hp', 'all']) $(i).oninput = draw;
+draw();
+</script></body></html>
