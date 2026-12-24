@@ -1083,7 +1083,8 @@ const TUNING = {
   worldSize: 2000,        // map is worldSize x worldSize
   walkSpeed: 170,         // map pixels per second (tap-to-walk Explore mode; GPS follows your feet)
   reach: 110,             // how close you must be to tap a Uni or chest
-  tapStart: { atGps: true },   // tap to walk (dev tools, PLAYER_PERKS.tapToWalk) starts at the player's real GPS spot, on the real map when away from the park; false: it starts where the explorer already is
+  tapStart: { atGps: true },
+  hud: { gap: 6, landNameMinPx: 10 },   // top of the map: space between pieces (the compass sits this far under your name), and the smallest text a long land name may shrink to before it's cut   // tap to walk (dev tools, PLAYER_PERKS.tapToWalk) starts at the player's real GPS spot, on the real map when away from the park; false: it starts where the explorer already is
 
   /* --- wild spawns --- */
   maxWild: 10,            // wild Unis on the map at once (was 9)

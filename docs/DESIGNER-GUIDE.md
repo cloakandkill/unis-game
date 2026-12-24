@@ -44,6 +44,11 @@ Most changes are edits to **`js/data.js`**. It's a plain list of tables; each ha
 - It refreshes every time the move list opens, so it follows switches, boosts and the opponent's HP.
 - Change the wording in `damageLabel` and the chip look in `typeChips` (js/pvp.js); type colours and names are `TYPES` in js/data.js. CSS: `.bb.mv small.dmg`, `.btypes` in index.html.
 
+## Top of the map (name, land, compass)
+- Your name chip is top left; the land you're in is top right and uses all the room the name chip leaves. A long land name gets slightly smaller text (down to `TUNING.hud.landNameMinPx`, 10 px) before it would ever be cut with "...".
+- The compass (themed maps) sits just under your name, `TUNING.hud.gap` (6 px) below it. It moves further down only when the update bar or heal bar is showing, or something on the right reaches over it. Code: `layoutHud()` and `fitLandName()` in js/game.js.
+- The catch circle in the catch screen is drawn on top of the Uni, so it's never hidden behind its body (js/scenes.js, CatchView).
+
 ## Settings menu
 Menu > ⚙ Settings opens a sheet built from the `SETTINGS` list near `showSettings` in js/game.js. Each entry is one section: `{ title, html(), wire(body) }`. Add an entry to add a setting, and save choices in `S.settings` so they're kept with the game. It holds the map credits for now (see docs/WORLDMAP.md, Credit).
 

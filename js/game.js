@@ -6,33 +6,33 @@
    battle · catching · team/bag/dex sheets · friends & trading · boot
    ===================================================================== */
 import * as THREE from 'three';
-import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261224.1920';
-import { connect } from './net.js?v=20261224.1920';
-import { tickAnims } from './models.js?v=20261224.1920';
-import { FIREBASE, DEV } from './config.js?v=20261224.1920';
-import { DEV_TOOLS } from './dev-tools.js?v=20261224.1920';
-import * as DIAG from './diag.js?v=20261224.1920';
-import * as PERM from './perms.js?v=20261224.1920';
-import { resolveLandmarks } from './landmarks.js?v=20261224.1920';
-import * as OUT from './outfits.js?v=20261224.1920';
-import * as LEAD from './leaders.js?v=20261224.1920';   // land leaders (LEADERS in data.js)
-import * as AU from './audio.js?v=20261224.1920';   // music, Uni cries and sound effects, made in code (SOUND in data.js)
-import * as TU from './tutorial.js?v=20261224.1920';   // the short tutorial for new players (TUTORIAL in data.js)
-import * as PH from './photo.js?v=20261224.1920';   // AR photo mode (PHOTO in data.js)
-import * as QU from './quests.js?v=20261224.1920';   // daily quests (QUESTS in data.js)
-import * as STA from './status.js?v=20261224.1920';   // battle status effects: burn, poison, sleep, paralysis, freeze (STATUS in data.js)
-import * as PL from './places.js?v=20261224.1920';   // healing springs and boss platforms on the real map (REAL_PLACES in data.js)
-import * as RAID from './raids.js?v=20261224.1920';   // ritual bosses (RAIDS in data.js)
-import { WM } from './worldmap.js?v=20261224.1920';
-import { paintParkMap, themeOf } from './themes.js?v=20261224.1920';
-import * as EV from './events.js?v=20261224.1920';
-import * as EVO from './evolve.js?v=20261224.1920';
-import * as UB from './unibox.js?v=20261224.1920';
-import * as DEX from './unidex.js?v=20261224.1920';
-import * as SOC from './social.js?v=20261224.1920';
-import * as AUTH from './auth.js?v=20261224.1920';
-import * as MY from './mythic.js?v=20261224.1920';
-import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261224.1920';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
+import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261224.2308';
+import { connect } from './net.js?v=20261224.2308';
+import { tickAnims } from './models.js?v=20261224.2308';
+import { FIREBASE, DEV } from './config.js?v=20261224.2308';
+import { DEV_TOOLS } from './dev-tools.js?v=20261224.2308';
+import * as DIAG from './diag.js?v=20261224.2308';
+import * as PERM from './perms.js?v=20261224.2308';
+import { resolveLandmarks } from './landmarks.js?v=20261224.2308';
+import * as OUT from './outfits.js?v=20261224.2308';
+import * as LEAD from './leaders.js?v=20261224.2308';   // land leaders (LEADERS in data.js)
+import * as AU from './audio.js?v=20261224.2308';   // music, Uni cries and sound effects, made in code (SOUND in data.js)
+import * as TU from './tutorial.js?v=20261224.2308';   // the short tutorial for new players (TUTORIAL in data.js)
+import * as PH from './photo.js?v=20261224.2308';   // AR photo mode (PHOTO in data.js)
+import * as QU from './quests.js?v=20261224.2308';   // daily quests (QUESTS in data.js)
+import * as STA from './status.js?v=20261224.2308';   // battle status effects: burn, poison, sleep, paralysis, freeze (STATUS in data.js)
+import * as PL from './places.js?v=20261224.2308';   // healing springs and boss platforms on the real map (REAL_PLACES in data.js)
+import * as RAID from './raids.js?v=20261224.2308';   // ritual bosses (RAIDS in data.js)
+import { WM } from './worldmap.js?v=20261224.2308';
+import { paintParkMap, themeOf } from './themes.js?v=20261224.2308';
+import * as EV from './events.js?v=20261224.2308';
+import * as EVO from './evolve.js?v=20261224.2308';
+import * as UB from './unibox.js?v=20261224.2308';
+import * as DEX from './unidex.js?v=20261224.2308';
+import * as SOC from './social.js?v=20261224.2308';
+import * as AUTH from './auth.js?v=20261224.2308';
+import * as MY from './mythic.js?v=20261224.2308';
+import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261224.2308';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
 {
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -635,7 +635,7 @@ function update(dt) {
   }
   // which land am I in?
   const land = landHere(G.px, G.py, true);
-  if (land !== G.land) { G.land = land; $('#landname').textContent = land ? LANDS[land].name : 'Off the paths'; $('#landchip').style.setProperty('--lc', land ? LANDS[land].colour : '#888'); if (G.t > 1 && land) toast(`Entering ${LANDS[land].name}`, 1800); if (landAt(G.px, G.py) || !G.real || WORLD_MAP.biomeCountsAsVisit) OUT.visit(land); }
+  if (land !== G.land) { G.land = land; $('#landname').textContent = land ? LANDS[land].name : 'Off the paths'; fitLandName(); $('#landchip').style.setProperty('--lc', land ? LANDS[land].colour : '#888'); if (G.t > 1 && land) toast(`Entering ${LANDS[land].name}`, 1800); if (landAt(G.px, G.py) || !G.real || WORLD_MAP.biomeCountsAsVisit) OUT.visit(land); }
   // carousel: free healing (tap it), resting, and the arrow pointing to it
   if (!TUNING.carousel?.onlyWhenAllFainted && carouselReachable() && dist(G.px, G.py, PARK.heal[0], PARK.heal[1]) < (TUNING.carousel?.walkOnto ?? 120) && partyUnis().some((u) => u.hp < stats(u).hp) && G.t - (G.healedAt || 0) > 20) { G.healedAt = G.t; healAtCarousel(); }
   restTick(); if (G.t - (G.guideAt || 0) > .25) { G.guideAt = G.t; updateHealGuide(); }
@@ -712,6 +712,15 @@ function emergencyRevive() {
   S.wipedAt = 0; save(); updateHealGuide();
   toast(`${back.map(nameOf).join(', ')} ${back.length > 1 ? 'are' : 'is'} back on their feet with ${Math.round((TUNING.emergencyRevive?.hp ?? .25) * 100)}% HP.`, 3200);
 }
+/* the land name at the top right: shown whole. If it doesn't fit, its text gets smaller (down to
+   TUNING.hud.landNameMinPx) before anything is cut with "..." */
+function fitLandName() {
+  const el = $('#landname'); if (!el) return; const min = TUNING.hud?.landNameMinPx ?? 10;
+  if (el.dataset.fit === el.textContent + '|' + innerWidth) return;
+  el.style.fontSize = ''; let px = parseFloat(getComputedStyle(el).fontSize) || 14;
+  for (let i = 0; i < 12 && el.scrollWidth > el.clientWidth + 1 && px > min; i++) { px -= 1; el.style.fontSize = px + 'px'; }
+  el.dataset.fit = el.textContent + '|' + innerWidth;
+}
 /* ---------- keep the map's floating pieces from overlapping ----------
    Top, under the name / land chips (whose height changes with the land name, text size and
    screen width): the new-version bar, then the heal bar, then the compass (left) and the
@@ -719,14 +728,22 @@ function emergencyRevive() {
    buttons: the camera/location cards, then the hint line. Re-run whenever any of them
    changes size or shows / hides. */
 function layoutHud() {
-  const app = $('#app'); if (!app) return;
+  const app = $('#app'); if (!app) return; fitLandName();
   const top0 = app.getBoundingClientRect().top, vis = (el) => el && !el.classList.contains('hidden') && el.style.display !== 'none' && el.offsetParent !== null;
   const bottomOf = (el) => el.getBoundingClientRect().bottom - top0, set = (el, k, v) => { if (el.style[k] !== v) el.style[k] = v; };   // only write a change, so the watchers below don't loop
   let y = bottomOf($('#hud')) - 4;
   const place = (el) => { if (!vis(el)) return; set(el, 'top', `${Math.round(y + 6)}px`); y = bottomOf(el); };
   place($('#updBar')); place($('#healGuide'));
-  const comp = document.querySelector('.thCompass'), gps = $('#syncGps'); let row = y;
-  for (const el of [comp, gps]) if (vis(el)) { set(el, 'top', `${Math.round(y + 6)}px`); row = Math.max(row, bottomOf(el)); }
+  const comp = document.querySelector('.thCompass'), gps = $('#syncGps'), H = TUNING.hud || {}, gap = H.gap ?? 6; let row = y;
+  if (vis(gps)) { set(gps, 'top', `${Math.round(y + gap)}px`); row = Math.max(row, bottomOf(gps)); }
+  if (vis(comp)) {
+    // the compass sits just under your name (left); with the update or heal bar showing it goes under those.
+    // It moves further down only if something on the right reaches over it.
+    let t = (vis($('#updBar')) || vis($('#healGuide'))) ? y + gap : bottomOf($('#mechip')) + gap;
+    const cl = comp.getBoundingClientRect().left, cr = cl + (comp.getBoundingClientRect().width || 64);
+    for (const el of [$('#landchip'), document.querySelector('#hud .row2'), $('#exactchip')]) if (vis(el)) { const r = el.getBoundingClientRect(); if (r.left < cr + gap && r.right > cl - gap && r.bottom - top0 > t) t = r.bottom - top0 + gap; }
+    set(comp, 'top', `${Math.round(t)}px`); row = Math.max(row, t + (comp.getBoundingClientRect().height || 64));
+  }
   set($('#toasts'), 'top', `${Math.round(row + 6)}px`);
   // bottom: above the menu buttons
   const nav = $('#nav'), appH = app.getBoundingClientRect().height; if (!nav) return;

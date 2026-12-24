@@ -31,12 +31,13 @@ input{font:inherit;font-size:16px}
 #nogl{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:30px;color:#fff;z-index:5}
 #hud{position:absolute;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 10px) 12px 10px;display:flex;gap:10px;align-items:flex-start;pointer-events:none}
 #mename{max-width:min(34vw,150px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#mechip{flex-shrink:1;min-width:0}
-#landchip{max-width:min(52vw,230px)}#landchip #landname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block;max-width:calc(100% - 22px);vertical-align:bottom}
+#mechip{flex:0 1 auto;min-width:0}
+/* the land chip takes all the room the name chip leaves; a long land name shrinks its text to fit (fitLandName in js/game.js, TUNING.hud) before it would ever be cut */
+#landchip{max-width:100%;display:flex;align-items:baseline;gap:4px;white-space:nowrap;min-width:0}#landchip #landname{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chip{pointer-events:auto;display:flex;align-items:center;gap:8px;background:var(--panel);border:2.5px solid var(--line);border-radius:999px;padding:4px 12px 4px 4px;box-shadow:0 3px 0 var(--line);font-weight:600}
 .chip .dot{width:30px;height:30px;border-radius:50%;background:var(--fc);border:2px solid var(--line);display:grid;place-items:center;color:#fff;font-size:13px}
 #landchip{margin-left:auto;padding:6px 12px;font-size:14px}
-#hud .right{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+#hud .right{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:1 1 0;min-width:0}
 #hud .right .chip{margin:0}
 #hud .row2{display:flex;gap:6px}
 #autoBtn{position:absolute;right:12px;bottom:calc(env(safe-area-inset-bottom) + 92px);z-index:21;width:58px;height:58px;border-radius:50%;border:2.5px solid var(--line);background:var(--panel);box-shadow:0 3px 0 var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0;color:var(--txt);font:inherit}
@@ -400,10 +401,10 @@ input,textarea,select,[contenteditable],.selectable,.diag{-webkit-user-select:te
 <div id="modal" class="hidden"><div class="box" id="modalBox"></div></div>
 <div id="reveal" class="hidden"></div>
 
-<script>window.EPIC_BUILD = '20261224.1920';</script>
-<script src="js/data.js?v=20261224.1920"></script>
-<script src="js/uni-pics.js?v=20261224.1920"></script>
-<script src="js/art.js?v=20261224.1920"></script>
-<script type="module" src="js/game.js?v=20261224.1920"></script>
+<script>window.EPIC_BUILD = '20261224.2308';</script>
+<script src="js/data.js?v=20261224.2308"></script>
+<script src="js/uni-pics.js?v=20261224.2308"></script>
+<script src="js/art.js?v=20261224.2308"></script>
+<script type="module" src="js/game.js?v=20261224.2308"></script>
 </body>
 </html>

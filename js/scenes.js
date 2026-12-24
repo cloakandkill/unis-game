@@ -8,13 +8,13 @@
    Map units (2000 x 2000) become 3D units at 1/10 scale.
    ===================================================================== */
 import * as THREE from 'three';
-import { SceneBackdrop, SceneLight, preloadScene, sceneQuality } from './battle-scenes.js?v=20261224.1920';   // the scenery behind battles and catches
-import { SCENE_SETTINGS } from './battle-scenes-data.js?v=20261224.1920';
-import { sizeOf, aura as mythicAura } from './mythic.js?v=20261224.1920';   // per-species / per-tier model size (RARITY[tier].scale) and the mythical glow
-import { uniModel, playerModel, chestModel, playAnim, hasAnims, buildCoin, blobShadow, glowSprite, sparkTexture, ringMesh, textSprite, buildScenery, mixHex, shadeHex, disposeTree, toonMat, plainUnis } from './models.js?v=20261224.1920';
-import { leaderFigure, ritualPlatform } from './leader-figures.js?v=20261224.1920';
-import { buildLandmarks } from './landmarks.js?v=20261224.1920';
-import { applySceneTheme, themeFrame, attachOverlay, labelStyle, fogMul, disableThemeShaders } from './themes.js?v=20261224.1920';
+import { SceneBackdrop, SceneLight, preloadScene, sceneQuality } from './battle-scenes.js?v=20261224.2308';   // the scenery behind battles and catches
+import { SCENE_SETTINGS } from './battle-scenes-data.js?v=20261224.2308';
+import { sizeOf, aura as mythicAura } from './mythic.js?v=20261224.2308';   // per-species / per-tier model size (RARITY[tier].scale) and the mythical glow
+import { uniModel, playerModel, chestModel, playAnim, hasAnims, buildCoin, blobShadow, glowSprite, sparkTexture, ringMesh, textSprite, buildScenery, mixHex, shadeHex, disposeTree, toonMat, plainUnis } from './models.js?v=20261224.2308';
+import { leaderFigure, ritualPlatform } from './leader-figures.js?v=20261224.2308';
+import { buildLandmarks } from './landmarks.js?v=20261224.2308';
+import { applySceneTheme, themeFrame, attachOverlay, labelStyle, fogMul, disableThemeShaders } from './themes.js?v=20261224.2308';
 
 const K = 0.1;   // map units -> 3D units
 
@@ -607,8 +607,10 @@ export class CatchView {
     this.sparks = new Sparks(this.stage, 220); this.t = 0;
     this.groundMat = new THREE.MeshLambertMaterial({ color: '#9ac87a' });
     this.ground = new THREE.Mesh(new THREE.CircleGeometry(60, 40), this.groundMat); this.ground.rotation.x = -Math.PI / 2; this.stage.add(this.ground);
-    this.ringOuter = new THREE.Mesh(new THREE.TorusGeometry(1, .035, 8, 48), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .9 }));
-    this.ringInner = new THREE.Mesh(new THREE.TorusGeometry(1, .06, 8, 48), new THREE.MeshBasicMaterial({ color: '#3fc85a' }));
+    // the catch circle is drawn on top of the Uni (no depth test, drawn last), so it's never hidden behind it
+    this.ringOuter = new THREE.Mesh(new THREE.TorusGeometry(1, .035, 8, 48), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .9, depthTest: false, depthWrite: false }));
+    this.ringInner = new THREE.Mesh(new THREE.TorusGeometry(1, .06, 8, 48), new THREE.MeshBasicMaterial({ color: '#3fc85a', transparent: true, opacity: 1, depthTest: false, depthWrite: false }));
+    this.ringOuter.renderOrder = 999; this.ringInner.renderOrder = 1000;
     this.stage.add(this.ringOuter, this.ringInner);
     // AR floor finder: a soft ring that sits on the real floor while you look for a spot
     this.reticle = new THREE.Mesh(new THREE.RingGeometry(.16, .2, 36).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .85 }));
