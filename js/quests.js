@@ -28,7 +28,7 @@ function make(def, r) {
   const type = def.types ? def.types[Math.floor(r() * def.types.length)] : null;
   const stat = def.stat.replace('{type}', type || '');
   const label = def.text.replace('{n}', n).replace('{type}', type ? titleType(type) : '').replace(/ 1 (\w+?)s\b/, ' 1 $1');
-  return { id: def.id, stat, n, base: +X.stat(stat) || 0, done: false, label, reward: def.reward || {} };
+  return { id: def.id, stat, n, base: +X.stat(stat) || 0, done: false, label, reward: X.reward ? X.reward(def.reward, r) : def.reward || {} };   // "amulet:any" becomes a real one now, so the player sees which
 }
 function newDay(s, day) {
   const r = rng(`${day}|${s.code || s.name || ''}`), pool = Q().pool.filter((q) => q.on !== false), list = [];
@@ -70,7 +70,10 @@ export function tick() {
   if (changed) X.save();
 }
 function value(it) { return Math.max(0, (+X.stat(it.stat) || 0) - it.base); }
-export function streakReward(n) { const list = Q().streak || []; return list.length ? list[(n - 1) % list.length] : { items: {} }; }
+export function streakReward(n) {
+  const list = Q().streak || [], s = X?.S?.(); if (!list.length) return { items: {} };
+  const st = list[(n - 1) % list.length]; return X?.reward ? { ...st, items: X.reward(st.items, rng(`${s?.code || s?.name || ''}|streak|${n}`)) } : st;   // the same random amulet every time it's shown
+}
 function give(items) { const s = X.S(); for (const [k, v] of Object.entries(items || {})) s.items[k] = (s.items[k] || 0) + v; }
 function rewardText(items) {
   const names = Object.entries(items || {}).map(([k, v]) => `${v} ${typeof ITEMS !== 'undefined' && ITEMS[k] ? ITEMS[k].name : k}`);

@@ -63,3 +63,8 @@ the last day it starts again at the first. `label` is shown before the items.
 `S.quests` holds today's quests (`day`, `list`, `swaps`) and the streak (`streak`, `lastDay`, `best`, `total`).
 Old saves get it the first time quests load. The quests are made from the date and the player's friend
 code, so the same player sees the same quests all day, even after a reload.
+
+## Amulets as rewards
+
+In a quest's `reward` or a streak's `items`, `"amulet:any": 1` gives a random amulet and `"amulet:gloom": 1` a random one
+from that land. The game picks it when the quest appears, so the player sees which one they're playing for. See docs/AMULETS.md.

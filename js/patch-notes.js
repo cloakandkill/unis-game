@@ -43,6 +43,7 @@ const patchNote = (n) => { PATCH_NOTES.push(n); };
 
 /* ---------- NEWEST NOTES GO HERE (one line each, newest at the top) ---------- */
 patchNote({ id: "winterlight", day: "2026-12-24", kind: "new", title: "Winterlight Festival", text: "Until December 30: five winter Unis that only appear now, Festive Gifts on the map, and 17 winter outfit pieces from gifts and tasks. It works anywhere, not just in the park. Tap the event button for details." });
+patchNote({ id: "amulets", day: "2026-12-24", kind: "new", title: "Amulets that call Unis", text: "Use an amulet and extra Unis of one land or one type come to you for 30 to 45 minutes, wherever you play. Everyone gets one free. Find more in chests, daily quests and boss fights." });
 patchNote({ id: "news", day: "2026-12-24", kind: "new", title: "News and patch notes", text: "Menu > News lists what changed in every update. After you reload for an update, a pop-up shows everything that's new since you last played." });
 patchNote({ id: "map_top", day: "2026-12-24", kind: "better", title: "Clearer map and catch screens", text: "The full land name shows at the top right, the compass sits just under your name, and the catch circle is always in front of the Uni." });
 patchNote({ id: "forms_count", day: "2026-12-24", kind: "better", title: "Every form counts", text: "Each evolution now counts as its own Uni in challenges, daily quests and event tasks." });

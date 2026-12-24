@@ -196,6 +196,7 @@ export class WorldView {
     const P = want('player', () => { const root = new THREE.Group(), model = playerModel(state.colour); root.add(model, blobShadow(.8)); const reach = ringMesh('#ffffff', state.reach * K, .08); reach.material.opacity = .45; root.add(reach); return { root, model }; });
     P.root.position.set(state.px * K, 0, state.py * K);
     P.model.rotation.y = -state.dir + Math.PI / 2;
+    this.amuletAura(P, state.amulet);
     const sw = state.moving ? Math.sin(this.t * 12) * .7 : 0, ud = P.model.userData;
     ud.legL.rotation.x = sw; ud.legR.rotation.x = -sw; ud.armL.rotation.x = -sw * .8; ud.armR.rotation.x = sw * .8; P.model.position.y = state.moving ? Math.abs(Math.sin(this.t * 12)) * .12 : 0;
     if (hasAnims(P.model)) { P.model.position.y = 0; playAnim(P.model, state.moving ? 'Walk' : 'Idle'); }
@@ -213,7 +214,8 @@ export class WorldView {
     }
     // wild Unis
     for (const w of state.wild) {
-      const key = w; const U = want(key, () => { const o = this.makeUni(w.sid, w.shiny, 1); const ring = ringMesh(this.o.rarity[this.o.species[w.sid].rarity].colour, 1.3, .14); o.sizer.add(ring); o.born = this.t; return o; });
+      const key = w; const U = want(key, () => { const o = this.makeUni(w.sid, w.shiny, 1); const ring = ringMesh(this.o.rarity[this.o.species[w.sid].rarity].colour, 1.3, .14); o.sizer.add(ring); if (w.under) { const r2 = ringMesh(w.under, 1.75, .16); r2.material.opacity = .6; o.sizer.add(r2); o.under = r2; } o.born = this.t; return o; });   // w.under: an amulet called it
+      if (U.under) U.under.scale.setScalar(1 + Math.sin(this.t * 2.4 + w.x) * .08);
       if (U.aura && w.arrive) { U.aura.userData.arrive(this.t); w.arrive = false; }   // a mythical just appeared: the tall beam
       U.root.position.set(w.x * K, 0, w.y * K);
       const dx = (w.tx ?? w.x) - w.x, dy = (w.ty ?? w.y) - w.y; if (Math.abs(dx) + Math.abs(dy) > 1) U.model.rotation.y = Math.atan2(dx, dy);
@@ -475,6 +477,17 @@ export class WorldView {
     this.cam.lookAt(this.target);
     for (const l of this.labels) { const far = this.cam.position.distanceTo(l.position); l.material.opacity = Math.max(0, Math.min(1, (120 - far) / 40)); }
     themeFrame(this, dt);   // ink reveal, footprints, clouds, compass (js/themes.js)
+  }
+  /* an amulet is working: two soft rings that spread out from the player, and a glow, in the amulet's colour (js/amulets.js) */
+  amuletAura(P, colour) {
+    if (P.amuCol !== (colour || null)) {
+      if (P.amu) { P.root.remove(P.amu.root); disposeTree(P.amu.root); P.amu = null; }
+      P.amuCol = colour || null;
+      if (colour) { const root = new THREE.Group(), rings = [0, 1].map(() => { const r = ringMesh(colour, 1, .1); r.position.y = .05; root.add(r); return r; }), glow = glowSprite(colour, 3.4); glow.position.y = .7; root.add(glow); P.root.add(root); P.amu = { root, rings, glow }; }
+    }
+    if (!P.amu) return;
+    P.amu.rings.forEach((r, i) => { const k = (this.t * .35 + i * .5) % 1; r.scale.setScalar(1 + k * 6); r.material.opacity = .7 * (1 - k); });
+    P.amu.glow.material.opacity = .3 + Math.sin(this.t * 2) * .1;
   }
   /* the carousel landmark spins for a few seconds (free healing) */
   spinCarousel() { this.scene.traverse((o) => { if (o.name === 'landmark:hub_carousel') this.spin = { o, t: 0, y0: o.rotation.y }; }); }

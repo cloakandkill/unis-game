@@ -221,6 +221,7 @@ export async function onWin(g, say) {
   const sp = X.SPECIES[g.raid.boss];
   await say(`The group beat ${sp.name}!`);
   for (const [k, a, b] of D().items || []) { if (!X.ITEMS[k]) continue; const n = rndi(a, b); if (n <= 0) continue; X.S().items[k] = (X.S().items[k] || 0) + n; await say(`You got ${n} ${X.ITEMS[k].name}${n > 1 ? 's' : ''}.`); }
+  await X.amulet?.('boss', g.raid.p?.land || sp.land, say);   // AMULETS.bossChance
   if (Math.random() < (D().pieceChance ?? .35)) {
     const left = X.OUT.raidPieces().filter((it) => !X.OUT.owns(it.id));
     const it = left.length ? left[rndi(0, left.length - 1)] : null;

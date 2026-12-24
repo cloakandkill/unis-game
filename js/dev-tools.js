@@ -11,6 +11,7 @@
      api.eggHours(h)  lets h hours pass for eggs in incubators
      api.giveEgg(tier, landId)  adds an egg ('2km' | '5km' | '10km')
      api.unlockAllOutfits()  owns every outfit piece (OUTFITS in data.js)
+     api.amulets     js/amulets.js (devLeft(seconds), use(id), active())
      api.mythic      js/mythic.js (devSpawn, clear, resetCooldown, info)
    ===================================================================== */
 export const DEV_TOOLS = [
@@ -23,5 +24,7 @@ export const DEV_TOOLS = [
   { label: 'Eggs: walk 1 km', run: (api) => { api.walkKm(1); api.toast('Walked 1 km'); } },
   { label: 'Eggs: skip 1 hour', run: (api) => { api.eggHours(1); api.toast('1 hour passed for your incubators'); } },
   { label: 'Eggs: give a random egg', run: (api) => api.giveEgg() },
+  { label: 'Amulets: one of each', run: (api) => { for (const a of AMULETS.list) api.addItem(a.id, 1); api.toast('One of each amulet is in your bag'); } },
+  { label: 'Amulets: 20 seconds left', run: (api) => api.toast(api.amulets.devLeft(20) ? 'Your amulet ends in 20 seconds' : 'No amulet is working right now') },
   { label: 'Outfits: unlock all', run: (api) => api.unlockAllOutfits() },
 ];

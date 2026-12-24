@@ -104,10 +104,10 @@ export const breedBlock = (sp, t) => (sp?.holiday && SET.breedOnlyDuring !== fal
    land. Outside the park: any of them, the land you stand in likelier.  */
 const UNIS_OF = {}; for (const u of UNI) (UNIS_OF[u.holiday] = UNIS_OF[u.holiday] || []).push(u);
 export const unisOf = (id) => UNIS_OF[id] || [];
-export function wildPick(land, t, { park, tier, rnd = Math.random } = {}) {
+export function wildPick(land, t, { park, tier, only, rnd = Math.random } = {}) {   // only: a further rule, e.g. what an amulet calls
   if (tier && (SET.keepTiers || []).includes(tier)) return null;   // a legendary stays a legendary
   for (const r of activeAt(t)) {
-    const list = unisOf(r.id); if (!list.length) continue;
+    const list = unisOf(r.id).filter((u) => !only || only(u)); if (!list.length) continue;
     if (park) { const mine = list.filter((u) => u.land === land); if (!mine.length) continue; const u = mine[Math.floor(rnd() * mine.length)]; if (rnd() < (SET.parkShare?.[u.rarity] ?? .15)) return u; continue; }
     if (rnd() >= SET.outsideShare) continue;
     const w = list.map((u) => (SET.outsideWeights?.[u.rarity] ?? 1) * (u.land === land ? SET.outsideOwnLand : 1)); let x = rnd() * w.reduce((a, b) => a + b, 0);

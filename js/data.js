@@ -23,6 +23,8 @@
                       a Uni only appears inside its own land's zone.
    Rarity / shinies . edit RARITY (spawn share, catch rate, flee chance,
                       run chance, level bump) and SHINY (odds, colour).
+   Amulets .......... AMULETS: use one and Unis of a kind come to you
+                      for a while (docs/AMULETS.md).
    Mythicals ........ the five rarest Unis: MYTHICALS, MYTHIC and
                       RARITY.mythical at the end of this file
                       (docs/MYTHICALS.md).
@@ -3217,6 +3219,116 @@ const SOUND = {
   },
 };
 
+/* ===================== AMULETS (use one up, and Unis of a kind come to you for a while) =====================
+   Code: js/amulets.js. Pictures: js/amulet-art.js. Guide: docs/AMULETS.md (how to add or change one).
+   Check your changes with: node tools/check_amulets.mjs
+
+   While an amulet works, extra wild Unis that fit it appear around the player, on their phone only, on top
+   of the shared ones, so nobody else's world changes (the same idea as SHARED_WORLD.factionBoost). It works
+   in the park and on the real map, keeps counting down while the game is closed, and survives a reload.
+   The normal rules still hold for what it calls: the usual rarity odds, no Mythicals, and park-only Unis
+   only in the park (PARK_EXCLUSIVE). Limited-time events don't change what an amulet calls.
+
+   Each entry in list:
+     id        never change it once players own it (their bags store it)
+     name, desc   what players read. The game adds "Attracts ... for ... minutes" by itself
+     attracts  which Unis come. A Uni has to fit every line you give:
+                 lands: ["gloom"]           from one of these lands
+                 types: ["fire", "water"]   with one of these types
+                 rarities: ["rare", "epic"] of one of these rarities
+               and  unis: ["vamplet"]       these Unis always come too (or only these, when it's the only line)
+     minutes   how long it lasts (leave out: AMULETS.minutes)
+     strength  how many Unis come: 1 = normal, 1.5 = half as many again, 0.5 = half (leave out: 1)
+     land      the land it belongs to: its colours in lists, and which leader and boss can give it
+     colour    the glow around the player and under the Unis it calls, and the button on the map
+     art       the picture: { frame, motif, metal, gem } from the parts in js/amulet-art.js,
+               or your own picture: { pic: "icons/amulets/my_amulet.png" }
+     from      where players find it: { chest: { gloom: 3 }, any: 1 }
+                 chest: how often that land's chests hold it, compared with the other amulets there
+                 any: how often it comes up as a random amulet (quests, "amulet:any"), compared with the others
+     season    optional: { from: "12-15", to: "01-03" } (month-day, every year). It can only be found then;
+               one that's already in the bag can always be used                                                */
+const AMULETS = {
+  on: true,                 // false: no amulets anywhere (the ones in bags are kept for when it's on again)
+  minutes: 30,              // how long an amulet lasts, unless it has its own `minutes`
+  maxMinutes: 120,          // using the same amulet again adds its time, up to this
+  notOutside: ["legendary"],   // rarities an amulet never calls outside the park (there, Legendaries come from group bosses)
+  /* how the Unis appear (same meaning as SHARED_WORLD.factionBoost). With these numbers about 5 are around
+     you at a time, and new ones keep coming as others leave. */
+  spawn: {
+    cellMetres: 50,         // squares this big; each holds at most one called Uni at a time (smaller = more)
+    slotMinutes: 5,         // each square rolls again this often
+    chance: 0.35,           // chance that a square has one, in the park
+    realChance: 0.45,       // the same on the real map (higher, because spots in buildings and water are skipped)
+    life: [0.6, 1.0],       // how long each stays, as a share of slotMinutes (3-5 minutes)
+    radiusMetres: 120,      // they appear this close to you
+  },
+  /* where players get them, besides each amulet's own `from` */
+  chestChance: 0.12,        // chance that a chest also holds an amulet (about 1 chest in 8)
+  leaderChance: 0.5,        // chance of one of that land's amulets after beating a land leader
+  bossChance: 0.4,          // ... after beating a group boss
+  welcome: { "amulet:faction": 1 },   // every player gets this once, new or not (one of their own land's three). null: nothing
+  /* In any reward list (daily quests, streaks, this welcome gift) you can write these instead of an item id:
+       "amulet:any"      a random amulet          "amulet:gloom"   a random one from that land
+       "amulet:faction"  one from the player's own faction's land                                              */
+  show: { aura: true, underUnis: true, soonMinutes: 2 },   // glow around the player, ring under called Unis, and when the button starts to blink
+
+  list: [
+    /* ----- one per land: everything that lives there ----- */
+    { id: "amu_gloom",  name: "Midnight Manor Amulet",  land: "gloom",  colour: "#9b7bd0", minutes: 45, attracts: { lands: ["gloom"] },
+      art: { frame: "gothic", motif: "bat", metal: "#b9b4cf", gem: "#4a2f7a" }, from: { chest: { gloom: 3 }, any: 1 },
+      desc: "Cold to the touch, even in July. The monsters of the Dark Universe take it for an invitation." },
+    { id: "amu_dragon", name: "Longship Amulet",        land: "dragon", colour: "#ff8a3a", minutes: 45, attracts: { lands: ["dragon"] },
+      art: { frame: "norse", motif: "longship", metal: "#c98a4a", gem: "#2b6a9a" }, from: { chest: { dragon: 3 }, any: 1 },
+      desc: "Cast from an old ship's nail. Hold it to the wind and the Unis of the Isle of Berk come to look." },
+    { id: "amu_arcane", name: "Open Spellbook Amulet",  land: "arcane", colour: "#e07af0", minutes: 45, attracts: { lands: ["arcane"] },
+      art: { frame: "wizard", motif: "book", metal: "#e2c262", gem: "#5a2f8e" }, from: { chest: { arcane: 3 }, any: 1 },
+      desc: "The tiny book inside turns its own pages. Unis of the Wizarding World lean in to read along." },
+    { id: "amu_pixel",  name: "Bonus Round Amulet",     land: "pixel",  colour: "#3ad0f6", minutes: 45, attracts: { lands: ["pixel"] },
+      art: { frame: "block", motif: "joystick", metal: "#f0b400", gem: "#1a6ad8" }, from: { chest: { pixel: 3 }, any: 1 },
+      desc: "Press the button and somewhere a jingle plays. Unis of Super Nintendo World never miss a bonus round." },
+    { id: "amu_hub",    name: "Star Atlas Amulet",      land: "hub",    colour: "#ffe07a", minutes: 45, attracts: { lands: ["hub"] },
+      art: { frame: "sun", motif: "planet", metal: "#f0d27a", gem: "#1d2a6a" }, from: { chest: { hub: 3 }, any: 1 },
+      desc: "A whole night sky on a chain. The gods and heroes of Celestial Park follow it home." },
+
+    /* ----- one per type: that type from every land. Each is found in the land that suits it ----- */
+    { id: "amu_shadow", name: "Raven's Eye Amulet",     land: "gloom",  colour: "#8a5ae0", attracts: { types: ["shadow"] },
+      art: { frame: "gothic", motif: "eye", metal: "#8f8aa8", gem: "#2a1840" }, from: { chest: { gloom: 2 }, any: 1 },
+      desc: "It only blinks when you're not looking. Shadow Unis blink back." },
+    { id: "amu_beast",  name: "Moonfang Amulet",        land: "gloom",  colour: "#c9a27a", attracts: { types: ["beast"] },
+      art: { frame: "gothic", motif: "paw", metal: "#c9a27a", gem: "#5a3a2a" }, from: { chest: { gloom: 2 }, any: 1 },
+      desc: "Smells faintly of wet fur. One whiff and Beast Unis come bounding over." },
+    { id: "amu_fire",   name: "Emberheart Amulet",      land: "dragon", colour: "#ff6a2a", attracts: { types: ["fire"] },
+      art: { frame: "norse", motif: "flame", metal: "#d8a04a", gem: "#7a1f10" }, from: { chest: { dragon: 2 }, any: 1 },
+      desc: "A coal that never went out. Fire Unis gather round it to get warm." },
+    { id: "amu_water",  name: "Tidecaller Amulet",      land: "dragon", colour: "#3aa0ff", attracts: { types: ["water"] },
+      art: { frame: "norse", motif: "wave", metal: "#a8c4d0", gem: "#0f4a8a" }, from: { chest: { dragon: 2 }, any: 1 },
+      desc: "Hold it to your ear and you hear the harbour. Water Unis hear it from much farther away." },
+    { id: "amu_arcana", name: "Runestar Amulet",        land: "arcane", colour: "#d86af0", attracts: { types: ["arcane"] },
+      art: { frame: "wizard", motif: "runestar", metal: "#d8c0f0", gem: "#7a1f9a" }, from: { chest: { arcane: 2 }, any: 1 },
+      desc: "The star turns by itself when magic is near. With this on, magic is always near." },
+    { id: "amu_nature", name: "Greenwood Amulet",       land: "arcane", colour: "#5fd06a", attracts: { types: ["nature"] },
+      art: { frame: "wizard", motif: "leaf", metal: "#c8b070", gem: "#1f5a34" }, from: { chest: { arcane: 2 }, any: 1 },
+      desc: "The sprout inside grows a new leaf every spring. Nature Unis come to help it along." },
+    { id: "amu_bits",   name: "Eight-Bit Amulet",       land: "pixel",  colour: "#ffd23a", attracts: { types: ["pixel"] },
+      art: { frame: "block", motif: "pixelgem", metal: "#5a6ae0", gem: "#1e1a3a" }, from: { chest: { pixel: 2 }, any: 1 },
+      desc: "Up close it's only squares. Pixel Unis think it's the most lifelike thing they've ever seen." },
+    { id: "amu_earth",  name: "Bedrock Amulet",         land: "pixel",  colour: "#c08a4a", attracts: { types: ["earth"] },
+      art: { frame: "block", motif: "mountain", metal: "#b08a5a", gem: "#5a4030" }, from: { chest: { pixel: 2 }, any: 1 },
+      desc: "Heavier than it looks. Earth Unis feel it through the ground and come to see." },
+    { id: "amu_divine", name: "Daybreak Amulet",        land: "hub",    colour: "#ffd84a", attracts: { types: ["divine"] },
+      art: { frame: "sun", motif: "sunface", metal: "#ffd35a", gem: "#a85a10" }, from: { chest: { hub: 2 }, any: 1 },
+      desc: "Always a little warm, as if it had just been in the sun. Divine Unis bow to it, politely." },
+    { id: "amu_wind",   name: "Zephyr Amulet",          land: "hub",    colour: "#7fe0d8", attracts: { types: ["wind"] },
+      art: { frame: "sun", motif: "wind", metal: "#d0e8e8", gem: "#1f6a78" }, from: { chest: { hub: 2 }, any: 1 },
+      desc: "It hums when the breeze picks up. Wind Unis ride that hum all the way to you." },
+  ],
+};
+/* amulets are items too: they live in the bag like everything else (kind "amulet") */
+for (const a of AMULETS.list) ITEMS[a.id] = { name: a.name, kind: "amulet", icon: "amulet", colour: a.colour, art: a.art, desc: a.desc };
+SOUND.sfx.amulet = [{ instr: "celesta", note: 76, dur: 0.4, vol: 0.35 }, { at: 0.12, instr: "celesta", note: 83, dur: 0.4, vol: 0.35 }, { at: 0.24, instr: "bell", note: 88, dur: 0.9, vol: 0.35 }, { wave: "sine", from: 220, to: 880, dur: 0.9, vol: 0.12, attack: 0.3 }];
+SOUND.sfx.amuletEnd = [{ instr: "celesta", note: 83, dur: 0.3, vol: 0.25 }, { at: 0.15, instr: "celesta", note: 76, dur: 0.6, vol: 0.25 }];
+
 /* ===================== DAILY QUESTS =====================
    Three quests a day, the same all day for a player, doable anywhere (inside or outside the park).
    Code: js/quests.js. Guide: docs/DAILY-QUESTS.md.
@@ -3226,7 +3338,7 @@ const SOUND = {
      friendBattles, raidBattles, healed)
    text: what the player reads ({n} is the number, {type} the type)   n: [lowest, highest]   step: for km
    types: pick one of these for {type}   easy: can be the first quest of the day   weight: how often it comes up
-   reward: items given when it's done (item ids from ITEMS)   on: false leaves it out */
+   reward: items given when it's done (item ids from ITEMS, or "amulet:any" for a random amulet: see AMULETS)   on: false leaves it out */
 const QUESTS = {
   on: true,
   perDay: 3,
@@ -3237,7 +3349,7 @@ const QUESTS = {
     { id: "catch",     text: "Catch {n} Unis",                          stat: "caught",            n: [4, 7], easy: true, reward: { coin_ancient: 4, stardust: 1 } },
     { id: "catchType", text: "Catch {n} {type} Unis",                   stat: "caughtType:{type}", n: [2, 3], types: ["shadow", "fire", "water", "nature", "wind", "earth", "arcane", "pixel", "beast"], reward: { coin_gilded: 2, stardust: 1 } },
     { id: "wins",      text: "Win {n} battles",                         stat: "wins",              n: [3, 6], easy: true, reward: { tonic: 2, stardust: 1 } },
-    { id: "walk",      text: "Walk {n} km",                             stat: "km",                n: [1, 2], step: 0.5, reward: { lure: 1, stardust: 2 } },
+    { id: "walk",      text: "Walk {n} km",                             stat: "km",                n: [1, 2], step: 0.5, reward: { lure: 1, stardust: 2, "amulet:any": 1 } },
     { id: "chests",    text: "Open {n} chests",                         stat: "chests",            n: [2, 4], easy: true, reward: { berry: 3, coin_ancient: 2 } },
     { id: "auto",      text: "Finish {n} auto battles",                 stat: "autoBattles",       n: [5, 10], reward: { stardust: 2 } },
     { id: "throws",    text: "Make {n} Great or Excellent throws",      stat: "goodThrows",        n: [3, 5], reward: { coin_gilded: 2, berry: 2 } },
@@ -3246,17 +3358,17 @@ const QUESTS = {
     { id: "evolve",    text: "Evolve a Uni",                            stat: "evolved",           n: [1, 1], weight: 0.5, reward: { stardust: 3 } },
     { id: "friend",    text: "Have a battle with a friend",             stat: "friendBattles",     n: [1, 1], weight: 0.5, reward: { coin_gilded: 3 } },
     { id: "photo",     text: "Take an AR photo of your Unis",            stat: "photos",            n: [1, 1], weight: 0.6, reward: { berry: 2, stardust: 1 } },
-    { id: "boss",      text: "Fight a group boss",                      stat: "raidBattles",       n: [1, 1], weight: 0.5, reward: { feather: 1, stardust: 2 } },
+    { id: "boss",      text: "Fight a group boss",                      stat: "raidBattles",       n: [1, 1], weight: 0.5, reward: { feather: 1, stardust: 2, "amulet:any": 1 } },
   ],
   /* the reward for finishing all three in a day, by streak day; after the last it starts again at the first */
   streak: [
     { label: "Day 1:", items: { coin_ancient: 5 } },
     { label: "Day 2:", items: { stardust: 3 } },
-    { label: "Day 3:", items: { scroll_lullaby: 1 } },
+    { label: "Day 3:", items: { scroll_lullaby: 1, "amulet:any": 1 } },
     { label: "Day 4:", items: { coin_gilded: 4 } },
     { label: "Day 5:", items: { scroll_static: 1, stardust: 2 } },
     { label: "Day 6:", items: { incubator: 1 } },
-    { label: "Day 7, a full week:", items: { coin_relic: 2, scroll_cinder: 1, ambrosia: 1 } },
+    { label: "Day 7, a full week:", items: { coin_relic: 2, scroll_cinder: 1, ambrosia: 1, "amulet:any": 1 } },
   ],
 };
 
