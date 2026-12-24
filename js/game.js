@@ -6,36 +6,36 @@
    battle · catching · team/bag/dex sheets · friends & trading · boot
    ===================================================================== */
 import * as THREE from 'three';
-import * as AMU from './amulets.js?v=20261224.2339';   // amulets that call Unis of a kind (AMULETS in data.js)
-import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261224.2339';
-import { connect } from './net.js?v=20261224.2339';
-import { tickAnims } from './models.js?v=20261224.2339';
-import { FIREBASE, DEV } from './config.js?v=20261224.2339';
-import { DEV_TOOLS } from './dev-tools.js?v=20261224.2339';
-import * as DIAG from './diag.js?v=20261224.2339';
-import * as PERM from './perms.js?v=20261224.2339';
-import { resolveLandmarks } from './landmarks.js?v=20261224.2339';
-import * as OUT from './outfits.js?v=20261224.2339';
-import * as LEAD from './leaders.js?v=20261224.2339';   // land leaders (LEADERS in data.js)
-import * as AU from './audio.js?v=20261224.2339';   // music, Uni cries and sound effects, made in code (SOUND in data.js)
-import * as TU from './tutorial.js?v=20261224.2339';   // the short tutorial for new players (TUTORIAL in data.js)
-import * as PH from './photo.js?v=20261224.2339';   // AR photo mode (PHOTO in data.js)
-import * as NW from './news.js?v=20261224.2339';   // News: patch notes and the "What's new" pop-up after an update (js/patch-notes.js)
-import * as QU from './quests.js?v=20261224.2339';   // daily quests (QUESTS in data.js)
-import * as STA from './status.js?v=20261224.2339';   // battle status effects: burn, poison, sleep, paralysis, freeze (STATUS in data.js)
-import * as PL from './places.js?v=20261224.2339';   // healing springs and boss platforms on the real map (REAL_PLACES in data.js)
-import * as RAID from './raids.js?v=20261224.2339';   // ritual bosses (RAIDS in data.js)
-import { WM } from './worldmap.js?v=20261224.2339';
-import { paintParkMap, themeOf } from './themes.js?v=20261224.2339';
-import * as EV from './events.js?v=20261224.2339';
-import * as EVO from './evolve.js?v=20261224.2339';
-import * as UB from './unibox.js?v=20261224.2339';
-import * as DEX from './unidex.js?v=20261224.2339';
-import * as SOC from './social.js?v=20261224.2339';
-import * as AUTH from './auth.js?v=20261224.2339';
-import * as MY from './mythic.js?v=20261224.2339';
-import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261224.2339';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
-import * as FAC from './factions.js?v=20261224.2339';   // faction points, missions, ranks, best faction and leaderboards (js/factions-data.js)
+import * as AMU from './amulets.js?v=20261224.2340';   // amulets that call Unis of a kind (AMULETS in data.js)
+import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261224.2340';
+import { connect } from './net.js?v=20261224.2340';
+import { tickAnims } from './models.js?v=20261224.2340';
+import { FIREBASE, DEV } from './config.js?v=20261224.2340';
+import { DEV_TOOLS } from './dev-tools.js?v=20261224.2340';
+import * as DIAG from './diag.js?v=20261224.2340';
+import * as PERM from './perms.js?v=20261224.2340';
+import { resolveLandmarks } from './landmarks.js?v=20261224.2340';
+import * as OUT from './outfits.js?v=20261224.2340';
+import * as LEAD from './leaders.js?v=20261224.2340';   // land leaders (LEADERS in data.js)
+import * as AU from './audio.js?v=20261224.2340';   // music, Uni cries and sound effects, made in code (SOUND in data.js)
+import * as TU from './tutorial.js?v=20261224.2340';   // the short tutorial for new players (TUTORIAL in data.js)
+import * as PH from './photo.js?v=20261224.2340';   // AR photo mode (PHOTO in data.js)
+import * as NW from './news.js?v=20261224.2340';   // News: patch notes and the "What's new" pop-up after an update (js/patch-notes.js)
+import * as QU from './quests.js?v=20261224.2340';   // daily quests (QUESTS in data.js)
+import * as STA from './status.js?v=20261224.2340';   // battle status effects: burn, poison, sleep, paralysis, freeze (STATUS in data.js)
+import * as PL from './places.js?v=20261224.2340';   // healing springs and boss platforms on the real map (REAL_PLACES in data.js)
+import * as RAID from './raids.js?v=20261224.2340';   // ritual bosses (RAIDS in data.js)
+import { WM } from './worldmap.js?v=20261224.2340';
+import { paintParkMap, themeOf } from './themes.js?v=20261224.2340';
+import * as EV from './events.js?v=20261224.2340';
+import * as EVO from './evolve.js?v=20261224.2340';
+import * as UB from './unibox.js?v=20261224.2340';
+import * as DEX from './unidex.js?v=20261224.2340';
+import * as SOC from './social.js?v=20261224.2340';
+import * as AUTH from './auth.js?v=20261224.2340';
+import * as MY from './mythic.js?v=20261224.2340';
+import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261224.2340';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
+import * as FAC from './factions.js?v=20261224.2340';   // faction points, missions, ranks, best faction and leaderboards (js/factions-data.js)
 {
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1339,7 +1339,7 @@ function coinKinds() { return Object.keys(ITEMS).filter((k) => ITEMS[k].kind ===
 async function openCatch(ar) {
   if (!coinKinds().length) { toast("You're out of coins! Open chests to find more."); return; }
   if (!S.coinSel || !(S.items[S.coinSel] > 0)) S.coinSel = coinKinds()[0];
-  $('#catch').classList.remove('hidden'); CC.phase = 'idle'; CC.msg = ''; CC.t = 0; jumpReset(); CC.uniScale = 1; CC.foeVisible = true; CC.hit = null;
+  closeCoinPick(); $('#catch').classList.remove('hidden'); CC.phase = 'idle'; CC.msg = ''; CC.t = 0; jumpReset(); CC.uniScale = 1; CC.foeVisible = true; CC.hit = null;
   CC.w = innerWidth; CC.h = innerHeight; $('#cHelp').classList.remove('hidden');
   if (GFX_OK) show('catch');
   await setAR(ar); updateCatchUi(); VIEW = 'catch';
@@ -1444,19 +1444,56 @@ async function cameraHelp(denied, why = []) {
   if (v && !$('#catch').classList.contains('hidden')) setAR(true);   // the tap on Try again counts as a fresh tap for the permission prompt
 }
 function stopCam() { if (CC.stream) { CC.stream.getTracks().forEach((t) => t.stop()); CC.stream = null; } $('#cVid').classList.add('hidden'); }
-function closeCatch() { stopCam(); leaveFullscreen(); arError(''); if (VIEWS.catch?.xr) VIEWS.catch.stopAR(); $('#catch').classList.remove('xr'); $('#catch').classList.add('hidden'); if (B && !B.over) { if (GFX_OK) show('battle'); VIEW = 'battle'; } }
+function closeCatch() { closeCoinPick(); stopCam(); leaveFullscreen(); arError(''); if (VIEWS.catch?.xr) VIEWS.catch.stopAR(); $('#catch').classList.remove('xr'); $('#catch').classList.add('hidden'); if (B && !B.over) { if (GFX_OK) show('battle'); VIEW = 'battle'; } }
 $('#cAR').onclick = () => { if (CC.phase !== 'idle' && CC.phase !== 'place') return; setAR(!CC.ar); };
 /* a short message in the middle of the catch screen (toasts sit outside the AR overlay, so they don't show in AR+) */
 function flashMsg(text, ms = 1600) { CC.msg = text; clearTimeout(CC.msgTimer); CC.msgTimer = setTimeout(() => { if (CC.msg === text) CC.msg = ''; }, ms); }
 $('#cBack').onclick = () => { if (CC.phase !== 'idle' && CC.phase !== 'place') return; closeCatch(); menu('main'); };
-$('#cCoin').onclick = () => { if (CC.phase !== 'idle') return; const ks = coinKinds(); if (!ks.length) return; S.coinSel = ks[(ks.indexOf(S.coinSel) + 1) % ks.length]; updateCatchUi(); };
+$('#cCoin').onclick = () => { if (CC.phase !== 'idle') return; if (!coinKinds().length) return; CC.pickOpen ? closeCoinPick() : openCoinPick(); };
+/* ---------- the coin button and coin list (bottom right of the catch screen) ----------
+   Each coin's chance comes from catchChance() itself, so the list always matches the real odds (land coins,
+   the Uni's health, sleep or freeze, berries, events). Coins within TUNING.coinMenu.tieWithin of the best
+   are just as good; of those the most common one (lowest mult) is marked Best, so rare coins aren't wasted.
+   What a coin is good at: ITEMS[id].good in data.js (coinGood() writes one if it's missing). */
+const chanceWord = (p) => p > .5 ? 'Easy' : p > .3 ? 'Medium' : p > .15 ? 'Hard' : 'Very hard';
+function coinGood(k) {
+  const it = ITEMS[k]; if (!it) return '';
+  if (it.good) return it.good;
+  if (it.land) return `Best on ${LANDS[it.land]?.name || it.land} Unis`;
+  return it.mult > 1 ? 'Stronger pull on any Uni' : 'Everyday coin';
+}
+function coinRank() {
+  const tie = TUNING.coinMenu?.tieWithin ?? .01;
+  const list = coinKinds().map((k) => ({ k, p: catchChance(1, k), mult: ITEMS[k].mult || 1 }));
+  const top = Math.max(...list.map((c) => c.p));
+  const good = list.filter((c) => c.p >= top - tie).sort((a, b) => a.mult - b.mult);
+  return { list, top, best: good[0]?.k, ties: new Set(good.map((c) => c.k)) };
+}
+function coinTag(k, r = coinRank()) {   // the line under the coin's name: is it the one to use here?
+  if (k === r.best) return { cls: 'ok', text: r.ties.size > 1 ? 'Best here: rarer coins do no better' : 'Your best coin for this Uni' };
+  if (r.ties.has(k)) return { cls: 'save', text: `${ITEMS[r.best].name} does just as well here` };
+  return { cls: 'warn', text: `${ITEMS[r.best].name} works better here` };
+}
+function openCoinPick() {
+  const box = $('#cPick'), r = coinRank(), bars = TUNING.coinMenu?.bars !== false;
+  const order = [...r.list].sort((a, b) => b.p - a.p || a.mult - b.mult);
+  box.innerHTML = `<div class="cpHead">Pick a coin <small>chance for this ${esc(SPECIES[B.foe.sid].name)}</small></div>` + order.map((c) => {
+    const it = ITEMS[c.k], tag = c.k === r.best ? '<b class="cpBest">Best</b>' : r.ties.has(c.k) ? '<b class="cpSame">Same</b>' : '';
+    return `<button class="cpRow${c.k === S.coinSel ? ' on' : ''}" data-coin="${c.k}"><span class="cpDot" style="background:${it.colour || '#c9a04a'}"></span>`
+      + `<span class="cpText"><span class="cpName">${esc(it.name)} <small>× ${S.items[c.k] || 0}</small> ${tag}</span><small class="cpGood">${esc(coinGood(c.k))}</small></span>`
+      + `<span class="cpOdds">${chanceWord(c.p)}${bars ? `<i style="width:${Math.round(Math.max(.06, c.p / Math.max(r.top, .01)) * 100)}%"></i>` : ''}</span></button>`;
+  }).join('');
+  box.querySelectorAll('[data-coin]').forEach((b) => b.onclick = () => { S.coinSel = b.dataset.coin; closeCoinPick(); updateCatchUi(); });
+  box.classList.remove('hidden'); CC.pickOpen = true; $('#cHelp').classList.add('pickHide');
+}
+function closeCoinPick() { $('#cPick')?.classList.add('hidden'); CC.pickOpen = false; $('#cHelp')?.classList.remove('pickHide'); }
 $('#cBerry').onclick = () => {
   if (CC.phase !== 'idle' || B.berry) return; const k = Object.keys(ITEMS).find((x) => ITEMS[x].kind === 'berry' && S.items[x] > 0);
   if (!k) return flashMsg('No berries left'); S.items[k]--; B.berry = ITEMS[k]; save(); flashMsg(`${SPECIES[B.foe.sid].name} calmed down`); updateCatchUi();
   if (GFX_OK) VIEWS.catch.sparks.burst(uniLocal().setY(1.5), '#6fd06f', 24, 3, .9);
 };
-function catchChance(ringMult = 1) {
-  const sp = SPECIES[B.foe.sid], R = RARITY[sp.rarity], it = ITEMS[S.coinSel] || ITEMS.coin_ancient;
+function catchChance(ringMult = 1, coin = S.coinSel) {   // coin: which coin to work it out for (the coin list compares them all)
+  const sp = SPECIES[B.foe.sid], R = RARITY[sp.rarity], it = ITEMS[coin] || ITEMS.coin_ancient;
   const hpF = 1 + (TUNING.lowHpCatchBonus - 1) * Math.pow(hpLoss(B.foe), TUNING.lowHpCatchCurve);   // weaker = easier
   const landF = it.land && it.land === sp.land ? (it.landBonus || 1) : 1;
   const stF = (B.foe.status && STATUS.list[B.foe.status.k]?.catchMult) || 1;   // asleep or frozen: much easier to catch
@@ -1465,9 +1502,12 @@ function catchChance(ringMult = 1) {
 }
 function updateCatchUi() {
   const it = ITEMS[S.coinSel]; const p = catchChance();
-  $('#cCoin').innerHTML = `${it ? esc(it.name) : 'No coins'} × ${S.items[S.coinSel] || 0}`;
+  const tag = it && coinKinds().length ? coinTag(S.coinSel) : null;
+  $('#cCoin').innerHTML = `<span class="ccName">${it ? esc(it.name) : 'No coins'} × ${S.items[S.coinSel] || 0} <span class="ccMore">▴</span></span>`
+    + (it ? `<small class="ccGood">${esc(coinGood(S.coinSel))}</small>` : '') + (tag ? `<small class="ccTag ${tag.cls}">${esc(tag.text)}</small>` : '');
+  if (CC.pickOpen) openCoinPick();
   const bk = Object.keys(ITEMS).find((x) => ITEMS[x].kind === 'berry'); $('#cBerry').textContent = B.berry ? 'Calmed' : `${ITEMS[bk]?.name || 'Berry'} × ${S.items[bk] || 0}`;
-  const word = p > .5 ? 'Easy' : p > .3 ? 'Medium' : p > .15 ? 'Hard' : 'Very hard';
+  const word = chanceWord(p);
   $('#cOdds').innerHTML = `${nameHtml(B.foe)} <span style="font-weight:500">· ${word}</span>`;
 }
 const ringCol = () => { const p = catchChance(); return p > .5 ? '#3fc85a' : p > .3 ? '#f0d020' : p > .15 ? '#f08a20' : '#e8402a'; };
@@ -1514,6 +1554,7 @@ function helpNudge(text) {
 let drag = null;
 const isThrowSurface = (e) => e.target === CC.el || e.target === Gfx.canvas || e.target.id === 'cVid';
 CC.el.addEventListener('pointerdown', (e) => {
+  if (CC.pickOpen && isThrowSurface(e)) { closeCoinPick(); return; }   // a tap beside the open coin list just closes it
   if (!isThrowSurface(e) || CC.phase !== 'idle' || !(S.items[S.coinSel] > 0)) return;
   if (e.clientY < CC.h * .5) { helpNudge('Start the flick down by the coin'); return; }   // grab from the lower half of the screen
   drag = { pts: [[e.clientX, e.clientY, performance.now()]] }; CC.el.setPointerCapture?.(e.pointerId);

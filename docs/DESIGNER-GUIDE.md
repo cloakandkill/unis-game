@@ -181,6 +181,13 @@ A round ⚔ button sits on the map's bottom right, above any card at the bottom.
 ## Daily quests
 - Three a day, rewards and a streak, anywhere. Quests and rewards: `QUESTS` at the end of `js/data.js`; code: `js/quests.js`; guide: `docs/DAILY-QUESTS.md`. Players find them in Menu > Today.
 
+## Coins in the catch screen
+- The coin button (bottom right) shows the coin in hand, what it's good at, and a coloured line: green "Your best coin for this Uni", blue "Ancient Coin does just as well here" (a rarer coin would be wasted), or orange "Moonsilver Coin works better here".
+- Tapping it opens the coin list: every coin you have, best first, with what it's good at and its chance for this Uni (Easy to Very hard, plus a bar). Tap a coin to hold it.
+- The chances come from the game's own catch math (`catchChance()` in js/game.js), so land coins, the Uni's health, sleep or freeze, berries, events and holiday Unis all count.
+- **What a coin is good at:** the `good` text on each coin in `ITEMS` (js/data.js). A new coin with no `good` text gets one written from its `mult` and `land`.
+- **Settings:** `TUNING.coinMenu.tieWithin` (0.01): coins this close to the best chance count as just as good, and the most common of them gets "Best". `bars: false` hides the bars.
+
 ## AR catching (the catch screen)
 - Three modes: **AR+** (Android Chrome with Google's AR services: the Uni stands on your real floor), **AR** (the camera picture behind the Uni: iPhones and other phones) and **off** (the land's painted scene). The AR button switches; the choice is remembered (`S.arPref`).
 - One function, `catchSetup()` in js/game.js, puts the scene right every time: when the catch screen opens, after every AR switch (on, off, refused, failed), when the phone ends AR+ by itself, and when the game comes back from the background (it restarts a camera the phone stopped). It shows the Uni again, puts the stage back, and resets the 3D camera (`CatchView.resetView()` in js/scenes.js), because AR+ moves that camera to the phone's position. Change catch setup there, not in each switch.

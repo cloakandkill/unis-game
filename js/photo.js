@@ -5,9 +5,9 @@
    Touch: tap a Uni to pick it, drag to move it on the floor, pinch to resize, twist two fingers to turn.
    The buttons do the same for one finger: Turn, Bigger, Smaller, Pose, Remove. */
 import * as THREE from 'three';
-import { Gfx } from './scenes.js?v=20261224.2339';
-import { uniModel, playerModel, playAnim, blobShadow } from './models.js?v=20261224.2339';
-import { sizeOf } from './mythic.js?v=20261224.2339';
+import { Gfx } from './scenes.js?v=20261224.2340';
+import { uniModel, playerModel, playAnim, blobShadow } from './models.js?v=20261224.2340';
+import { sizeOf } from './mythic.js?v=20261224.2340';
 
 let X = null;   // { S(), species, party(), toast(), show(view), colour(), land(), lands, sfx(), nameOf(u), stat(name) }
 const P = () => (typeof PHOTO !== 'undefined' ? PHOTO : {});

@@ -577,18 +577,20 @@ const STATUS_MOVES = {
    lure    : calls `amount` extra wild Unis around you
    escape  : guaranteed escape from a battle
    berry   : feed during a catch: catch chance x`mult`, flee chance x`flee`
+   good    : (coins) a few words shown on the catch screen's coin button and coin list: what this coin
+             is good at. Leave it out and the game writes one from mult and land.
    icon    : coin | potion | feather | scroll | dust | lantern | smoke |
              berry | food | cake  (drawn in art.js)                    */
 const ITEMS = {
-  coin_ancient: { name: "Ancient Coin",    kind: "catch", mult: 1.0, icon: "coin", colour: "#c9a04a", desc: "An old gold coin with a spiral sigil. Throw it at a weakened Uni and it pulls them inside." },
-  coin_gilded:  { name: "Gilded Coin",     kind: "catch", mult: 1.6, icon: "coin", colour: "#f0c94a", desc: "A brighter, stronger pull. Better for rare Unis." },
-  coin_summit:  { name: "Summit Coin",     kind: "catch", mult: 2.0, icon: "coin", colour: "#9ad8ff", bonusOnly: true, desc: "Given to you after beating a leader or a boss, only to catch its exclusive Uni. Unused ones fade away." },
-  coin_relic:   { name: "Relic Coin",      kind: "catch", mult: 2.6, icon: "coin", colour: "#7fe0d0", desc: "A coin older than the park itself. Very strong pull." },
-  coin_moon:    { name: "Moonsilver Coin", kind: "catch", mult: 1.2, land: "gloom",  landBonus: 2.5, icon: "coin", colour: "#c8c8e0", desc: "Silver works best on creatures of the night." },
-  coin_scale:   { name: "Scale Coin",      kind: "catch", mult: 1.2, land: "dragon", landBonus: 2.5, icon: "coin", colour: "#d5672b", desc: "Pressed from a shed dragon scale. Strong on dragons." },
-  coin_rune:    { name: "Rune Coin",       kind: "catch", mult: 1.2, land: "arcane", landBonus: 2.5, icon: "coin", colour: "#c24fc8", desc: "Etched with binding runes. Strong on magical beasts." },
-  coin_pixel:   { name: "Pixel Coin",      kind: "catch", mult: 1.2, land: "pixel",  landBonus: 2.5, icon: "coin", colour: "#f6b31b", desc: "Goes 'bling'. Strong on Pixel Peaks Unis." },
-  coin_sun:     { name: "Sun Coin",        kind: "catch", mult: 1.2, land: "hub",    landBonus: 2.5, icon: "coin", colour: "#ffde6b", desc: "Warm as morning. Strong on mythic Unis." },
+  coin_ancient: { name: "Ancient Coin",    kind: "catch", mult: 1.0, good: "Everyday coin: fine for common Unis and weak ones", icon: "coin", colour: "#c9a04a", desc: "An old gold coin with a spiral sigil. Throw it at a weakened Uni and it pulls them inside." },
+  coin_gilded:  { name: "Gilded Coin",     kind: "catch", mult: 1.6, good: "Stronger pull on any Uni", icon: "coin", colour: "#f0c94a", desc: "A brighter, stronger pull. Better for rare Unis." },
+  coin_summit:  { name: "Summit Coin",     kind: "catch", mult: 2.0, good: "Only for the leader or boss Uni you just beat", icon: "coin", colour: "#9ad8ff", bonusOnly: true, desc: "Given to you after beating a leader or a boss, only to catch its exclusive Uni. Unused ones fade away." },
+  coin_relic:   { name: "Relic Coin",      kind: "catch", mult: 2.6, good: "Strongest pull on any Uni", icon: "coin", colour: "#7fe0d0", desc: "A coin older than the park itself. Very strong pull." },
+  coin_moon:    { name: "Moonsilver Coin", kind: "catch", mult: 1.2, land: "gloom",  landBonus: 2.5, good: "Best on Dark Universe Unis", icon: "coin", colour: "#c8c8e0", desc: "Silver works best on creatures of the night." },
+  coin_scale:   { name: "Scale Coin",      kind: "catch", mult: 1.2, land: "dragon", landBonus: 2.5, good: "Best on Isle of Berk Unis", icon: "coin", colour: "#d5672b", desc: "Pressed from a shed dragon scale. Strong on dragons." },
+  coin_rune:    { name: "Rune Coin",       kind: "catch", mult: 1.2, land: "arcane", landBonus: 2.5, good: "Best on Wizarding World Unis", icon: "coin", colour: "#c24fc8", desc: "Etched with binding runes. Strong on magical beasts." },
+  coin_pixel:   { name: "Pixel Coin",      kind: "catch", mult: 1.2, land: "pixel",  landBonus: 2.5, good: "Best on Super Nintendo World Unis", icon: "coin", colour: "#f6b31b", desc: "Goes 'bling'. Strong on Pixel Peaks Unis." },
+  coin_sun:     { name: "Sun Coin",        kind: "catch", mult: 1.2, land: "hub",    landBonus: 2.5, good: "Best on Celestial Park Unis", icon: "coin", colour: "#ffde6b", desc: "Warm as morning. Strong on mythic Unis." },
 
   tonic:        { name: "Mend Tonic",      kind: "heal", amount: 30,  icon: "potion", colour: "#ff6f7d", desc: "Restores 30 HP." },
   elixir:       { name: "Grand Elixir",    kind: "heal", amount: 999, icon: "potion", colour: "#ffd84a", desc: "Fully restores HP." },
@@ -1087,6 +1089,7 @@ const TUNING = {
   reach: 110,             // how close you must be to tap a Uni or chest
   tapStart: { atGps: true },
   parkLeave: { show: true, edgeMetres: 100 },   // "You've left the park" shows once when your GPS goes from inside the park (GEO.parkRadiusMetres) to outside it, never when you open the game away from it. edgeMetres: a band around the edge where nothing changes, so GPS wobble can't repeat it (a vaguer fix uses its own accuracy). show:false turns it off
+  coinMenu: { tieWithin: 0.01, bars: true },   // catch screen coin list: coins whose catch chance is within tieWithin of the best count as just as good (the most common of them gets the "Best" tag, so rarer coins aren't wasted); bars: show each coin's chance as a bar
   hud: { gap: 6, landNameMinPx: 10 },   // top of the map: space between pieces (the compass sits this far under your name), and the smallest text a long land name may shrink to before it's cut   // tap to walk (dev tools, PLAYER_PERKS.tapToWalk) starts at the player's real GPS spot, on the real map when away from the park; false: it starts where the explorer already is
 
   /* --- wild spawns --- */
