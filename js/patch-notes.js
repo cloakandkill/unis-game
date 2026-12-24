@@ -30,7 +30,7 @@ const NEWS_SETTINGS = {
     button: "Got it",
     allButton: "All patch notes",
   },
-  quietText: "EPIC is up to date. Small behind-the-scenes fixes this time.",   // short message after an update that has no new notes ("" = say nothing)
+  quietText: "You're on the newest version of EPIC.",   // short message after an update that has nothing unread ("" = say nothing)
   section: { title: "News", sub: "Patch notes: what changed in each update", daysOpen: 2 },   // daysOpen: how many days start unfolded
   kinds: {
     new:    { label: "New",    colour: "#2f8f4e" },

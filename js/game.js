@@ -6,34 +6,34 @@
    battle · catching · team/bag/dex sheets · friends & trading · boot
    ===================================================================== */
 import * as THREE from 'three';
-import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261224.2313';
-import { connect } from './net.js?v=20261224.2313';
-import { tickAnims } from './models.js?v=20261224.2313';
-import { FIREBASE, DEV } from './config.js?v=20261224.2313';
-import { DEV_TOOLS } from './dev-tools.js?v=20261224.2313';
-import * as DIAG from './diag.js?v=20261224.2313';
-import * as PERM from './perms.js?v=20261224.2313';
-import { resolveLandmarks } from './landmarks.js?v=20261224.2313';
-import * as OUT from './outfits.js?v=20261224.2313';
-import * as LEAD from './leaders.js?v=20261224.2313';   // land leaders (LEADERS in data.js)
-import * as AU from './audio.js?v=20261224.2313';   // music, Uni cries and sound effects, made in code (SOUND in data.js)
-import * as TU from './tutorial.js?v=20261224.2313';   // the short tutorial for new players (TUTORIAL in data.js)
-import * as PH from './photo.js?v=20261224.2313';   // AR photo mode (PHOTO in data.js)
-import * as NW from './news.js?v=20261224.2313';   // News: patch notes and the "What's new" pop-up after an update (js/patch-notes.js)
-import * as QU from './quests.js?v=20261224.2313';   // daily quests (QUESTS in data.js)
-import * as STA from './status.js?v=20261224.2313';   // battle status effects: burn, poison, sleep, paralysis, freeze (STATUS in data.js)
-import * as PL from './places.js?v=20261224.2313';   // healing springs and boss platforms on the real map (REAL_PLACES in data.js)
-import * as RAID from './raids.js?v=20261224.2313';   // ritual bosses (RAIDS in data.js)
-import { WM } from './worldmap.js?v=20261224.2313';
-import { paintParkMap, themeOf } from './themes.js?v=20261224.2313';
-import * as EV from './events.js?v=20261224.2313';
-import * as EVO from './evolve.js?v=20261224.2313';
-import * as UB from './unibox.js?v=20261224.2313';
-import * as DEX from './unidex.js?v=20261224.2313';
-import * as SOC from './social.js?v=20261224.2313';
-import * as AUTH from './auth.js?v=20261224.2313';
-import * as MY from './mythic.js?v=20261224.2313';
-import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261224.2313';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
+import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261224.2316';
+import { connect } from './net.js?v=20261224.2316';
+import { tickAnims } from './models.js?v=20261224.2316';
+import { FIREBASE, DEV } from './config.js?v=20261224.2316';
+import { DEV_TOOLS } from './dev-tools.js?v=20261224.2316';
+import * as DIAG from './diag.js?v=20261224.2316';
+import * as PERM from './perms.js?v=20261224.2316';
+import { resolveLandmarks } from './landmarks.js?v=20261224.2316';
+import * as OUT from './outfits.js?v=20261224.2316';
+import * as LEAD from './leaders.js?v=20261224.2316';   // land leaders (LEADERS in data.js)
+import * as AU from './audio.js?v=20261224.2316';   // music, Uni cries and sound effects, made in code (SOUND in data.js)
+import * as TU from './tutorial.js?v=20261224.2316';   // the short tutorial for new players (TUTORIAL in data.js)
+import * as PH from './photo.js?v=20261224.2316';   // AR photo mode (PHOTO in data.js)
+import * as NW from './news.js?v=20261224.2316';   // News: patch notes and the "What's new" pop-up after an update (js/patch-notes.js)
+import * as QU from './quests.js?v=20261224.2316';   // daily quests (QUESTS in data.js)
+import * as STA from './status.js?v=20261224.2316';   // battle status effects: burn, poison, sleep, paralysis, freeze (STATUS in data.js)
+import * as PL from './places.js?v=20261224.2316';   // healing springs and boss platforms on the real map (REAL_PLACES in data.js)
+import * as RAID from './raids.js?v=20261224.2316';   // ritual bosses (RAIDS in data.js)
+import { WM } from './worldmap.js?v=20261224.2316';
+import { paintParkMap, themeOf } from './themes.js?v=20261224.2316';
+import * as EV from './events.js?v=20261224.2316';
+import * as EVO from './evolve.js?v=20261224.2316';
+import * as UB from './unibox.js?v=20261224.2316';
+import * as DEX from './unidex.js?v=20261224.2316';
+import * as SOC from './social.js?v=20261224.2316';
+import * as AUTH from './auth.js?v=20261224.2316';
+import * as MY from './mythic.js?v=20261224.2316';
+import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261224.2316';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
 {
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

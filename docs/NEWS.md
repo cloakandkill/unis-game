@@ -30,7 +30,7 @@ Editing on GitHub from a phone works too: add the line, commit, and the website 
 - Inside the words, use `'` or `\"` instead of a plain `"`.
 - Write for players: say what they can do now and where to find it. Leave out developer tools, passwords, friend codes, player names and links.
 - To fix a typo in a note that's already live, change the words and keep the `id`: players who read it don't get it again. To show it to everyone again, give it a new `id`.
-- Only a change nobody would notice? Skip the note. After such an update players get a short message instead (`quietText`).
+- Only a change nobody would notice? Skip the note. After such an update players see "You're on the newest version of EPIC" instead (`quietText`).
 
 ## How the pop-up behaves
 
@@ -52,7 +52,7 @@ Editing on GitHub from a phone works too: add the line, commit, and the website 
 | `popup.title`, `sub`, `firstSub`, `button`, `allButton` | The pop-up's words; `{n}` becomes "4 changes" |
 | `popup.firstShows` | How many of the newest notes players from before News get |
 | `popup.settleSeconds` | How long the map must be quiet first |
-| `quietText` | The short message after an update with no notes (`""` for none) |
+| `quietText` | The short message after an update with nothing unread (`""` for none) |
 | `section.title`, `section.sub` | The words of the Menu row |
 | `section.daysOpen` | How many days start unfolded in News |
 | `kinds` | The labels and their colours. Add one here, then use its name as a note's `kind` |
