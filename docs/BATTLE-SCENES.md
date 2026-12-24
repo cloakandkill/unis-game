@@ -31,8 +31,30 @@ Everything you'd usually change is in **`js/battle-scenes-data.js`**. Edit it on
 | Tint the whole picture | `grade: '#ffd8c0'` (white = no change) |
 | Lightning | `lightning` (0 = none, 1 = often) |
 | Only change it for leaders or bosses | put the setting inside that land's `leader` or `boss` block; anything not listed there stays as the land has it |
-| Which way the Unis face, or how much room a wide Uni of yours may take | `meTurn`, `foeTurn` and `meRoom` in `SCENE_VIEWS.battle`. A wide Uni is moved left, then drawn a little smaller, so it covers at most `overlap` (18%) of the opponent |
+| How big the opponent is and where both Unis stand | `foeFit`, `meFit` and `moveUp` in `SCENE_VIEWS.battle`, see below |
+| Which way the Unis face | `meTurn`, `foeTurn` in `SCENE_VIEWS.battle` |
 | Switch it all off | `SCENE_SETTINGS.on: false` brings back the old plain backdrop |
+
+## How the Unis are framed in a battle
+
+There is no list of Unis or sizes to keep up. When a battle starts, the game measures each Uni's own model and the info boxes on that phone's screen, then:
+
+1. moves the whole view up a little, so your info box covers neither Uni's feet,
+2. stands the opponent in the free space right of its info box and above yours, and sizes it to fill most of that space. Small ones are enlarged a lot, big ones a little or made smaller, so a big Uni still looks bigger than a small one,
+3. stands your Uni on the left, below the opponent's box, and makes it smaller only if it wouldn't fit or would cover the opponent.
+
+It measures again when a box grows (a status label), after a swap and when the phone is turned. A new Uni needs nothing extra. A Uni's own `scale` (js/data.js) still counts: it decides whether the Uni is treated as small or big.
+
+| I want... | Change in `SCENE_VIEWS.battle` |
+|---|---|
+| Small opponents bigger | first number of `foeFit.fill` (0.7 = 70% of the free height) and of `foeFit.height` |
+| Big opponents bigger | the second number of each |
+| More difference between small and big | move the two `fill` numbers further apart |
+| Your own Uni bigger | `meFit.behindBox` (more of its head may go behind the box) or `meFit.overlap` (it may cover more of the opponent) |
+| Your own Uni lower on the screen | `meFit.feet` nearer to 1 |
+| The view to stay where it was painted | `moveUp: false` (the opponent then steps back instead) |
+
+Friend battles show flat pictures of the Unis; their size is `#pvFoeSpr` and `#pvMeSpr` in `js/pvp.js`.
 
 ## Use your own painting
 

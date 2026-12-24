@@ -8,13 +8,13 @@
    Map units (2000 x 2000) become 3D units at 1/10 scale.
    ===================================================================== */
 import * as THREE from 'three';
-import { SceneBackdrop, SceneLight, preloadScene, sceneQuality } from './battle-scenes.js?v=20261224.2340';   // the scenery behind battles and catches
-import { SCENE_SETTINGS } from './battle-scenes-data.js?v=20261224.2340';
-import { sizeOf, aura as mythicAura } from './mythic.js?v=20261224.2340';   // per-species / per-tier model size (RARITY[tier].scale) and the mythical glow
-import { uniModel, playerModel, chestModel, playAnim, hasAnims, buildCoin, blobShadow, glowSprite, sparkTexture, ringMesh, textSprite, buildScenery, mixHex, shadeHex, disposeTree, toonMat, plainUnis } from './models.js?v=20261224.2340';
-import { leaderFigure, ritualPlatform } from './leader-figures.js?v=20261224.2340';
-import { buildLandmarks } from './landmarks.js?v=20261224.2340';
-import { applySceneTheme, themeFrame, attachOverlay, labelStyle, fogMul, disableThemeShaders } from './themes.js?v=20261224.2340';
+import { SceneBackdrop, SceneLight, preloadScene, sceneQuality } from './battle-scenes.js?v=20261224.2344';   // the scenery behind battles and catches
+import { SCENE_SETTINGS } from './battle-scenes-data.js?v=20261224.2344';
+import { sizeOf, aura as mythicAura } from './mythic.js?v=20261224.2344';   // per-species / per-tier model size (RARITY[tier].scale) and the mythical glow
+import { uniModel, playerModel, chestModel, playAnim, hasAnims, buildCoin, blobShadow, glowSprite, sparkTexture, ringMesh, textSprite, buildScenery, mixHex, shadeHex, disposeTree, toonMat, plainUnis } from './models.js?v=20261224.2344';
+import { leaderFigure, ritualPlatform } from './leader-figures.js?v=20261224.2344';
+import { buildLandmarks } from './landmarks.js?v=20261224.2344';
+import { applySceneTheme, themeFrame, attachOverlay, labelStyle, fogMul, disableThemeShaders } from './themes.js?v=20261224.2344';
 
 const K = 0.1;   // map units -> 3D units
 
@@ -521,7 +521,7 @@ export class BattleView {
   constructor(opts) {
     this.o = opts; this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(38, 1, .1, 200);
     this.back = new SceneBackdrop(this.scene, 'battle', this.cam); this.light = new SceneLight(this.scene, 'battle', { hemi: 1.7, key: 1.5, at: [4, 8, 6], ground: '#887799', z: -1.2 });   // js/battle-scenes.js
-    this.sparks = new Sparks(this.scene, 200); this.t = 0; this.fx = [];
+    this.sparks = new Sparks(this.scene, 200); this.t = 0; this.fx = []; this.shapes = new Map(); this.host = null; this.fresh = 0; this.look = 0;
     this.groundMat = toonGround();
     this.ground = new THREE.Mesh(new THREE.CircleGeometry(30, 40), this.groundMat); this.ground.rotation.x = -Math.PI / 2; this.scene.add(this.ground);
     const V = this.back.V; this.padFoe = pad(); this.padFoe.position.set(...V.foe); this.padMe = pad(); this.padMe.position.set(...V.me); this.scene.add(this.padFoe, this.padMe);
@@ -532,33 +532,53 @@ export class BattleView {
     this.ground.visible = this.padFoe.visible = this.padMe.visible = !S; this.groundMat.color.set(mixHex(L.ground, '#ffffff', .15));   // a land without a scene keeps the plain ground
     this.scene.fog = S ? null : new THREE.Fog(L.battleBg[1], 18, 60);
     for (const k of ['foe', 'me']) if (this[k]) { this.scene.remove(this[k].root); disposeTree(this[k].root); this[k] = null; }
-    const V = this.back.V, deg = Math.PI / 180; this.foe = this.make(foe, this.padFoe.position, S ? (V.foeTurn ?? -11) * deg : Math.PI * .1 - .5); if (S && this.foe.size < 1.3) this.foe.sizer.scale.multiplyScalar(this.back.V.foeScale || 1); this.me = this.make(me, this.padMe.position, this.meTurn()); this.frameUp();
+    const V = this.back.V, deg = Math.PI / 180; this.foe = this.make(foe, new THREE.Vector3(...V.foe), S ? (V.foeTurn ?? -11) * deg : Math.PI * .1 - .5); this.me = this.make(me, new THREE.Vector3(...V.me), this.meTurn()); this.fresh = .5; this.look = 0; this.layout(true);
   }
   meTurn() { return this.back.S ? (this.back.V.meTurn ?? 160) * Math.PI / 180 : Math.PI + .9; }
-  /* keep your Uni from covering the opponent (SCENE_VIEWS.battle.meRoom). Measured once per model, when both have loaded */
-  makeRoom() {
-    const m = this.me, f = this.foe, R = this.back.V.meRoom; if (!R || !this.back.S || !m || !f) return;
-    const key = m.model.userData.gl, fk = f.model.userData.gl; if (!key || !fk || (m.fitTo === key && m.fitFoe === fk)) return; m.fitTo = key; m.fitFoe = fk;
-    if (m.scale0) m.sizer.scale.copy(m.scale0); else m.scale0 = m.sizer.scale.clone();
-    m.base.copy(this.padMe.position); m.root.position.copy(m.base); m.root.scale.setScalar(1); f.root.position.copy(f.base); f.root.scale.setScalar(1);
-    const a = this.back.span(m.model), b = this.back.span(f.model); if (!a || !b) return;
-    const right = b.lo + (b.hi - b.lo) * R.overlap, k = Math.max(R.minScale, Math.min(1, (right - R.left) / (a.hi - a.lo)));
-    const dist = m.base.clone().sub(this.back.pos).dot(this.back.fwd), mid = m.base.clone().sub(this.back.pos).dot(this.back.right) / dist;
-    m.sizer.scale.multiplyScalar(k); const hi = mid + (a.hi - mid) * k, lo = mid + (a.lo - mid) * k; let go = Math.min(0, right - hi); if (!go && lo < -.27) go = Math.min(-.27 - lo, right - hi);   // off the edge with room to spare: bring it back in
-    m.base.addScaledVector(this.back.right, go * dist);
+
+  /* ---- where both Unis stand and how big they are (SCENE_VIEWS.battle.foeFit / meFit) ----
+     Worked out from each model's own measured outline and the info boxes on the screen, so any Uni and any phone fits. */
+  /* a model's outline at size 1, measured once per model */
+  measure(o) {
+    const gl = o.model.userData.gl, key = `${o.sid}|${o.model.rotation.y.toFixed(2)}`; if (o.shape && o.shapeOf === gl) return o.shape;
+    const was = this.shapes.get(key); if (was) { o.shape = was; o.shapeOf = gl; return was; }
+    if (!gl || this.fx.length) return null;
+    const r = o.root, keep = [r.position.clone(), r.scale.x, o.sizer.scale.x, o.model.position.y]; r.position.copy(o.home); r.scale.setScalar(1); o.sizer.scale.setScalar(1); o.model.position.y = 0;
+    const m = this.back.outline(o.model, o.home); r.position.copy(keep[0]); r.scale.setScalar(keep[1]); o.sizer.scale.setScalar(keep[2]); o.model.position.y = keep[3];
+    if (m) { o.shape = m; o.shapeOf = gl; this.shapes.set(key, m); } return m;
   }
-  /* big Unis (mythicals, bosses) get a wider shot */
-  frameUp() { this.back.wide(1 + Math.max(0, Math.max(this.foe?.size || 1, this.me?.size || 1) - 1) * .5); }
-  setMe(me) { if (this.me) { this.scene.remove(this.me.root); disposeTree(this.me.root); } this.me = this.make(me, this.padMe.position, this.meTurn()); this.frameUp(); }
+  /* the screen: its size and the boxes on it, in pixels [left, top, right, bottom]. Before it is laid out: typical places */
+  boxes() {
+    const H = this.host, w = H?.clientWidth || 0, h = H?.clientHeight || 0, W = w || 366, Hh = h || 449, at = (id, d) => { const e = w && H.querySelector(id); return e && e.offsetWidth && e.offsetHeight ? [e.offsetLeft, e.offsetTop, e.offsetLeft + e.offsetWidth, e.offsetTop + e.offsetHeight] : d.map((v, i) => v * (i % 2 ? Hh : W)); };
+    return { w: W, h: Hh, foe: at('#foeBox', [.03, .06, .53, .32]), me: at('#meBox', [.47, .5, .97, .77]), text: at('#bText', [0, .8, 1, 1]) };
+  }
+  layout(snap) {
+    const bk = this.back, V = bk.V, F = V.foeFit, E = V.meFit, f = this.foe, m = this.me; if (!F || !f || !m) return; const B = this.boxes(), { w, h } = B, clamp = (v, a, b) => Math.min(Math.max(v, a), Math.max(a, b)), mix = (p, k) => p[0] + (p[1] - p[0]) * k;
+    const free = B.me[1] - F.gap, h0 = bk.onScreen(f.home, 0);   // the opponent's feet should be above your info box: move the view up as far as the picture allows, then let it step back
+    bk.shiftGoal = V.moveUp === false ? 0 : clamp((h0.y - free / h) * 2 * bk.ty, 0, bk.shiftMax()); if (snap) { bk.shift = bk.shiftGoal; bk.place(0); }
+    const a = this.measure(f); if (!a) return; const p0 = bk.onScreen(f.home), px = (far) => h / (2 * bk.ty * far), room = [B.foe[2] + 6, w - 6], tall = free - F.top;
+    const s0 = f.size, size = Math.sqrt((a.hi - a.lo) * (a.top - a.bottom)) * s0, big = clamp((size - F.small) / (F.big - F.small), 0, 1), hang = Math.max(0, a.bottom);   // hang: how high a floating one hovers; it keeps that height instead of rising out of view
+    const wide = (a.hi - a.lo) * s0, high = (a.top - hang) * s0, put = (y) => { const g = bk.ground(p0.x, y), u = px(g.far), k = Math.min(mix(F.fill, big) * tall / (size * u), (mix(F.height, big) * tall - hang * s0 * u) / (high * u), (room[1] - room[0]) * (1 + F.behindBox) / (wide * u)); return { u, k: Math.min(k, F.maxScale * g.far / p0.far) }; };
+    let y = Math.min(p0.y * h, free), at = put(y / h); y = Math.min(y, free + Math.min(0, a.bottom) * s0 * at.k * at.u); y = Math.max(y, bk.onScreen(f.home.clone().addScaledVector(bk.fwd, F.back)).y * h); at = put(y / h);
+    const half = [a.lo * s0 * at.k * at.u, a.hi * s0 * at.k * at.u], fx = Math.min(Math.max(p0.x * w, room[0] - half[0]), room[1] - half[1]);
+    this.goal(f, bk.ground(fx / w, y / h).at, s0 * at.k, -hang * (1 - 1 / at.k), snap);
+    const b = this.measure(m); if (!b) return; const q0 = bk.onScreen(m.home), s1 = m.size, feet = q0.y * h + Math.max(0, B.text[1] - 6 - q0.y * h) * E.feet, u0 = px(q0.far);
+    const left = -E.left * w, right = fx + half[0] + (half[1] - half[0]) * E.overlap, k = clamp(Math.min((feet - B.foe[3]) / (1 - E.behindBox) / (b.top * s1 * u0), (right - left) / ((b.hi - b.lo) * s1 * u0)), E.minScale, 1), lo = b.lo * s1 * u0 * k, hi = b.hi * s1 * u0 * k;
+    const g = bk.ground(Math.min(Math.max(q0.x * w, left - lo), right - hi) / w, feet / h); this.goal(m, g.at, s1 * k * g.far / q0.far, 0, snap);
+  }
+  goal(o, at, scale, y, snap) { o.to = at; o.toScale = scale; o.toY = y; if (snap || !o.placed) { o.base.copy(at); o.sizer.scale.setScalar(scale); o.model.position.y = y; } o.placed = true; }
+  /* the middle of a Uni, for sparks */
+  middle(o, k = .5) { const s = o.shape; return o.base.clone().add(new THREE.Vector3(0, s ? (s.bottom + (s.top - s.bottom) * k) * o.sizer.scale.x + o.model.position.y * o.sizer.scale.x : 2.4 * k, 0)); }
+  setMe(me) { if (this.me) { this.scene.remove(this.me.root); disposeTree(this.me.root); } this.me = this.make(me, new THREE.Vector3(...this.back.V.me), this.meTurn()); this.fresh = .5; this.look = 0; this.layout(true); }
   make(u, at, rotY) {
     const sp = this.o.species[u.sid], root = new THREE.Group(), model = uniModel(sp, { shiny: u.shiny }), size = sizeOf(sp, 'battle'), sizer = new THREE.Group();
     sizer.scale.setScalar(size); root.add(sizer); model.scale.setScalar(1.15); sizer.add(model, blobShadow(1.2)); root.position.copy(at); model.rotation.y = rotY;
-    const o = { root, sizer, model, base: at.clone(), off: new THREE.Vector3(), flash: 0, fade: 1, phase: Math.random() * 5, size };
+    const o = { root, sizer, model, sid: u.sid + (u.shiny ? '*' : ''), home: at.clone(), base: at.clone(), off: new THREE.Vector3(), flash: 0, fade: 1, phase: Math.random() * 5, size };
     if (u.shiny) { o.halo = shinyHalo(this.o.shinyColour); sizer.add(o.halo); }
     const au = mythicAura(sp, 'battle'); if (au) { o.aura = au; sizer.add(au); }
     this.scene.add(root); return o;
   }
-  attach(host) { Gfx.attach(host, this.scene, this.cam); sceneScreen(this.back); }
+  attach(host) { this.host = host; this.fresh = .5; this.look = 0; Gfx.attach(host, this.scene, this.cam); sceneScreen(this.back); }
   tween(dur, fn) { return new Promise((res) => this.fx.push({ t: 0, dur, fn, res })); }
   async lunge(side) {
     const a = this[side], b = this[side === 'me' ? 'foe' : 'me']; if (!a || !b) return;
@@ -569,14 +589,23 @@ export class BattleView {
   }
   async hit(side, typeColour) {
     const o = this[side]; if (!o) return;
-    this.sparks.burst(o.base.clone().add(new THREE.Vector3(0, 1.2, 0)), typeColour || '#ffffff', 30, 5, .7);
+    this.sparks.burst(this.middle(o), typeColour || '#ffffff', 30, 5, .7);
     playAnim(o.model, 'Hit', { once: true });
     await this.tween(.4, (k) => { o.off.x = Math.sin(k * 40) * .18 * (1 - k); o.flash = k < .8 ? (Math.sin(k * 30) > 0 ? 1 : 0) : 0; });
   }
-  async buff(side, colour) { const o = this[side]; if (!o) return; this.sparks.burst(o.base.clone().add(new THREE.Vector3(0, .4, 0)), colour, 26, 3, 1); await this.tween(.5, (k) => { o.off.y = Math.sin(k * Math.PI) * .5; }); }
+  async buff(side, colour) { const o = this[side]; if (!o) return; this.sparks.burst(this.middle(o, .17), colour, 26, 3, 1); await this.tween(.5, (k) => { o.off.y = Math.sin(k * Math.PI) * .5; }); }
   async faint(side) { const o = this[side]; if (!o) return; await this.tween(.6, (k) => { o.off.y = -k * 1.2; o.fade = 1 - k; }); }
+  /* keep fitting: a model that just arrived, a box that grew, a turned phone. Straight away at first, gently later on */
+  refit(dt) {
+    this.fresh -= dt; if ((this.look -= dt) <= 0) {
+      const waiting = !this.foe?.placed || !this.me?.placed; this.look = waiting ? 0 : .3; const b = this.boxes(), sig = [b.w, b.h, ...b.foe, ...b.me, b.text[1], this.foe?.placed, this.me?.placed, this.foe?.shapeOf === this.foe?.model.userData.gl].join();
+      if (waiting || sig !== this.sig) { this.layout(this.fresh > 0); this.sig = sig; }
+    }
+    const e = 1 - Math.exp(-dt * 7); for (const o of [this.foe, this.me]) if (o?.to) { o.base.lerp(o.to, e); o.sizer.scale.setScalar(o.sizer.scale.x + (o.toScale - o.sizer.scale.x) * e); o.model.position.y += (o.toY - o.model.position.y) * e; }
+    if (this.padFoe.visible) for (const [p, o] of [[this.padFoe, this.foe], [this.padMe, this.me]]) if (o) p.position.copy(o.base);
+  }
   frame(dt, raw) {
-    this.t += dt; this.sparks.step(dt); this.back.frame(dt, raw); this.light.check(); sceneScreen(this.back); if (!this.fx.length) this.makeRoom();
+    this.t += dt; this.sparks.step(dt); this.back.frame(dt, raw); this.light.check(); sceneScreen(this.back); this.refit(dt);
     this.fx = this.fx.filter((f) => { f.t += dt; const k = Math.min(1, f.t / f.dur); f.fn(k); if (k >= 1) { f.res(); return false; } return true; });
     for (const o of [this.foe, this.me]) {
       if (!o) continue;

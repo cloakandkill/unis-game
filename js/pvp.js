@@ -19,8 +19,8 @@
    Everything a battle needs from data.js: UNIS, MOVES, TYPE_CHART, ITEMS
    (scrolls), SOCIAL.battle.
    ===================================================================== */
-import { sceneCss } from './battle-scenes-data.js?v=20261224.2340';   // the scenery behind a friend battle
-import * as STA from './status.js?v=20261224.2340';   // burn, poison, sleep, paralysis, freeze (pure; every roll comes from the shared seed)
+import { sceneCss } from './battle-scenes-data.js?v=20261224.2344';   // the scenery behind a friend battle
+import * as STA from './status.js?v=20261224.2344';   // burn, poison, sleep, paralysis, freeze (pure; every roll comes from the shared seed)
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -608,9 +608,9 @@ function injectCss() {
 #pvTimer{margin-left:auto;background:#fffaf0;color:#1e1a24;border:2.5px solid #0c0a10;border-radius:10px;padding:2px 8px;font-weight:700;font-size:13px;font-variant-numeric:tabular-nums}
 #pvTimer:empty{display:none}#pvTimer.low{background:#e8402a;color:#fff}
 #pvMin{min-height:32px;padding:2px 10px;font-size:13px}
-#pvFoeSpr{right:8%;top:16%;width:min(34%,180px);aspect-ratio:1}
+#pvFoeSpr{right:2%;top:46px;height:calc(78% - 172px);min-height:90px;max-width:45%;aspect-ratio:1}   /* as big as fits between the top bar and your info box */
 #pvMeSpr{left:6%;bottom:22%;width:min(40%,210px);aspect-ratio:1}
-#pvFoeBox{left:3%;top:16%}#pvMeBox{right:3%;bottom:25%}
+#pvFoeBox{left:3%;top:16%}#pvMeBox{right:3%;bottom:22%}
 #pvMeBox .hpn{font-size:12px;text-align:right;font-weight:600}
 .pvDots{display:flex;gap:4px;margin-top:3px}.pvDot{width:10px;height:10px;border-radius:50%;background:#e8402a;border:2px solid #0c0a10}.pvDot.out{background:#6a6070}.pvDot.on{outline:2px solid #ffd84a}
 #pvText{position:absolute;left:0;right:0;bottom:0;background:#2a2238;color:#fff;border-top:4px solid #0c0a10;padding:10px 14px;min-height:20%;font-size:17px;font-weight:500;display:flex;align-items:center;z-index:2}

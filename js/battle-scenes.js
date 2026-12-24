@@ -13,7 +13,7 @@
    camera moves near things more than far ones.
    ===================================================================== */
 import * as THREE from 'three';
-import { BATTLE_SCENES, SCENE_SETTINGS as SET, SCENE_VIEWS } from './battle-scenes-data.js?v=20261224.2340';
+import { BATTLE_SCENES, SCENE_SETTINGS as SET, SCENE_VIEWS } from './battle-scenes-data.js?v=20261224.2344';
 
 const rgb = (h) => { const c = new THREE.Color(h); c.convertLinearToSRGB(); return new THREE.Vector3(c.r, c.g, c.b); };   // the shader works in plain screen colours
 const isObj = (o) => o && typeof o === 'object' && !Array.isArray(o);
@@ -94,12 +94,13 @@ function noiseTexture() {
 const VS = `
 uniform vec4 uCam;      // tan of the live camera (x, y), camera drift in picture units (z, w)
 varying vec3 vR;
-void main() { vR = vec3(position.xy * uCam.xy, 1.); gl_Position = vec4(position.xy, 1., 1.); }`;
+uniform float uShift;
+void main() { vR = vec3(position.xy * uCam.xy - vec2(0., uShift), 1.); gl_Position = vec4(position.xy, 1., 1.); }`;
 const FS = `
 precision highp float;
 varying vec3 vR;
 uniform sampler2D tBase, tGlow, tData, tNoise;
-uniform vec4 uCam, uDisc, uCloud, uMist, uFx;   // uDisc: x, y, size, kind   uCloud: amount, speed, stars, aurora   uMist: colour, amount   uFx: wind, glow, flicker, flash
+uniform float uShift; uniform vec4 uCam, uDisc, uCloud, uMist, uFx;   // uDisc: x, y, size, kind   uCloud: amount, speed, stars, aurora   uMist: colour, amount   uFx: wind, glow, flicker, flash
 uniform vec2 uTan, uTilt; uniform float uT, uReady, uPhone;
 uniform vec3 uTop, uMid, uHor, uCloudC, uDiscC, uDiscG, uGround, uAur, uGrade;
 vec4 N(vec2 p) { return texture2D(tNoise, p); }
@@ -149,7 +150,7 @@ void main() {
   if (uMist.w > 0.) { float dist = 4. / max(near, .02), z = smoothstep(9., 34., dist) * exp(-max(0., sy) * 16.) * step(.01, b.a); float m = N(vec2(a * .55 + uT * .008, sy * 2.6 + uT * .003)).r * .65 + N(vec2(a * 1.4 - uT * .013, sy * 5.)).g * .35; col = mix(col, uMist.rgb, z * uMist.w * smoothstep(.28, .72, m)); }
   #endif
   col *= uGrade; col += uFx.w * (vec3(.32, .3, .42) * (1. - b.a * .55));
-  vec2 vq = vR.xy / uCam.xy; col *= 1. - .16 * smoothstep(.75, 1.5, length(vq));   // a light vignette keeps the eye on the Unis
+  vec2 vq = (vR.xy + vec2(0., uShift)) / uCam.xy; col *= 1. - .16 * smoothstep(.75, 1.5, length(vq));   // a light vignette keeps the eye on the Unis
   gl_FragColor = vec4(col, 1.);
 }`;
 
@@ -201,10 +202,10 @@ export class SceneBackdrop {
   constructor(scene, view, cam) {
     this.scene = scene; this.viewId = view; this.V = SCENE_VIEWS[view]; this.cam = cam; this.t = Math.random() * 50; this.ready = 0; this.land = null; this.show = this.V.show; this.showGoal = this.V.show;
     const V = this.V; this.pos = new THREE.Vector3(...V.pos); this.lookAt = new THREE.Vector3(...V.look);
-    const d = this.lookAt.clone().sub(this.pos).normalize(); this.pitch = Math.asin(d.y); this.fwd = d.clone().setY(0).normalize(); this.right = new THREE.Vector3(-this.fwd.z, 0, this.fwd.x); this.up = new THREE.Vector3().crossVectors(this.right, d);
+    const d = this.lookAt.clone().sub(this.pos).normalize(); this.pitch = Math.asin(d.y); this.fwd = d.clone().setY(0).normalize(); this.right = new THREE.Vector3(-this.fwd.z, 0, this.fwd.x); this.up = new THREE.Vector3().crossVectors(this.right, d); this.dir = d; this.shift = this.shiftGoal = 0;
     const ty = Math.tan(V.fov / 2 * deg), top = Math.tan(this.pitch + V.show / 2 * deg);   // top: how high above the horizon a phone sees
     const v3 = () => ({ value: new THREE.Vector3() }), v4 = () => ({ value: new THREE.Vector4() });
-    this.u = { uCam: v4(), uDisc: v4(), uCloud: v4(), uMist: v4(), uFx: v4(), uTan: { value: new THREE.Vector2(ty * V.aspect, ty) }, uTilt: { value: new THREE.Vector2(1, Math.tan(this.pitch)) }, uT: { value: 0 }, uReady: { value: 0 }, uPhone: { value: top }, uTop: v3(), uMid: v3(), uHor: v3(), uCloudC: v3(), uDiscC: v3(), uDiscG: v3(), uGround: v3(), uAur: v3(), uGrade: { value: new THREE.Vector3(1, 1, 1) }, tBase: { value: null }, tGlow: { value: null }, tData: { value: null }, tNoise: { value: noiseTexture() } };
+    this.u = { uCam: v4(), uDisc: v4(), uCloud: v4(), uMist: v4(), uFx: v4(), uTan: { value: new THREE.Vector2(ty * V.aspect, ty) }, uTilt: { value: new THREE.Vector2(1, Math.tan(this.pitch)) }, uShift: { value: 0 }, uT: { value: 0 }, uReady: { value: 0 }, uPhone: { value: top }, uTop: v3(), uMid: v3(), uHor: v3(), uCloudC: v3(), uDiscC: v3(), uDiscG: v3(), uGround: v3(), uAur: v3(), uGrade: { value: new THREE.Vector3(1, 1, 1) }, tBase: { value: null }, tGlow: { value: null }, tData: { value: null }, tNoise: { value: noiseTexture() } };
     const tri = new THREE.BufferGeometry(); tri.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
     this.mat = new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: VS, fragmentShader: FS, depthTest: false, depthWrite: false, defines: Q.light ? {} : { FULL: 1 } });
     this.quad = new THREE.Mesh(tri, this.mat); this.quad.frustumCulled = false; this.quad.renderOrder = -1000; this.quad.visible = false; scene.add(this.quad);
@@ -222,7 +223,7 @@ export class SceneBackdrop {
     const u = this.u, K = S.sky, D = K.disc || {}, top = u.uPhone.value, side = this.viewId === 'catch' ? .26 : .27;
     u.uTop.value = rgb(K.top); u.uMid.value = rgb(K.middle); u.uHor.value = rgb(K.horizon); u.uCloudC.value = rgb(K.cloudColour || '#ffffff'); u.uAur.value = rgb(K.auroraColour || '#7affc0'); u.uGround.value = rgb(S.ground || groundColour || '#506050');
     u.uCloud.value.set(K.clouds || 0, K.cloudSpeed ?? 1, K.stars || 0, K.aurora || 0);
-    const at = (this.viewId === 'catch' && D.atCatch) || D.at || [.5, .6]; u.uDisc.value.set(at[0] * side, at[1] * top, D.kind ? D.size || .15 : 0, D.kind === 'moon' ? 1 : 0); u.uDiscC.value = rgb(D.colour || '#ffffff'); u.uDiscG.value = D.kind ? rgb(D.glow || D.colour || '#ffffff').multiplyScalar(D.glowSize ?? 1) : new THREE.Vector3();
+    const at = (this.viewId === 'catch' && D.atCatch) || D.at || [.5, .6]; this.discY = at[1]; u.uDisc.value.set(at[0] * side, at[1] * top, D.kind ? D.size || .15 : 0, D.kind === 'moon' ? 1 : 0); u.uDiscC.value = rgb(D.colour || '#ffffff'); u.uDiscG.value = D.kind ? rgb(D.glow || D.colour || '#ffffff').multiplyScalar(D.glowSize ?? 1) : new THREE.Vector3();
     const M = S.mist || {}, G = S.glow || {}, mc = rgb(M.colour || '#ffffff'); u.uMist.value.set(mc.x, mc.y, mc.z, M.amount || 0); this.glow = G.strength ?? 1; u.uFx.value.set(this.still ? 0 : S.wind || 0, this.glow, this.still ? 0 : G.flicker || 0, 0);
     const g = S.grade; u.uGrade.value.copy(g ? rgb(g) : new THREE.Vector3(1, 1, 1));
     const P = S.pictures, name = (this.viewId === 'catch' ? P.catch : (variant && P[variant]) || P.battle), key = name;
@@ -262,7 +263,10 @@ export class SceneBackdrop {
     this.off.copy(this.right).multiplyScalar(sx).addScaledVector(this.up, sy); c.position.copy(this.pos).add(this.off);
     if (!this._q0) { c.position.copy(this.pos); c.lookAt(this.lookAt); this._q0 = c.quaternion.clone(); c.position.add(this.off); } c.quaternion.copy(this._q0);
     const fov = 2 * Math.atan(ty) / deg; if (Math.abs(fov - c.fov) > .001 || this._asp !== asp) { this._asp = asp; c.fov = fov; c.updateProjectionMatrix(); }
-    this.u.uCam.value.set(ty * asp, ty, sx, sy);
+    const sh = Math.max(0, Math.min(this.shift += (this.shiftGoal - this.shift) * Math.min(1, dt * 6), this.shiftMax(ty)));   // move the whole view up (see BattleView.layout)
+    if (this.viewId === 'battle' && (sh || c.view?.enabled)) { const oy = sh / (2 * ty); if (!c.view?.enabled || c.view.fullWidth !== asp || Math.abs(c.view.offsetY - oy) > 1e-5) c.setViewOffset(asp, 1, 0, oy, asp, 1);   // (setViewOffset also sets the camera's aspect)
+      this.u.uDisc.value.y = this.discY * (this.u.uPhone.value - sh); }
+    this.u.uShift.value = sh; this.ty = ty; this.u.uCam.value.set(ty * asp, ty, sx, sy);
     c.updateMatrixWorld();   // the game works out coin and Uni positions from this camera before the next frame is drawn
   }
   frame(dt, raw = dt) {
@@ -271,15 +275,24 @@ export class SceneBackdrop {
     if (this.S.lightning && !this.still) { if (this.t > this.nextFlash) { this.flash = 1; this.nextFlash = this.t + (3 + Math.random() * 6) / this.S.lightning * .6; } this.flash = Math.max(0, (this.flash || 0) - dt * 2.6); u.uFx.value.w = this.flash * this.flash * (.6 + .4 * Math.sin(this.t * 60)); }
     this.place(dt);
   }
-  /* where a model stands on the screen, left and right edge, as a slope from the middle (0 = middle; a phone shows about -0.27 to 0.27) */
-  span(root) {
-    root.updateWorldMatrix(true, false); root.updateMatrixWorld(true); const v = new THREE.Vector3(); let lo = Infinity, hi = -Infinity;
+  /* how far the view can move up before the painted picture ends */
+  shiftMax(ty = this.ty) { return Math.max(0, this.u.uTan.value.y * .985 - ty); }
+  /* the ground under a spot on the screen (x, y from 0 to 1, y down), for a view moved up by `shift`: { at, far } */
+  ground(x, y, shift = this.shiftGoal) {
+    const c = this.cam, ty = this.ty, t = (1 - 2 * y) * ty - shift, d = this.dir.clone().addScaledVector(this.right, (2 * x - 1) * ty * (c.aspect || 1)).addScaledVector(this.up, t), far = this.pos.y / Math.max(.02, -d.y);
+    return { at: this.pos.clone().addScaledVector(d, far).setY(0), far };
+  }
+  /* where a point shows on the screen (0 to 1), and how far away it is */
+  onScreen(p, shift = this.shiftGoal) { const v = p.clone().sub(this.pos), far = v.dot(this.dir), ty = this.ty; return { x: (v.dot(this.right) / far / ty / (this.cam.aspect || 1) + 1) / 2, y: (1 - (v.dot(this.up) / far + shift) / ty) / 2, far }; }
+  /* a model's outline as the camera sees it, in units around the spot it stands on: { lo, hi, bottom, top } */
+  outline(root, base) {
+    root.updateWorldMatrix(true, false); root.updateMatrixWorld(true); const v = new THREE.Vector3(), b = base.clone().sub(this.pos), f0 = b.dot(this.fwd), x0 = b.dot(this.right); let lo = Infinity, hi = -Infinity, bottom = Infinity, top = -Infinity;
     root.traverse((o) => {
       if (!o.isMesh || !o.visible || o.material?.transparent || o.material?.side === THREE.BackSide || !o.getVertexPosition) return;
       const n = o.geometry.attributes.position.count, k = Math.max(1, Math.floor(n / 500));
-      for (let i = 0; i < n; i += k) { o.getVertexPosition(i, v).applyMatrix4(o.matrixWorld).sub(this.pos); const f = v.dot(this.fwd), x = v.dot(this.right) / f; if (f > .5) { lo = Math.min(lo, x); hi = Math.max(hi, x); } }
+      for (let i = 0; i < n; i += k) { o.getVertexPosition(i, v).applyMatrix4(o.matrixWorld).sub(this.pos); const f = v.dot(this.fwd); if (f < .5) continue; const q = f0 / f, x = v.dot(this.right) * q - x0, y = v.y * q + this.pos.y; lo = Math.min(lo, x); hi = Math.max(hi, x); bottom = Math.min(bottom, y); top = Math.max(top, y); }
     });
-    return hi > lo ? { lo, hi } : null;
+    return hi > lo ? { lo, hi, bottom, top } : null;
   }
   /* pixels a 1-unit thing covers at distance 1: keeps particles the same size on every screen */
   sized(h) { const m = this.fx?.pts?.material; if (m) m.uniforms.uPx.value = h / 2 / this.u.uCam.value.y; }
