@@ -161,6 +161,22 @@ h4{margin:14px 0 8px;font-size:15px;color:var(--mute);font-weight:600}
 .bb.mv small.dmg{font-size:12px;font-weight:800;opacity:1}   /* rough damage line on move buttons */
 .btypes{display:inline-flex;gap:3px;flex-wrap:wrap;vertical-align:middle}.btypes .tag{font-size:10px;padding:0 6px;line-height:15px;text-shadow:none}
 #foeBox .btypes,#meBox .btypes,#pvFoeBox .btypes,#pvMeBox .btypes{display:flex;margin:1px 0 2px}
+/* News (js/news.js): notes in Menu > News, and the "What's new" pop-up. The pop-up is as tall as the screen you can
+   really see (--vh), its top (with the ×) and its buttons never scroll away; only the notes between them scroll. */
+.nwNote{border:2px solid color-mix(in srgb,var(--txt) 15%,transparent);background:var(--panel2);border-radius:14px;padding:8px 10px;margin-bottom:8px;text-align:left;overflow-wrap:anywhere}
+.nwNote.fresh{border-color:#ffb347}
+.nwNote .name{font-weight:700;line-height:1.3}.nwNote .tag{margin-right:3px}
+.nwText{font-size:14px;color:var(--mute);margin-top:2px}
+.nwBadge{background:#e8402a;color:#fff;border-radius:999px;font-size:11px;padding:1px 7px}
+.nwDay summary{font-weight:700;padding:10px 0;min-height:44px;cursor:pointer}
+#modal.news{height:100%;height:calc(var(--vh,1vh) * 100);bottom:auto;overflow:hidden;padding-bottom:calc(env(safe-area-inset-bottom) + 16px)}
+#modal.news .box{display:flex;flex-direction:column;max-height:100%;padding:0;text-align:left;overflow:hidden}
+#modal.news header{flex:none;display:flex;align-items:center;gap:8px;padding:12px 12px 10px 16px;border-bottom:2px dashed color-mix(in srgb,var(--txt) 20%,transparent)}
+#modal.news header>div{flex:1}#modal.news h3{margin:0;line-height:1.2}#modal.news .sub{font-size:13px;color:var(--mute)}
+#modal.news .close{flex:none;width:44px;height:44px;border-radius:50%;border:2.5px solid var(--line);background:var(--panel2);font-size:22px;font-weight:700;line-height:1}
+#modal.news .nwList{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:12px 16px 4px}
+#modal.news .nwList h4{margin:4px 0 8px}
+#modal.news .btns{flex:none;padding:10px 12px 14px;border-top:2px dashed color-mix(in srgb,var(--txt) 20%,transparent)}
 /* AR photo mode (js/photo.js) */
 #photo{position:fixed;inset:0;z-index:75;background:#000;overflow:hidden;touch-action:none;user-select:none}
 #photo.hidden,#photo .hidden{display:none!important}
@@ -401,10 +417,11 @@ input,textarea,select,[contenteditable],.selectable,.diag{-webkit-user-select:te
 <div id="modal" class="hidden"><div class="box" id="modalBox"></div></div>
 <div id="reveal" class="hidden"></div>
 
-<script>window.EPIC_BUILD = '20261224.2308';</script>
-<script src="js/data.js?v=20261224.2308"></script>
-<script src="js/uni-pics.js?v=20261224.2308"></script>
-<script src="js/art.js?v=20261224.2308"></script>
-<script type="module" src="js/game.js?v=20261224.2308"></script>
+<script>window.EPIC_BUILD = '20261224.2313';</script>
+<script src="js/data.js?v=20261224.2313"></script>
+<script src="js/patch-notes.js?v=20261224.2313"></script>
+<script src="js/uni-pics.js?v=20261224.2313"></script>
+<script src="js/art.js?v=20261224.2313"></script>
+<script type="module" src="js/game.js?v=20261224.2313"></script>
 </body>
 </html>

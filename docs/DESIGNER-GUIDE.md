@@ -16,6 +16,7 @@ Most changes are edits to **`js/data.js`**. It's a plain list of tables; each ha
 | Evolutions: names, levels, items, time of day | `EVOLUTIONS` at the end of `js/data.js` (docs/EVOLUTIONS.md) |
 | Uni Power (the strength number): weights for level, stats, best move, Agility, rarity | `UNIBOX.power` (docs/UNIBOX.md; check with `node tools/balance-sim.mjs`, section 9) |
 | Does evolving count as a new Uni, or as a catch? | `UNI_COUNTS` (docs/UNIDEX.md) |
+| Patch notes: Menu > News and the "What's new" pop-up | `js/patch-notes.js` (docs/NEWS.md) |
 | Unidex: numbers and words | `UNIDEX` (docs/UNIDEX.md) |
 | Names of every form | `EVOLUTIONS.classic.names`, `EVOLUTIONS.lines`, then `node tools/check_names.mjs` |
 | Unibox: sort buttons and their first direction, Unis per page, hold time | `UNIBOX.sorts`, `pageSize`, `longPressMs`, `defaultSort` |
@@ -73,6 +74,8 @@ Settings: `SHARED_WORLD` in js/data.js. Code: the SHARED WORLD block in js/game.
 - `on: false` brings back the old way (each phone spawns its own).
 
 ## Publishing a new version (build numbers)
+**First, tell players what changed:** add one line at the top of the notes in `js/patch-notes.js` (docs/NEWS.md). It shows in Menu > News and in the pop-up players get after they update.
+
 Before each push run `node tools/stamp_build.mjs` from the repo root. It gives the push a new build number (Menu shows it as "EPIC web build ..."; tapping that line 7 times still opens dev tools) and adds it to every file address, so a phone loads one consistent new version instead of mixing old and new files from its cache. It also writes `version.json`: the game reads it every few minutes, and when a newer build is out a small bar offers "Reload" (it waits while you're in a battle, a catch or a menu). `js/config.js` is never edited by it.
 
 ## Frame readout (dev tools)

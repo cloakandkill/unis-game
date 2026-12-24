@@ -28,6 +28,7 @@ Nearly everything a designer would tune lives in **`js/data.js`**, with notes be
 | Guide | Covers |
 |---|---|
 | [docs/DESIGNER-GUIDE.md](docs/DESIGNER-GUIDE.md) | Where everything lives and the common changes |
+| [docs/NEWS.md](docs/NEWS.md) | Patch notes: the News section and the pop-up after an update. **Add a line with every change players will notice** |
 | [docs/BALANCE.md](docs/BALANCE.md) | Spawn rates, rarity, catch and flee odds, XP, item economy |
 | [docs/EGGS.md](docs/EGGS.md) | Breeding, egg sizes, incubators, walking |
 | [docs/EVOLUTIONS.md](docs/EVOLUTIONS.md) | Evolution lines, levels, items, time of day, the full table |
@@ -43,6 +44,11 @@ Nearly everything a designer would tune lives in **`js/data.js`**, with notes be
 | [docs/UNIBOX.md](docs/UNIBOX.md) | The Unibox, stats pages, Uni Power, turn order, evolve prompts |
 | [docs/MAP-THEMES.md](docs/MAP-THEMES.md) | Each faction's map look on the park map and the real streets |
 | [docs/SOCIAL.md](docs/SOCIAL.md) | Accounts, friends, chat, gifts, nearby, friendship levels, trades, friend battles, the security rules |
+
+## Pushing a change
+1. Will players notice it? Add one line at the top of the notes in `js/patch-notes.js` ([docs/NEWS.md](docs/NEWS.md)).
+2. Pull the newest `main`, then run `node tools/stamp_build.mjs` (it checks the notes and gives the push a build number).
+3. Commit and push. Phones offer players the update within a few minutes, and a pop-up tells them what's new.
 
 ## Files
 - `index.html` page and styles · `js/game.js` engine · `js/scenes.js` 3D views (map, battle, catch, AR) · `js/models.js` model loading and toon look · `js/outfits.js` and `js/landmarks.js` features · `js/auth.js` sign-in · `js/social.js` friends, chat, gifts, trades · `js/pvp.js` friend battles · `js/net.js` Firebase · `firestore.rules` the server's security rules · `js/config.js` settings you fill in · `models/` generated 3D models · `tools/` model generators and the balance simulator.

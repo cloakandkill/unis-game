@@ -6,33 +6,34 @@
    battle · catching · team/bag/dex sheets · friends & trading · boot
    ===================================================================== */
 import * as THREE from 'three';
-import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261224.2308';
-import { connect } from './net.js?v=20261224.2308';
-import { tickAnims } from './models.js?v=20261224.2308';
-import { FIREBASE, DEV } from './config.js?v=20261224.2308';
-import { DEV_TOOLS } from './dev-tools.js?v=20261224.2308';
-import * as DIAG from './diag.js?v=20261224.2308';
-import * as PERM from './perms.js?v=20261224.2308';
-import { resolveLandmarks } from './landmarks.js?v=20261224.2308';
-import * as OUT from './outfits.js?v=20261224.2308';
-import * as LEAD from './leaders.js?v=20261224.2308';   // land leaders (LEADERS in data.js)
-import * as AU from './audio.js?v=20261224.2308';   // music, Uni cries and sound effects, made in code (SOUND in data.js)
-import * as TU from './tutorial.js?v=20261224.2308';   // the short tutorial for new players (TUTORIAL in data.js)
-import * as PH from './photo.js?v=20261224.2308';   // AR photo mode (PHOTO in data.js)
-import * as QU from './quests.js?v=20261224.2308';   // daily quests (QUESTS in data.js)
-import * as STA from './status.js?v=20261224.2308';   // battle status effects: burn, poison, sleep, paralysis, freeze (STATUS in data.js)
-import * as PL from './places.js?v=20261224.2308';   // healing springs and boss platforms on the real map (REAL_PLACES in data.js)
-import * as RAID from './raids.js?v=20261224.2308';   // ritual bosses (RAIDS in data.js)
-import { WM } from './worldmap.js?v=20261224.2308';
-import { paintParkMap, themeOf } from './themes.js?v=20261224.2308';
-import * as EV from './events.js?v=20261224.2308';
-import * as EVO from './evolve.js?v=20261224.2308';
-import * as UB from './unibox.js?v=20261224.2308';
-import * as DEX from './unidex.js?v=20261224.2308';
-import * as SOC from './social.js?v=20261224.2308';
-import * as AUTH from './auth.js?v=20261224.2308';
-import * as MY from './mythic.js?v=20261224.2308';
-import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261224.2308';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
+import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261224.2313';
+import { connect } from './net.js?v=20261224.2313';
+import { tickAnims } from './models.js?v=20261224.2313';
+import { FIREBASE, DEV } from './config.js?v=20261224.2313';
+import { DEV_TOOLS } from './dev-tools.js?v=20261224.2313';
+import * as DIAG from './diag.js?v=20261224.2313';
+import * as PERM from './perms.js?v=20261224.2313';
+import { resolveLandmarks } from './landmarks.js?v=20261224.2313';
+import * as OUT from './outfits.js?v=20261224.2313';
+import * as LEAD from './leaders.js?v=20261224.2313';   // land leaders (LEADERS in data.js)
+import * as AU from './audio.js?v=20261224.2313';   // music, Uni cries and sound effects, made in code (SOUND in data.js)
+import * as TU from './tutorial.js?v=20261224.2313';   // the short tutorial for new players (TUTORIAL in data.js)
+import * as PH from './photo.js?v=20261224.2313';   // AR photo mode (PHOTO in data.js)
+import * as NW from './news.js?v=20261224.2313';   // News: patch notes and the "What's new" pop-up after an update (js/patch-notes.js)
+import * as QU from './quests.js?v=20261224.2313';   // daily quests (QUESTS in data.js)
+import * as STA from './status.js?v=20261224.2313';   // battle status effects: burn, poison, sleep, paralysis, freeze (STATUS in data.js)
+import * as PL from './places.js?v=20261224.2313';   // healing springs and boss platforms on the real map (REAL_PLACES in data.js)
+import * as RAID from './raids.js?v=20261224.2313';   // ritual bosses (RAIDS in data.js)
+import { WM } from './worldmap.js?v=20261224.2313';
+import { paintParkMap, themeOf } from './themes.js?v=20261224.2313';
+import * as EV from './events.js?v=20261224.2313';
+import * as EVO from './evolve.js?v=20261224.2313';
+import * as UB from './unibox.js?v=20261224.2313';
+import * as DEX from './unidex.js?v=20261224.2313';
+import * as SOC from './social.js?v=20261224.2313';
+import * as AUTH from './auth.js?v=20261224.2313';
+import * as MY from './mythic.js?v=20261224.2313';
+import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261224.2313';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
 {
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -59,7 +60,7 @@ const G = {            // things that don't get saved
 function newSave(name, faction) {
   return { v: 1, name, faction, code: makeCode(), items: { ...START_ITEMS }, unis: [], party: [], buddy: null,
     pos: [...PARK.start], seen: {}, caught: {}, shinies: {}, stats: { caught: 0, battles: 0, chests: 0, shinies: 0 },
-    nextUid: 1, trades: [], arPref: false, countV: 2, tutorial: { step: 'welcome' }, savedAt: Date.now() };
+    nextUid: 1, trades: [], arPref: false, countV: 2, tutorial: { step: 'welcome' }, news: NW.fresh(), savedAt: Date.now() };
 }
 function makeCode() { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; for (let i = 0; i < 6; i++) s += A[randi(0, A.length - 1)]; return s; }
 
@@ -97,6 +98,14 @@ function modal(title, text, buttons, extraHtml = '') {
     box.innerHTML = `<h3>${esc(title)}</h3>${text ? `<p>${esc(text)}</p>` : ''}${extraHtml}<div class="btns">${buttons.map((b, i) => `<button class="btn ${b.cls || ''}" data-i="${i}">${esc(b.label)}</button>`).join('')}</div>`;
     $('#modal').classList.remove('hidden');
     box.querySelectorAll('.btns .btn').forEach((el) => el.onclick = () => { $('#modal').classList.add('hidden'); res(buttons[+el.dataset.i].value); });
+  });
+}
+/* a taller card for the patch notes (js/news.js), in the same queue as modal(). `cls` styles it (index.html);
+   anything with data-v closes it and gives back that value. */
+function card(html, cls) {
+  return queued((res) => {
+    const m = $('#modal'), box = $('#modalBox'); box.innerHTML = html; m.classList.add(cls); m.classList.remove('hidden');
+    box.querySelectorAll('[data-v]').forEach((el) => el.onclick = () => { m.classList.add('hidden'); m.classList.remove(cls); box.innerHTML = ''; res(el.dataset.v); });
   });
 }
 const svgCache = new Map();
@@ -541,7 +550,7 @@ function friendsOnMap() {
    tools/stamp_build.mjs writes version.json with each push. Now and then (and when the app comes back
    to the front) the game reads it; when a newer build is out, a small bar offers a reload. It waits
    while you're in a battle, a catch or a menu. The reload opens the page at a new address (?b=build),
-   so the browser can't serve the old files. */
+   so the browser can't serve the old files. What changed then shows in a pop-up (js/news.js). */
 let NEW_BUILD = null;
 async function checkBuild() {
   if (!window.EPIC_BUILD || location.protocol === 'file:') return;
@@ -1724,6 +1733,7 @@ function showMenu() {
   const L = LANDS[S.faction];
   const body = openSheet('Menu', `<div class="row" style="display:block"><div class="name" style="font-size:18px">${esc(S.name)}</div><div class="sub">${esc(L.faction)} · ${esc(L.name)} · Map style: ${esc(MAP_STYLES[S.faction].name)}</div>
     <div class="sub">Caught ${S.stats.caught} · Shinies ${S.stats.shinies} · Battles ${S.stats.battles} · Chests ${S.stats.chests}</div></div>
+    ${NW.menuRow()}
     <div class="btns"><button class="btn" id="goSettings">⚙ Settings</button></div>
     <h4>Today</h4>${QU.menuRow()}${typeof PHOTO !== 'undefined' && PHOTO.on !== false && GFX_OK ? `<div class="row" id="goPhoto" style="cursor:pointer"><div class="info"><div class="name">📷 AR photo</div><div class="sub">Pose your team in the real world and save or share the picture</div></div></div>` : ''}
     <h4>Explorer</h4>${OUT.menuRow()}
@@ -1737,7 +1747,7 @@ function showMenu() {
     <h4>About</h4><p class="note">All Unis, moves, items, lands, chests, rarities and shiny odds live in js/data.js, with notes at the top on how to add more.</p>
     <p class="note" id="ver" style="user-select:none">EPIC web build ${esc(window.EPIC_BUILD || 'dev')}</p>
     <div class="btns" style="margin-top:12px"><button class="btn danger" id="reset">Start a new game</button></div>`);
-  body.querySelector('#goSettings').onclick = showSettings; QU.wireMenu(body); body.querySelector('#goPhoto')?.addEventListener('click', () => { closeSheet(); openPhoto(); });
+  body.querySelector('#goSettings').onclick = showSettings; NW.wireMenu(body); QU.wireMenu(body); body.querySelector('#goPhoto')?.addEventListener('click', () => { closeSheet(); openPhoto(); });
   body.querySelector('#goEggs').onclick = showEggs; body.querySelector('#goLook').onclick = () => OUT.openCustomize(); body.querySelector('#goEvents').onclick = () => EV.openEvents();
   AUTH.wireMenu(body);
   body.querySelector('#mGps')?.addEventListener('click', () => { setLocClosed(false); startGps(); closeSheet(); });
@@ -2074,6 +2084,9 @@ async function startGame() {
     foeFrac: () => (B ? B.foe.hp / stats(B.foe).hp : 1), give: (items) => { for (const [k, v] of Object.entries(items)) S.items[k] = (S.items[k] || 0) + v; }, sfx: (n) => AU.sfx(n) });
   TU.repair(S);
   PH.init({ S: () => S, save, toast, show, species: SPECIES, party: () => partyUnis(), nameOf, colour: () => LANDS[S.faction].colour, land: () => G.land || S.faction, lands: LANDS, sfx: (n) => AU.sfx(n) });
+  G.newsFrom = G.newsFrom || Date.now();
+  NW.init({ S: () => S, save, toast, openSheet, card, esc, idle: () => !B && !G.busy && !G.hatching && VIEW === 'map' && uiIdle() && !TU.active() && !$('#boot'),
+    ready: () => dbReady || G.offlineSave || Date.now() - G.newsFrom > 12000 });   // the online save (which knows what this player has read) comes first, if it's quick
   QU.init({ S: () => S, save, toast, openSheet, closeSheet, stat: (k) => OUT.statOf(k), sfx: (n) => AU.sfx(n) });
   OUT.init({ S: () => S, save, toast, modal, openSheet, closeSheet, faction: () => LANDS[S.faction].colour,
     idle: () => !G.busy && VIEW === 'map' && uiIdle() });
@@ -2135,10 +2148,10 @@ async function connectDb() {
   $('#netchip').textContent = 'Local';
   // accounts (js/auth.js): Google, email or guest. Nobody signed in: show the sign-in screen
   AUTH.init(NET, { toast, modal, hasSave: () => !!S, offline: () => NET === null && !!FIREBASE.apiKey && !FIREBASE.apiKey.startsWith('PASTE'), beforeSignOut: async () => { if (remoteDirty) await pushRemote(); }, refreshMenu: () => { if ($('#sheetTitle').textContent === 'Menu' && !$('#sheet').classList.contains('hidden')) showMenu(); } });
-  if (!NET) { GATE.open(); return; }
+  if (!NET) { G.offlineSave = true; GATE.open(); return; }
   if (!AUTH.user()) GATE.open();   // the sign-in screen shows now, above the onboarding
   const user = await AUTH.ensureUser();
-  if (!user) { GATE.open(); return; }   // playing on this phone only (Menu > Account > Sign in to change that)
+  if (!user) { G.offlineSave = true; GATE.open(); return; }   // playing on this phone only (Menu > Account > Sign in to change that)
   $('#netchip').textContent = 'Online';
   DB = NET.db; UID = user.uid;
   let settled = false;
@@ -2549,7 +2562,7 @@ function musicTick() {
 function boot() {
   window.__epicBooted = true;
   document.addEventListener('pointerdown', () => AU.unlock(), { passive: true });   // phones only allow sound after a tap
-  setInterval(musicTick, 700); setInterval(() => { if (S) TU.tick(); }, 500); setInterval(() => { if (S) QU.tick(); }, 2000);
+  setInterval(musicTick, 700); setInterval(() => { if (S) TU.tick(); }, 500); setInterval(() => { if (S) QU.tick(); }, 2000); setInterval(() => { if (S) NW.tick(); }, 500);
   initGfx(); watchHud();   // keeps the map's top and bottom pieces from overlapping
   S = loadLocal();
   if (S) { $('#boot')?.remove(); startGame(); }

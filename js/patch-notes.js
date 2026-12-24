@@ -1,0 +1,82 @@
+/* =====================================================================
+   EPIC: PATCH NOTES (Menu > News, and the "What's new" pop-up after an update)
+
+   TO ADD A NOTE: copy this line, paste it right under "NEWEST NOTES GO HERE", change the words:
+
+patchNote({ id: "shorter_eggs", day: "2026-12-26", kind: "better", title: "Eggs hatch sooner", text: "Small eggs now hatch after half a kilometre of walking." });
+
+   id     any short name nobody has used yet. Players see each id once, so never change or reuse one.
+   day    the day it goes live, year-month-day.
+   kind   "new", "better" or "fix" (the coloured label; see NEWS_SETTINGS.kinds).
+   title  a few words (up to 60 letters).
+   text   one or two plain sentences for players (up to 260 letters).
+
+   Rules that keep this file safe when several people edit it at once:
+     - One note = one line. Never split a note over several lines.
+     - Inside the words use ' or \" instead of a plain ".
+     - Write for players: no developer tools, passwords, friend codes, player names or links.
+   Then run  node tools/check_news.mjs  (tools/stamp_build.mjs runs it too, and stops if a note is broken).
+   Guide: docs/NEWS.md. Code: js/news.js.
+   ===================================================================== */
+const NEWS_SETTINGS = {
+  on: true,                 // false hides the News section and the pop-up
+  popup: {
+    on: true,               // false: no pop-up after updates, News stays in the Menu
+    title: "What's new in EPIC",
+    sub: "{n} since you last played",     // {n} becomes "1 change" or "4 changes"
+    firstSub: "The latest changes",       // for players whose game is from before News existed
+    firstShows: 6,          // how many of the newest notes those players get in their first pop-up
+    settleSeconds: 1.5,     // the map must have been quiet this long (no battle, catch, tutorial, menu) before it shows
+    button: "Got it",
+    allButton: "All patch notes",
+  },
+  quietText: "EPIC is up to date. Small behind-the-scenes fixes this time.",   // short message after an update that has no new notes ("" = say nothing)
+  section: { title: "News", sub: "Patch notes: what changed in each update", daysOpen: 2 },   // daysOpen: how many days start unfolded
+  kinds: {
+    new:    { label: "New",    colour: "#2f8f4e" },
+    better: { label: "Better", colour: "#2f6fd0" },
+    fix:    { label: "Fixed",  colour: "#b4532a" },
+  },
+};
+const PATCH_NOTES = [];
+const patchNote = (n) => { PATCH_NOTES.push(n); };
+
+/* ---------- NEWEST NOTES GO HERE (one line each, newest at the top) ---------- */
+patchNote({ id: "news", day: "2026-12-24", kind: "new", title: "News and patch notes", text: "Menu > News lists what changed in every update. After you reload for an update, a pop-up shows everything that's new since you last played." });
+patchNote({ id: "map_top", day: "2026-12-24", kind: "better", title: "Clearer map and catch screens", text: "The full land name shows at the top right, the compass sits just under your name, and the catch circle is always in front of the Uni." });
+patchNote({ id: "forms_count", day: "2026-12-24", kind: "better", title: "Every form counts", text: "Each evolution now counts as its own Uni in challenges, daily quests and event tasks." });
+patchNote({ id: "unidex_forms", day: "2026-12-24", kind: "better", title: "A Unidex entry for every form", text: "Every evolution has its own entry and its own name, in evolution order in the Unidex and the Unibox. A Uni's stats page shows its whole evolution chain." });
+patchNote({ id: "classics", day: "2026-12-24", kind: "new", title: "Classic Unis are back", text: "The first Uni designs return as a new first form, so most Unis now have five forms. Young wild Unis, new starters and hatched eggs begin as classics." });
+patchNote({ id: "uni_icons", day: "2026-12-24", kind: "new", title: "Uni icons", text: "Every Uni has its own drawn icon in your lists, and shinies have an icon in their shiny colours." });
+patchNote({ id: "ar_uni_back", day: "2026-12-24", kind: "fix", title: "The Uni stays after AR", text: "Switching between AR and normal catching no longer makes the Uni disappear." });
+patchNote({ id: "iphone_panels", day: "2026-12-24", kind: "fix", title: "Panels fit on iPhone", text: "The close button at the top of long panels stays on the screen in Safari." });
+patchNote({ id: "facing", day: "2026-12-24", kind: "better", title: "Face to face battles", text: "Your Uni now faces its opponent, and wide Unis make room so you can see both." });
+patchNote({ id: "battle_scenes", day: "2026-12-24", kind: "new", title: "Painted battle scenes", text: "Battles and catches have a moving, painted background for each of the five lands, with special ones for land leaders and group bosses." });
+patchNote({ id: "new_looks", day: "2026-12-24", kind: "better", title: "New Uni looks", text: "Every Uni and evolution got a new 3D body, face, details and way of moving." });
+patchNote({ id: "tutorial", day: "2026-12-24", kind: "new", title: "Tutorial with Pip", text: "New players get a short walk-through of a first catch and a first win. Play it again any time in Menu > Settings." });
+patchNote({ id: "ar_photo", day: "2026-12-24", kind: "new", title: "AR photo mode", text: "Pose your team and your explorer in the real world, then save or share the picture. It's in Menu, under Today, and on every Uni's page." });
+patchNote({ id: "daily_quests", day: "2026-12-24", kind: "new", title: "Daily quests", text: "Three quests a day with rewards and a streak, wherever you play. You can swap one a day. Find them in Menu, under Today." });
+patchNote({ id: "sound", day: "2026-12-24", kind: "new", title: "Sound and music", text: "Music for each land and for battles, a cry for every Uni, and sound effects. Set the volume in Menu > Settings." });
+patchNote({ id: "battle_effects", day: "2026-12-23", kind: "new", title: "Battle effects", text: "Moves can now burn, poison, paralyse, freeze or put a Uni to sleep, in every kind of battle." });
+patchNote({ id: "outside_park", day: "2026-12-23", kind: "new", title: "The whole game outside the park", text: "Healing springs and group boss platforms now appear on the real map near you. Mythicals, land leaders and one Legendary per land are still found only in the park." });
+patchNote({ id: "monster_outfits", day: "2026-12-23", kind: "new", title: "Eight monster outfits", text: "Dress up as the count, the monster hunter, the stitched creature, the bride, the phantom, the lab assistant, the werewolf or the swamp monster. Look for pieces in Dark Universe." });
+patchNote({ id: "auto_battle", day: "2026-12-23", kind: "new", title: "Auto battle", text: "Tap the crossed swords and your buddy runs over to fight wild Unis near you while you walk. It leaves shinies, Mythicals and Unis you've never caught for you." });
+patchNote({ id: "land_sets", day: "2026-12-23", kind: "new", title: "An outfit set for each land", text: "Six matching pieces per land, from that land's chests, leader and challenges. The Customize screen shows how far along each set is." });
+patchNote({ id: "friends_on_map", day: "2026-12-23", kind: "new", title: "Friends on the map", text: "Friends who are nearby stand on the map in their outfit with their buddy, when you both have Nearby on. You can also choose to share your exact spot for a while." });
+patchNote({ id: "eggs_faster", day: "2026-12-23", kind: "better", title: "Easier eggs", text: "Small, Big and Giant eggs hatch after 1, 2.5 or 5 km of walking, or 6, 12 or 24 hours in an incubator. Unis no longer need a rest after breeding." });
+patchNote({ id: "bigger_lands", day: "2026-12-23", kind: "better", title: "Bigger lands, more chests", text: "All five park lands reach further, so walking near an edge no longer puts you off the paths. Chests show up more often and stay longer." });
+patchNote({ id: "no_overlap", day: "2026-12-23", kind: "fix", title: "A tidier screen", text: "Buttons, bars and long names on the map, in lists and in battles no longer cover each other on narrow phones." });
+patchNote({ id: "group_bosses", day: "2026-12-23", kind: "new", title: "Group bosses", text: "Walk to a glowing platform and fight a boss together. Everyone's hits count on one HP bar, and winners get a try at catching the boss's Uni." });
+patchNote({ id: "healing", day: "2026-12-23", kind: "better", title: "Healing made easier", text: "The carousel heals your team any time and from twice as far. If your whole team faints, half of them can get back up after 30 seconds, wherever you are." });
+patchNote({ id: "land_leaders", day: "2026-12-23", kind: "new", title: "Five land leaders", text: "Challenge the leader of each land in the park for a badge, outfit pieces and a chance at a Uni only they have. Win four badges to face the last one." });
+patchNote({ id: "smoother_map", day: "2026-12-23", kind: "fix", title: "Smoother map", text: "Your explorer glides as you walk instead of jumping about, and wild Unis no longer snap back to where they started." });
+patchNote({ id: "shared_world", day: "2026-12-23", kind: "new", title: "One shared world", text: "Everyone sees the same wild Unis and chests in the same places, and they're still there after a reload. Shinies and Mythicals are different for each player." });
+patchNote({ id: "battle_info", day: "2026-12-23", kind: "better", title: "Know before you hit", text: "Battles show each Uni's types, and every move shows roughly how much damage it will do." });
+patchNote({ id: "trade_popups", day: "2026-12-23", kind: "new", title: "Trade offers pop up", text: "When a friend offers a trade you see it right away, or as soon as your battle is over." });
+patchNote({ id: "unibox", day: "2026-12-23", kind: "new", title: "The Unibox", text: "See every Uni you own in one place: sort, search, and open a stats page with its moves and Uni Power. In battle, the Uni with more Agility now goes first." });
+patchNote({ id: "mythicals", day: "2026-12-23", kind: "new", title: "Mythical Unis", text: "Five very rare, very strong Unis, one for each land. They only appear in the park." });
+patchNote({ id: "real_map", day: "2026-12-23", kind: "new", title: "Play on real streets", text: "Away from the park, EPIC uses a 3D map of the real world around you, drawn in your faction's style. Different kinds of places attract Unis from different lands." });
+patchNote({ id: "social", day: "2026-12-23", kind: "new", title: "Friends, chat, trades and battles", text: "Sign in to find friends, chat, send daily gifts, and trade or battle from anywhere. Your game is saved online too." });
+patchNote({ id: "evolutions", day: "2026-12-23", kind: "new", title: "Evolutions", text: "Unis evolve as they level up. Some also need a special item, the right time of day or a walk together as buddies." });
+patchNote({ id: "land_events", day: "2026-12-23", kind: "new", title: "Land events", text: "A few times a day, one land holds an event with more of certain Unis, special chests and tasks. It's the same for everyone at the same moment." });
+patchNote({ id: "first_version", day: "2026-12-23", kind: "new", title: "EPIC begins", text: "Five lands to explore, Unis to battle and catch in 3D or AR, eggs to hatch by walking, and outfits for your explorer." });

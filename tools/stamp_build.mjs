@@ -8,8 +8,15 @@
 //   · js/*.js: every import of another local module gets ?v=<build> (so old and new files never mix)
 //   · version.json: { "build": "<build>" } — the game checks it now and then and offers a reload
 // js/config.js is never edited (its imports, if any, are left as they are).
+//
+// Before you run it: did players get something new, better or fixed? Add one line about it at the top of the notes
+// in js/patch-notes.js (docs/NEWS.md). It shows in Menu > News and in the pop-up players get after they update.
+// This script checks that file first and stops, without stamping, if a note is broken.
 import fs from 'fs';
 import path from 'path';
+import { report } from './check_news.mjs';
+
+if (!report()) { console.error('Nothing was stamped. Fix the notes, then run this again.'); process.exit(1); }
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const d = new Date(), p2 = (n) => String(n).padStart(2, '0');
