@@ -9,14 +9,19 @@
      ITEMS[id].good    (js/data.js) what the coin is good at, in words. Shown in
                        the Bag and read out by screen readers; not on the catch screen.
      ITEMS[id].land    a land coin shows that land's faction emblem (the same
-                       picture as the Faction pages, js/factions-data.js).
+                       picture as the Faction pages: FACTIONS.lands[id].emblem in js/factions-data.js).
      ITEMS[id].stars   1 to 3 stars for coins without a land (left out: from mult).
      TUNING.coinMenu   tieWithin (coins this close to the best count as just as
                        good; the most common of them gets the tick), bars.
    Guide: docs/DESIGNER-GUIDE.md "Coins in the catch screen".
    ===================================================================== */
-import { emblem } from './factions.js?v=20261224.2351';
+import { FACTIONS } from './factions-data.js?v=20261224.2353';   // the land emblems (the same pictures the Faction pages draw), data only
 
+/* a land's faction emblem, small, from js/factions-data.js (lands[id].emblem), so it changes when the emblem does */
+function emblem(land, size = 24) {
+  const l = FACTIONS?.lands?.[land]; if (!l?.emblem) return '';
+  return `<span class="facEmb" style="--c:${LANDS[land]?.colour || '#888'};width:${size}px;height:${size}px"><svg viewBox="0 0 64 64" width="${size * .74}" height="${size * .74}" aria-hidden="true"><g stroke="#1e1a24" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">${l.emblem}</g></svg></span>`;
+}
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const chanceWord = (p) => p > .5 ? 'Easy' : p > .3 ? 'Medium' : p > .15 ? 'Hard' : 'Very hard';
 const short = (name) => String(name || '').replace(/ Coin$/, '');   // "Moonsilver Coin" -> "Moonsilver": the coin picture says the rest
