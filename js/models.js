@@ -17,7 +17,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { MODEL_MANIFEST } from './model-manifest.js?v=20261224.0813';
+import { MODEL_MANIFEST } from './model-manifest.js?v=20261224.0815';
 
 /* Hand-made files that override the generated ones: { player: "models/my-player.glb", chest_gloom: "models/coffin.glb" } */
 export const MODEL_FILES = {};
@@ -110,11 +110,15 @@ float uDetail(float m) {
   return 0.;
 }
 `;
+/* a phone that can't compile the surface shader gets the same colours without fur, scales and shine (scenes.js calls this) */
+let UPLAIN = false;
+export function plainUnis() { if (UPLAIN || !UMAT) return false; UPLAIN = true; UMAT.needsUpdate = true; return true; }
 export function uniMat() {
   if (UMAT) return UMAT;
   const L = UNI_LOOK, f = (x) => (+x).toFixed(3), m = new THREE.MeshToonMaterial({ gradientMap: uniRamp(), vertexColors: true }); m.userData.keep = true;
   m.extensions = { derivatives: true };
   m.onBeforeCompile = (sh) => {
+    if (UPLAIN) { sh.vertexShader = 'attribute vec4 aC2; attribute vec3 aSurf;\n' + sh.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\n if (aSurf.x < 0.) vColor = aC2.rgb;'); return; }
     sh.vertexShader = UNI_VERT_HEAD + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vC2 = aC2; vSurf = aSurf; vRest = position; vRestN = normal;');
     sh.fragmentShader = UNI_FRAG_HEAD + sh.fragmentShader
       .replace('#include <color_fragment>', `float uw = max(fwidth(vSurf.x) * .8, .0005), uk = smoothstep(-uw, uw, vSurf.x), uM = uk > .5 ? vSurf.z : vC2.a;
@@ -130,7 +134,7 @@ export function uniMat() {
  if (uM > 6.5 && uM < 7.5) outgoingLight += diffuseColor.rgb * uF * uF * .5; }
  #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => 'uni-look-1';
+  m.customProgramCacheKey = () => (UPLAIN ? 'uni-plain' : 'uni-look-1');
   UMAT = m; return m;
 }
 /* the thin outline of a sculpted Uni: ink tinted with the colour it runs along */

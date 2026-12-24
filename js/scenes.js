@@ -8,11 +8,11 @@
    Map units (2000 x 2000) become 3D units at 1/10 scale.
    ===================================================================== */
 import * as THREE from 'three';
-import { sizeOf, aura as mythicAura } from './mythic.js?v=20261224.0813';   // per-species / per-tier model size (RARITY[tier].scale) and the mythical glow
-import { uniModel, playerModel, chestModel, playAnim, hasAnims, buildCoin, blobShadow, glowSprite, sparkTexture, ringMesh, textSprite, buildScenery, mixHex, shadeHex, disposeTree, toonMat } from './models.js?v=20261224.0813';
-import { leaderFigure, ritualPlatform } from './leader-figures.js?v=20261224.0813';
-import { buildLandmarks } from './landmarks.js?v=20261224.0813';
-import { applySceneTheme, themeFrame, attachOverlay, labelStyle, fogMul, disableThemeShaders } from './themes.js?v=20261224.0813';
+import { sizeOf, aura as mythicAura } from './mythic.js?v=20261224.0815';   // per-species / per-tier model size (RARITY[tier].scale) and the mythical glow
+import { uniModel, playerModel, chestModel, playAnim, hasAnims, buildCoin, blobShadow, glowSprite, sparkTexture, ringMesh, textSprite, buildScenery, mixHex, shadeHex, disposeTree, toonMat, plainUnis } from './models.js?v=20261224.0815';
+import { leaderFigure, ritualPlatform } from './leader-figures.js?v=20261224.0815';
+import { buildLandmarks } from './landmarks.js?v=20261224.0815';
+import { applySceneTheme, themeFrame, attachOverlay, labelStyle, fogMul, disableThemeShaders } from './themes.js?v=20261224.0815';
 
 const K = 0.1;   // map units -> 3D units
 
@@ -36,6 +36,7 @@ export const Gfx = {
       try { src = (gl.getShaderSource(vs) || '') + (gl.getShaderSource(fs) || ''); log = [gl.getShaderInfoLog(vs), gl.getShaderInfoLog(fs), gl.getProgramInfoLog(program)].filter(Boolean).join(' | '); } catch (e) { /* lost context */ }
       console.error('[gfx] shader error', log.slice(0, 600));
       this.shaderErrors = (this.shaderErrors || 0) + 1; this.lastShaderError = log.slice(0, 300);
+      if (/uDetail\(/.test(src) && plainUnis()) console.warn('[gfx] plain Uni surfaces on this phone');
       if (/vThW|vXW/.test(src) && disableThemeShaders()) console.warn('[gfx] map theme shaders turned off on this phone');
     };
     addEventListener('resize', () => this.fit());
