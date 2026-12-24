@@ -169,6 +169,9 @@ A round ⚔ button sits on the map's bottom right, above any card at the bottom.
 ## AR photo mode
 - Menu > Today > AR photo, or 📷 Photo on a Uni's page. Settings: `PHOTO` at the end of `js/data.js`; code: `js/photo.js`; guide: `docs/AR-PHOTO.md`.
 
+## Tutorial (new players)
+- Pip shows a first catch and a first win, then tips and a reward. Words and settings: `TUTORIAL` at the end of `js/data.js`; code: `js/tutorial.js`; guide: `docs/TUTORIAL.md`. Players who already played never get it.
+
 ## Unibox and stats
 Team → Unibox lists every Uni you own; sort by Recent, Power, Level, Name, Species, Type, Rarity or Land caught in (tap a sort again to flip it), search and filter, tap a Uni for its stats page (stats, moves, Uni Power, evolution needs with Evolve / Use item buttons, team, buddy, favourite, rename, release). In battle, higher Agility moves first. Details: docs/UNIBOX.md.
 

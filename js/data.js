@@ -3142,3 +3142,32 @@ const PHOTO = {
   quality: 0.92,         // JPEG quality of the saved picture (0 to 1)
   shareText: "My Unis in EPIC",
 };
+
+/* ===================== TUTORIAL (new players only) =====================
+   A guide shows a first catch and a first battle win, with a friendly wild Uni right next to the player,
+   then a few tips and a small reward. Players can skip it, and replay it from Menu > Settings.
+   Players who had already caught or battled before it existed don't get it. Code: js/tutorial.js.
+   Guide: docs/TUTORIAL.md. {name} is the player's name, {uni} the wild Uni's name. */
+const TUTORIAL = {
+  on: true,
+  guide: { name: "Pip", icon: "⭐" },   // who talks (an original star sprite, not a park character)
+  wildLevel: 3,          // level of the tutorial's wild Unis
+  spawnMetres: 22,       // how far away they appear (inside tap reach)
+  catchChance: 0.9,      // the first catch nearly always works
+  reward: { coin_ancient: 10, tonic: 3, berry: 3 },   // given when the player taps Done at the end
+  doneLabel: "Done",
+  text: {
+    welcome: "Hi {name}, I'm Pip! I'll show you how to catch and battle Unis. It takes about a minute.",
+    find: "A wild {uni} is close by. Tap it on the map to start a battle.",
+    findWalk: "A wild {uni} is close by. Tap it on the map to start a battle (walk closer if it says it's too far).",
+    noSpot: "Walk a little way and a wild Uni will appear near you.",
+    battle: "First weaken it: tap Fight and pick a move.",
+    battleLow: "Its HP is low. Tap Catch to throw a coin!",
+    throw: "Hold the coin, swipe up at the Uni and let go. Let go while the coloured ring is small for a better throw.",
+    broke: "It broke free! Throw another coin.",
+    caught: "You caught your first Uni! Now win a battle: another wild {uni} is close by. Tap it.",
+    fight: "Tap Fight and use your moves until the wild Uni faints. Moves of a strong type do more damage.",
+    won: "You won! Your Unis got XP and will grow stronger.",
+    tips: "Heal your team at the carousel or at healing spots. Menu has daily quests and AR photos. Have fun!",
+  },
+};

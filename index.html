@@ -179,6 +179,17 @@ h4{margin:14px 0 8px;font-size:15px;color:var(--mute);font-weight:600}
 .phChip.on{background:#ffe14d;opacity:1}
 #phResult{position:absolute;inset:0;background:rgba(10,6,16,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px}
 #phImg{max-width:100%;max-height:70vh;border-radius:12px;border:3px solid #fff}
+/* the tutorial (js/tutorial.js) */
+#tutBubble{position:fixed;left:12px;right:12px;z-index:70;background:var(--panel);border:3px solid var(--line);border-radius:16px;padding:10px 12px;box-shadow:0 4px 0 var(--line);max-width:520px;margin:0 auto;animation:stPop .25s ease-out}
+#tutBubble.hidden{display:none}
+#tutBubble.tut-bottom{bottom:calc(env(safe-area-inset-bottom) + 96px)}
+#tutBubble.tut-top{top:calc(env(safe-area-inset-top) + 12px)}
+.tutWho{font-weight:800;font-size:13px;opacity:.8;margin-bottom:2px}
+.tutText{font-weight:600;font-size:15px;line-height:1.35}
+.tutBtns{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
+.tutSkip{margin-left:auto;background:none;border:0;color:inherit;opacity:.6;font-size:12px;text-decoration:underline}
+.tutPulse{animation:tutPulse 1s ease-in-out infinite;position:relative;z-index:1}
+@keyframes tutPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,225,77,.9)}50%{box-shadow:0 0 0 8px rgba(255,225,77,0)}}
 .stChip{display:inline-block;font-size:10px;font-weight:800;color:#fff;border-radius:6px;padding:0 6px;line-height:15px;margin:0 0 2px;text-shadow:0 1px 1px rgba(0,0,0,.35);animation:stPop .35s ease-out}@keyframes stPop{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
 .bb.sw{flex-direction:column;gap:2px;font-size:16px;line-height:1.1}.bb.sw small{font-size:12px}
 .hpTxt{font-size:11px;font-weight:700;opacity:.8}
@@ -387,9 +398,9 @@ input,textarea,select,[contenteditable],.selectable,.diag{-webkit-user-select:te
 <div id="modal" class="hidden"><div class="box" id="modalBox"></div></div>
 <div id="reveal" class="hidden"></div>
 
-<script>window.EPIC_BUILD = '20261224.0520';</script>
-<script src="js/data.js?v=20261224.0520"></script>
-<script src="js/art.js?v=20261224.0520"></script>
-<script type="module" src="js/game.js?v=20261224.0520"></script>
+<script>window.EPIC_BUILD = '20261224.0801';</script>
+<script src="js/data.js?v=20261224.0801"></script>
+<script src="js/art.js?v=20261224.0801"></script>
+<script type="module" src="js/game.js?v=20261224.0801"></script>
 </body>
 </html>
