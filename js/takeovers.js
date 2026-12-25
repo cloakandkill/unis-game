@@ -163,7 +163,7 @@ export function teamAt(p) {
 }
 const metresTo = (p) => Math.round(X.dist(p.x, p.y, X.G.px, X.G.py) / X.GEO.unitsPerMetre);
 const near = (p) => X.dist(p.x, p.y, X.G.px, X.G.py) <= p.reach;
-const span = (ms) => { const m = Math.max(1, Math.ceil(ms / MIN)), h = Math.floor(m / 60); return h >= 10 ? `${h} h` : h ? `${h} h ${m % 60} min` : `${m} min`; };
+const span = (ms) => { const m = Math.max(1, Math.ceil(ms / MIN)), h = Math.floor(m / 60); return h >= 10 ? `${h} h` : h && m % 60 ? `${h} h ${m % 60} min` : h ? `${h} h` : `${m} min`; };
 
 /* what the 3D flag shows; fight: someone is battling here (js/leaders.js poll, in the park) */
 const FIGHT = {};
@@ -340,7 +340,7 @@ export function openCard(p) {
   const by = st.up ? (st.who ? `${st.v.by === me() ? 'You' : st.who} put it up ${now() - st.v.t < 2 * MIN ? 'just now' : span(now() - st.v.t) + ' ago'}` : `Up for ${span(now() - st.v.t)}`) : '';
   const body = X.openSheet(p.name, `<div class="tkHero" style="--c:${st.up ? F.colour : '#6a6478'}">${flagSvg(st.f, 96)}<div class="info"><div class="tkHN">${st.up ? esc(F.faction) : esc(W('open'))}</div><div>${esc(st.up ? by : W('openLong'))}</div>${st.up ? `<div class="tkTime"><span>${st.ours ? 'Your flag' : 'The flag'} comes down in ${span(left)}</span>${bar(left / (D.flagHours * H), '#ffd84a')}</div>` : ''}</div></div>
     <h4>${st.up ? 'On guard' : 'Guarded by'}${st.up && held(st.f) > D.guards.thinAfter ? '<small>spread thin</small>' : ''}</h4>${team.map((q) => guardRow(q, st)).join('')}
-    ${line ? `<p class="note">${esc(line)}</p>` : ''}<div class="btns">${btn.join('')}</div><button class="tkLink" id="tkAll">All landmarks and how it works</button>`);
+    ${line ? `<p class="note">${esc(line)}</p>` : ''}<div class="btns tkAct">${btn.join('')}</div><button class="tkLink" id="tkAll">All landmarks and how it works</button>`);
   const on = (id, f) => body.querySelector('#' + id)?.addEventListener('click', f);
   on('tkGo', () => challenge(p)); on('tkGuard', () => pickGuard(p)); on('tkFresh', () => refresh(p)); on('tkAll', () => open());
   on('tkWalk', () => { if (X.tapMode()) { X.closeSheet(); X.walkTo(p.x, p.y + 30); } else X.toast(`About ${metresTo(p)} m away`); });
@@ -418,6 +418,7 @@ function injectCss() {
 .tkMenu{cursor:pointer;width:100%;text-align:left;color:var(--txt);font:inherit}.tkNote{display:flex;flex-direction:column;align-items:center;padding:16px;border-radius:14px;background:var(--panel2);text-align:center}.tkNote p{margin:6px 0 0;color:var(--mute);font-size:14.5px}
 .tkHow{display:grid;gap:8px}.tkHow>div{display:grid;grid-template-columns:28px 1fr;gap:8px;align-items:start;font-size:15px;line-height:1.35}.tkHow b{font-size:18px;text-align:center}
 .tkLog{display:flex;gap:9px;align-items:baseline;padding:7px 2px;border-bottom:1.5px solid color-mix(in srgb,var(--txt) 10%,transparent);font-size:14.5px}.tkLog div{flex:1}.tkLog small{color:var(--mute);white-space:nowrap}
-.tkWon h3{margin:4px 0 2px;font-size:23px}.tkWon p{margin:0 0 12px}.tkItems{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}.tkItem{display:flex;align-items:center;gap:3px;padding:4px 10px 4px 6px;border-radius:12px;background:var(--panel2)}.tkCard .box{background:radial-gradient(circle at 50% 0,color-mix(in srgb,var(--fc) 45%,var(--panel)),var(--panel) 60%)}.tkCard .note{margin:8px 0 0}`;
+.tkWon h3{margin:4px 0 2px;font-size:23px}.tkWon p{margin:0 0 12px}.tkItems{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}.tkItem{display:flex;align-items:center;gap:3px;padding:4px 10px 4px 6px;border-radius:12px;background:var(--panel2)}.tkCard .box{background:radial-gradient(circle at 50% 0,color-mix(in srgb,var(--fc) 45%,var(--panel)),var(--panel) 60%)}.tkCard .note{margin:8px 0 0}
+@media (max-height:640px){.tkAct{position:sticky;bottom:0;z-index:1;margin:0 -4px;padding:8px 4px;background:var(--panel)}.tkHero{padding:9px 12px}.tkHero .tkFlag{width:74px;height:auto}.tkHN{font-size:20px}.tkGuard .sprite{width:44px;height:44px}.tkWon .tkFlag{width:84px;height:auto}.tkWon h3{font-size:20px;margin:0}.tkWon p{margin:0 0 7px;font-size:14px}.tkCard .note{margin:5px 0 0}}`;
   document.head.appendChild(st);
 }
