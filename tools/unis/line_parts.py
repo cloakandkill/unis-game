@@ -34,7 +34,7 @@ def p_hourglass(u, kind, s, col, col2):
 def p_queue(u, kind, s, col, col2):
     n = int(kind) if str(kind).isdigit() else 3; P = [A(.86, 0, -.5), A(1.24, 0, -.92), A(1.08, 0, -1.45), A(.52, 0, -1.6), A(-.05, 0, -1.55)]; cs = [col or 'body_c', 'extra', 'accent', 'belly', 'body_c']; ink = u.c('#1e1a24')
     for i in range(min(n, 5)):
-        h = .25 * s * (1 - .1 * i); b = u.m.bone('orbit%d' % (i + 2), P[i], 'root'); o = P[i] + A(0, h + .09, 0); M = ry(-.35 + .1 * i); sl = u.c(cs[i], .1, 'pixel')
+        h = .25 * s * (1 - .1 * i); b = u.m.bone('friend%d' % (i + 1), P[i], 'root'); o = P[i] + A(0, h + .09, 0); M = ry(-.35 + .1 * i); sl = u.c(cs[i], .1, 'pixel')
         cubev(u, o, h, sl, b, M)
         for e in (1, -1):
             cubev(u, o + M @ A(e * h * .42, h * .18, h * .99), A(.13, .22, .05) * h, ink, b, M); cubev(u, P[i] + M @ A(e * h * .5, .05, .03), A(.36, .22, .42) * h, u.c('accent' if i % 2 == 0 else 'extra', 0, 'pixel'), b, M)

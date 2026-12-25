@@ -56,19 +56,35 @@ const LINE = {
        land     its theme, and which Uni visits after it
        name, how   what players read. Keep `how` to one short line
        seconds  how long a round is (0 = no clock: that game counts moves)
+       idle     the game pauses by itself after this many seconds without a touch (leave out: look.idle; 0 = never)
        stars    the scores for 1, 2 and 3 stars
        tune     numbers of that game, explained in docs/LINE-MODE.md
        on       false hides it */
   games: [
-    { id: "windows", land: "gloom", name: "Peek-a-Boo Manor", how: "Tap the Unis that peek out. Leave the garlic alone!", seconds: 40, stars: [150, 420, 720],
+    { id: "windows", land: "gloom", name: "Peek-a-Boo Manor", how: "Tap the Unis that peek out. Leave the garlic alone!", seconds: 40, stars: [350, 900, 1500],
       tune: { cols: 3, rows: 4, show: [1.5, 0.75], every: [0.85, 0.38], bad: 0.22, gold: 0.08, combo: 5 } },
-    { id: "glide", land: "dragon", name: "Cloud Glide", how: "Slide your thumb to steer. Grab fish, dodge storm clouds.", seconds: 45, stars: [150, 420, 700],
+    { id: "glide", land: "dragon", name: "Cloud Glide", how: "Slide your thumb to steer. Grab fish, dodge storm clouds.", seconds: 45, stars: [150, 380, 620],
       tune: { speed: [230, 430], fishEvery: [0.55, 0.36], stormEvery: [1.9, 0.75], ring: 7, magnet: 34 } },
     { id: "runes", land: "arcane", name: "Spell Tracer", how: "Follow the glowing line with your finger to cast the spell.", seconds: 45, stars: [200, 520, 850],
-      tune: { near: 34, base: 60, fast: 60, fadeAfter: 5 } },
-    { id: "hopper", land: "pixel", name: "Block Hopper", how: "Tap to jump, hold to jump higher. Don't bump into things!", seconds: 45, stars: [150, 400, 680],
+      tune: { near: 34, base: 20, fast: 20, clean: 10, fadeAfter: 6, candles: 40 },
+      // the runes, easiest first: [name, points]. One stroke; x and y go from -1 to 1 (y down); a 1 after a point makes it a sharp corner
+      shapes: [
+        ["spark",    [[-.9, .1], [0, -.35], [.9, .1]]],
+        ["wave",     [[-1, .1], [-.5, -.5], [0, .1], [.5, .7], [1, .1]]],
+        ["peak",     [[-.85, .7], [0, -.85, 1], [.85, .7]]],
+        ["moon",     [[.45, -.9], [-.5, -.6], [-.8, .1], [-.4, .8], [.5, .9]]],
+        ["bolt",     [[.35, -1], [-.5, .1, 1], [.45, -.05, 1], [-.35, 1]]],
+        ["crown",    [[-.9, .6], [-.7, -.6, 1], [-.3, .15, 1], [0, -.8, 1], [.3, .15, 1], [.7, -.6, 1], [.9, .6]]],
+        ["hook",     [[-.5, -.95], [-.5, .3], [-.1, .9], [.5, .6], [.5, 0], [.05, -.1]]],
+        ["heart",    [[0, .95, 1], [-.85, .05], [-.75, -.7], [-.25, -.75], [0, -.3, 1], [.25, -.75], [.75, -.7], [.85, .05], [.1, .85]]],
+        ["spiral",   [[0, .05], [.25, -.1], [.1, -.4], [-.35, -.3], [-.45, .2], [0, .6], [.65, .4], [.8, -.25], [.4, -.85], [-.35, -.9]]],
+        ["fish",     [[.95, -.5], [.3, .1], [-.45, .55], [-.95, .05], [-.45, -.5], [.3, 0], [.95, .55]]],
+        ["star",     [[-.6, .85, 1], [0, -.95, 1], [.6, .85, 1], [-.95, -.25, 1], [.95, -.25, 1], [-.5, .75, 1]]],
+        ["dragon",   [[-.95, .75], [-.55, .1], [-.75, -.55], [-.15, -.85], [.1, -.2], [-.2, .4], [.3, .85], [.8, .35], [.55, -.3], [.95, -.8]]],
+      ] },
+    { id: "hopper", land: "pixel", name: "Block Hopper", how: "Tap to jump, hold to jump higher. Don't bump into things!", seconds: 45, stars: [300, 750, 1200],
       tune: { speed: [190, 330], gravity: 2100, jump: 720, hold: 0.16, gap: [1.35, 0.95] } },
-    { id: "stars", land: "hub", name: "Star Links", how: "Draw a line through 3 or more matching stars. No rush!", seconds: 0, stars: [300, 700, 1150],
+    { id: "stars", land: "hub", name: "Star Links", how: "Draw a line through 3 or more matching stars. No rush!", seconds: 0, idle: 0, stars: [300, 700, 1150],
       tune: { cols: 6, rows: 7, moves: 14, kinds: 5, comet: 6 } },
   ],
 
@@ -85,6 +101,7 @@ const LINE = {
     pauseWhenWalking: true,  // the game pauses by itself when GPS says you're walking
     walkSpeed: 0.8,          // metres per second that count as walking, for `walkSeconds` in a row
     walkSeconds: 4,
+    idle: 6,                 // and after this many seconds without a touch, so you can just look away
     breakEvery: 3,           // after this many rounds the result says to look up for a moment
   },
   button: { on: true, label: "Line" },   // the round button at the bottom left of the map
