@@ -15,6 +15,8 @@
                       to make it a possible starter for its land.
    Add a move ....... add an entry to MOVES. Unis learn it through their
                       `learnset` ([level, moveId]) or from a scroll item.
+                      What it does is written on the new move screen by itself
+                      (words: MOVE_INFO, docs/MOVES.md).
    Add an item ...... add an entry to ITEMS. `kind` decides what it does
                       (see ITEM KINDS). Put it in a chest's `loot` table
                       or in START_ITEMS so players can get it.
@@ -578,6 +580,47 @@ const STATUS_MOVES = {
   combojump:  { status: "paralysis", chance: 0.15 },
   megaglitch: { status: "paralysis", chance: 0.25 },
   verdict:    { status: "paralysis", chance: 0.2 },
+};
+
+/* ---------- What a move does, in words (the "new move" screen; js/move-info.js, guide: docs/MOVES.md) ----------
+   The game writes each line by itself from MOVES, STATUS_MOVES and STATUS above, so a changed number is
+   right on the screen at once. Change the words here. {curly} parts are filled in for you: keep the ones you use.
+   Check after an edit: node tools/check_moves.mjs (prints every move's line). Preview page: moves.html
+   (Nothing here touches battles. Words belong here and not in MOVES: a change in MOVES stops friend battles
+   between players until both have reloaded.)                                                                      */
+const MOVE_INFO = {
+  // your own line for one move, in place of the written one:  moveId: "A few plain words",
+  custom: {},
+  screen: {
+    title: "{uni} can learn {move}!",
+    isNew: "New",
+    pick: "Tap the move to forget",
+    skip: "Don't learn",
+    wait: "Pick a move",          // the right button until a move is tapped
+    forget: "Forget {move}",      // ... and after
+    power: "Power", hits: "Hits", // the two numbers; "Hits" = how often it lands
+    noPower: "–",                 // shown as power for moves that do no damage
+    sameType: "Same type +25%",   // the Uni shares the move's type (the bonus itself is in js/pvp.js)
+    learned: "{uni} learned {move}! {what}",   // a Uni with a free place learns it by itself
+    learnedMs: 4200,              // how long that line stays (a tap moves on in battle)
+  },
+  stats: { atk: "Attack", def: "Defence", spd: "Agility" },
+  effects: {
+    none: "No extra effect",
+    priority: "Goes before normal moves",
+    heal: "Heals {pct} of its full HP",
+    drain: "Heals itself for {pct} of the damage",
+    buff: "Raises its {stat} by {pct}",
+    debuff: "Lowers the foe's {stat} by {pct}",
+  },
+  // sure = it always happens on a hit, maybe = only sometimes, means = what the status does (numbers from STATUS)
+  status: {
+    burn:      { sure: "Burns the foe",         maybe: "{chance} chance to burn the foe",     means: "it loses {tick} HP a turn, hits {weaker} weaker" },
+    poison:    { sure: "Poisons the foe",       maybe: "{chance} chance to poison the foe",   means: "it loses {tick} HP a turn" },
+    sleep:     { sure: "Puts the foe to sleep", maybe: "{chance} chance to put the foe to sleep", means: "it can't move for {turns} turns" },
+    paralysis: { sure: "Paralyses the foe",     maybe: "{chance} chance to paralyse the foe", means: "it has {slower} less Agility, {skip} chance to lose a turn" },
+    freeze:    { sure: "Freezes the foe",       maybe: "{chance} chance to freeze the foe",   means: "it can't move until it thaws" },
+  },
 };
 
 /* ---------- Items ------------------------------------------------------
