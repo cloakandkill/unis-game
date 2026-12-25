@@ -525,7 +525,7 @@ export const MODEL_MANIFEST = {
   "pixwick_1": { file: "models/unis/pixwick_1.glb?v=815e0c", anims: ["Idle", "Walk", "Attack", "Hit", "Happy"], tris: 6952, kb: 70, r: 1.03, w: 0.94 },
   "pixwick_2": { file: "models/unis/pixwick_2.glb?v=e37de3", anims: ["Idle", "Walk", "Attack", "Hit", "Happy"], tris: 7776, kb: 75, r: 1.19, w: 1.03 },
   "pixwick_3": { file: "models/unis/pixwick_3.glb?v=69e5ac", anims: ["Idle", "Walk", "Attack", "Hit", "Happy"], tris: 8427, kb: 82, r: 1.5, w: 1.34 },
-  "player": { file: "models/player.glb", anims: ["Idle", "Walk", "Throw"], tris: 11714, kb: 461 },
+  "player": { file: "models/player.glb?v=57e529", anims: ["Idle", "Walk", "Throw"], tris: 11714, kb: 461 },
   "puffsnap": { file: "models/unis/puffsnap.glb?v=15f08b", anims: ["Idle", "Walk", "Attack", "Hit", "Happy"], tris: 6698, kb: 67, r: 0.98, w: 0.66 },
   "puffsnap_0": { file: "models/classic/puffsnap.glb?v=79a840", anims: ["Idle", "Walk", "Attack", "Hit", "Happy"], tris: 4906, kb: 56, fit: 1.02 },
   "puffsnap_1": { file: "models/unis/puffsnap_1.glb?v=a575ef", anims: ["Idle", "Walk", "Attack", "Hit", "Happy"], tris: 7492, kb: 71, r: 1.11, w: 0.77 },

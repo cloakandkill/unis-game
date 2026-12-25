@@ -13,9 +13,9 @@
    game.js calls: init(ctx), show(); anything drawn by EVO.lineHtml becomes
    tappable with bindLine(element).
    ===================================================================== */
-import * as EVO from './evolve.js?v=20261225.0037';
-import * as HOL from './holidays.js?v=20261225.0037';
-import * as UB from './unibox.js?v=20261225.0037';
+import * as EVO from './evolve.js?v=20261225.0045';
+import * as HOL from './holidays.js?v=20261225.0045';
+import * as UB from './unibox.js?v=20261225.0045';
 
 const D = typeof UNIDEX !== 'undefined' ? UNIDEX : {};
 let X = null;

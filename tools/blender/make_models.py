@@ -180,6 +180,36 @@ def fix_winding(verts, faces):
     if flips > len(faces) / 2: faces = [tuple(reversed(f)) for f in faces]
     return verts, faces
 
+def face_outward(verts, faces):
+    """turn every closed shell so its faces look outward (signed volume, so curved tubes, straps and
+    rings come out right too). An inside-out shell shows only its ink outline in the game: a solid
+    black shape. Runs on every model just before it is written; tools/check_models.mjs checks the files."""
+    seen = {}; weld = [seen.setdefault((round(v[0], 5), round(v[1], 5), round(v[2], 5)), i) for i, v in enumerate(verts)]
+    faces = _outward(verts, faces, range(len(verts)))      # shells that share vertices
+    return _outward(verts, faces, weld)                    # shells cut along a colour border (doubled vertices)
+
+def _outward(verts, faces, w):
+    par = list(range(len(verts)))
+    def find(a):
+        while par[a] != a: par[a] = par[par[a]]; a = par[a]
+        return a
+    for f in faces:
+        r = find(w[f[0]])
+        for i in f[1:]: par[find(w[i])] = r
+    shells = {}
+    for k, f in enumerate(faces): shells.setdefault(find(w[f[0]]), []).append(k)
+    out = list(faces)
+    for ks in shells.values():
+        edges = {}; vol = 0.0; ref = verts[faces[ks[0]][0]]
+        for k in ks:
+            f = faces[k]
+            for i in range(len(f)):
+                a, b = w[f[i]], w[f[(i + 1) % len(f)]]; e = (min(a, b), max(a, b)); edges[e] = edges.get(e, 0) + 1
+            for i in range(1, len(f) - 1): vol += (verts[f[0]] - ref).dot((verts[f[i]] - ref).cross(verts[f[i + 1]] - ref))
+        if vol < 0 and sum(1 for n in edges.values() if n == 1) < .15 * len(edges):   # open sheets keep the side they were drawn with
+            for k in ks: out[k] = tuple(reversed(faces[k]))
+    return out
+
 def catmull(points, samples):
     P = [V(p) for p in points]
     if len(P) < 3: return [P[0].lerp(P[-1], i / (samples - 1)) for i in range(samples)]
@@ -1557,6 +1587,7 @@ def make_objects(m, name):
         vs, fs, sl, bnl, sm = m.acc[kind]
         if not vs: continue
         me = bpy.data.meshes.new(name + ('' if kind == 'solid' else '_glow'))
+        fs = face_outward(vs, fs)
         me.from_pydata([tuple(C_MAT @ v) for v in vs], [], fs)
         me.validate(clean_customdata=False)
         for i, p in enumerate(me.polygons): p.use_smooth = sm[i] if i < len(sm) else True
