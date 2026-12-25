@@ -16,7 +16,33 @@ Open it from **Team → Unibox**. It lists every Uni you own, team included.
   - Ties always fall back to Unidex order, then level (high first), then the order you got them, so the list never jumps around.
 - **Search and filters:** name search (nickname or species), a type and a land picker, and toggles for Team, ★ Favourites, ✦ Shiny and Can evolve.
 - **Fast with big boxes:** only `UNIBOX.pageSize` Unis are drawn at first (60); more load as you scroll (or tap Show more). Pictures are plain images made once per species (and once for its shiny) and reused, so there is no 3D in the list. Sorting 500 Unis takes a few milliseconds.
-- **Tap** a Uni for its stats page. **Hold** one (`UNIBOX.longPressMs`) for a quick menu: Stats, Add to / Remove from team, Make buddy, Favourite, Release.
+- **Tap** a Uni for its stats page. **Hold** one (`UNIBOX.longPressMs`) for a quick menu: Stats, Swap into team (or Add to team, or Swap and Remove from team), Make buddy, Favourite, Release.
+- **Your team** stays at the top while you scroll. See the next part.
+
+## Your team
+
+Code: `js/team.js`. Words and settings: `UNIBOX.team` in `js/data.js`. Try it: `mythicals.html?view=swap` (also `view=team` and `view=room`; it really works there, on a made-up collection).
+
+**Swapping never needs a removal first.** Three ways lead to it:
+
+| Where | What the player does |
+|---|---|
+| **The strip at the top of the Unibox** | Tap a team Uni (it turns gold), then tap any Uni in the list. Sorting, search and filters work as usual, and each card also shows types and health while you choose. Tap another **team** Uni instead and the two trade places. Tap the dashed + to fill a free place. |
+| **The Team page** | **Swap** beside a Uni opens the Unibox with that Uni picked. |
+| **A Uni's own page, or its hold menu** | **Swap into team** shows the team; tap who makes room. A team Uni has **Swap** there. |
+
+- The new Uni takes over the old one's place in the order. The first place leads.
+- **Undo** shows after every change (swap, trade places, add, take out, lead) for `undoSeconds`, on the strip, the Team page and the Uni's page. It goes away early if the team changes some other way, such as a trade.
+- Nothing changes in the middle of a battle: the player reads the `busy` words. Your buddy, eggs, trades and auto battle are not touched. An auto battle that is already running finishes with the Unis it started with.
+- Fainted Unis can be swapped in and out. They show grey.
+
+| You want | Change |
+|---|---|
+| other words | `UNIBOX.team.words` (`{name}` is the Uni tapped, `{out}` the one it replaces) |
+| Undo to stay longer or shorter | `UNIBOX.team.undoSeconds` |
+| a bigger or smaller team | `TUNING.partySize`; the strip and the pages follow |
+
+**For coders:** make every team change through `change(ids, text)` in `js/team.js` (or `place`, `add`, `remove`, `lead`), so undo and the battle check work for it.
 
 ## The stats page
 Opened from the Unibox or the Team list. It shows:
@@ -29,7 +55,7 @@ Opened from the Unibox or the Team list. It shows:
   - **Use <item> to evolve** when the next form needs an item and you have it (it uses one);
   - otherwise a greyed Evolve button and a "Still needed" line;
 - where and when it was caught (or hatched, or "Your starter"), who met it first and whether it came in a trade;
-- team management: Add to team / Remove from team, Lead the team, Make buddy, ☆ Favourite, Rename, Breed, **Release**.
+- team management: Swap into team (Add to team when there is a free place) / Swap and Remove from team, Lead the team, Make buddy, ☆ Favourite, Rename, Breed, **Release**.
 
 ### Releasing
 Releasing sends a Uni home for good and gives `UNIBOX.release.item` (Ancient Coins) × `byRarity[tier]` (× `shinyMultiplier` for a shiny). The amounts are below what it costs in coins to catch that tier, so catching just to release never pays. Favourites, your buddy, a Uni in a trade and your last Uni can't be released (the page says why).
@@ -94,4 +120,4 @@ After a battle you win, and after every catch, each team Uni that is ready to ev
 New optional fields on a Uni: `caughtLand`, `fav`, `starter`. Older saves load as before and get `caughtLand` filled in. The sort and filter choice is kept on the phone (`localStorage` key `epic-unibox-ui`), not in the save.
 
 ## For coders
-`js/unibox.js` exports: `power(u)`, `powerCalc(...)` (pure, used by the simulator), `firstMover(a, b, rnd)`, `orderText`, `fasterSide`, `sortUnis(list, id, dir)`, `filterUnis`, `sortKey`, `showUnibox()`, `showUni(u, back)`, `evoState(u)`, `canRelease(u)`, `releaseReward(u)`, `afterBattle()`, `settled(cond)`, `repair(save)`, `init(ctx)`. It has no imports, so node tools can import it. To add a sort: add a case to `sortKey` and a row to `UNIBOX.sorts`.
+`js/unibox.js` exports: `power(u)`, `powerCalc(...)` (pure, used by the simulator), `firstMover(a, b, rnd)`, `orderText`, `fasterSide`, `sortUnis(list, id, dir)`, `filterUnis`, `sortKey`, `showUnibox()`, `showUni(u, back)`, `evoState(u)`, `canRelease(u)`, `releaseReward(u)`, `afterBattle()`, `settled(cond)`, `repair(save)`, `init(ctx)`. It imports only `js/tier-look.js` and `js/team.js`, which need no browser to load, so node tools can import it. To add a sort: add a case to `sortKey` and a row to `UNIBOX.sorts`.
