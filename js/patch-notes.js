@@ -42,6 +42,7 @@ const PATCH_NOTES = [];
 const patchNote = (n) => { PATCH_NOTES.push(n); };
 
 /* ---------- NEWEST NOTES GO HERE (one line each, newest at the top) ---------- */
+patchNote({ id: "notifications_closed", day: "2026-12-25", kind: "better", title: "Notifications reach closed phones", text: "Friends, trades and landmarks can now reach you with the game closed. iPhones can get them too: add Uni-mons to your Home Screen, open it there, then switch them on in Menu > Settings > Notifications." });
 patchNote({ id: "renamed_unimons", day: "2026-12-25", kind: "new", title: "EPIC is now Uni-mons", text: "The game has a new name and a new icon. Your Unis, saves and friends are all still here. On an iPhone, sign in first, then add it to your Home Screen again to see the new icon." });
 patchNote({ id: "friend_profiles", day: "2026-12-25", kind: "new", title: "Visit your friends' profiles", text: "Tap a friend in Social to see their explorer and buddy in 3D. Turn them, tap them to say hi, and see the buddy's hearts, your friendship and their stats." });
 patchNote({ id: "notifications", day: "2026-12-25", kind: "new", title: "Notifications", text: "Switch them on in Menu > Settings to hear about friends, trades, landmarks, eggs, your buddy, rewards and events. You pick the kinds, how many a day and quiet hours. iPhones can't get them yet, but that's being worked on." });

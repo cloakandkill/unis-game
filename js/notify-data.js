@@ -17,9 +17,9 @@ export const NOTIFY = {
      1. THE SENDER: reaches phones while the game is closed
      =====================================================================
      A small free program that Jaden runs (sender/worker.js, docs/NOTIFICATIONS.md "Switch the sender on").
-     Until its address is here, players only get what the phone can do by itself. */
+     Without its address here, players only get what the phone can do by itself. */
   sender: {
-    url: "",                   // like "https://epic-notify.something.workers.dev" (no slash at the end)
+    url: "https://epic-notify.cloakdev.workers.dev",       // the sender's address, no slash at the end. "" switches it off
     contact: "https://cloakandkill.github.io/unis-game/",       // push services want a page to go with every notification
     sites: ["https://cloakandkill.github.io"],                  // the only sites the sender answers
   },

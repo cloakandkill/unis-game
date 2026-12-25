@@ -14,12 +14,12 @@
    game.js calls: init(ctx), start(db, uid), publish(), open(tab),
    onGps(lat, lon), chestGift(land), busy(), stop()
    ===================================================================== */
-import * as OUT from './outfits.js?v=20261225.0641';
-import * as PVP from './pvp.js?v=20261225.0641';
-import { word as FNW } from './finder.js?v=20261225.0641';   // the words of the page where you pick a Uni to trade
-import * as PF from './profile.js?v=20261225.0641';   // the page of a friend, with them and their buddy in 3D (docs/PROFILES.md)
-import * as NB from './notify-bus.js?v=20261225.0641';   // notifications: tell a friend's phone, or show something while the game is in the background (js/notify.js)
-import * as EVO from './evolve.js?v=20261225.0641';   // the classic first form in trades and player cards
+import * as OUT from './outfits.js?v=20261225.0651';
+import * as PVP from './pvp.js?v=20261225.0651';
+import { word as FNW } from './finder.js?v=20261225.0651';   // the words of the page where you pick a Uni to trade
+import * as PF from './profile.js?v=20261225.0651';   // the page of a friend, with them and their buddy in 3D (docs/PROFILES.md)
+import * as NB from './notify-bus.js?v=20261225.0651';   // notifications: tell a friend's phone, or show something while the game is in the background (js/notify.js)
+import * as EVO from './evolve.js?v=20261225.0651';   // the classic first form in trades and player cards
 const gameName = () => (typeof GAME !== 'undefined' && GAME.name) || 'Uni-mons';   // the game's name: GAME.name in js/data.js
 
 const D = typeof SOCIAL !== 'undefined' ? SOCIAL : null;

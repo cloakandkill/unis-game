@@ -11,17 +11,17 @@
    The 3D stops as soon as the page is gone, and gives its memory back a few seconds later.
    ===================================================================== */
 import * as THREE from 'three';
-import { PROFILE as D } from './profile-data.js?v=20261225.0641';
-import { playerModel, uniModel, playAnim, blobShadow, disposeTree } from './models.js?v=20261225.0641';
-import { sizeOf, aura } from './mythic.js?v=20261225.0641';
-import { sceneSettings } from './battle-scenes.js?v=20261225.0641';
-import { SCENE_SETTINGS } from './battle-scenes-data.js?v=20261225.0641';
-import * as OUT from './outfits.js?v=20261225.0641';
-import * as EVO from './evolve.js?v=20261225.0641';
-import * as BB from './buddy.js?v=20261225.0641';
-import * as FAC from './factions.js?v=20261225.0641';
-import * as RANK from './ranked.js?v=20261225.0641';
-import * as AU from './audio.js?v=20261225.0641';
+import { PROFILE as D } from './profile-data.js?v=20261225.0651';
+import { playerModel, uniModel, playAnim, blobShadow, disposeTree } from './models.js?v=20261225.0651';
+import { sizeOf, aura } from './mythic.js?v=20261225.0651';
+import { sceneSettings } from './battle-scenes.js?v=20261225.0651';
+import { SCENE_SETTINGS } from './battle-scenes-data.js?v=20261225.0651';
+import * as OUT from './outfits.js?v=20261225.0651';
+import * as EVO from './evolve.js?v=20261225.0651';
+import * as BB from './buddy.js?v=20261225.0651';
+import * as FAC from './factions.js?v=20261225.0651';
+import * as RANK from './ranked.js?v=20261225.0651';
+import * as AU from './audio.js?v=20261225.0651';
 
 const W = D.words, T = D.stage;
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

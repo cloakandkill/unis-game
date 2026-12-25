@@ -1,4 +1,4 @@
-// EPIC's notification sender (sender/worker.js): how Cloudflare builds it. Guide: docs/NOTIFICATIONS.md
+// Uni-mons' notification sender (sender/worker.js): how Cloudflare builds it. Guide: docs/NOTIFICATIONS.md
 // It sits here, at the top of the repo, so Cloudflare finds it without any settings. The website doesn't use it.
 {
   "name": "epic-notify",

@@ -1,4 +1,4 @@
-/* EPIC — the notification sender: locks a notification so that only the phone it's for can open it.
+/* Uni-mons — the notification sender: locks a notification so that only the phone it's for can open it.
    The push services (Google, Apple, Mozilla) only see a locked box. RFC 8291 and RFC 8188; tools/check_notify.mjs
    tries it on the worked example of RFC 8291. */
 const enc = new TextEncoder(), cat = (...a) => { const o = new Uint8Array(a.reduce((n, x) => n + x.length, 0)); let i = 0; for (const x of a) { o.set(x, i); i += x.length; } return o; };

@@ -1,5 +1,5 @@
 /* =====================================================================
-   EPIC — THE NOTIFICATION SENDER (a Cloudflare Worker, free plan)
+   Uni-mons — THE NOTIFICATION SENDER (a Cloudflare Worker, free plan)
    =====================================================================
    Reaches players' phones while the game is closed. Guide, how to switch
    it on and what it costs: docs/NOTIFICATIONS.md. Words, limits and quiet
