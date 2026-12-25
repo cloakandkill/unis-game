@@ -17,7 +17,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { MODEL_MANIFEST } from './model-manifest.js?v=20261225.0048';
+import { MODEL_MANIFEST } from './model-manifest.js?v=20261225.0049';
 
 /* Hand-made files that override the generated ones: { player: "models/my-player.glb", chest_gloom: "models/coffin.glb" } */
 export const MODEL_FILES = {};
@@ -48,11 +48,18 @@ export function setInkColour(hex) { for (const m of INKS) if (m.color.getHex() !
 const TINTS = new Set();
 export function registerTint(m) { TINTS.add(m); m.addEventListener?.('dispose', () => TINTS.delete(m)); return m; }
 export function setModelTint(hex) { for (const m of TINTS) if (m.color.getHex() !== hex) m.color.setHex(hex); }
+/* how far the ink sits behind the shape it belongs to (times the outline's width). Without it a
+   smile, a seam or a badge lying on a surface gets a second thin ghost line around it. */
+const INK_SINK = 1.4;
+function sinkInk(vs, d) {
+  return vs.replace('#include <project_vertex>', `#include <project_vertex>
+ { vec4 inkP = projectionMatrix * (mvPosition - vec4(0., 0., ${d.toFixed(4)} * length(modelViewMatrix[0].xyz), 0.)); gl_Position.z = inkP.z / inkP.w * gl_Position.w; }`);
+}
 export function outlineMat(width = 0.035) {
   const w = width.toFixed(3); if (OUTLINES.has(w)) return OUTLINES.get(w);
   const m = registerInk(new THREE.MeshBasicMaterial({ color: 0x1e1a24, side: THREE.BackSide }));
   m.userData.w = width; m.userData.keep = true;   // shared: never disposed (see disposeTree)
-  m.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n transformed += normalize(normal) * ${w};`); };
+  m.onBeforeCompile = (sh) => { sh.vertexShader = sinkInk(sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n transformed += normalize(normal) * ${w};`), width * INK_SINK); };
   m.customProgramCacheKey = () => 'ink-outline-' + w;
   OUTLINES.set(w, m); return m;
 }
@@ -143,6 +150,7 @@ export function uniOutline() {
   const m = registerInk(new THREE.MeshBasicMaterial({ color: 0x1e1a24, side: THREE.BackSide })); m.userData.keep = true;
   m.onBeforeCompile = (sh) => {
     sh.vertexShader = 'attribute vec3 color; attribute vec4 aC2; attribute vec3 aSurf; varying vec3 vInk;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n transformed += normalize(normal) * ${UNI_LOOK.outline.toFixed(4)}; vInk = aSurf.x > 0. ? color : aC2.rgb;`);
+    sh.vertexShader = sinkInk(sh.vertexShader, UNI_LOOK.outline * INK_SINK);
     sh.fragmentShader = 'varying vec3 vInk;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>\n diffuseColor.rgb = mix(diffuseColor.rgb, vInk * .3, ${UNI_LOOK.outlineTint.toFixed(3)});`);
   };
   m.customProgramCacheKey = () => 'uni-ink-1';
