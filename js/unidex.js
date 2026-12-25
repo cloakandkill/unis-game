@@ -2,8 +2,8 @@
    EPIC — UNIDEX
    Unis come in sets (UNIDEX.sets in data.js), each under its title. Every
    form of every Uni has its own entry: one row per evolution line,
-   first form to final form, land by land, then the land's Mythical on a card
-   of its own, then the other Unis that don't evolve (leader Uni, group boss).
+   first form to final form, land by land. The land's leader Uni and group
+   boss share its last row, and its Mythical closes the land on its own card.
    Settings: UNIDEX in data.js. Names: docs/UNI-NAMES.md. Guide: docs/UNIDEX.md.
 
    An entry is: caught (picture, name, how many), seen (greyed, with its
@@ -13,10 +13,10 @@
    game.js calls: init(ctx), show(); anything drawn by EVO.lineHtml becomes
    tappable with bindLine(element).
    ===================================================================== */
-import * as EVO from './evolve.js?v=20261225.0240';
-import * as HOL from './holidays.js?v=20261225.0240';
-import * as UB from './unibox.js?v=20261225.0240';
-import * as TL from './tier-look.js?v=20261225.0240';   // the Mythical card and the Legendary tint (TIER_LOOK in data.js)
+import * as EVO from './evolve.js?v=20261225.0242';
+import * as HOL from './holidays.js?v=20261225.0242';
+import * as UB from './unibox.js?v=20261225.0242';
+import * as TL from './tier-look.js?v=20261225.0242';   // the Mythical card and the Legendary tint (TIER_LOOK in data.js)
 
 const D = typeof UNIDEX !== 'undefined' ? UNIDEX : {};
 let X = null;
@@ -28,7 +28,7 @@ const CSS = `
 .dxLand h4{display:flex;justify-content:space-between;gap:8px;margin:14px 2px 8px}
 .dxLines{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:8px}
 .dxLine{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;padding:3px;border:2px solid color-mix(in srgb,var(--txt) 15%,transparent);border-radius:14px;background:var(--panel2);content-visibility:auto;contain-intrinsic-size:auto 112px}
-.s4 .dxLine{grid-template-columns:repeat(4,minmax(0,1fr))}.dxLine.all{border-color:#e0a81a;box-shadow:0 0 0 1px #e0a81a inset}
+.dxLine.one{grid-template-columns:repeat(auto-fit,20%);justify-content:center}.s4 .dxLine{grid-template-columns:repeat(4,minmax(0,1fr))}.dxLine.all{border-color:#e0a81a;box-shadow:0 0 0 1px #e0a81a inset}
 .dxCell{position:relative;min-width:0;padding:12px 1px 4px;border:0;border-radius:10px;background:none;color:var(--txt);text-align:center;font-size:11px;line-height:1.15;touch-action:manipulation}
 .dxCell img{display:block;width:100%;max-width:64px;aspect-ratio:1;margin:0 auto 2px;pointer-events:none}
 .dxCell b{display:block;font-weight:700;overflow-wrap:anywhere}
@@ -61,7 +61,7 @@ export function show() {
   const t = X.now(), seasons = EVO.dexSeasons().filter((L) => L.lines.length && (HOL.revealed(L.id, t) || L.lines.flat().some((sp) => EVO.known(S, sp.id)))), on = (L) => HOL.isOn(L.id, t); seasons.sort((a, b) => on(b) - on(a));   // a holiday that's on comes first
   const sAll = seasons.flatMap((L) => L.lines.flat());
   const body = X.openSheet(`Unidex · ${got(all)}/${all.length}`, `<div class="dxTop">${tiers.map(([r, l]) => `<button data-tier="${r}" class="tier${TL.cls(l[0])}" style="${TL.vars(l[0], { unknown: true })}">${esc(TIER_LOOK[r].mark || '')} ${esc(TIER_LOOK[r].plural)}<small>${got(l)}/${l.length}</small></button>`).join('')}${sets.map((d) => (sets.length > 1 && d.title ? `<button data-land="${d.id}" class="set">${esc(d.title)}<small>${sum(d)}</small></button>` : '') + d.lands.map((L) => `<button data-land="${d.id}_${L.id}" style="border-color:${LANDS[L.id].colour}">${esc(LANDS[L.id].name)}<small>${count(L)}</small></button>`).join('')).join('')}${seasons.length ? `<button data-land="season" style="border-color:${seasons[0].holiday.colour}">Seasonal<small>${got(sAll)}/${sAll.length}</small></button>` : ''}</div>
-    <div id="dxAll">${sets.map((d) => (d.title ? `<h3 class="dxSet" id="dx_${d.id}"><span>${esc(d.title)}</span><small>${sum(d)}</small></h3>` : '') + d.lands.map((L) => `<section class="dxLand" id="dx_${d.id}_${L.id}"><h4 style="color:${LANDS[L.id].colour}"><span>${esc(LANDS[L.id].name)}</span><span>${count(L)}</span></h4><div class="dxLines">${L.lines.map((l) => row(l)).join('')}</div>${heroes(L).map((sp) => `<h4 class="tlH"><span>${esc(TL.mark(sp))} ${esc(RARITY[sp.rarity].label)} of ${esc(LANDS[L.id].name)} ${esc(TL.mark(sp))}</span></h4>${hero(S, sp)}`).join('')}${plain(L).length ? `<h4><span>${esc(D.singles || "Don't evolve")}</span></h4><div class="dxLines">${row(plain(L), true)}</div>` : ''}</section>`).join('')).join('')}
+    <div id="dxAll">${sets.map((d) => (d.title ? `<h3 class="dxSet" id="dx_${d.id}"><span>${esc(d.title)}</span><small>${sum(d)}</small></h3>` : '') + d.lands.map((L) => `<section class="dxLand" id="dx_${d.id}_${L.id}"><h4 style="color:${LANDS[L.id].colour}"><span>${esc(LANDS[L.id].name)}</span><span>${count(L)}</span></h4><div class="dxLines">${L.lines.map((l) => row(l)).join('')}${plain(L).length ? row(plain(L), true) : ''}</div>${heroes(L).map((sp) => `<h4 class="tlH"><span>${esc(TL.mark(sp))} ${esc(RARITY[sp.rarity].label)} of ${esc(LANDS[L.id].name)} ${esc(TL.mark(sp))}</span></h4>${hero(S, sp)}`).join('')}</section>`).join('')).join('')}
     ${seasons.length ? `<section class="dxLand" id="dx_season"><h4><span>${esc(D.seasonal || 'Seasonal Unis')}</span><span>${got(sAll)}/${sAll.length}</span></h4><p class="note" style="margin-top:0">They come only during their holiday event and are counted apart, so your Unidex can be complete without them. New ones appear here when their holiday starts.</p>${seasons.map((L) => `<h4 style="color:${L.holiday.colour}"><span>${esc(L.holiday.name)}<small style="display:block;font-weight:600;color:var(--mute)">${esc(HOL.whenText(L.id, t))}</small></span><span>${count(L)}</span></h4><div class="dxLines s4">${L.lines.map((l) => row(l)).join('')}</div>`).join('')}</section>` : ''}</div>
     <p class="note">Each row is one evolution line, first form to final form. Grey: seen, not caught yet. Gold frame: you've had every form. ${ART.shinyBadge(14)} You've had a shiny one.</p>`);
   const go = (el, up = 0) => { const sc = body.closest('.body') || body, jump = () => { sc.scrollTop += el.getBoundingClientRect().top - sc.getBoundingClientRect().top - (body.querySelector('.dxTop')?.offsetHeight || 0) - up; }; if (el) { jump(); requestAnimationFrame(jump); } };   // twice: rows get their real height once they are on screen

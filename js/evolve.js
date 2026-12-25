@@ -21,8 +21,8 @@
    onWalk(km), repair(save). Saves gain only optional fields:
    u.buddyKm, u.evoSnooze, S.dex, S.stats.evolved, S.stats.finalForms.
    ===================================================================== */
-import * as AU from './audio.js?v=20261225.0240';   // sounds (SOUND in data.js)
-import { DEV_TOOLS } from './dev-tools.js?v=20261225.0240';
+import * as AU from './audio.js?v=20261225.0242';   // sounds (SOUND in data.js)
+import { DEV_TOOLS } from './dev-tools.js?v=20261225.0242';
 
 const E = typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : { lines: [], times: {}, items: {}, wild: [1, 0, 0, 0] };
 const FORMS = typeof EVO_FORMS !== 'undefined' ? EVO_FORMS : [];
@@ -134,7 +134,8 @@ function repairDex(s) {
   for (const [id, n] of Object.entries(s.caught)) if (SP(id)) atLeast(id, (+n || 0) - (+s.caught[classicOf(id)] || 0));   // a base id also counts its classic
   for (const u of s.unis || []) { atLeast(u.sid, 1); if (u.evolvedAt) for (let p = SP(SP(u.sid)?.evo?.prev), i = 0; p; p = SP(p.evo?.prev), i++) if (!i || s.caught[p.id] > 0) atLeast(p.id, 1); }   // what you own now, and the forms it evolved through
 }
-/* Unidex order: land by land, each line first form to final form, then the land's Unis that don't evolve.
+/* Unidex order: land by land, each line first form to final form, then the land's leader Uni,
+   its group boss and last its Mythical.
    -> [{ id: land, lines: [[form, ...], ...], singles: [Uni, ...] }] */
 let SETS_ = null, NO = null;
 /* the Unidex sets (UNIDEX.sets in data.js), in order -> [{ id, title, lands: [as above] }]. A set with a `unis` list
@@ -144,7 +145,7 @@ export function dexSets() {
   const all = typeof ALL_UNIS !== 'undefined' ? ALL_UNIS : UNIS, extra = [...all, ...(typeof MYTHICALS !== 'undefined' ? MYTHICALS : [])].filter((u, i, a) => !u.evo && !u.holiday && a.indexOf(u) === i);
   const C = typeof UNIDEX !== 'undefined' ? UNIDEX.sets || [] : [], defs = C.some((d) => !d.unis) ? C : [...C, { id: 'rest', title: '' }], rest = defs.find((d) => !d.unis);
   const setOf = (u) => defs.find((d) => d.unis?.includes(u.id)) || rest;
-  SETS_ = defs.map((d) => ({ id: d.id, title: d.title || '', lands: LAND_ORDER.map((id) => ({ id, lines: UNIS.filter((u) => u.land === id && u.evo?.next && setOf(u) === d).map((u) => lineOf(u.id)), singles: extra.filter((u) => u.land === id && setOf(u) === d).sort((a, b) => (b.rarity === 'mythical') - (a.rarity === 'mythical')) })).filter((L) => L.lines.length || L.singles.length) })).filter((d) => d.lands.length);
+  SETS_ = defs.map((d) => ({ id: d.id, title: d.title || '', lands: LAND_ORDER.map((id) => ({ id, lines: UNIS.filter((u) => u.land === id && u.evo?.next && setOf(u) === d).map((u) => lineOf(u.id)), singles: extra.filter((u) => u.land === id && setOf(u) === d).sort((a, b) => (a.rarity === 'mythical') - (b.rarity === 'mythical')) })).filter((L) => L.lines.length || L.singles.length) })).filter((d) => d.lands.length);
   NO = new Map(); for (const d of SETS_) for (const L of d.lands) for (const sp of [...L.lines.flat(), ...L.singles]) NO.set(sp.id, NO.size + 1);
   SEASONS_ = (typeof HOLIDAYS !== 'undefined' ? HOLIDAYS : []).map((H) => ({ id: H.id, holiday: H, lines: HOLIDAY_UNIS.filter((u) => u.holiday === H.id).sort((a, b) => LAND_ORDER.indexOf(a.land) - LAND_ORDER.indexOf(b.land)).map((u) => lineOf(u.id)), singles: [] }));
   for (const L of SEASONS_) for (const sp of L.lines.flat()) NO.set(sp.id, NO.size + 1);   // numbered after all the others, so no old number changes

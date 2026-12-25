@@ -3079,7 +3079,6 @@ const UNIDEX = {
   numbers: true,             // show each form's number
   unknown: "???",            // the name of a form you haven't met
   seasonal: "Seasonal Unis",  // the heading above the holiday Unis (here and in the Unibox's Set sort)
-  singles: "Don't evolve",    // the heading above each land's Mythical, leader Uni and group boss
 };
 
 /* =====================================================================
