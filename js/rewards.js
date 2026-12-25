@@ -21,7 +21,7 @@
      p  the period it belongs to (a day, a week, an event), or '' for one that is never bundled
      a  1 when the notification has shown it     n  how many are in a bundle
    ===================================================================== */
-import { REWARDS as D } from './rewards-data.js?v=20261225.0252';
+import { REWARDS as D } from './rewards-data.js?v=20261225.0254';
 
 let X = null;   // from game.js: { S(), save(), toast(), openSheet(), closeSheet(), sfx(name), idle(), outfits: { item, grant, wear, iconHtml, rarity } }
 const SRC = {};
@@ -216,6 +216,7 @@ function splash(t) {
     if (!ready) { openAt = Date.now(); return finish(); }
     if (e.target.closest('.rwDone')) close();
   });
+  const lst = el.querySelector('.rwList'), more = () => lst.classList.toggle('more', lst.scrollHeight - lst.scrollTop - lst.clientHeight > 12); lst.addEventListener('scroll', more, { passive: true }); more();   // more below: the bottom fades
   X.sfx?.(P.sounds.open); timer = setTimeout(next, still ? 0 : 320); if (still) finish();
 }
 export const closeSplash = () => SPLASH?.close();
@@ -258,8 +259,10 @@ function injectCss() {
 .rwItem{width:92px;height:100%;padding:6px 4px;display:flex;flex-direction:column;align-items:center}.rwItem b{font-size:19px;line-height:1.1}.rwItem small{font-size:12px;line-height:1.15;color:var(--mute)}.rwGrid .rwPop{display:block}
 .rwFit{display:flex;align-items:center;gap:10px;padding:6px 10px;text-align:left;border-color:var(--rc)}.rwFit>div{flex:1;min-width:0}.rwFit b{display:block;line-height:1.15;font-size:16px}.rwFit small{font-size:12px;color:var(--mute)}.rwFit .btn{flex:none;min-height:44px;padding:4px 12px;font-size:15px}
 .rwPts{display:flex;align-items:center;gap:14px;padding:7px 14px;text-align:left}.rwPts b{font-size:20px;display:block;line-height:1.15}.rwPts small{font-size:13px;color:var(--mute)}
-.rwBig{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;align-items:center;text-align:left;padding:9px 14px}.rwBig>.facEmb{grid-row:1/9}.rwBig h3{margin:0;font-size:20px;line-height:1.15}.rwBig ul{margin:2px 0 0;padding-left:18px;font-size:13px;line-height:1.3}.rwBig>b{grid-column:1/-1;text-align:center}
+.rwBig{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;align-items:center;text-align:left;padding:9px 14px}.rwBig>.facEmb{grid-row:1/3}.rwBig:not(:has(ul)) h3{grid-row:1/3}.rwBig h3{margin:0;font-size:20px;line-height:1.15}.rwBig ul{margin:2px 0 0;padding-left:18px;font-size:13px;line-height:1.3}.rwBig>b{grid-column:1/-1;text-align:center}
 .rwDone{margin-top:12px;min-width:190px;min-height:50px;flex:none;font-size:18px}.rwDone.wait{background:rgba(255,255,255,.14);color:#fff;border-color:transparent;box-shadow:none;font-size:15px}
+.rwList.more{-webkit-mask:linear-gradient(#000 calc(100% - 44px),transparent);mask:linear-gradient(#000 calc(100% - 44px),transparent)}
+@media (max-width:350px),(max-height:620px){.rwIn h2{font-size:30px}.rwFrom{font-size:13.5px;margin:2px 0 6px}.rwList{gap:7px}.rwCol,.rwGrid{gap:7px}.rwGrid{gap:6px}.rwItem{width:84px;padding:4px 2px}.rwItem svg{width:38px;height:38px}.rwItem b{font-size:17px}.rwItem small{font-size:11px}.rwFit,.rwBig,.rwPts{padding-top:4px;padding-bottom:5px}.rwFit b{font-size:15px}.rwPts b{font-size:18px}.rwDone{margin-top:8px;min-height:46px}}
 @media (prefers-reduced-motion:reduce){.rwRays,.rwBtn,#rwAlert,.rwIn h2{animation:none}.rwPop{opacity:1;transform:none}}`;
   document.head.appendChild(st);
 }
