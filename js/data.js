@@ -592,15 +592,15 @@ const MOVE_INFO = {
   // your own line for one move, in place of the written one:  moveId: "A few plain words",
   custom: {},
   screen: {
-    title: "{uni} can learn {move}!",
-    isNew: "New",
+    title: "New move for {uni}",
     pick: "Tap the move to forget",
     skip: "Don't learn",
     wait: "Pick a move",          // the right button until a move is tapped
     forget: "Forget {move}",      // ... and after
     power: "Power", hits: "Hits", // the two numbers; "Hits" = how often it lands
     noPower: "–",                 // shown as power for moves that do no damage
-    sameType: "Same type +25%",   // the Uni shares the move's type (the bonus itself is in js/pvp.js)
+    bonus: "+25%",                // after the type when the Uni shares it (the bonus itself is in js/pvp.js)
+    bonusHint: "+25% = same type as {uni}",   // what that means, shown once
     learned: "{uni} learned {move}! {what}",   // a Uni with a free place learns it by itself
     learnedMs: 4200,              // how long that line stays (a tap moves on in battle)
   },
@@ -613,13 +613,13 @@ const MOVE_INFO = {
     buff: "Raises its {stat} by {pct}",
     debuff: "Lowers the foe's {stat} by {pct}",
   },
-  // sure = it always happens on a hit, maybe = only sometimes, means = what the status does (numbers from STATUS)
+  // sure = it always happens on a hit, maybe = only sometimes, means = what that does to the foe, shown in brackets (numbers from STATUS)
   status: {
-    burn:      { sure: "Burns the foe",         maybe: "{chance} chance to burn the foe",     means: "it loses {tick} HP a turn, hits {weaker} weaker" },
-    poison:    { sure: "Poisons the foe",       maybe: "{chance} chance to poison the foe",   means: "it loses {tick} HP a turn" },
-    sleep:     { sure: "Puts the foe to sleep", maybe: "{chance} chance to put the foe to sleep", means: "it can't move for {turns} turns" },
-    paralysis: { sure: "Paralyses the foe",     maybe: "{chance} chance to paralyse the foe", means: "it has {slower} less Agility, {skip} chance to lose a turn" },
-    freeze:    { sure: "Freezes the foe",       maybe: "{chance} chance to freeze the foe",   means: "it can't move until it thaws" },
+    burn:      { sure: "Burns the foe",         maybe: "{chance} chance to burn",         means: "loses {tick} HP a turn, hits {weaker} weaker" },
+    poison:    { sure: "Poisons the foe",       maybe: "{chance} chance to poison",       means: "loses {tick} HP a turn" },
+    sleep:     { sure: "Puts the foe to sleep", maybe: "{chance} chance to cause sleep", means: "{turns} turns" },
+    paralysis: { sure: "Paralyses the foe",     maybe: "{chance} chance to paralyse",     means: "{slower} less Agility, loses {skip} of its turns" },
+    freeze:    { sure: "Freezes the foe",       maybe: "{chance} chance to freeze",       means: "can't move until it thaws" },
   },
 };
 

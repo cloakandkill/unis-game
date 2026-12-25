@@ -30,13 +30,14 @@ A change in `MOVE_INFO` doesn't.
 | `screen` | Title, buttons and small labels. `learned` is the message when there was a free place, `learnedMs` how long it stays (1000 = 1 second) |
 | `stats` | The names of Attack, Defence and Agility |
 | `effects` | One line for each kind of `effect`, and `none` for a move that only does damage |
-| `status` | For burn, poison, sleep, paralysis and freeze: `sure` (always), `maybe` (a chance), `means` (what it does to the foe) |
+| `status` | For burn, poison, sleep, paralysis and freeze: `sure` (always), `maybe` (a chance), `means` (what that does to the foe, in brackets) |
 
 Words in `{curly}` brackets are filled in by the game. You can move them or leave them out:
 
 | Where | You can use |
 |---|---|
 | `screen.title`, `screen.learned` | `{uni}` `{move}`, and `{what}` in `learned` |
+| `screen.bonusHint` | `{uni}` |
 | `screen.forget` | `{move}` |
 | `effects` | `{pct}`, and `{stat}` in `buff` and `debuff` |
 | `status.*.maybe` | `{chance}` |
@@ -44,12 +45,12 @@ Words in `{curly}` brackets are filled in by the game. You can move them or leav
 
 - The percentage for raising or lowering a stat is for one use from normal: 1 stage up is 50%, 2 are 100%; 1 down is
   33%, 2 are 50%.
-- "Same type +25%" shows on a damage move of the Uni's own type. The bonus is in `damageRange` and `applyTurn`
-  (`js/pvp.js`) and `doMove` (`js/game.js`); if you change it there, change `screen.sameType` too.
+- "+25%" after the type shows on a damage move of the Uni's own type. The bonus is in `damageRange` and `applyTurn`
+  (`js/pvp.js`) and `doMove` (`js/game.js`); if you change it there, change `screen.bonus` and `screen.bonusHint` too.
 
 ## Look at it
 
 Open `moves.html` on the website: pick a Uni, a move, light or dark and a phone size. **Every move** lists all the
-lines. Links work too: `moves.html?uni=vampnoctis&move=toxicspores&theme=dark&w=320&h=454&pick=1`.
+lines. Links work too: `moves.html?uni=mandrook&move=toxicspores&theme=dark&w=320&h=454&pick=1`.
 
 Code and styles: `js/move-info.js`; the choice itself is `learnMove()` in `js/game.js`.

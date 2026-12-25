@@ -7,7 +7,7 @@
    Every line is written from the numbers the battles use (MOVES,
    STATUS_MOVES, STATUS), so it can't say something else than what happens.
 
-     effects(id)                    ["30% chance to burn: loses 1/16 HP a turn, hits 25% weaker"]
+     effects(id)                    ["30% chance to burn (loses 1/16 HP a turn, hits 25% weaker)"]
      learnHtml(name, types, moves, id)  the screen: the new move on top, the moves it knows below
      wire(box)                      the taps on that screen. Its right button gives back the move to
                                     forget, the left one "" (game.js card() and learnMove())
@@ -22,7 +22,7 @@ const pct = (x) => Math.round(x * 100) + '%';
 /* one use of a stat move, from normal: up 1 step = +50%, 2 = +100%; down 1 = -33%, 2 = -50% (STAGE in game.js and pvp.js) */
 const up = (n) => pct(n / 2), down = (n) => pct(1 - 2 / (2 + n));
 
-/* the status a move can cause: { act: "30% chance to burn", means: "loses ..." } or null */
+/* the status a move can cause: { act: "30% chance to burn", means: "loses 1/16 HP a turn, ..." } or null */
 function statusWords(id) {
   const s = moveStatus(MOVES[id], id); if (!s) return null;
   const S = STATUS.list[s.k]; if (!S) return null;
@@ -39,7 +39,7 @@ export function effects(id, brief = false) {
   if (e.drain) out.push(fill(W.drain, { pct: pct(e.drain) }));
   if (e.buff) out.push(fill(W.buff, { stat: st[e.buff], pct: up(e.stages) }));
   if (e.debuff) out.push(fill(W.debuff, { stat: st[e.debuff], pct: down(e.stages) }));
-  const s = statusWords(id); if (s) out.push(s.act + (s.means && !brief ? ': ' + s.means : ''));
+  const s = statusWords(id); if (s) out.push(s.act + (s.means && !brief ? ` (${s.means})` : ''));
   return out;
 }
 export function learnedText(name, id) {
@@ -57,6 +57,7 @@ const CSS = `
 #modal.learn .mvPick{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--mute);text-align:center}
 #modal.learn .btns{flex:none;flex-wrap:nowrap;padding:8px 12px 12px;border-top:2px dashed color-mix(in srgb,var(--txt) 20%,transparent)}
 #modal.learn .btns .btn{flex:1 1 0;min-width:0;padding:6px 8px;line-height:1.15}
+#modal.learn .mvPick small{display:block;font-size:11.5px;font-weight:500}
 .mvCard{display:block;width:100%;text-align:left;border:2.5px solid color-mix(in srgb,var(--txt) 22%,transparent);border-left:7px solid var(--c);border-radius:12px;background:var(--panel2);color:var(--txt);padding:5px 9px 6px;margin:0 0 6px}
 .mvList .mvCard:last-child{margin-bottom:0}
 .mvCard.new{border-color:#f0a800;border-left-color:var(--c);margin:0}
@@ -64,21 +65,22 @@ const CSS = `
 .mvCard .mvName{flex:1;min-width:0;font-size:16px;font-weight:700;line-height:1.15}
 .mvCard .mvNum{flex:none;min-width:42px;text-align:center;font-size:16px;font-weight:700;line-height:1.05}.mvCard .mvNum small{display:block;font-size:10px;font-weight:600;color:var(--mute)}
 .mvCard .mvDoes{font-size:13px;line-height:1.35;margin-top:2px}
-.mvCard .tag{line-height:15px;padding:0 6px;margin-right:4px;vertical-align:1px}.mvCard .tag.same{background:none;color:var(--txt);border:1.5px solid var(--c);line-height:12px}.mvCard .tag.isNew{background:#ffd84a;color:#1e1a24;margin:0 0 0 6px}
+.mvCard .tag{line-height:15px;padding:0 6px;margin-right:4px;vertical-align:1px}
 .mvCard[aria-checked=true]{border-color:#e8402a;background:color-mix(in srgb,#e8402a 16%,var(--panel2))}.mvCard[aria-checked=true] .mvName{text-decoration:line-through;text-decoration-thickness:2px}
 @media (max-height:430px){#modal.learn .box{display:block;overflow-y:auto}#modal.learn .mvList{overflow:visible}}`;
 function ensureCss() { if (document.getElementById('mvCss')) return; const st = document.createElement('style'); st.id = 'mvCss'; st.textContent = CSS; document.head.appendChild(st); }
 
+const boosted = (id, types) => MOVES[id].power > 0 && types.includes(MOVES[id].type);   // a damage move of the Uni's own type
 function cardHtml(id, types, isNew) {
   const mv = MOVES[id], S = I().screen, T = TYPES[mv.type], fx = effects(id), el = isNew ? 'div' : 'button';
   return `<${el} class="mvCard${isNew ? ' new' : ''}" style="--c:${T.colour}"${isNew ? '' : ` type="button" role="radio" aria-checked="false" data-m="${esc(id)}"`}>
-    <div class="mvRow"><div class="mvName">${esc(mv.name)}${isNew ? `<span class="tag isNew">${esc(S.isNew)}</span>` : ''}</div><div class="mvNum"><small>${esc(S.power)}</small>${mv.power || esc(S.noPower)}</div><div class="mvNum"><small>${esc(S.hits)}</small>${mv.acc}%</div></div>
-    <div class="mvDoes"><span class="tag" style="background:${T.colour}">${esc(T.label)}</span>${mv.power && types.includes(mv.type) ? `<span class="tag same">${esc(S.sameType)}</span>` : ''}${esc((fx.length ? fx : [I().effects.none]).join('. '))}</div></${el}>`;
+    <div class="mvRow"><div class="mvName">${esc(mv.name)}</div><div class="mvNum"><small>${esc(S.power)}</small>${mv.power || esc(S.noPower)}</div><div class="mvNum"><small>${esc(S.hits)}</small>${mv.acc}%</div></div>
+    <div class="mvDoes"><span class="tag" style="background:${T.colour}">${esc(T.label)}${boosted(id, types) ? ' ' + esc(S.bonus) : ''}</span>${esc((fx.length ? fx : [I().effects.none]).join('. '))}</div></${el}>`;
 }
 export function learnHtml(name, types, moves, id) {
   const S = I().screen;
   return `<div class="mvTop"><h3 id="mvTitle">${esc(fill(S.title, { uni: name, move: MOVES[id].name }))}</h3>${cardHtml(id, types, true)}</div>
-    <div class="mvList" role="radiogroup" aria-label="${esc(S.pick)}"><p class="mvPick">${esc(S.pick)}</p>${moves.map((m) => cardHtml(m, types, false)).join('')}</div>
+    <div class="mvList" role="radiogroup" aria-label="${esc(S.pick)}"><p class="mvPick">${esc(S.pick)}${S.bonusHint && [id, ...moves].some((m) => boosted(m, types)) ? `<small>${esc(fill(S.bonusHint, { uni: name }))}</small>` : ''}</p>${moves.map((m) => cardHtml(m, types, false)).join('')}</div>
     <div class="btns"><button class="btn" data-v="">${esc(S.skip)}</button><button class="btn" id="mvGo" data-v="" disabled>${esc(S.wait)}</button></div>`;
 }
 /* first tap picks a move, the button then says which one goes: a forgotten move doesn't come back */
