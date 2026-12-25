@@ -11,7 +11,7 @@
    Drawing helpers: js/line-kit.js. Minigames: js/line-<id>.js.
    Guide: docs/LINE-MODE.md. Preview: line.html
    ===================================================================== */
-import * as K from './line-kit.js?v=20261225.0506';
+import * as K from './line-kit.js?v=20261225.0509';
 
 let A = null, X = null, D = null, T = null, root = null, view = null, sel = null, raf = 0, last = 0, GM = null, R = null, Q = null, rounds = 0, note = '';
 const $ = (s) => root.querySelector(s), esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -156,7 +156,7 @@ export function play(id = sel) {
   const g = def(id); sel = id; const l = A.state(); view = 'round'; X.sfx('tap');
   const max = g.stars[2] * 1.08;
   root.innerHTML = `<div class="lnCol" style="max-width:none;background:#151020"><div class="lnStage"><canvas role="img" aria-label="${esc(g.name)}"></canvas></div>
-    <div class="lnHud"><button type="button" class="lnX" data-pause aria-label="${esc(T.paused)}">${PAUSE}</button><div class="lnScore"><span id="lnN">0</span><div class="lnMeter"><i></i>${g.stars.map((n) => `<span style="position:absolute;left:${n / max * 100}%">${STAR(0, 21)}</span>`).join('')}</div></div>
+    <div class="lnHud"><button type="button" class="lnX" data-pause aria-label="${esc(T.pause)}">${PAUSE}</button><div class="lnScore"><span id="lnN">0</span><div class="lnMeter"><i></i>${g.stars.map((n) => `<span style="position:absolute;left:${n / max * 100}%">${STAR(0, 21)}</span>`).join('')}</div></div>
       <div class="lnClock"><b class="${g.seconds ? '' : 'mv'}"></b></div></div></div>`;
   const cv = $('.lnStage canvas'); R = { g, cv, c: cv.getContext('2d'), wait: 2.2, touch: 0, state: 'ready', shown: {}, max }; fit();
   const buddy = team()[0] || K.sprite('howlpup');

@@ -119,7 +119,7 @@ const LINE = {
     play: "Play", again: "Again", other: "Back to the line", stop: "Stop here", stopNote: "You keep the stars you have so far.", resume: "Keep playing",
     moves: "moves", ready: "Ready?", go: "Go!", timeUp: "Time!", finished: "Done!",
     guest: "Waiting in this line: {name}", stopGift: "{n} stars: {gift}", stopVisit: "{n} stars: a line-only Uni from {land} joins in", anyAmulet: "a random amulet",
-    paused: "Paused", pausedNote: "Take your time, your round waits here.",
+    pause: "Pause", paused: "Paused", pausedNote: "Take your time, your round waits here.",
     walking: "On the move!", walkingNote: "Looks like the line is moving. Eyes up, your round waits here.",
     lookUp: "Good moment to look up: is the line moving?",
     newBest: "New best!", best: "Best {n}", noStar: "So close! {n} more points for a star.",

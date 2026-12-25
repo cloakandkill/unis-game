@@ -4,14 +4,14 @@
      with a made-up player: all buttons work, nothing is saved, no sign-in, no 3D. After you change js/line-data.js, open this page.
      line.html?phone=small&show=windows&theme=dark
        phone   android, iphone, small, short, side (a phone on its side)     theme   light, dark (default: both)
-       show    hub, park, visitor, full, how, pause, walk, res0, res1, res2, res3, resgift, resvisit, or the id of a minigame (default: the main four)
+       show    hub, park, visitor, full, how, pause, walk, res0, res1, res2, res3, resgift, resvisit, or the id of a minigame (default: the main four), or games: all five minigames
        land    whose line and minigame: gloom, dragon, arcane, pixel, hub
        auto=0  a minigame waits for you instead of playing itself -->
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>body{margin:0;padding:14px;background:#8a8694;font:15px 'Fredoka',system-ui,sans-serif}#bar{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:12px}#bar select{font:inherit;padding:6px}
 #out{display:flex;flex-wrap:wrap;gap:14px}figure{margin:0}figcaption{font-weight:600;margin-bottom:4px}iframe{border:0;border-radius:14px;display:block;background:#444}</style></head><body>
 <div id="bar"><label>Phone <select id="phone"><option value="android">Android, 360 x 740</option><option value="iphone">iPhone, 390 x 760</option><option value="small">Small iPhone, 320 x 568</option><option value="short">Short screen, 360 x 600</option><option value="side">On its side, 740 x 360</option></select></label>
-<label>Showing <select id="show"><option value="">The main four</option><option value="hub">The line</option><option value="park">The line in the park</option><option value="visitor">A visitor and a prize wait</option><option value="full">End of the line</option><option value="how">First time in a game</option><option value="pause">Paused</option><option value="walk">Paused: walking</option><option value="res0">Result, no star</option><option value="res1">Result, 1 star</option><option value="res2">Result, 2 stars</option><option value="res3">Result, 3 stars</option><option value="resgift">Result with a prize</option><option value="resvisit">Result with a visitor</option></select></label>
+<label>Showing <select id="show"><option value="">The main four</option><option value="games">All the games</option><option value="hub">The line</option><option value="park">The line in the park</option><option value="visitor">A visitor and a prize wait</option><option value="full">End of the line</option><option value="how">First time in a game</option><option value="pause">Paused</option><option value="walk">Paused: walking</option><option value="res0">Result, no star</option><option value="res1">Result, 1 star</option><option value="res2">Result, 2 stars</option><option value="res3">Result, 3 stars</option><option value="resgift">Result with a prize</option><option value="resvisit">Result with a visitor</option></select></label>
 <label>Mode <select id="theme"><option value="">Light and dark</option><option>light</option><option>dark</option></select></label> <label>Land <select id="land"></select></label></div><div id="out">Loading...</div>
 <script src="js/data.js"></script><script src="js/holidays-data.js"></script><script src="js/line-data.js"></script>
 <script type="module">
@@ -45,7 +45,7 @@ if (/^res/.test(show)) { P.play(game.id); const n = show === 'res0' ? game.stars
 for (const g of LINE.games) $('show').append(new Option('Game: ' + g.name, g.id));
 for (const l of LAND_ORDER) $('land').append(new Option(LANDS[l].name, l)); $('land').value = 'gloom'; for (const k of ['phone', 'show', 'theme', 'land']) { if (q.get(k)) $(k).value = q.get(k); $(k).onchange = draw; }
 function draw() {
-  const shows = $('show').value ? [$('show').value] : ['hub', 'windows', 'resvisit', 'visitor'], themes = $('theme').value ? [$('theme').value] : ['light', 'dark']; $('out').textContent = '';
+  const shows = $('show').value === 'games' ? LINE.games.map((g) => g.id) : $('show').value ? [$('show').value] : ['hub', 'windows', 'resvisit', 'visitor'], themes = $('theme').value ? [$('theme').value] : ['light', 'dark']; $('out').textContent = '';
   for (const t of themes) for (const s of shows) { const g = document.createElement('figure'); g.innerHTML = `<figcaption>${[...$('show').options].find((o) => o.value === s)?.text}, ${t}</figcaption>`; g.append(phone(s, t, SIZE[$('phone').value], $('land').value)); $('out').append(g); }
 }
 draw();
