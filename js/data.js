@@ -1099,7 +1099,7 @@ const TUNING = {
     factionSide: "right",   // the faction and leaderboard button: "right" (above auto battle) or "left" (above the amulet). With no room there it moves to the other side by itself
     buttonGap: 12,          // space between that button and the round one under it
     colours: {              // light = phones in light mode, dark = phones in dark mode. Keep `line` and `ico` strongly different from `fill`
-      light: { fill: "#fffaf0", text: "#1e1a24", line: "#1e1a24", drop: "#1e1a24", halo: "rgba(255,250,240,.8)", ico: "#1e1a24" },
+      light: { fill: "#fffaf0", text: "#1e1a24", line: "#1e1a24", drop: "#1e1a24", halo: "rgba(255,250,240,.45)", ico: "#1e1a24" },
       dark:  { fill: "#3a3050", text: "#ffffff", line: "#e9defc", drop: "#a594c9", halo: "rgba(12,8,18,.85)",   ico: "#f4eefc" },
     },                      // fill: the button, text: its words, line: its edge, drop: the thick bottom edge, halo: a thin ring outside it that keeps it clear on any map, ico: icon outlines
   },
