@@ -1,5 +1,5 @@
 /* =====================================================================
-   EPIC — ONLINE (Firebase)
+   Uni-mons — ONLINE (Firebase)
    Accounts, friends, chat, trading, friend battles and cloud saves use a
    free Firebase project. Fill in js/config.js (see SETUP.md). Until then
    the game runs in local mode: everything saves in this browser and the

@@ -30,7 +30,7 @@ Editing on GitHub from a phone works too: add the line, commit, and the website 
 - Inside the words, use `'` or `\"` instead of a plain `"`.
 - Write for players: say what they can do now and where to find it. Leave out developer tools, passwords, friend codes, player names and links.
 - To fix a typo in a note that's already live, change the words and keep the `id`: players who read it don't get it again. To show it to everyone again, give it a new `id`.
-- Only a change nobody would notice? Skip the note. After such an update players see "You're on the newest version of EPIC" instead (`quietText`).
+- Only a change nobody would notice? Skip the note. After such an update players see "You're on the newest version of Uni-mons" instead (`quietText`).
 
 ## How the pop-up behaves
 

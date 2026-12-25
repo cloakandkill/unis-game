@@ -1,5 +1,5 @@
 /* =====================================================================
-   EPIC — PARK LANDMARKS
+   Uni-mons — PARK LANDMARKS
    Places the big set pieces from LANDMARK_MODELS (data.js) on the 3D map:
    Frankenstein's manor, the Viking hall, the Ministry, the castle
    mountain, the carousel, the coaster, the hotel ...
@@ -14,7 +14,7 @@
    ===================================================================== */
 import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { toonMat, buildScenery, registerInk, registerTint } from './models.js?v=20261225.0627';
+import { toonMat, buildScenery, registerInk, registerTint } from './models.js?v=20261225.0641';
 
 const DIR = 'models/landmarks/';
 const DEG = Math.PI / 180;

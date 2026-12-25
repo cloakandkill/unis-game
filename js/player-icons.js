@@ -1,5 +1,5 @@
 /* =====================================================================
-   EPIC — THE DRAWN PLAYER ICONS                    (guide: docs/OUTFITS.md, "Drawn player icons")
+   Uni-mons — THE DRAWN PLAYER ICONS                    (guide: docs/OUTFITS.md, "Drawn player icons")
    The little cartoon portraits: name chip, menu, friends, chat, trades, leaderboards, saved looks. Every hairstyle,
    hat and face has its own small drawing here, in one place and in one style. See them all in players.html.
 

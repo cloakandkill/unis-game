@@ -1,5 +1,5 @@
 /* =====================================================================
-   EPIC — REWARDS YOU CLAIM: SETTINGS
+   Uni-mons — REWARDS YOU CLAIM: SETTINGS
    ---------------------------------------------------------------------
    Everything that earns a reward (daily quests, faction missions, ranks,
    best faction prizes, event tasks, outfit challenges) puts it in one

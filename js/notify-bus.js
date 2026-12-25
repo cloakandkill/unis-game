@@ -1,4 +1,4 @@
-/* EPIC — NOTIFICATIONS: the little wire between the game and js/notify.js.
+/* Uni-mons — NOTIFICATIONS: the little wire between the game and js/notify.js.
    Any part of the game can use it without knowing how notifications work (docs/NOTIFICATIONS.md, "Add a notification"):
      tell('message', { to })          I just did something a friend should hear about: the sender tells their phone
      live('trade', { who, name })     something just happened to me: shows if the game is open but not on screen

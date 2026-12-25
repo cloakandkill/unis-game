@@ -1,5 +1,5 @@
 /* =====================================================================
-   EPIC: LINE MODE, the drawing kit every minigame uses
+   Uni-mons: LINE MODE, the drawing kit every minigame uses
    ---------------------------------------------------------------------
    A minigame draws on one canvas that is always W = 390 wide and k.H high
    (about 600 to 860), whatever the phone. The kit gives it:

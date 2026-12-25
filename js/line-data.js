@@ -1,5 +1,5 @@
 /* =====================================================================
-   EPIC: LINE MODE (something to play while you wait in a ride line)
+   Uni-mons: LINE MODE (something to play while you wait in a ride line)
    ---------------------------------------------------------------------
    Everything a designer changes is in this one file:
      1. LINE.stops, parkStops   what a day in line gives, and when it ends

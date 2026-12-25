@@ -1,5 +1,5 @@
 /* =====================================================================
-   EPIC — THE CUSTOMIZE SCREEN: SETTINGS                 (guide: docs/OUTFITS.md, "The Customize screen")
+   Uni-mons — THE CUSTOMIZE SCREEN: SETTINGS                 (guide: docs/OUTFITS.md, "The Customize screen")
    Everything a designer may want to change about the screen where players dress up: the tabs, what each
    one shows, how the camera frames it, how many looks can be saved. The pieces themselves are in js/data.js
    (OUTFITS, CHALLENGES) and js/holidays-data.js. See a change at once in customize.html.

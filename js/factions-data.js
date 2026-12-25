@@ -1,5 +1,5 @@
 /* =====================================================================
-   EPIC — FACTIONS & LEADERBOARDS: SETTINGS
+   Uni-mons — FACTIONS & LEADERBOARDS: SETTINGS
    ---------------------------------------------------------------------
    Everything you'd usually change about faction points, missions, ranks,
    the best faction and the leaderboards is in this file. Edit it on

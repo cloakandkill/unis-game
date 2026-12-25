@@ -1,5 +1,5 @@
 /* =====================================================================
-   EPIC — HOLIDAY EVENTS: dates, seasonal Unis, outfits, gifts and tasks
+   Uni-mons — HOLIDAY EVENTS: dates, seasonal Unis, outfits, gifts and tasks
    (the only file you need to add or change a holiday; guide: docs/HOLIDAYS.md)
 
    Loaded right after data.js. The code that runs it is js/holidays.js and

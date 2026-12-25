@@ -6,47 +6,47 @@
    battle · catching · team/bag/dex sheets · friends & trading · boot
    ===================================================================== */
 import * as THREE from 'three';
-import * as AMU from './amulets.js?v=20261225.0627';   // amulets that call Unis of a kind (AMULETS in data.js)
-import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261225.0627';
-import { connect } from './net.js?v=20261225.0627';
-import { tickAnims } from './models.js?v=20261225.0627';
-import { FIREBASE, DEV } from './config.js?v=20261225.0627';
-import { DEV_TOOLS } from './dev-tools.js?v=20261225.0627';
-import * as DIAG from './diag.js?v=20261225.0627';
-import * as PERM from './perms.js?v=20261225.0627';
-import { resolveLandmarks } from './landmarks.js?v=20261225.0627';
-import * as OUT from './outfits.js?v=20261225.0627';
-import * as LEAD from './leaders.js?v=20261225.0627';   // land leaders (LEADERS in data.js)
-import * as AU from './audio.js?v=20261225.0627';   // music, Uni cries and sound effects, made in code (SOUND in data.js)
-import * as TU from './tutorial.js?v=20261225.0627';   // the short tutorial for new players (TUTORIAL in data.js)
-import * as PH from './photo.js?v=20261225.0627';   // AR photo mode (PHOTO in data.js)
-import * as NW from './news.js?v=20261225.0627';   // News: patch notes and the "What's new" pop-up after an update (js/patch-notes.js)
-import * as QU from './quests.js?v=20261225.0627';   // daily quests (QUESTS in data.js)
-import * as STA from './status.js?v=20261225.0627';   // battle status effects: burn, poison, sleep, paralysis, freeze (STATUS in data.js)
-import * as PL from './places.js?v=20261225.0627';   // healing springs and boss platforms on the real map (REAL_PLACES in data.js)
-import * as RAID from './raids.js?v=20261225.0627';   // ritual bosses (RAIDS in data.js)
-import { WM } from './worldmap.js?v=20261225.0627';
-import { paintParkMap, themeOf } from './themes.js?v=20261225.0627';
-import * as EV from './events.js?v=20261225.0627';
-import * as EVO from './evolve.js?v=20261225.0627';
-import * as UB from './unibox.js?v=20261225.0627';
-import * as TM from './team.js?v=20261225.0627';
-import * as DEX from './unidex.js?v=20261225.0627';
-import * as SOC from './social.js?v=20261225.0627';
-import * as AUTH from './auth.js?v=20261225.0627';
-import * as MY from './mythic.js?v=20261225.0627';
-import { boxHtml, infoLine, tapBoxes, shrinkBoxes } from './battle-boxes.js?v=20261225.0627';   // the battle's info boxes
-import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261225.0627';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
-import * as FAC from './factions.js?v=20261225.0627';   // faction points, missions, ranks, best faction and leaderboards (js/factions-data.js)
-import * as TK from './takeovers.js?v=20261225.0627';   // faction takeovers: battle for landmarks and fly your faction's flag (js/takeovers-data.js)
-import * as COINS from './coin-menu.js?v=20261225.0627';   // the catch screen's coin button and coin list (drawing only; the odds come from catchChance below)
-import * as RM from './rarity-mark.js?v=20261225.0627';   // the rarity badge on items (ITEMS[id].rarity, RARITY in data.js)
-import { fitLandName, watchHud } from './hud.js?v=20261225.0627';   // the map screen's buttons: positions and colours (TUNING.hud in data.js)
-import * as RANK from './ranked.js?v=20261225.0627';   // ranked battles and the weekly ladder (js/ranked-data.js)
-import * as LM from './line.js?v=20261225.0627';   // Line Mode: minigames for ride lines and the Unis that wait there (js/line-data.js)
-import * as BB from './buddy.js?v=20261225.0627';   // buddy bond: feed, pet and play with your buddy (js/buddy-data.js)
-import * as RW from './rewards.js?v=20261225.0627';   // rewards you claim: the notification, Claim all and the reward splash (js/rewards-data.js)
-import * as NT from './notify.js?v=20261225.0627';   // notifications: the page, permission, reminders (js/notify-data.js)
+import * as AMU from './amulets.js?v=20261225.0641';   // amulets that call Unis of a kind (AMULETS in data.js)
+import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261225.0641';
+import { connect } from './net.js?v=20261225.0641';
+import { tickAnims } from './models.js?v=20261225.0641';
+import { FIREBASE, DEV } from './config.js?v=20261225.0641';
+import { DEV_TOOLS } from './dev-tools.js?v=20261225.0641';
+import * as DIAG from './diag.js?v=20261225.0641';
+import * as PERM from './perms.js?v=20261225.0641';
+import { resolveLandmarks } from './landmarks.js?v=20261225.0641';
+import * as OUT from './outfits.js?v=20261225.0641';
+import * as LEAD from './leaders.js?v=20261225.0641';   // land leaders (LEADERS in data.js)
+import * as AU from './audio.js?v=20261225.0641';   // music, Uni cries and sound effects, made in code (SOUND in data.js)
+import * as TU from './tutorial.js?v=20261225.0641';   // the short tutorial for new players (TUTORIAL in data.js)
+import * as PH from './photo.js?v=20261225.0641';   // AR photo mode (PHOTO in data.js)
+import * as NW from './news.js?v=20261225.0641';   // News: patch notes and the "What's new" pop-up after an update (js/patch-notes.js)
+import * as QU from './quests.js?v=20261225.0641';   // daily quests (QUESTS in data.js)
+import * as STA from './status.js?v=20261225.0641';   // battle status effects: burn, poison, sleep, paralysis, freeze (STATUS in data.js)
+import * as PL from './places.js?v=20261225.0641';   // healing springs and boss platforms on the real map (REAL_PLACES in data.js)
+import * as RAID from './raids.js?v=20261225.0641';   // ritual bosses (RAIDS in data.js)
+import { WM } from './worldmap.js?v=20261225.0641';
+import { paintParkMap, themeOf } from './themes.js?v=20261225.0641';
+import * as EV from './events.js?v=20261225.0641';
+import * as EVO from './evolve.js?v=20261225.0641';
+import * as UB from './unibox.js?v=20261225.0641';
+import * as TM from './team.js?v=20261225.0641';
+import * as DEX from './unidex.js?v=20261225.0641';
+import * as SOC from './social.js?v=20261225.0641';
+import * as AUTH from './auth.js?v=20261225.0641';
+import * as MY from './mythic.js?v=20261225.0641';
+import { boxHtml, infoLine, tapBoxes, shrinkBoxes } from './battle-boxes.js?v=20261225.0641';   // the battle's info boxes
+import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261225.0641';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
+import * as FAC from './factions.js?v=20261225.0641';   // faction points, missions, ranks, best faction and leaderboards (js/factions-data.js)
+import * as TK from './takeovers.js?v=20261225.0641';   // faction takeovers: battle for landmarks and fly your faction's flag (js/takeovers-data.js)
+import * as COINS from './coin-menu.js?v=20261225.0641';   // the catch screen's coin button and coin list (drawing only; the odds come from catchChance below)
+import * as RM from './rarity-mark.js?v=20261225.0641';   // the rarity badge on items (ITEMS[id].rarity, RARITY in data.js)
+import { fitLandName, watchHud } from './hud.js?v=20261225.0641';   // the map screen's buttons: positions and colours (TUNING.hud in data.js)
+import * as RANK from './ranked.js?v=20261225.0641';   // ranked battles and the weekly ladder (js/ranked-data.js)
+import * as LM from './line.js?v=20261225.0641';   // Line Mode: minigames for ride lines and the Unis that wait there (js/line-data.js)
+import * as BB from './buddy.js?v=20261225.0641';   // buddy bond: feed, pet and play with your buddy (js/buddy-data.js)
+import * as RW from './rewards.js?v=20261225.0641';   // rewards you claim: the notification, Claim all and the reward splash (js/rewards-data.js)
+import * as NT from './notify.js?v=20261225.0641';   // notifications: the page, permission, reminders (js/notify-data.js)
 {
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1742,12 +1742,12 @@ function showMenu() {
     <h4>Leader badges</h4>${LEAD.menuRow()}
     <h4>Eggs</h4>${eggsButton()}
     <h4>Events</h4>${EV.menuRow()}
-    <h4>Location</h4><p class="note">${gpsActive() ? `Using GPS (accurate to about ${Math.round(GPS.acc || 0)} m). ${GPS.real ? 'You\'re away from the park, so you play on the real map around you: walk to move. Wild Unis come from the land that suits each place (water, parks, shops, schools...).' : 'Walk around the park to move.'}` : tapMode() ? `Tap to walk is on${DEVSTATE.unlocked ? ' (dev tools)' : ''}: tap the map to move. "My GPS" at the top goes back to live GPS.` : GPS.err ? `No GPS right now (${esc(GPS.err)}). EPIC needs your location: turn it on below.` : GPS.map ? `You're about ${Math.round((GPS.metres || 0) / 1000 * 10) / 10} km from the park. GPS play works at the park.` : 'Waiting for your location...'}</p>
+    <h4>Location</h4><p class="note">${gpsActive() ? `Using GPS (accurate to about ${Math.round(GPS.acc || 0)} m). ${GPS.real ? 'You\'re away from the park, so you play on the real map around you: walk to move. Wild Unis come from the land that suits each place (water, parks, shops, schools...).' : 'Walk around the park to move.'}` : tapMode() ? `Tap to walk is on${DEVSTATE.unlocked ? ' (dev tools)' : ''}: tap the map to move. "My GPS" at the top goes back to live GPS.` : GPS.err ? `No GPS right now (${esc(GPS.err)}). Uni-mons needs your location: turn it on below.` : GPS.map ? `You're about ${Math.round((GPS.metres || 0) / 1000 * 10) / 10} km from the park. GPS play works at the park.` : 'Waiting for your location...'}</p>
     <div class="btns">${tapPerk() && !DEVSTATE.unlocked ? `<button class="btn ${tapMode() ? '' : 'gold'}" id="mTap">${tapMode() ? 'Back to live GPS' : 'Tap to walk'}</button>` : ''}${gpsActive() ? '' : '<button class="btn gold" id="mGps">Turn on location</button>'}<button class="btn" id="mPerm">Check camera and location</button></div>
     ${AUTH.menuHtml()}
     <h4>Saving</h4><p class="note">${saveStatus()}</p>
     <h4>About</h4><p class="note">All Unis, moves, items, lands, chests, rarities and shiny odds live in js/data.js, with notes at the top on how to add more.</p>
-    <p class="note" id="ver" style="user-select:none">EPIC web build ${esc(window.EPIC_BUILD || 'dev')}</p>
+    <p class="note" id="ver" style="user-select:none">${esc(GAME.name)} web build ${esc(window.EPIC_BUILD || 'dev')}</p>
     <div class="btns" style="margin-top:12px"><button class="btn danger" id="reset">Start a new game</button></div>`);
   body.querySelector('#goSettings').onclick = showSettings; NW.wireMenu(body); QU.wireMenu(body); BB.wireMenu(body); LM.wireMenu(body); FAC.wireMenu(body); TK.wire(body); RANK.wireMenu(body); body.querySelector('#goPhoto')?.addEventListener('click', () => { closeSheet(); openPhoto(); });
   body.querySelector('#goEggs').onclick = showEggs; body.querySelector('#goLook').onclick = () => OUT.openCustomize(); body.querySelector('#goEvents').onclick = () => EV.openEvents();
@@ -2309,9 +2309,9 @@ async function permsAtBoot() {
 function showPermCard(st) {
   const el = $('#permCard'); if (!el) return;
   const inapp = PERM.platform() === 'inapp';
-  el.innerHTML = inapp ? `<b>Open EPIC in your phone's browser</b><p>This looks like a browser inside another app, which usually can't use GPS or the camera.</p>${PERM.stepsHtml('location')}<div class="btns"><button class="btn" id="pcLater">Not now</button></div>`
-    : st === 'denied' ? `<b>Location is blocked for EPIC</b>${PERM.stepsHtml('location')}<div class="btns"><button class="btn gold" id="pcAsk">Try again</button><button class="btn" id="pcLater">Not now</button></div>`
-    : `<b>Play with your real location</b><p>EPIC moves you on the map as you walk, and uses the camera for AR catching. Tap below, then tap Allow on each prompt.</p><div class="btns"><button class="btn gold" id="pcAsk">Allow location and camera</button><button class="btn" id="pcLater">Not now</button></div>`;
+  el.innerHTML = inapp ? `<b>Open ${esc(GAME.name)} in your phone's browser</b><p>This looks like a browser inside another app, which usually can't use GPS or the camera.</p>${PERM.stepsHtml('location')}<div class="btns"><button class="btn" id="pcLater">Not now</button></div>`
+    : st === 'denied' ? `<b>Location is blocked for ${esc(GAME.name)}</b>${PERM.stepsHtml('location')}<div class="btns"><button class="btn gold" id="pcAsk">Try again</button><button class="btn" id="pcLater">Not now</button></div>`
+    : `<b>Play with your real location</b><p>${esc(GAME.name)} moves you on the map as you walk, and uses the camera for AR catching. Tap below, then tap Allow on each prompt.</p><div class="btns"><button class="btn gold" id="pcAsk">Allow location and camera</button><button class="btn" id="pcLater">Not now</button></div>`;
   el.classList.remove('hidden'); PERM.wireCopy(el);
   el.querySelector('#pcLater')?.addEventListener('click', () => el.classList.add('hidden'));
   el.querySelector('#pcAsk')?.addEventListener('click', () => { el.classList.add('hidden'); checkPerms(); });
@@ -2396,7 +2396,7 @@ function tapStartNote() {
   if (!tapOnGps()) return;
   if (GPS.map) return toast('Tap to walk starts where you are: tap the map where you want to go. "My GPS" at the top turns it off.', 3600);
   G.tapWaited = true;
-  if (GPS.blocked || GPS.errName === 'PERMISSION_DENIED' || !navigator.geolocation) return toast("Location is off for EPIC, so tap to walk starts here. Turn location on and you'll start where you are.", 4200);
+  if (GPS.blocked || GPS.errName === 'PERMISSION_DENIED' || !navigator.geolocation) return toast(`Location is off for ${GAME.name}, so tap to walk starts here. Turn location on and you'll start where you are.`, 4200);
   if (!GPS.started && navigator.geolocation) startGps();   // this tap counts for the location prompt (iPhone needs one)
   toast("Finding your location... tap to walk will start you there as soon as your phone finds it. You can tap to walk meanwhile.", 4200);
 }
@@ -2422,10 +2422,10 @@ function updateLocHelp() {
     el.querySelector('#locClose').onclick = () => { setLocClosed(true); toast('Tap "Turn on location" at the top when you want it back', 3000); };
     return true;
   };
-  if (PERM.platform() === 'inapp') { if (put(`<b>Open EPIC in your phone's browser</b><p>This looks like a browser inside another app, which often can't use GPS or the camera. If it isn't, just allow location below.</p>${PERM.stepsHtml('location')}<div class="btns"><button class="btn gold" id="locRetry">Allow location</button></div>`)) el.querySelector('#locRetry').onclick = () => { DIAG.logEvent('GPS', 'retry from in-app panel'); checkPerms(); }; return; }
-  if (GPS.needTap && !GPS.blocked) { if (put(`<b>Play with your real location</b><p>EPIC moves you on the map as you walk, and uses the camera for AR catching. Tap below, then tap Allow on each prompt.</p><div class="btns"><button class="btn gold" id="locAllow">Allow location and camera</button></div>`)) el.querySelector('#locAllow').onclick = () => checkPerms(); return; }
-  const html = none ? `<b>This browser can't share your location.</b><p>Open EPIC in Chrome (Android) or Safari (iPhone) to play with GPS.</p>`
-    : (denied || GPS.blocked) ? `<b>Location is blocked for EPIC</b>${PERM.stepsHtml('location')}<div class="btns"><button class="btn gold" id="locRetry">Try again</button></div>`
+  if (PERM.platform() === 'inapp') { if (put(`<b>Open ${esc(GAME.name)} in your phone's browser</b><p>This looks like a browser inside another app, which often can't use GPS or the camera. If it isn't, just allow location below.</p>${PERM.stepsHtml('location')}<div class="btns"><button class="btn gold" id="locRetry">Allow location</button></div>`)) el.querySelector('#locRetry').onclick = () => { DIAG.logEvent('GPS', 'retry from in-app panel'); checkPerms(); }; return; }
+  if (GPS.needTap && !GPS.blocked) { if (put(`<b>Play with your real location</b><p>${esc(GAME.name)} moves you on the map as you walk, and uses the camera for AR catching. Tap below, then tap Allow on each prompt.</p><div class="btns"><button class="btn gold" id="locAllow">Allow location and camera</button></div>`)) el.querySelector('#locAllow').onclick = () => checkPerms(); return; }
+  const html = none ? `<b>This browser can't share your location.</b><p>Open ${esc(GAME.name)} in Chrome (Android) or Safari (iPhone) to play with GPS.</p>`
+    : (denied || GPS.blocked) ? `<b>Location is blocked for ${esc(GAME.name)}</b>${PERM.stepsHtml('location')}<div class="btns"><button class="btn gold" id="locRetry">Try again</button></div>`
     : GPS.map && !GPS.inPark ? `<b>You're away from the park</b><p>GPS play works at the park. Wild Unis and chests appear once you're there.</p>`
     : GPS.err ? `<b>Can't find your location yet</b><p>${esc(GPS.err)}. Step outside or near a window, and check your phone's location is on.</p><div class="btns"><button class="btn gold" id="locRetry">Try again</button></div>`
     : `<b>Finding your location...</b><p>Wild Unis and chests appear around you once your phone finds where you are. Allow location if your browser asks.</p><div class="btns"><button class="btn" id="locRetry">Ask again</button></div>`;

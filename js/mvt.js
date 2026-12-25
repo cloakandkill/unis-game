@@ -1,5 +1,5 @@
 /* =====================================================================
-   EPIC — tiny Mapbox Vector Tile (MVT v2) decoder
+   Uni-mons — tiny Mapbox Vector Tile (MVT v2) decoder
    Reads the protobuf bytes of one vector tile and returns its layers as
    plain objects. No dependencies (no three.js), so it also runs inside a
    Web Worker (see js/worldtile.js).

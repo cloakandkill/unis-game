@@ -1,5 +1,5 @@
 /* =====================================================================
-   EPIC — BATTLE AND CATCH SCENES (settings)
+   Uni-mons — BATTLE AND CATCH SCENES (settings)
    What stands behind the Unis in a battle and in the catch screen when AR
    is off. One entry per land. The painted scenery is a set of pictures in
    scenes/ (made by tools/blender/make_backdrops.py, or your own painting);

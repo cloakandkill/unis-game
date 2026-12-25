@@ -1,5 +1,5 @@
 /* =====================================================================
-   EPIC: PATCH NOTES (Menu > News, and the "What's new" pop-up after an update)
+   Uni-mons: PATCH NOTES (Menu > News, and the "What's new" pop-up after an update)
 
    TO ADD A NOTE: copy this line, paste it right under "NEWEST NOTES GO HERE", change the words:
 
@@ -22,7 +22,7 @@ const NEWS_SETTINGS = {
   on: true,                 // false hides the News section and the pop-up
   popup: {
     on: true,               // false: no pop-up after updates, News stays in the Menu
-    title: "What's new in EPIC",
+    title: "What's new in {game}",   // {game} becomes the game's name (GAME.name in js/data.js)
     sub: "{n} since you last played",     // {n} becomes "1 change" or "4 changes"
     firstSub: "The latest changes",       // for players whose game is from before News existed
     firstShows: 6,          // how many of the newest notes those players get in their first pop-up
@@ -30,7 +30,7 @@ const NEWS_SETTINGS = {
     button: "Got it",
     allButton: "All patch notes",
   },
-  quietText: "You're on the newest version of EPIC.",   // short message after an update that has nothing unread ("" = say nothing)
+  quietText: "You're on the newest version of {game}.",   // short message after an update that has nothing unread ("" = say nothing)
   section: { title: "News", sub: "Patch notes: what changed in each update", daysOpen: 2 },   // daysOpen: how many days start unfolded
   kinds: {
     new:    { label: "New",    colour: "#2f8f4e" },
@@ -42,6 +42,7 @@ const PATCH_NOTES = [];
 const patchNote = (n) => { PATCH_NOTES.push(n); };
 
 /* ---------- NEWEST NOTES GO HERE (one line each, newest at the top) ---------- */
+patchNote({ id: "renamed_unimons", day: "2026-12-25", kind: "new", title: "EPIC is now Uni-mons", text: "The game has a new name and a new icon. Your Unis, saves and friends are all still here. On an iPhone, sign in first, then add it to your Home Screen again to see the new icon." });
 patchNote({ id: "friend_profiles", day: "2026-12-25", kind: "new", title: "Visit your friends' profiles", text: "Tap a friend in Social to see their explorer and buddy in 3D. Turn them, tap them to say hi, and see the buddy's hearts, your friendship and their stats." });
 patchNote({ id: "notifications", day: "2026-12-25", kind: "new", title: "Notifications", text: "Switch them on in Menu > Settings to hear about friends, trades, landmarks, eggs, your buddy, rewards and events. You pick the kinds, how many a day and quiet hours. iPhones can't get them yet, but that's being worked on." });
 patchNote({ id: "five_guards", day: "2026-12-25", kind: "new", title: "Five guards for every flag", text: "Walk to a landmark your faction holds and add your own Uni as a guard. Up to five players can stand guard together, wild Unis fill the empty places, and you can see whose guard each one is." });
@@ -82,7 +83,7 @@ patchNote({ id: "best_faction", day: "2026-12-24", kind: "new", title: "The best
 patchNote({ id: "leaderboards", day: "2026-12-24", kind: "new", title: "Leaderboards", text: "See who's on top in Menu > Leaderboards: everyone, your faction, or just this week." });
 patchNote({ id: "coin_guide", day: "2026-12-24", kind: "better", title: "Know your best coin", text: "While catching, a tick on the coin button means it's your best coin for this Uni, and an arrow means a better one is in your bag. Tap it to see all your coins ranked." });
 patchNote({ id: "winterlight", day: "2026-12-24", kind: "new", title: "Winterlight Festival", text: "Until December 30: five winter Unis that only appear now, Festive Gifts on the map, and 17 winter outfit pieces from gifts and tasks. It works anywhere, not just in the park. Tap the event button for details." });
-patchNote({ id: "left_park_msg", day: "2026-12-24", kind: "fix", title: "No more park message every time you open EPIC", text: "The 'left the park' message now shows only when you walk out of the park, not each time you open the game somewhere else." });
+patchNote({ id: "left_park_msg", day: "2026-12-24", kind: "fix", title: "No more park message every time you open the game", text: "The 'left the park' message now shows only when you walk out of the park, not each time you open the game somewhere else." });
 patchNote({ id: "amulets", day: "2026-12-24", kind: "new", title: "Amulets that call Unis", text: "Use an amulet and extra Unis of one land or one type come to you for 30 to 45 minutes, wherever you play. Everyone gets one free. Find more in chests, daily quests and boss fights." });
 patchNote({ id: "news", day: "2026-12-24", kind: "new", title: "News and patch notes", text: "Menu > News lists what changed in every update. After you reload for an update, a pop-up shows everything that's new since you last played." });
 patchNote({ id: "map_top", day: "2026-12-24", kind: "better", title: "Clearer map and catch screens", text: "The full land name shows at the top right, the compass sits just under your name, and the catch circle is always in front of the Uni." });
@@ -117,8 +118,8 @@ patchNote({ id: "battle_info", day: "2026-12-23", kind: "better", title: "Know b
 patchNote({ id: "trade_popups", day: "2026-12-23", kind: "new", title: "Trade offers pop up", text: "When a friend offers a trade you see it right away, or as soon as your battle is over." });
 patchNote({ id: "unibox", day: "2026-12-23", kind: "new", title: "The Unibox", text: "See every Uni you own in one place: sort, search, and open a stats page with its moves and Uni Power. In battle, the Uni with more Agility now goes first." });
 patchNote({ id: "mythicals", day: "2026-12-23", kind: "new", title: "Mythical Unis", text: "Five very rare, very strong Unis, one for each land. They only appear in the park." });
-patchNote({ id: "real_map", day: "2026-12-23", kind: "new", title: "Play on real streets", text: "Away from the park, EPIC uses a 3D map of the real world around you, drawn in your faction's style. Different kinds of places attract Unis from different lands." });
+patchNote({ id: "real_map", day: "2026-12-23", kind: "new", title: "Play on real streets", text: "Away from the park, the game uses a 3D map of the real world around you, drawn in your faction's style. Different kinds of places attract Unis from different lands." });
 patchNote({ id: "social", day: "2026-12-23", kind: "new", title: "Friends, chat, trades and battles", text: "Sign in to find friends, chat, send daily gifts, and trade or battle from anywhere. Your game is saved online too." });
 patchNote({ id: "evolutions", day: "2026-12-23", kind: "new", title: "Evolutions", text: "Unis evolve as they level up. Some also need a special item, the right time of day or a walk together as buddies." });
 patchNote({ id: "land_events", day: "2026-12-23", kind: "new", title: "Land events", text: "A few times a day, one land holds an event with more of certain Unis, special chests and tasks. It's the same for everyone at the same moment." });
-patchNote({ id: "first_version", day: "2026-12-23", kind: "new", title: "EPIC begins", text: "Five lands to explore, Unis to battle and catch in 3D or AR, eggs to hatch by walking, and outfits for your explorer." });
+patchNote({ id: "first_version", day: "2026-12-23", kind: "new", title: "The game begins", text: "Five lands to explore, Unis to battle and catch in 3D or AR, eggs to hatch by walking, and outfits for your explorer." });

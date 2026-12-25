@@ -1,5 +1,5 @@
 /* =====================================================================
-   EPIC — THE 3D FLAGS of faction takeovers (js/takeovers.js)
+   Uni-mons — THE 3D FLAGS of faction takeovers (js/takeovers.js)
    Settings: `look` in js/takeovers-data.js. Guide: docs/TAKEOVERS.md
    =====================================================================
    makeFlag(kit) builds one flag: a stone step, a pole with a golden ball,
@@ -10,9 +10,9 @@
    kit: { textSprite, ringMesh, glowSprite, disposeTree, makeUni, animUni, burst }
    ===================================================================== */
 import * as THREE from 'three';
-import { TAKEOVERS as T } from './takeovers-data.js?v=20261225.0627';
-import { FACTIONS } from './factions-data.js?v=20261225.0627';
-import { toonMat, outlineMat, blobShadow } from './models.js?v=20261225.0627';
+import { TAKEOVERS as T } from './takeovers-data.js?v=20261225.0641';
+import { FACTIONS } from './factions-data.js?v=20261225.0641';
+import { toonMat, outlineMat, blobShadow } from './models.js?v=20261225.0641';
 
 const C = T.look, NX = 12, NY = 5;
 const TEX = new Map(), GEO = {};

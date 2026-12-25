@@ -1,5 +1,5 @@
 /* =====================================================================
-   EPIC — BATTLE INFO BOXES
+   Uni-mons — BATTLE INFO BOXES
    The two slim boxes in every battle (name, type marks, level, Uni Power,
    HP) and the small line at the bottom of the text bar (rarity and types in
    words, who moves first). Used by wild, leader and boss battles (game.js)

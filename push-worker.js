@@ -1,5 +1,5 @@
 /* =====================================================================
-   EPIC — the phone's notification worker
+   Uni-mons — the phone's notification worker
    =====================================================================
    Shows notifications while the game is closed, and opens the right page
    when one is tapped. It is only installed on phones whose player switched
@@ -23,7 +23,7 @@ const read = async (k) => { try { return await R.store.get(k); } catch (e) { ret
 /* ---------- from the sender ---------- */
 async function onPush(e) {
   let p = null; try { p = e.data.json(); } catch (x) { }
-  const D = await read('cfg'), W = D?.words?.generic || ['EPIC', 'Something is waiting for you.'];
+  const D = await read('cfg'), W = D?.words?.generic || ['Uni-mons', 'Something is waiting for you.'];
   let n = p?.n?.title ? p.n : { title: W[0], body: W[1], open: 'home' };
   if (p?.spot && D) { const spots = await read('spots'), P = R.prefs(D, await read('prefs')); n = R.make(D, P, p.n.say, { ...p.vars, place: spots?.[p.spot] }, p.spot) || n; }   // your landmarks' names are only on your phone
   // you're looking at the game: it shows the news itself. (iPhones insist that every push is shown.)

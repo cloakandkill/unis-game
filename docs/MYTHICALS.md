@@ -1,6 +1,6 @@
 # Mythical Unis
 
-Mythicals are the rarest Unis in EPIC. There are five, one for each land. They
+Mythicals are the rarest Unis in Uni-mons. There are five, one for each land. They
 are very strong, hard to catch and much bigger than other Unis.
 
 Where things are:

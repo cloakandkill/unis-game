@@ -1,5 +1,5 @@
 /* =====================================================================
-   EPIC — FACTION TAKEOVERS: SETTINGS
+   Uni-mons — FACTION TAKEOVERS: SETTINGS
    ---------------------------------------------------------------------
    Everything you'd usually change about landmarks, flags, guards, times,
    rewards and words is in this file. Edit it on GitHub like js/data.js.

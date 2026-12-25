@@ -1,14 +1,14 @@
 /* =====================================================================
-   EPIC — THE CUSTOMIZE SCREEN                      (settings: js/customize-data.js, guide: docs/OUTFITS.md)
+   Uni-mons — THE CUSTOMIZE SCREEN                      (settings: js/customize-data.js, guide: docs/OUTFITS.md)
    One full screen: a big explorer you can turn on top, tabs in the middle, the wardrobe below, and a bar at
    the bottom about the piece you tapped (its colors, or how to get it). Tapping a piece you own wears it;
    tapping one you don't own tries it on. What you wear and own is kept by js/outfits.js, which hands over
    everything this screen needs in setup(). Preview it without the game: customize.html
    ===================================================================== */
 import * as THREE from 'three';
-import { CUSTOMIZE as C } from './customize-data.js?v=20261225.0627';
-import { FACTIONS } from './factions-data.js?v=20261225.0627';
-import { playerModel, dressPlayer, blobShadow, disposeTree, playAnim } from './models.js?v=20261225.0627';
+import { CUSTOMIZE as C } from './customize-data.js?v=20261225.0641';
+import { FACTIONS } from './factions-data.js?v=20261225.0641';
+import { playerModel, dressPlayer, blobShadow, disposeTree, playAnim } from './models.js?v=20261225.0641';
 
 let A = null;                                                            // from outfits.js, see the end of that file
 export function setup(api) { A = api; }

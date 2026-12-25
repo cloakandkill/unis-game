@@ -1,4 +1,4 @@
-/* EPIC: what your buddy shows on the map (settings: BUDDY.map in js/buddy-data.js, guide: docs/BUDDY.md).
+/* Uni-mons: what your buddy shows on the map (settings: BUDDY.map in js/buddy-data.js, guide: docs/BUDDY.md).
    A bubble with a present floats over it while it has something for you, and a Forever friend leaves little
    golden hearts behind as it follows you. js/scenes.js calls buddyMark once a frame. */
 import * as THREE from 'three';

@@ -1,5 +1,5 @@
 /* =====================================================================
-   EPIC: BUDDY BOND, THE SCREEN
+   Uni-mons: BUDDY BOND, THE SCREEN
    Your buddy stands in the painted scene of the land you're in. You can rub it, poke it, feed it, play with it
    and open the gift it found. Settings, words and every reaction: js/buddy-data.js. Guide: docs/BUDDY.md.
    Hearts, limits and the save are in js/buddy.js.
@@ -14,10 +14,10 @@
    Phones without 3D get the Uni's picture, moved the same way, without the two ball games.
    ===================================================================== */
 import * as THREE from 'three';
-import { Gfx } from './scenes.js?v=20261225.0627';
-import { uniModel, playAnim, blobShadow, disposeTree, toonMat, glowSprite } from './models.js?v=20261225.0627';
-import { SceneBackdrop, SceneLight } from './battle-scenes.js?v=20261225.0627';
-import { sizeOf, aura as mythicAura } from './mythic.js?v=20261225.0627';
+import { Gfx } from './scenes.js?v=20261225.0641';
+import { uniModel, playAnim, blobShadow, disposeTree, toonMat, glowSprite } from './models.js?v=20261225.0641';
+import { SceneBackdrop, SceneLight } from './battle-scenes.js?v=20261225.0641';
+import { sizeOf, aura as mythicAura } from './mythic.js?v=20261225.0641';
 
 let X = null, D = null;   // from js/buddy.js
 let R = null;             // the open room

@@ -1,9 +1,9 @@
 /* =====================================================================
-   EPIC — ACCOUNTS (Firebase Authentication)
+   Uni-mons — ACCOUNTS (Firebase Authentication)
    Sign in with Google, with an email and password, or play as a guest.
    A guest can later add Google or email and keep the same account (and
    its online save). If that Google account or email already has its own
-   EPIC account, the game switches to it and asks which save to keep.
+   Uni-mons account, the game switches to it and asks which save to keep.
 
    game.js calls:
      init(net, ctx)    once Firebase is loaded (net from net.js connect())
@@ -14,6 +14,7 @@
    Passwords are only ever passed straight to Firebase: never stored,
    logged or shown.
    ===================================================================== */
+const gameName = () => (typeof GAME !== 'undefined' && GAME.name) || 'Uni-mons';   // the game's name: GAME.name in js/data.js
 let N = null, X = null;            // N: { A, auth, db, user, redirectError }   X: { toast, modal, hasSave, offline }
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -100,7 +101,7 @@ function showScreen(mode, fromMenu = false) {
   const linking = mode === 'link';
   screenEl = document.createElement('div'); screenEl.id = 'authScreen'; screenEl.setAttribute('role', 'dialog'); screenEl.setAttribute('aria-label', 'Sign in');
   screenEl.innerHTML = `<div class="auInner">
-    <div class="logo">EPIC</div>
+    <div class="logo">${gameName()}</div>
     <p class="lede">${linking ? 'Keep your guest progress safe: add Google or an email. Same explorer, same Unis, on any phone.' : 'Sign in to keep your Unis safe online, add friends, chat, trade and battle.'}</p>
     <div id="auMain">
       <button class="btn auBtn auGoogle" id="auGoogle">${GOOGLE_G}<span>${linking ? 'Add Google' : 'Continue with Google'}</span></button>
@@ -192,7 +193,7 @@ async function linkEmail(email, pass) {
   try { return (await N.A.linkWithCredential(u, cred)).user; }
   catch (e) {
     if (e?.code === 'auth/email-already-in-use' || e?.code === 'auth/credential-already-in-use') {
-      const ok = await ask(`${email} already has an EPIC account`, 'Switch to that account? You\'ll then choose which save to keep: this guest game or that account\'s.', 'Switch account');
+      const ok = await ask(`${email} already has a ${gameName()} account`, 'Switch to that account? You\'ll then choose which save to keep: this guest game or that account\'s.', 'Switch account');
       if (!ok) throw { code: 'epic/handled' };
       const r = await N.A.signInWithEmailAndPassword(N.auth, email, pass);
       try { sessionStorage.setItem(ASK_SAVE, '1'); } catch (er) { }
@@ -205,7 +206,7 @@ async function linkEmail(email, pass) {
 /* the Google account / email already has its own game: sign into it, then ask which save to keep */
 async function switchTo(cred, what, again = null) {
   if (!cred && !again) throw { code: 'auth/credential-already-in-use' };
-  const ok = await ask(`${what} already has an EPIC account`, 'Switch to that account? You\'ll then choose which save to keep: this guest game or that account\'s.', 'Switch account');
+  const ok = await ask(`${what} already has a ${gameName()} account`, 'Switch to that account? You\'ll then choose which save to keep: this guest game or that account\'s.', 'Switch account');
   if (!ok) throw { code: 'epic/handled' };
   const r = cred ? await N.A.signInWithCredential(N.auth, cred) : await again();
   try { sessionStorage.setItem(ASK_SAVE, '1'); } catch (e) { }

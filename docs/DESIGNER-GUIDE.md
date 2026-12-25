@@ -1,6 +1,12 @@
-# EPIC designer guide
+# Uni-mons designer guide
 
 Most changes are edits to **`js/data.js`**. It's a plain list of tables; each has notes above it. Edit on GitHub (open the file, tap the pencil, change, Commit changes) and the website updates within a minute or two.
+
+## The game's name and icon
+
+The name players see is `GAME.name` in `js/data.js` ("Uni-mons"); the word on the icon is `GAME.iconText` ("Uni").
+After changing the name run `node tools/rename_game.mjs --from "old name"`; after changing the icon word run
+`python3 tools/make_icons.py`. Full guide, and what phones that already have the game do: docs/GAME-NAME.md.
 
 ## Common changes
 | I want to... | Where |
@@ -97,7 +103,7 @@ Settings: `SHARED_WORLD` in js/data.js. Code: the SHARED WORLD block in js/game.
 ## Publishing a new version (build numbers)
 **First, tell players what changed:** add one line at the top of the notes in `js/patch-notes.js` (docs/NEWS.md). It shows in Menu > News and in the pop-up players get after they update.
 
-Before each push run `node tools/stamp_build.mjs` from the repo root. It gives the push a new build number (Menu shows it as "EPIC web build ..."; tapping that line 7 times still opens dev tools) and adds it to every file address, so a phone loads one consistent new version instead of mixing old and new files from its cache. It also writes `version.json`: the game reads it every few minutes, and when a newer build is out a small bar offers "Reload" (it waits while you're in a battle, a catch or a menu). `js/config.js` is never edited by it.
+Before each push run `node tools/stamp_build.mjs` from the repo root. It gives the push a new build number (Menu shows it as "Uni-mons web build ..."; tapping that line 7 times still opens dev tools) and adds it to every file address, so a phone loads one consistent new version instead of mixing old and new files from its cache. It also writes `version.json`: the game reads it every few minutes, and when a newer build is out a small bar offers "Reload" (it waits while you're in a battle, a catch or a menu). `js/config.js` is never edited by it.
 
 ## Frame readout (dev tools)
 Dev tools > Show FPS shows frames per second, the slowest frame in the last 2 seconds and how many frames took over 50 ms. Frames over 100 ms are also written to the check log (dev tools > AR, camera and GPS check), with how many Unis and chests were on the map.

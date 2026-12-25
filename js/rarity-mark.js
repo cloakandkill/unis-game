@@ -1,5 +1,5 @@
 /* =====================================================================
-   EPIC: the rarity mark for items (Bag, coin list, chests, rewards)
+   Uni-mons: the rarity mark for items (Bag, coin list, chests, rewards)
 
    One small badge in the rarity's colour, with its symbol and, where there's
    room, its word: ● Common  ◆ Uncommon  ★ Rare  ✦ Epic  ♛ Legendary.
@@ -8,7 +8,7 @@
    by the loot tables.
 
    Use it anywhere items are shown:
-     import * as RM from './rarity-mark.js?v=20261225.0627';
+     import * as RM from './rarity-mark.js?v=20261225.0641';
      RM.itemMark('coin_relic')              -> badge with symbol and word
      RM.itemMark('coin_relic', { word: false })   -> symbol only (tight rows)
      RM.mark('epic')                        -> the same for a rarity name

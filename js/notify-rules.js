@@ -1,5 +1,5 @@
 /* =====================================================================
-   EPIC — NOTIFICATIONS: the rules (quiet hours, limits, words)
+   Uni-mons — NOTIFICATIONS: the rules (quiet hours, limits, words)
    =====================================================================
    One copy for everybody: the game (js/notify.js), the notification worker
    on the phone (push-worker.js) and the sender (sender/worker.js). A plain

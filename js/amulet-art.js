@@ -1,5 +1,5 @@
 /* =====================================================================
-   EPIC: amulet pictures, drawn in code (AMULETS[...].art in js/data.js;
+   Uni-mons: amulet pictures, drawn in code (AMULETS[...].art in js/data.js;
    guide: docs/AMULETS.md, "The picture")
    =====================================================================
    An amulet's picture is a cord, a FRAME (the metal setting, one style

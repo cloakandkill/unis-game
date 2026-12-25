@@ -53,6 +53,18 @@
    `shiny` holds the alternate colours used when a Uni is shiny.
    ===================================================================== */
 
+/* ---------- The game's name and icon -----------------------------------
+   name     : what players see everywhere in the game (title screen, menus, News,
+              prompts, share text, photo corner). Change it here.
+   iconText : the word on the home screen icon (icons/icon.svg).
+   A few files can't read this setting (the home screen file, the page title,
+   the notification words, the guides). After changing `name`, run
+       node tools/rename_game.mjs
+   and it copies the new name into them and lists anything it missed.
+   Guide: docs/GAME-NAME.md. Never change storage keys, database paths or the
+   web address when renaming: players would lose their saves. */
+const GAME = { name: "Uni-mons", iconText: "Uni" };
+
 /* ---------- Rarity tiers ----------------------------------------------
    weight  : share of wild spawns that roll this tier. The game picks a
              tier first, then a Uni of that tier from the land you're in,
@@ -3667,9 +3679,9 @@ const PHOTO = {
   distance: 3.6,         // how far in front of the camera they start (metres in the scene)
   farthest: 9,           // how far away they can be dragged
   cameraHeight: 1.4, fov: 68,
-  watermark: true, watermarkText: "EPIC",   // the small line in the corner with the Unis' names
+  watermark: true, watermarkText: GAME.name,   // the small line in the corner with the Unis' names
   quality: 0.92,         // JPEG quality of the saved picture (0 to 1)
-  shareText: "My Unis in EPIC",
+  shareText: "My Unis in " + GAME.name,
   // AR+ (WebXR, Chrome on Android): the phone finds the real floor and the Unis stand on it, at real size (metres)
   ar: {
     on: true,              // false: never use AR+ for photos (the normal camera with tilt sensors instead)

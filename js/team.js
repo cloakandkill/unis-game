@@ -1,5 +1,5 @@
 /* =====================================================================
-   EPIC — CHANGING YOUR TEAM
+   Uni-mons — CHANGING YOUR TEAM
    Three ways, all a couple of taps, none needs a removal first:
      - the team strip at the top of the Unibox: tap a team Uni, then tap
        who takes its place (a Uni in the list, or another team Uni to trade

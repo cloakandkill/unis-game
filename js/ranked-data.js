@@ -1,5 +1,5 @@
 /* =====================================================================
-   EPIC — RANKED BATTLES: SETTINGS
+   Uni-mons — RANKED BATTLES: SETTINGS
    ---------------------------------------------------------------------
    Everything you'd usually change about ranked battles is in this file:
    the ranks, points, weekly reset, matching, rewards, the arena crew and

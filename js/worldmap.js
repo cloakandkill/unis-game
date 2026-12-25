@@ -1,5 +1,5 @@
 /* =====================================================================
-   EPIC — REAL-WORLD MAP
+   Uni-mons — REAL-WORLD MAP
    Outside the park the map is built from real OpenStreetMap data around
    you (vector tiles from OpenFreeMap, see docs/WORLDMAP.md): ground and
    green areas, water, roads and paths, and simple 3D buildings with toon
@@ -35,10 +35,10 @@
                                 for that tile to load when it isn't here yet
    ===================================================================== */
 import * as THREE from 'three';
-import { toonMat, mixHex, shadeHex } from './models.js?v=20261225.0627';
-import { prepareTile, AREA_KINDS, LINE_KINDS, tileLat, tileLon, tileMetres, pip, buffersOf } from './worldtile.js?v=20261225.0627';
-import { isGzip } from './mvt.js?v=20261225.0627';
-import { themeMaterial, setWorldStyle, themeGround, roadLook, fogMul } from './themes.js?v=20261225.0627';
+import { toonMat, mixHex, shadeHex } from './models.js?v=20261225.0641';
+import { prepareTile, AREA_KINDS, LINE_KINDS, tileLat, tileLon, tileMetres, pip, buffersOf } from './worldtile.js?v=20261225.0641';
+import { isGzip } from './mvt.js?v=20261225.0641';
+import { themeMaterial, setWorldStyle, themeGround, roadLook, fogMul } from './themes.js?v=20261225.0641';
 
 const K = 0.1;                                   // map units -> 3D units (same as scenes.js)
 const DEG = Math.PI / 180;

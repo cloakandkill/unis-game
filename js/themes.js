@@ -1,5 +1,5 @@
 /* =====================================================================
-   EPIC — MAP THEMES
+   Uni-mons — MAP THEMES
    Each faction's land has its own map look, on the hand-made park map
    AND on the real-world street map:
      gloom  (Dark Universe)        gothic ink-stained sketch map
@@ -29,7 +29,7 @@
    - Switching style disposes the old textures (see setWorldStyle).
    ===================================================================== */
 import * as THREE from 'three';
-import { mixHex, shadeHex, setInkColour, setModelTint } from './models.js?v=20261225.0627';
+import { mixHex, shadeHex, setInkColour, setModelTint } from './models.js?v=20261225.0641';
 
 const TAU = Math.PI * 2;
 const K = 0.1;                                   // map units -> 3D units

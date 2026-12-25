@@ -1,5 +1,5 @@
 /* =====================================================================
-   EPIC: LINE MODE, the screen (fetched when it's first needed)
+   Uni-mons: LINE MODE, the screen (fetched when it's first needed)
    ---------------------------------------------------------------------
    Three views in one full-screen layer over the map (#line):
      hub      your team in today's line, the prizes along it, the five games
@@ -11,7 +11,7 @@
    Drawing helpers: js/line-kit.js. Minigames: js/line-<id>.js.
    Guide: docs/LINE-MODE.md. Preview: line.html
    ===================================================================== */
-import * as K from './line-kit.js?v=20261225.0627';
+import * as K from './line-kit.js?v=20261225.0641';
 
 let A = null, X = null, D = null, T = null, root = null, view = null, sel = null, raf = 0, last = 0, GM = null, R = null, Q = null, rounds = 0, note = '';
 const $ = (s) => root.querySelector(s), esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

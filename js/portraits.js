@@ -1,14 +1,14 @@
 /* =====================================================================
-   EPIC — LITTLE PICTURES OF OUTFIT PIECES                   (guide: docs/OUTFITS.md, "Pictures")
+   Uni-mons — LITTLE PICTURES OF OUTFIT PIECES                   (guide: docs/OUTFITS.md, "Pictures")
      · icon(item, variant, size)   the picture of one piece: wardrobe, chests, rewards, events
    The drawn 2D icons of players are in js/player-icons.js.
    Pieces have a ready-made picture in models/outfit/icons (made by tools/explorer/icons.mjs); a piece
    without one is photographed here too. Hairstyles and beards are tinted in your own colours.
    ===================================================================== */
 import * as THREE from 'three';
-import { fetchGLTF, modelFile, playerModel, disposeTree } from './models.js?v=20261225.0627';
-import { alone } from './wear.js?v=20261225.0627';
-import { OUTFIT_ICONS, ICONS_V } from './outfit-manifest.js?v=20261225.0627';
+import { fetchGLTF, modelFile, playerModel, disposeTree } from './models.js?v=20261225.0641';
+import { alone } from './wear.js?v=20261225.0641';
+import { OUTFIT_ICONS, ICONS_V } from './outfit-manifest.js?v=20261225.0641';
 
 /* ---------- settings ----------
    shots: how each kind of picture is framed. turn: how far the explorer is turned (0 = straight at you).

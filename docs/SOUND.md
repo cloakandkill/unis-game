@@ -1,6 +1,6 @@
 # Sound: music, Uni cries and sound effects
 
-Added Dec 24. EPIC has no sound files: `js/audio.js` makes every note in code with the phone's Web Audio
+Added Dec 24. Uni-mons has no sound files: `js/audio.js` makes every note in code with the phone's Web Audio
 system, so nothing is taken from a park, film or game. Everything you can change is in `SOUND` at the
 end of `js/data.js`.
 

@@ -1,6 +1,6 @@
 # The real-world map
 
-Away from the park, EPIC is played on the real world around you, like other
+Away from the park, Uni-mons is played on the real world around you, like other
 GPS creature games: a 3D map built from OpenStreetMap data with roads and
 paths, water, parks and woods, and simple 3D buildings, drawn in the colours
 of your map style. Each place spawns the land that suits it: lakes and rivers
@@ -38,7 +38,7 @@ surroundings.
 
 The map data's licences ask for a visible credit: OpenStreetMap (ODbL) and OpenMapTiles
 (CC-BY, which also asks for it in the corner of a browsable map). OpenFreeMap's own credit
-is optional. EPIC shows it in three places:
+is optional. Uni-mons shows it in three places:
 
 - **Menu > Settings > Map credits:** all three credits with their links, any time.
 - **Loading screen:** one line at the bottom.

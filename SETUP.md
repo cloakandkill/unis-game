@@ -1,4 +1,4 @@
-# EPIC: setup
+# Uni-mons: setup
 
 Everything here can be done from a phone browser. The game works without any of it in **local mode** (your progress saves on that phone only, and friends and trading are off).
 
@@ -63,10 +63,10 @@ When it works, a new phone first asks how to sign in (a returning player gets th
 - In AR+, point the phone at the floor and move it slowly; the Uni appears once the floor is found (or about 2 m ahead after a few seconds if it can't find one). If you decline the AR+ prompt, the game uses the plain camera instead.
 
 ## Camera or location not working for a player
-- The first time, EPIC shows a panel at the bottom of the map: **Allow location and camera**. Tapping it asks for both (some phones only show the prompts after a tap).
+- The first time, Uni-mons shows a panel at the bottom of the map: **Allow location and camera**. Tapping it asks for both (some phones only show the prompts after a tap).
 - Anyone can tap **Menu > Check camera and location** to ask again and see what's blocked, with steps for their phone. Dev tools have the same button (**Ask for camera and location again**).
 - A browser only shows a prompt while it hasn't been blocked. Once someone taps Block, no website can ask again: they have to allow it in the browser's site settings (the check shows the steps for Android Chrome, Samsung Internet, iPhone Safari and Chrome).
 - Links opened inside chat or social apps use that app's own browser, which often can't use GPS or the camera: open the link in Chrome or Safari instead.
 
 ## 5. Putting it on your home screen
-In Chrome, open the menu (three dots) > **Add to Home screen**. It opens full screen as **EPIC**.
+In Chrome, open the menu (three dots) > **Add to Home screen**. It opens full screen as **Uni-mons**.

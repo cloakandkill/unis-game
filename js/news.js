@@ -8,6 +8,7 @@
    closed (or News is opened), so a pop-up that was never read comes back next time.
 
    Save: S.news = { seen: [note ids] } */
+const gameName = () => (typeof GAME !== 'undefined' && GAME.name) || 'Uni-mons';   // the game's name: GAME.name in js/data.js
 let X = null;   // { S(), save(), toast(), openSheet(), card(html, cls), idle(), ready(), esc() }
 const C = () => (typeof NEWS_SETTINGS !== 'undefined' ? NEWS_SETTINGS : { on: false });
 const updated = typeof location !== 'undefined' && /[?&]b=/.test(location.search);   // this page was opened by the update's Reload button
@@ -69,7 +70,7 @@ async function popup(some) {
   const sub = first ? P.firstSub : String(P.sub || '').replace('{n}', `${n} change${n === 1 ? '' : 's'}`);
   open = true;
   let pick; try {
-    pick = await X.card(`<header><div><h3>${X.esc(P.title || "What's new")}</h3>${sub ? `<div class="sub">${X.esc(sub)}</div>` : ''}</div><button class="close" data-v="close" aria-label="Close">×</button></header>
+    pick = await X.card(`<header><div><h3>${X.esc((P.title || "What's new").replace('{game}', gameName()))}</h3>${sub ? `<div class="sub">${X.esc(sub)}</div>` : ''}</div><button class="close" data-v="close" aria-label="Close">×</button></header>
       <div class="nwList">${days.map(([d, l]) => `${days.length > 1 ? `<h4>${X.esc(dayName(d))}</h4>` : ''}${l.map((x) => row(x)).join('')}`).join('')}</div>
       <div class="btns"><button class="btn" data-v="all">${X.esc(P.allButton || 'All patch notes')}</button><button class="btn primary" data-v="ok">${X.esc(P.button || 'Got it')}</button></div>`, 'news');
   } finally { open = false; }
@@ -85,5 +86,5 @@ export function tick(now = Date.now()) {
   quietAt = quietAt || now; if (now - quietAt < (C().popup?.settleSeconds ?? 1.5) * 1000) return;
   const some = C().popup?.on === false ? [] : unseen();
   if (some.length) { said = true; popup(some); return; }
-  if (!said) { said = true; if (C().quietText) X.toast(C().quietText, 3200); }
+  if (!said) { said = true; if (C().quietText) X.toast(C().quietText.replace('{game}', gameName()), 3200); }
 }

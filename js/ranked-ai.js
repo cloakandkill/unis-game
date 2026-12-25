@@ -1,5 +1,5 @@
 /* =====================================================================
-   EPIC — HOW THE GAME PLAYS A RANKED TEAM
+   Uni-mons — HOW THE GAME PLAYS A RANKED TEAM
    Used when nobody is online: the game runs another player's saved team
    or the arena crew. It only looks at what both sides can see right now,
    never at the choice you're about to make.

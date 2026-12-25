@@ -1,5 +1,5 @@
 /* =====================================================================
-   EPIC — DIAGNOSTICS (dev tools > "AR, camera and GPS check")
+   Uni-mons — DIAGNOSTICS (dev tools > "AR, camera and GPS check")
    Collects what the phone's browser can do and what went wrong last time,
    so a screenshot of the panel tells us why AR or GPS didn't work.
    logEvent(area, text) is called by the game; report() builds the rows.

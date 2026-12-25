@@ -1,4 +1,4 @@
-/* EPIC sound: music, Uni cries and sound effects, all made in code with the Web Audio API.
+/* Uni-mons sound: music, Uni cries and sound effects, all made in code with the Web Audio API.
    No sound files: every note is synthesised, so nothing here comes from a park, film or game.
    Settings and recipes: SOUND in js/data.js. Guide: docs/SOUND.md.
 

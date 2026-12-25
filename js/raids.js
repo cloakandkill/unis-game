@@ -1,5 +1,5 @@
 /* =====================================================================
-   EPIC — ritual bosses: multiplayer boss fights at ritual platforms
+   Uni-mons — ritual bosses: multiplayer boss fights at ritual platforms
    (RAIDS and RAID_UNIS in js/data.js; guide: docs/DESIGNER-GUIDE.md,
    "Ritual bosses")
    =====================================================================

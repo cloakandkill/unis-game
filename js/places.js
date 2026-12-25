@@ -1,5 +1,5 @@
 /* =====================================================================
-   EPIC — real-world places: healing spots and group boss platforms on
+   Uni-mons — real-world places: healing spots and group boss platforms on
    the real-world map, outside the park (REAL_PLACES in js/data.js;
    guide: docs/WORLDMAP.md, "Healing spots and bosses outside the park")
    =====================================================================

@@ -1,4 +1,4 @@
-# EPIC
+# Uni-mons
 
 A GPS creature-collecting game for phones, played in the browser. Walk the five lands of the park, battle chibi **Unis**, weaken them, and catch them with an ancient coin, in 3D and in AR.
 

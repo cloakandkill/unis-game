@@ -1,5 +1,5 @@
 /* =====================================================================
-   EPIC — PUTTING THE EXPLORER TOGETHER            (guide: docs/OUTFITS.md, "Layers")
+   Uni-mons — PUTTING THE EXPLORER TOGETHER            (guide: docs/OUTFITS.md, "Layers")
    Takes a look (js/outfits.js) and the 3D pieces (models/explorer, made by
    tools/blender/make_outfits.py) and makes them fit each other on one body:
      · hair stays under a hat, inside a hood, below a headband, and a small
@@ -11,8 +11,8 @@
    measured here. The few numbers worth changing are the settings below.
    ===================================================================== */
 import * as THREE from 'three';
-import { setTrainerHooks, fetchGLTF, recolour, toonMat, outlineMat, uniMat, uniOutline } from './models.js?v=20261225.0627';
-import { OUTFIT_MANIFEST } from './outfit-manifest.js?v=20261225.0627';
+import { setTrainerHooks, fetchGLTF, recolour, toonMat, outlineMat, uniMat, uniOutline } from './models.js?v=20261225.0641';
+import { OUTFIT_MANIFEST } from './outfit-manifest.js?v=20261225.0641';
 
 /* ---------- settings ---------- */
 const TUCK = { pull: .07, boot: .025, soft: .03, drop: .06, whole: .03 };   // how far cloth is pulled in under a coat and in a boot, over what height that starts, how far inside it is left out, and how far a skirt may peep out below before a longer coat hides all of it

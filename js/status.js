@@ -1,5 +1,5 @@
 /* =====================================================================
-   EPIC — battle status effects: burn, poison, sleep, paralysis, freeze
+   Uni-mons — battle status effects: burn, poison, sleep, paralysis, freeze
    (STATUS and STATUS_MOVES in js/data.js; guide: docs/BATTLE-EFFECTS.md)
    =====================================================================
    One small set of rules used by every battle: wild battles, leaders and

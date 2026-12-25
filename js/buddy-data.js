@@ -1,5 +1,5 @@
 /* =====================================================================
-   EPIC: BUDDY BOND, ALL THE SETTINGS
+   Uni-mons: BUDDY BOND, ALL THE SETTINGS
    =====================================================================
    Players feed, pet and play with their buddy Uni. That earns hearts,
    hearts raise the bond level, and each level brings a perk, a trick and

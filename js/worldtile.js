@@ -1,5 +1,5 @@
 /* =====================================================================
-   EPIC — WORLD MAP TILE PREP
+   Uni-mons — WORLD MAP TILE PREP
    Turns one decoded vector tile (OpenMapTiles schema, the layout used by
    OpenFreeMap) into compact typed arrays the 3D map can build from:
    ground areas, water, roads and paths, building footprints with
@@ -12,7 +12,7 @@
    No three.js here, so this file also runs as a Web Worker (js/worldmap.js
    starts it). It never touches the network: it only gets the bytes.
    ===================================================================== */
-import { decodeMVT, ringArea, polygons } from './mvt.js?v=20261225.0627';
+import { decodeMVT, ringArea, polygons } from './mvt.js?v=20261225.0641';
 
 /* draw order of flat areas (later ones paint over earlier ones) */
 export const AREA_KINDS = ['residential', 'commercial', 'industrial', 'institution', 'paved', 'farm', 'sport', 'grass', 'park', 'cemetery', 'wood', 'wetland', 'sand', 'rock', 'ice', 'water'];

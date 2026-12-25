@@ -1,5 +1,5 @@
 /* =====================================================================
-   EPIC — NOTIFICATIONS: the Notifications page, permission, reminders
+   Uni-mons — NOTIFICATIONS: the Notifications page, permission, reminders
    =====================================================================
    Settings and words: js/notify-data.js · guide: docs/NOTIFICATIONS.md
    Quiet hours and limits: js/notify-rules.js · on the phone while the game
@@ -16,10 +16,11 @@
           IndexedDB epic-notify = the same for push-worker.js: cfg, on, prefs, plan, spots, log
    Nothing here holds or sends a place. What the sender gets: docs/NOTIFICATIONS.md, "What the sender knows".
    ===================================================================== */
-import { NOTIFY as D } from './notify-data.js?v=20261225.0627';
-import './notify-rules.js?v=20261225.0627';
-import * as BUS from './notify-bus.js?v=20261225.0627';
-import * as HOL from './holidays.js?v=20261225.0627';
+import { NOTIFY as D } from './notify-data.js?v=20261225.0641';
+import './notify-rules.js?v=20261225.0641';
+import * as BUS from './notify-bus.js?v=20261225.0641';
+import * as HOL from './holidays.js?v=20261225.0641';
+const gameName = () => (typeof GAME !== 'undefined' && GAME.name) || 'Uni-mons';   // the game's name: GAME.name in js/data.js
 
 const R = globalThis.NotifyRules, W = D.words, KEY = 'epic-notify', H = 36e5;
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -160,7 +161,7 @@ export function html() {
   if (!c.sender) { const t = c.ios ? [W.soonIos] : c.state === 'none' || c.state === 'denied' ? [] : [W.soon, c.android ? (c.home ? W.soonInstalled : W.soonInstall) : '']; if (t.length) out.push(`<div class="ntNote"><b>${esc(W.soonTitle)}</b> ${esc(t.filter(Boolean).join(' '))}</div>`); }
   else if (!u && !needHome) out.push(`<div class="ntNote">${esc(W.signIn)}</div>`);
   if (c.install && !c.home) out.push(line('📲', W.install.title, W.install.android, `<button type="button" class="btn gold" data-nt="install">${esc(W.install.button)}</button>`));
-  if (on) out.push(line('✉️', W.test, W.testSub.replace('{browser}', c.ios ? 'EPIC' : 'your browser'), `<button type="button" class="btn" data-nt="test">Test</button>`));
+  if (on) out.push(line('✉️', W.test, W.testSub.replace('{browser}', c.ios ? gameName() : 'your browser'), `<button type="button" class="btn" data-nt="test">Test</button>`));
   out.push(`<div class="ntOpts${on ? '' : ' dim'}"><h4>${esc(W.kinds)}</h4>`, ...D.kinds.map((k) => line(k.icon, k.name, k.sub, sw('k.' + k.id, P.kinds[k.id], k.name))),
     `<h4>${esc(W.quiet)}</h4>`, line('🌙', W.quiet, W.quietSub, sw('quiet', P.quiet.on, W.quiet)), P.quiet.on ? `<div class="ntTimes">${esc(W.from)} ${hours('from', P.quiet.from)} ${esc(W.to)} ${hours('to', P.quiet.to)}</div>` : '',
     `<h4>${esc(W.perDay)}</h4><div class="ntSeg" role="group" aria-label="${esc(W.perDay)}">${D.perDay.choices.map((n) => `<button type="button" data-nm="${n}" aria-pressed="${n === P.max}" class="${n === P.max ? 'on' : ''}">${esc(R.fill(W.perDayChoice, { n }))}</button>`).join('')}</div>`,

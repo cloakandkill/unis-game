@@ -1,5 +1,5 @@
 /* =====================================================================
-   EPIC — RANKED BATTLES: ranks, matching, the weekly ladder
+   Uni-mons — RANKED BATTLES: ranks, matching, the weekly ladder
    =====================================================================
    Settings and words: js/ranked-data.js · guide: docs/RANKED.md · preview: ranked.html
    Rules for the shared part: ranked/ and rankq/ in firestore.rules
@@ -19,16 +19,16 @@
 
    Save: S.rank (see repair). The server's points win over the phone's.
    ===================================================================== */
-import { RANKED as D } from './ranked-data.js?v=20261225.0627';
-import * as PVP from './pvp.js?v=20261225.0627';
-import { SPECIES, lineOf, tierIx, stepOf, rankName, carry, gainFor, lossFor, rankedMoves, rankedStats } from './ranked-math.js?v=20261225.0627';   // ranks, points and evened-out strength
+import { RANKED as D } from './ranked-data.js?v=20261225.0641';
+import * as PVP from './pvp.js?v=20261225.0641';
+import { SPECIES, lineOf, tierIx, stepOf, rankName, carry, gainFor, lossFor, rankedMoves, rankedStats } from './ranked-math.js?v=20261225.0641';   // ranks, points and evened-out strength
 export { tierIx, stepOf, rankName, carry, gainFor, lossFor, rankedStats };
-import * as AI from './ranked-ai.js?v=20261225.0627';
-import * as FAC from './factions.js?v=20261225.0627';   // the same days and weeks as the faction race
-import { FACTIONS } from './factions-data.js?v=20261225.0627';
-import * as RW from './rewards.js?v=20261225.0627';
-import * as OUT from './outfits.js?v=20261225.0627';
-import * as EV from './events.js?v=20261225.0627';
+import * as AI from './ranked-ai.js?v=20261225.0641';
+import * as FAC from './factions.js?v=20261225.0641';   // the same days and weeks as the faction race
+import { FACTIONS } from './factions-data.js?v=20261225.0641';
+import * as RW from './rewards.js?v=20261225.0641';
+import * as OUT from './outfits.js?v=20261225.0641';
+import * as EV from './events.js?v=20261225.0641';
 
 const W = D.words, K = 1e5, esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fill = (t, o = {}) => String(t ?? '').replace(/\{(\w+)\}/g, (m, k) => o[k] ?? m), clamp = (v, a, b) => Math.max(a, Math.min(b, v));

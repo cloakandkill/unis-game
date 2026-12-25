@@ -1,5 +1,5 @@
 /* =====================================================================
-   EPIC: THE MAP SCREEN'S BUTTONS (where they sit, and their colours)
+   Uni-mons: THE MAP SCREEN'S BUTTONS (where they sit, and their colours)
    Settings: TUNING.hud in js/data.js. Guide: docs/DESIGNER-GUIDE.md, "Map screen".
    Preview every map, phone size, light and dark: open map.html.
    ===================================================================== */

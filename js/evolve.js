@@ -1,5 +1,5 @@
 /* =====================================================================
-   EPIC / UNIS — EVOLUTIONS
+   Uni-mons / UNIS — EVOLUTIONS
    Every Uni evolves four times (classic -> base -> stage 1 -> 2 -> final form).
    All the data lives in EVOLUTIONS at the end of data.js (guide:
    docs/EVOLUTIONS.md); the forms themselves are in EVO_FORMS and the
@@ -21,8 +21,8 @@
    onWalk(km), repair(save). Saves gain only optional fields:
    u.buddyKm, u.evoSnooze, S.dex, S.stats.evolved, S.stats.finalForms.
    ===================================================================== */
-import * as AU from './audio.js?v=20261225.0627';   // sounds (SOUND in data.js)
-import { DEV_TOOLS } from './dev-tools.js?v=20261225.0627';
+import * as AU from './audio.js?v=20261225.0641';   // sounds (SOUND in data.js)
+import { DEV_TOOLS } from './dev-tools.js?v=20261225.0641';
 
 const E = typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : { lines: [], times: {}, items: {}, wild: [1, 0, 0, 0] };
 const FORMS = typeof EVO_FORMS !== 'undefined' ? EVO_FORMS : [];

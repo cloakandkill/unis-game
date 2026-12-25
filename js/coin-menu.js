@@ -1,5 +1,5 @@
 /* =====================================================================
-   EPIC: the coin button and coin list in the catch screen (bottom right)
+   Uni-mons: the coin button and coin list in the catch screen (bottom right)
 
    The game (js/game.js) works out each coin's real chance with catchChance()
    and hands this file a ranked list; this file only draws it. coins.html
@@ -15,8 +15,8 @@
                        good; the most common of them gets the tick), bars.
    Guide: docs/DESIGNER-GUIDE.md "Coins in the catch screen".
    ===================================================================== */
-import { FACTIONS } from './factions-data.js?v=20261225.0627';   // the land emblems (the same pictures the Faction pages draw), data only
-import { itemMark } from './rarity-mark.js?v=20261225.0627';   // the same rarity badge as the Bag
+import { FACTIONS } from './factions-data.js?v=20261225.0641';   // the land emblems (the same pictures the Faction pages draw), data only
+import { itemMark } from './rarity-mark.js?v=20261225.0641';   // the same rarity badge as the Bag
 
 /* a land's faction emblem, small, from js/factions-data.js (lands[id].emblem), so it changes when the emblem does */
 function emblem(land, size = 24) {

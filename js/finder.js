@@ -1,5 +1,5 @@
 /* =====================================================================
-   EPIC — FINDING A UNI
+   Uni-mons — FINDING A UNI
    One slim bar to search, sort and filter your Unis, and the page where you
    pick one for a trade. The Unibox and trading use the same bar, the same
    sorts and filters (js/unibox.js) and the same cards.

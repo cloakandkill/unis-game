@@ -1,5 +1,5 @@
 /* =====================================================================
-   EPIC — FRIEND BATTLES (any distance, turn-based)
+   Uni-mons — FRIEND BATTLES (any distance, turn-based)
    Uses the same battle rules as wild battles (damage formula, types,
    moves, stat stages), with everyone at full HP and no items.
 
@@ -21,10 +21,10 @@
    Everything a battle needs from data.js: UNIS, MOVES, TYPE_CHART, ITEMS
    (scrolls), SOCIAL.battle.
    ===================================================================== */
-import { boxHtml, infoLine, tapBoxes, shrinkBoxes } from './battle-boxes.js?v=20261225.0627';
-import { sceneCss } from './battle-scenes-data.js?v=20261225.0627';   // the scenery behind a friend battle
-import * as STA from './status.js?v=20261225.0627';   // burn, poison, sleep, paralysis, freeze (pure; every roll comes from the shared seed)
-import * as NB from './notify-bus.js?v=20261225.0627';   // notifications (js/notify.js)
+import { boxHtml, infoLine, tapBoxes, shrinkBoxes } from './battle-boxes.js?v=20261225.0641';
+import { sceneCss } from './battle-scenes-data.js?v=20261225.0641';   // the scenery behind a friend battle
+import * as STA from './status.js?v=20261225.0641';   // burn, poison, sleep, paralysis, freeze (pure; every roll comes from the shared seed)
+import * as NB from './notify-bus.js?v=20261225.0641';   // notifications (js/notify.js)
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

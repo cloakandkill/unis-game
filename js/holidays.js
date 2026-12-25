@@ -1,5 +1,5 @@
 /* =====================================================================
-   EPIC — HOLIDAY EVENTS                     (guide: docs/HOLIDAYS.md)
+   Uni-mons — HOLIDAY EVENTS                     (guide: docs/HOLIDAYS.md)
    Data lives in js/holidays-data.js: dates, seasonal Unis, gifts, tasks
    and outfits. This module works out:
      · when each holiday runs (fixed dates, Easter, Thanksgiving, Lunar

@@ -1,5 +1,5 @@
 /* =====================================================================
-   EPIC — HOW RARE TIERS LOOK IN MENUS
+   Uni-mons — HOW RARE TIERS LOOK IN MENUS
    The Mythical card (foil frame, glow, ring of light, stars) and the soft
    Legendary tint, for the Unidex, the Unibox and a Uni's own page.
    Settings: TIER_LOOK in data.js. Guide: docs/MYTHICALS.md, "How they look

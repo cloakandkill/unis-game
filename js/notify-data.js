@@ -1,5 +1,5 @@
 /* =====================================================================
-   EPIC — NOTIFICATIONS: everything you can change, in one place
+   Uni-mons — NOTIFICATIONS: everything you can change, in one place
    =====================================================================
    Which notifications exist, their words, how many a day, quiet hours and
    reminder times. Edit it on GitHub like js/data.js.
@@ -64,8 +64,8 @@ export const NOTIFY = {
       lost:     { title: "{place} was taken", body: "The {faction} flag flies there now. Win it back!", open: "landmarks", gapMinutes: 10, liveMinutes: 720, count: ["lost landmark", "lost landmarks"] },
     } },
     { id: "eggs", icon: "🥚", name: "Eggs", sub: "When an egg is ready to hatch", on: true, perDay: 2, says: {
-      egg:      { title: "Your egg is ready to hatch", body: "Open EPIC to see who's inside.", open: "eggs", gapMinutes: 30, liveMinutes: 720, count: ["egg ready to hatch", "eggs ready to hatch"] },
-      eggs:     { title: "{n} eggs are ready to hatch", body: "Open EPIC to see who's inside.", open: "eggs", gapMinutes: 30, liveMinutes: 720, count: ["batch of eggs", "batches of eggs"] },
+      egg:      { title: "Your egg is ready to hatch", body: "Open Uni-mons to see who's inside.", open: "eggs", gapMinutes: 30, liveMinutes: 720, count: ["egg ready to hatch", "eggs ready to hatch"] },
+      eggs:     { title: "{n} eggs are ready to hatch", body: "Open Uni-mons to see who's inside.", open: "eggs", gapMinutes: 30, liveMinutes: 720, count: ["batch of eggs", "batches of eggs"] },
     } },
     { id: "buddy", icon: "💛", name: "Buddy", sub: "Your buddy's daily gift, once a day at most", on: true, perDay: 1, says: {
       gift_wait: { title: "{uni} found something for you", body: "Your buddy's gift is still wrapped.", open: "buddy", gapMinutes: 600, liveMinutes: 360, count: ["buddy gift", "buddy gifts"] },
@@ -98,35 +98,35 @@ export const NOTIFY = {
     title: "Notifications",
     settingsSub: { on: "On for this phone", off: "Off", blocked: "Blocked on this phone", home: "Needs the Home Screen app", later: "Not on iPhones yet" },
     main: "Notifications on this phone",
-    why: "Know when a friend writes, a trade comes in or an egg is ready. Only a few a day, never at night, and you pick the kinds. When you switch this on, your phone asks if EPIC may do that.",
+    why: "Know when a friend writes, a trade comes in or an egg is ready. Only a few a day, never at night, and you pick the kinds. When you switch this on, your phone asks if Uni-mons may do that.",
     onNote: "You can switch this off at any time.",
     kinds: "What to tell you about",
     quiet: "Quiet hours", quietSub: "Nothing comes in. What you missed waits as one notification for the end.", from: "From", to: "to",
     perDay: "At most each day", perDayChoice: "{n} a day",
     showText: "Show message text", showTextSub: "Off: your lock screen only says who wrote.",
     test: "Send a test", testSub: "Didn't see it? Check that your phone lets {browser} show notifications.",
-    testTitle: "It works!", testBody: "This is how EPIC reaches you.",
+    testTitle: "It works!", testBody: "This is how Uni-mons reaches you.",
     asking: "Your phone is asking now...",
     turnedOn: "Notifications are on", turnedOff: "Notifications are off", saidNo: "No problem. You can change your mind here.",
     failed: "That didn't work this time. Try again in a moment.",
-    blockedTitle: "Your phone blocks them", blocked: { android: "Tap the icon left of the web address, then Permissions, then Notifications, and allow them. Then come back here.", ios: "Open the iPhone's Settings, then Notifications, then EPIC, and allow them. Then come back here.", other: "Allow notifications for this site in your browser's settings. Then come back here." },
-    none: "This browser can't show notifications. On Android, open EPIC in Chrome.",
+    blockedTitle: "Your phone blocks them", blocked: { android: "Tap the icon left of the web address, then Permissions, then Notifications, and allow them. Then come back here.", ios: "Open the iPhone's Settings, then Notifications, then Uni-mons, and allow them. Then come back here.", other: "Allow notifications for this site in your browser's settings. Then come back here." },
+    none: "This browser can't show notifications. On Android, open Uni-mons in Chrome.",
     /* what a phone can do before the sender is switched on (sender.url is empty) */
     soonTitle: "Good to know",
-    soon: "For now, news from friends only comes through while EPIC is still open in the background.",
-    soonInstall: "Put EPIC on your Home screen to also get egg, buddy, reward and event reminders after you close it. They can be up to half a day late.",
-    soonInstalled: "Egg, buddy, reward and event reminders also come after you close EPIC, but they can be up to half a day late.",
-    soonIos: "iPhones can't get notifications from EPIC yet. This page will show you how to switch them on when they can. You can already pick what you'd like.",
-    signIn: "Sign in (Menu > Account) to hear from friends while EPIC is closed.",
-    install: { title: "Put EPIC on your Home screen", android: "EPIC opens like an app, full screen.", button: "Add it" },
+    soon: "For now, news from friends only comes through while Uni-mons is still open in the background.",
+    soonInstall: "Put Uni-mons on your Home screen to also get egg, buddy, reward and event reminders after you close it. They can be up to half a day late.",
+    soonInstalled: "Egg, buddy, reward and event reminders also come after you close Uni-mons, but they can be up to half a day late.",
+    soonIos: "iPhones can't get notifications from Uni-mons yet. This page will show you how to switch them on when they can. You can already pick what you'd like.",
+    signIn: "Sign in (Menu > Account) to hear from friends while Uni-mons is closed.",
+    install: { title: "Put Uni-mons on your Home screen", android: "Uni-mons opens like an app, full screen.", button: "Add it" },
     iosHome: {
-      title: "iPhone: first put EPIC on your Home Screen", why: "An iPhone only lets apps on the Home Screen send notifications.",
-      steps: ["Open EPIC in Safari and tap the Share button (a square with an arrow up).", "Scroll down and tap Add to Home Screen, then Add.", "Open EPIC from its new icon and sign in with the same account.", "Come back to this page there and switch notifications on."],
+      title: "iPhone: first put Uni-mons on your Home Screen", why: "An iPhone only lets apps on the Home Screen send notifications.",
+      steps: ["Open Uni-mons in Safari and tap the Share button (a square with an arrow up).", "Scroll down and tap Add to Home Screen, then Add.", "Open Uni-mons from its new icon and sign in with the same account.", "Come back to this page there and switch notifications on."],
       guest: "You're playing as a guest. Add Google or an email first (Menu > Account), because the Home Screen app starts empty and gets your game back when you sign in.",
       local: "Sign in first (Menu > Account), because the Home Screen app starts empty and gets your game back when you sign in.",
     },
     summaryTitle: "While you were away",       // after quiet hours, when more than one thing waited
     someone: "A friend", place: "Your landmark", buddyName: "Your buddy",
-    generic: ["EPIC", "Something is waiting for you."],   // shown if a notification can't be read
+    generic: ["Uni-mons", "Something is waiting for you."],   // shown if a notification can't be read
   },
 };

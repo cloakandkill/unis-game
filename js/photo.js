@@ -14,9 +14,10 @@
    Touch: tap a Uni to pick it, drag to move it on the floor, pinch to resize, twist two fingers to turn.
    The buttons do the same for one finger: Turn, Bigger, Smaller, Pose, Remove. */
 import * as THREE from 'three';
-import { Gfx } from './scenes.js?v=20261225.0627';
-import { uniModel, playerModel, playAnim, blobShadow } from './models.js?v=20261225.0627';
-import { sizeOf } from './mythic.js?v=20261225.0627';
+import { Gfx } from './scenes.js?v=20261225.0641';
+import { uniModel, playerModel, playAnim, blobShadow } from './models.js?v=20261225.0641';
+import { sizeOf } from './mythic.js?v=20261225.0641';
+const gameName = () => (typeof GAME !== 'undefined' && GAME.name) || 'Uni-mons';   // the game's name: GAME.name in js/data.js
 
 let X = null;   // { S(), species, party(), toast(), show(view), colour(), land(), lands, sfx(), nameOf(u), stat(name) }
 const P = () => (typeof PHOTO !== 'undefined' ? PHOTO : {});
@@ -421,7 +422,7 @@ async function finish(out) {
   if (P().watermark !== false) {
     const names = st.items.filter((i) => i.u).map((i) => X.nameOf(i.u)), fs = Math.round(w * .032);
     g.font = `800 ${fs}px system-ui, sans-serif`; g.textBaseline = 'bottom'; g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = fs * .3; g.fillStyle = '#fff';
-    g.fillText(`${P().watermarkText || 'EPIC'}${names.length ? ' · ' + names.join(', ') : ''}`, fs * .8, h - fs * .7);
+    g.fillText(`${P().watermarkText || gameName()}${names.length ? ' · ' + names.join(', ') : ''}`, fs * .8, h - fs * .7);
   }
   const fl = $p('#phFlash'); fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go'); X.sfx?.('shutter');
   const blob = await new Promise((res) => out.toBlob(res, 'image/jpeg', P().quality ?? .92));
@@ -431,10 +432,10 @@ async function finish(out) {
   $p('#phImg').src = st.url; $p('#phResult').classList.remove('hidden');
   const file = new File([blob], fileName(), { type: 'image/jpeg' });
   $p('#phShare').classList.toggle('hidden', !(navigator.canShare && navigator.canShare({ files: [file] })));
-  $p('#phShare').onclick = async () => { try { await navigator.share({ files: [file], title: 'EPIC', text: P().shareText || '' }); } catch (e) { /* closed the share sheet */ } };
+  $p('#phShare').onclick = async () => { try { await navigator.share({ files: [file], title: gameName(), text: P().shareText || '' }); } catch (e) { /* closed the share sheet */ } };
   $p('#phSave').onclick = () => { const a = document.createElement('a'); a.href = st.url; a.download = fileName(); document.body.appendChild(a); a.click(); a.remove(); note('Saved to your downloads.', 1800); };
 }
-const fileName = () => { const d = new Date(), p = (n) => String(n).padStart(2, '0'); return `EPIC-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.jpg`; };
+const fileName = () => { const d = new Date(), p = (n) => String(n).padStart(2, '0'); return `${gameName().replace(/[^A-Za-z0-9-]+/g, '')}-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.jpg`; };
 /* messages show in the photo view's own top line (the game's messages sit under this full-screen view) */
 let noteTimer = 0;
 function note(msg, ms = 2400) {

@@ -1,5 +1,5 @@
 /* =====================================================================
-   EPIC: FRIEND PROFILES, ALL THE SETTINGS
+   Uni-mons: FRIEND PROFILES, ALL THE SETTINGS
    =====================================================================
    What you see when you tap a friend in Social (or on the map): their
    explorer and buddy in 3D, how close you two are, and their stats.
@@ -58,7 +58,7 @@ export const PROFILE = {
   words: {
     back: 'Friends', both: 'Both', player: '{name}', buddy: '{buddy}', turn: 'Drag to turn, tap to say hi',
     chat: 'Chat', battle: 'Battle', trade: 'Trade', gift: 'Gift', giftSent: 'Sent', openGift: 'Open their gift',
-    buddyTitle: "{name}'s buddy", noBuddy: '{name} has no buddy right now.', oldCard: "{buddy}'s hearts and power show up once {name} plays the newest version.", unknownBuddy: "{name}'s buddy is new here. Reload EPIC to see it.",
+    buddyTitle: "{name}'s buddy", noBuddy: '{name} has no buddy right now.', oldCard: "{buddy}'s hearts and power show up once {name} plays the newest version.", unknownBuddy: "{name}'s buddy is new here. Reload Uni-mons to see it.",
     bond: '{level} of {name}',                    // under the buddy's hearts; {level} = the bond level, like Great friend
     friendTitle: 'You and {name}', since: 'Friends since {date}', toNext: '{n} points to {next}', top: 'The highest level!', how: 'Chat, send gifts, trade, battle and meet up to get closer.',
     perks: 'Trades cost {cost} · battle XP +{xp}% · {stickers} stickers', perkGift: ' · +{n} gift loot',

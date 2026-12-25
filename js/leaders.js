@@ -1,5 +1,5 @@
 /* =====================================================================
-   EPIC — land leaders (LEADERS and LEADER_UNIS in js/data.js;
+   Uni-mons — land leaders (LEADERS and LEADER_UNIS in js/data.js;
    guide: docs/DESIGNER-GUIDE.md, "Land leaders")
    =====================================================================
    A boss trainer floats above one landmark in each land. Tap them when
@@ -16,7 +16,7 @@
        skipped quietly: the fights themselves never need the database.
    Your wins are saved in your own game only (S.leaders).
    ===================================================================== */
-import { damageRange, rulesFrom, typeChips } from './pvp.js?v=20261225.0627';
+import { damageRange, rulesFrom, typeChips } from './pvp.js?v=20261225.0641';
 
 let X = null;   // context from game.js (see init)
 const D = () => (typeof LEADERS !== 'undefined' ? LEADERS : { list: [] });

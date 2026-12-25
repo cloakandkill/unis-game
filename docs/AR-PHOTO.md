@@ -35,7 +35,7 @@ The game uses the best way the phone has (`st.mode` in js/photo.js):
 - **The photo:** where the phone shares the AR camera picture (`camera-access`), the photo is taken in AR+ from exactly what you see. Where it doesn't, the game leaves AR+, opens the normal camera and draws the Unis from the spot where the phone was ("Hold still..."), then carries on with the normal camera; tap AR+ to go back. If photos taken in AR+ come out upside down on some phone, set `cameraImageUpright: true`.
 - The ⟲ camera switch works outside AR+ (switch AR+ off first for a selfie).
 
-The picture is the camera frame plus the 3D layer plus a small line in the corner ("EPIC · names").
+The picture is the camera frame plus the 3D layer plus a small line in the corner ("Uni-mons · names").
 
 ## Settings (`PHOTO` in js/data.js)
 

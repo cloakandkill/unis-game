@@ -1,5 +1,5 @@
 /* =====================================================================
-   EPIC / UNIS — MYTHICALS                 (guide: docs/MYTHICALS.md)
+   Uni-mons / UNIS — MYTHICALS                 (guide: docs/MYTHICALS.md)
    The five mythical Unis: spawning (park only, one at a time, cooldown,
    saved across reloads), their arrival banner + effect, the glow they
    wear on the map / in battle / when catching, the flee grace, going
@@ -12,8 +12,8 @@
      cur  : the one on the map right now (it comes back after a reload)
    ===================================================================== */
 import * as THREE from 'three';
-import { MODEL_MANIFEST } from './model-manifest.js?v=20261225.0627';
-import { UNI_LOOK, glowSprite, sparkTexture, ringMesh, textSprite } from './models.js?v=20261225.0627';
+import { MODEL_MANIFEST } from './model-manifest.js?v=20261225.0641';
+import { UNI_LOOK, glowSprite, sparkTexture, ringMesh, textSprite } from './models.js?v=20261225.0641';
 
 const M = () => (typeof MYTHIC !== 'undefined' ? MYTHIC : {});
 const LIST = () => (typeof MYTHICALS !== 'undefined' ? MYTHICALS : []);
