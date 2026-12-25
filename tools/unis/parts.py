@@ -356,6 +356,7 @@ def flame(u, bone, p, d, L, r, cols=('#ff7a1a', '#ffb02a', '#fff0a0')):
             for sg in (1, -1): u.m.mesh(tube([(sg * r * .55, LL * .12, 0), (sg * r * 1.05, LL * .36, 0), (sg * r * .95, LL * .6, 0)], lambda t: r * .32 * (1 - t) + .001, 6, 5), u.c(cc), bone, p, R, glow=True)
 
 # ====================================================================== hats and hair
+HELMETS = ('viking', 'helm', 'spartan', 'winged', 'knight')   # they close over the top of the head
 def hat(u, kind, s=1., col=None):
     c = u.c; p, n = u.head_hit(0, 90); m = u.m; b = m.bone('top', p, u.head_bone); W = u.hr[0] * s; q = u.head_c + u.head_up * u.hr[1] * .5; up = u.head_up; R = frame(norm(up - u.head_f * .06), u.head_f); a = lambda sh=0., mt='cloth': c(col or 'accent', sh, mt); gold = lambda sh=0.: c('#ffc93a', sh, 'metal'); T = p - up * .06 * W
     ring = lambda r, y, th, slot, n=28, glow=False, z=1.: m.mesh(tube([(math.sin(t) * r, y, math.cos(t) * r * z) for t in np.linspace(0, tau, 17)[:-1]], th, 6, n, closed=True), slot, b, T, R, glow=glow)
@@ -367,12 +368,15 @@ def hat(u, kind, s=1., col=None):
         for i in range(6): t = tau * i / 6; dd = A(math.sin(t), 0, math.cos(t)); m.mesh(spike(.26 * W + .03, .13 * W, 6, 2, 0, .45), gold(), b, T + R @ (dd * W * .63 + A(0, .2 * W, 0)), R @ frame(norm(UP + dd * .25), dd)); m.mesh(grid_sphere(2), c(('#ff4a5a', '#4ab0ff', '#5ae08a')[i % 3], 0, 'gloss'), b, T + R @ (dd * W * .66 + A(0, .13 * W + .02, 0)), None, .055 * W)
     elif kind in ('halo', 'saturn'): ring(W * .85, .42 * W, .075 * W, c('#ffd95a'), 32, True)
     elif kind == 'sundisc':
-        o = u.head_c + up * u.hr[1] * .75 - u.head_f * u.hr[2] * .75; RR = W * 1.25; m.mesh(lathe([(0, .03), (RR, .02), (RR, -.02), (0, -.03)], 28), c('#ffb92a'), b, o, R @ rx(pi / 2), glow=True); m.mesh(tube([(math.sin(t) * RR, math.cos(t) * RR, 0) for t in np.linspace(0, tau, 17)[:-1]], .05, 6, 32, closed=True), gold(), b, o, R)
+        o = u.head_c + up * u.hr[1] * .75 - u.head_f * u.hr[2] * (1.35 if u.rec_has('mane') else .75); RR = W * 1.25;   # behind a mane, not inside it
+        m.mesh(lathe([(0, .03), (RR, .02), (RR, -.02), (0, -.03)], 28), c('#ffb92a'), b, o, R @ rx(pi / 2), glow=True); m.mesh(tube([(math.sin(t) * RR, math.cos(t) * RR, 0) for t in np.linspace(0, tau, 17)[:-1]], .05, 6, 32, closed=True), gold(), b, o, R)
         for i in range(12): t = tau * i / 12; dd = A(math.sin(t), math.cos(t), 0); m.mesh(spike(.3 * W * (1 if i % 2 else 1.45), .1 * W, 5, 2, 0, .4), c('#ffd24a'), b, o + R @ dd * RR * 1.02, R @ frame(dd, FWD), glow=True)
-    elif kind in ('viking', 'helm', 'spartan', 'winged', 'knight'):
+    elif kind in HELMETS:
         met = c({'viking': '#a9b2bf', 'helm': '#a9b2bf', 'spartan': '#d8a63a', 'winged': '#e8c65a', 'knight': '#b8c4d6'}[kind], 0, 'metal'); mt2 = c({'viking': '#7a5a3a', 'spartan': '#b07a1a', 'winged': '#c89a2a'}.get(kind, '#7a8698'), 0, 'metal' if kind != 'viking' else 'cloth'); C = u.head_c + up * u.hr[1] * .12; r = u.hr * 1.13
-        V, F = grid_sphere(7); keep = V[:, 1] > (-.05 if kind != 'knight' else -.35); V2 = V.copy(); V2[:, 1] = np.maximum(V2[:, 1], .04); m.mesh((V2, F), met, b, C, R, r)
-        ringp = [(math.sin(t) * r[0] * 1.01, .05 * r[1], math.cos(t) * r[2] * 1.01) for t in np.linspace(0, tau, 21)[:-1]]; m.mesh(tube(ringp, .05 * W + .01, 6, 36, closed=True, flat=1.), mt2, b, C, R); m.mesh(tube([(0, .1 * r[1], r[2] * 1.02), (0, r[1] * .75, r[2] * .7), (0, r[1] * 1.03, 0), (0, r[1] * .75, -r[2] * .7), (0, .1 * r[1], -r[2] * 1.02)], .035 * W + .008, 6, 16), mt2, b, C, R)
+        V, F = grid_sphere(7); V2 = V.copy(); V2[:, 1] = np.maximum(V2[:, 1], .04); coin = (u.rec.get('body') or {}).get('shape') == 'coin'
+        if coin: r = r * A(1.03, 1.03, 1.42); V2[:, 2] = np.sign(V2[:, 2]) * np.abs(V2[:, 2]) ** .22   # a flat round body: the helmet is a flat round box over it, not a dome its rim would stick out of
+        m.mesh((V2, F), met, b, C, R, r); zz = (lambda x: np.sign(x) * abs(x) ** .22) if coin else (lambda x: x); f7 = .97 if coin else .7
+        ringp = [(math.sin(t) * r[0] * 1.01, .05 * r[1], zz(math.cos(t)) * r[2] * 1.01) for t in np.linspace(0, tau, 21)[:-1]]; m.mesh(tube(ringp, .05 * W + .01, 6, 36, closed=True, flat=1.), mt2, b, C, R); m.mesh(tube([(0, .1 * r[1], r[2] * 1.02), (0, r[1] * .75, r[2] * f7), (0, r[1] * 1.03, 0), (0, r[1] * .75, -r[2] * f7), (0, .1 * r[1], -r[2] * 1.02)], .035 * W + .008, 6, 16), mt2, b, C, R)
         if kind == 'viking':
             for sg in (1, -1): m.mesh(tube([(sg * r[0] * .9, r[1] * .4, 0), (sg * r[0] * 1.35, r[1] * .55, 0), (sg * r[0] * 1.55, r[1] * 1.0, .02), (sg * r[0] * 1.4, r[1] * 1.45, .05)], lambda t: .17 * W * (1 - t) ** .8 + .006, 9, 11), c('#f4ead2', 0, 'bone'), b, C, R)
         if kind == 'winged':
@@ -445,18 +449,23 @@ def hat(u, kind, s=1., col=None):
 
 # ====================================================================== clothes and body extras
 def ring_pts(u, at, r, tilt=0., n=16, squash=1.): c_ = vec(at); return [c_ + A(math.sin(t) * r[0], math.cos(t) * r[1] * -tilt, math.cos(t) * r[1] * squash) for t in np.linspace(0, tau, n + 1)[:-1]]
+LIMBS = ('arm', 'hand', 'leg', 'foot', 'wing', 'tail', 'ear')
 def wrap(u, at, axis, th, slot, bone, R0=1.2, n=18, off=0., flat=1., only=None, seg=32):
-    """a band that hugs the skin all the way round `at`"""
+    """a band that hugs the skin all the way round `at`, never round arms, wings, a tail or a coil beside it"""
+    skip = tuple(x for x in LIMBS if not (isinstance(bone, str) and bone.startswith(x)))
     ax = norm(axis); e1 = norm(np.cross(ax, A(1, 0, 0.001)) if abs(ax[0]) < .9 else np.cross(ax, UP)); e2 = np.cross(ax, e1); P = []
     for t in np.linspace(0, tau, n + 1)[:-1]:
-        d = e1 * math.cos(t) + e2 * math.sin(t); q, nn = u.m.hit(vec(at) + d * R0 * u.k, -d, only)
+        d = e1 * math.cos(t) + e2 * math.sin(t); q = u.m.exit(at, d, only, skip, R0 * u.k)
+        if q is None: q, nn = u.m.hit(vec(at) + d * R0 * u.k, -d, only)
         P.append((q if q is not None and np.linalg.norm(q - vec(at)) < R0 * u.k else vec(at) + d * .1) + d * off)
+    for _ in range(3):   # cloth and metal bridge small dips instead of dropping into them
+        L = np.array(P) - vec(at); r_ = np.linalg.norm(L, axis=1); rr = np.maximum(r_, (np.roll(r_, 1) + np.roll(r_, -1)) / 2); P = [vec(at) + v * (x / max(1e-6, y)) for v, x, y in zip(L, rr, r_)]
     u.m.mesh(tube(P, th, 7, seg, closed=True, flat=1., up=ax if flat != 1. else None) if flat == 1. else _flatband(P, th, flat, ax, seg), slot, bone); return np.array(P)
 def _flatband(P, th, flat, ax, seg):
     V, F = tube(P, th, 7, seg, closed=True); c_ = np.mean(P, 0); h = (V - c_) @ ax; near = np.array([np.argmin(((np.array(P) - v) ** 2).sum(1)) for v in V]); hp = ((np.array(P) - c_) @ ax)[near]; return V + ((h - hp) * (flat - 1))[:, None] * ax, F
 def scarf(u, col='extra', tails=True):
     c = u.c; sl = c(col, 0, 'cloth', '#e8402a'); at, ax = u.neck; P = wrap(u, at, ax, .075 * u.k, sl, u.neck_bone, off=.02, flat=1.25)
-    if tails: q = P[np.argmax(P @ (u.head_f * .8 + A(.5, 0, 0)))]; u.m.mesh(pillow([(-.08, .04), (.08, .04), (.11, -.3), (.09, -.36), (.03, -.32), (-.02, -.37), (-.08, -.33), (-.1, -.3)], .03, .06), lambda V: np.where((V[:, 1] < -.2) & (V[:, 1] > -.27), c(col, .35, 'cloth', '#e8402a'), sl), u.neck_bone, q + u.head_f * .05, frame(A(-.15, 1, -.1), u.head_f), u.k * (1 + .3 * u.a))
+    if tails: q = P[np.argmax(P @ (u.head_f * .8 + A(.5, 0, 0)))]; u.m.mesh(pillow([(-.08, .04), (.08, .04), (.11, -.3), (.09, -.36), (.03, -.32), (-.02, -.37), (-.08, -.33), (-.1, -.3)], .03, .06), lambda V: np.where((V[:, 1] < -.2) & (V[:, 1] > -.27), c(col, .35, 'cloth', '#e8402a'), sl), u.neck_bone, q + u.head_f * .05, frame(A(-.15, 1, -.1), u.head_f), min(u.k * (1 + .3 * u.a), max(.35, q[1] / .4)))
 def collar(u, kind='band', col='accent', tag=None):
     c = u.c; at, ax = u.neck
     if kind == 'band': wrap(u, at, ax, .045 * u.k, c(col, 0, 'metal' if tag == 'gold' else 'cloth'), u.neck_bone, off=.012, flat=1.5)

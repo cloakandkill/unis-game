@@ -96,7 +96,17 @@ def p_scrolls(u, kind, s, col, col2):
 def p_books(u, kind, s, col, col2):
     for p in floaters(u, 3, 1.4, .7, 1.7): book(u, p, .85 * s, orbit_bone(u), frame(UP, p * A(1, 0, 1)) @ rx(-.2))
 def p_veil(u, kind, s, col, col2):
-    G = [[H(u, math.sin(t) * (.95 + .3 * v), .72 - 1.9 * v, -math.cos(t) * (.95 + .25 * v)) for t in np.linspace(-1.1, 1.1, 11)] for v in np.linspace(0, 1, 5)]; u.m.mesh(sheet(G, .02), u.c('#f4f0ff', 0, 'cloth'), u.head_bone)
+    """hangs over the hair: every point lies outside whatever hair the Uni has"""
+    from parts import LIMBS; c = vec(u.head_c); G = []; far = np.linspace(1.3, .05, 90)
+    for v in np.linspace(0, 1, 7):
+        row = []
+        for t in np.linspace(-1.1, 1.1, 13):
+            p = H(u, math.sin(t) * (.95 + .3 * v), .72 - 1.9 * v, -math.cos(t) * (.95 + .25 * v)); o = A(c[0], p[1], c[2]); d = norm(p - o); r = np.linalg.norm(p - o); solid = u.m.field(o + d * far[:, None], None, LIMBS) < 0
+            row.append((o, d, max(r, far[solid.argmax()] + .035) if solid.any() else r))
+        G.append(row)
+    R = np.array([[x[2] for x in row] for row in G]); R[1:] = np.maximum(R[1:], np.maximum.accumulate(R, 0)[1:] * .97)   # cloth falls from its widest point, it doesn't cling to the neck
+    for _ in range(2): S = np.pad(R, 1, mode='edge'); R = np.maximum(R, (S[1:-1, :-2] + S[1:-1, 2:] + S[:-2, 1:-1] + S[2:, 1:-1]) / 4)
+    u.m.mesh(sheet([[x[0] + x[1] * R[i, j] for j, x in enumerate(row)] for i, row in enumerate(G)], .02), u.c('#f4f0ff', 0, 'cloth'), u.head_bone)
     for x in (-.45, -.15, .15, .45): leaf(u, u.head_bone, H(u, x, .98, .2), norm(A(x, .8, .4)), .13, .06, u.c('#ffffff', 0, 'leaf'))
 def p_hairstreak(u, kind, s, col, col2):
     for sg in (1, -1): u.m.mesh(tube([H(u, sg * .72, .62, .62), H(u, sg * .82, 1.15, .1), H(u, sg * .55, 1.75, -.15)], [.05, .06, .012], 6, 9), u.c('#ffffff', 0, 'fur'), u.head_bone)

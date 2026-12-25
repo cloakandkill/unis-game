@@ -1,0 +1,121 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>EPIC outfit viewer</title><meta name="robots" content="noindex">
+<!-- OUTFIT VIEWER: look at any outfit piece on the explorer, in the game's own drawing.
+     Guide: docs/OUTFITS.md, "Check a new piece".
+
+     outfits.html                                    your pick from the menus
+     outfits.html?wear=hat_santa                     one piece on the everyday outfit
+     outfits.html?wear=hat_santa:1,neck_scarf        several pieces  (:1 = first other color, :2 = second ...)
+     outfits.html?wear=hat_santa&many=1              the piece on 12 different outfits at once
+     &clip=Walk      Idle, Walk, Throw ...           &yaw=3.1   from behind         &spin=0   standing still
+
+     To change what the page offers, edit the PAGE settings just below. -->
+<style>
+html,body{margin:0;height:100%;background:#b9d6ea;font:15px/1.3 system-ui,sans-serif;color:#2a2433;overflow:hidden}
+canvas{display:block;width:100vw;height:100vh;touch-action:none}
+#bar{position:fixed;left:8px;right:8px;bottom:8px;display:flex;flex-wrap:wrap;gap:6px;max-height:42vh;overflow:auto}
+#bar button,#bar select{font:inherit;min-height:40px;padding:6px 10px;border:2px solid #2a2433;border-radius:10px;background:#fff;color:#2a2433;max-width:46vw}
+#bar button.on{background:#ffd24a}
+#info{position:fixed;left:10px;top:8px;right:10px;font-weight:600;white-space:pre-line}
+</style>
+<script type="importmap">{ "imports": { "three": "https://unpkg.com/three@0.164.1/build/three.module.min.js", "three/addons/": "https://unpkg.com/three@0.164.1/examples/jsm/" } }</script></head><body>
+<canvas id="c"></canvas><div id="info">Loading...</div><div id="bar"></div>
+<script src="js/data.js"></script>
+<script src="js/holidays-data.js"></script>
+<script>
+/* ---------- PAGE SETTINGS (safe to edit) ---------- */
+const PAGE = {
+  startPiece: "hat_santa",            // shown when the address names no piece (falls back to the everyday outfit)
+  jacketColour: "#3d8ef0",            // the faction color the everyday jacket is drawn in
+  many: 12,                           // how many outfits "Try on many" shows at once
+  clips: ["Idle", "Walk", "Throw", "Cheer"],   // moves to try (ones the explorer doesn't have are left out)
+  sides: { "See front": 0.35, "See side": 1.57, "See back": 3.14 },   // the view buttons, in turns of the explorer (3.14 = half way round)
+  turnSpeed: 0.6,                     // how fast it turns
+};
+const oops = (m) => { document.getElementById('info').textContent = 'Could not start: ' + m; };
+addEventListener('error', (e) => oops(e.message)); addEventListener('unhandledrejection', (e) => oops(e.reason?.message || e.reason));
+</script>
+<script type="module">
+const v = await fetch('version.json', { cache: 'no-store' }).then((r) => r.json()).then((j) => j.build).catch(() => '1');
+const THREE = await import('three'), M = await import('./js/models.js?v=' + v); await import('./js/outfits.js?v=' + v);
+const ITEM = Object.fromEntries(OUTFITS.items.map((i) => [i.id, i])), SLOTS = OUTFITS.slots;
+const q = new URLSearchParams(location.search), $ = (id) => document.getElementById(id);
+
+/* ---------- what is being worn ---------- */
+const look = { ...OUTFITS.defaultLook, var: {} };
+let focus = null, many = q.get('many') === '1', page = 0, clip = q.get('clip') || 'Idle', spin = q.get('spin') !== '0', yaw = +(q.get('yaw') || Object.values(PAGE.sides)[0]);
+for (const w of (q.get('wear') || PAGE.startPiece).split(',')) {
+  const [name, n] = w.split(':'), it = ITEM[name] || OUTFITS.items.find((i) => i.part === name), id = it?.id; if (!it) continue;   // an item id, or a shape's name (its first item)
+  look[it.slot] = id; if (+n) look.var[id] = +n; focus = focus || it.slot;
+}
+focus = focus || 'hat';
+/* the same piece on outfit number n: every other slot steps through its shapes at its own pace, so shapes meet in many pairs */
+const shapes = Object.fromEntries(SLOTS.map((s) => { const seen = new Set(); return [s.id, [...(s.none ? [null] : []), ...OUTFITS.items.filter((i) => i.slot === s.id && !seen.has(i.part) && seen.add(i.part)).map((i) => i.id)]]; }));
+function sample(n) {
+  const l = { ...look, var: { ...look.var } };
+  SLOTS.forEach((s, k) => {
+    if (s.id === focus) return; const list = shapes[s.id];
+    if (s.id === 'hat' && focus === 'hair' && n % 2) { l.hat = null; return; }           // hair is seen without a hat half of the time
+    if (s.id === 'hat' && focus === 'face' && n % 3 === 0) { l.hat = null; return; }
+    l[s.id] = list[(n * (2 * k + 1) + k) % list.length];
+  });
+  l.skin = OUTFITS.skinTones[n % OUTFITS.skinTones.length]; l.hairColour = OUTFITS.hairColours[(n * 3 + 1) % OUTFITS.hairColours.length];
+  return l;
+}
+
+/* ---------- the scene ---------- */
+const R = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true }); R.setPixelRatio(Math.min(2, devicePixelRatio));
+const scene = new THREE.Scene(); scene.background = new THREE.Color('#b9d6ea'); scene.add(new THREE.HemisphereLight(0xffffff, 0x8890a0, 1.6));
+const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(3, 6, 4); scene.add(sun);
+const cam = new THREE.PerspectiveCamera(30, 1, .1, 200), row = new THREE.Group(); scene.add(row);
+const grass = new THREE.Mesh(new THREE.CircleGeometry(60, 40), new THREE.MeshBasicMaterial({ color: '#8fbf7a' })); grass.rotation.x = -Math.PI / 2; grass.position.y = -.02; scene.add(grass);
+let cols = 1, rows = 1, zoom = 1;
+await M.preloadModels(['player']);
+function show() {
+  const list = many ? Array.from({ length: PAGE.many }, (_, i) => sample(page * PAGE.many + i)) : [look];
+  [...row.children].forEach((m) => { row.remove(m); M.disposeTree(m); });
+  cols = many ? Math.max(1, Math.min(list.length, Math.round(Math.sqrt(list.length * 1.5 * innerWidth / innerHeight)))) : 1; rows = Math.ceil(list.length / cols);
+  list.forEach((l, i) => { const m = M.playerModel(PAGE.jacketColour, l); m.position.set((i % cols - (cols - 1) / 2) * 2.6, ((rows - 1) / 2 - Math.floor(i / cols)) * 3.6, 0); row.add(m); M.playAnim(m, clip); });
+  grass.visible = !many; say();
+}
+const nameOf = (id) => { const it = ITEM[id], n = look.var[id]; return it ? it.name + (n ? ' (' + (it.variants[n - 1]?.name || 'color ' + n) + ')' : '') : 'nothing'; };
+function say() {
+  $('info').textContent = nameOf(look[focus]) + (many ? '  on outfits ' + (page * PAGE.many + 1) + ' to ' + (page + 1) * PAGE.many : '') + '\n' + (look[focus] || '');
+  const wear = SLOTS.filter((s) => look[s.id] && look[s.id] !== OUTFITS.defaultLook[s.id] || s.id === focus && look[s.id]).sort((a, b) => (b.id === focus) - (a.id === focus)).map((s) => look[s.id] + (look.var[look[s.id]] ? ':' + look.var[look[s.id]] : ''));
+  history.replaceState(null, '', '?wear=' + wear.join(',') + (many ? '&many=1' : '') + (clip !== 'Idle' ? '&clip=' + clip : ''));   // the address always shows what you see, so it can be shared
+}
+
+/* ---------- the buttons ---------- */
+const bar = $('bar'), add = (el) => { bar.append(el); return el; }, button = (label, fn) => { const b = document.createElement('button'); b.textContent = label; b.onclick = () => fn(b); return add(b); };
+for (const s of SLOTS) {
+  const sel = add(document.createElement('select')); sel.setAttribute('aria-label', s.label); if (s.none) sel.append(new Option(s.label + ': none', ''));
+  for (const it of OUTFITS.items) if (it.slot === s.id) sel.append(new Option(it.name, it.id)); sel.value = look[s.id] || '';
+  sel.onchange = () => { look[s.id] = sel.value || null; focus = s.id; page = 0; show(); };
+}
+const clips = add(document.createElement('select')); clips.setAttribute('aria-label', 'Move');
+clips.onchange = () => { clip = clips.value; row.children.forEach((m) => M.playAnim(m, clip)); say(); };
+button('Other color', () => { const it = ITEM[look[focus]]; if (!it?.variants?.length) { $('info').textContent = (it?.name || 'This') + ' has one color'; return; } look.var[it.id] = ((look.var[it.id] || 0) + 1) % (it.variants.length + 1); show(); });
+button('Try on many', (b) => { many = !many; b.classList.toggle('on', many); more.hidden = !many; show(); }).classList.toggle('on', many);
+const more = button('More outfits', () => { page++; show(); }); more.hidden = !many;
+for (const [label, a] of Object.entries(PAGE.sides)) button(label, () => { yaw = a; spin = false; });
+button('Turn', () => { spin = !spin; });
+
+let drag = null, pinch = 0; const fingers = new Map();
+$('c').onpointerdown = (e) => { fingers.set(e.pointerId, e); drag = e.clientX; };
+addEventListener('pointermove', (e) => {
+  if (!fingers.has(e.pointerId)) return; fingers.set(e.pointerId, e);
+  if (fingers.size === 2) { const [a, b] = [...fingers.values()], d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); if (pinch) zoom = Math.max(.4, Math.min(3, zoom * d / pinch)); pinch = d; return; }
+  yaw += (e.clientX - drag) * .01; drag = e.clientX; spin = false;
+});
+for (const up of ['pointerup', 'pointercancel']) addEventListener(up, (e) => { fingers.delete(e.pointerId); pinch = 0; drag = [...fingers.values()][0]?.clientX ?? null; });
+addEventListener('wheel', (e) => { zoom = Math.max(.4, Math.min(3, zoom * (e.deltaY > 0 ? .92 : 1.08))); }, { passive: true });
+
+show();
+const have = row.children[0]?.userData.gl?.actions || {}; for (const c of PAGE.clips) if (have[c]) clips.append(new Option(c, c)); clips.value = clip;
+let last = performance.now();
+R.setAnimationLoop((t) => {
+  const dt = Math.min(200, t - last); last = t; if (spin) yaw += dt * .001 * PAGE.turnSpeed; row.children.forEach((m) => { m.rotation.y = yaw; });
+  const w = innerWidth, h = innerHeight; if (cam.aspect !== w / h || R.domElement.width !== Math.floor(w * R.getPixelRatio())) { R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+  const tall = rows * 3.6 + .6, wide = cols * 2.6 + .4, tan = Math.tan(Math.PI / 12), d = Math.max(tall / (2 * tan) * 1.2, wide / (2 * tan * cam.aspect)) / zoom, y = 1.6 - tall * (many ? .07 : .1);   // room for the buttons below
+  cam.position.set(0, y + (many ? 0 : .5), d); cam.lookAt(0, y, 0); R.render(scene, cam);
+});
+</script></body></html>

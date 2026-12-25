@@ -84,6 +84,7 @@ def build(sp, rec, stage):
     u.slot = slot; allp = [word(p.lstrip('+')) for p in rec['parts']]; u.rec_has = lambda n, k=None: any(p[0] == n and (k is None or p[1] == k) for p in allp) or (k == 'fox' and any(p[0] == 'tails' for p in allp))
     u.eartip = rec.get('earTip'); tr = rec.get('tris', 3300 + 350 * stage); g = m.clay('body', rec.get('res', .042), tr); u.body = g; o = plans.PLANS[rec['plan']](u, g); u.o = o
     for t in rec['parts']:
+        if u.rec_has('tail', 'fluff') and u.rec_has('cape') and word(t.lstrip('+'))[:2] == ('tail', 'fluff'): continue   # a bunny tail is under the cape
         if word(t.lstrip('+'))[0] in CLAY_FIRST: do_part(u, t)
     for t in rec['marks']:
         n, kind, s, col, col2 = word(t.lstrip('+')); fn = MK.MARKS[n](u, s); mat = kind or ('cloth' if n in MK.CLOTHES else u.mat); g.paint(fn, u.c(col or ('belly' if n in ('belly', 'bib', 'muzzle', 'mask', 'face', 'lower', 'blaze') else 'accent'), 0, mat), None if n in ('socks', 'gloves') or rec.get('markAll') else (u.slot('top'), u.slot('bottom')) if n in MK.CLOTHES else (u.skin,))
@@ -100,6 +101,8 @@ def build(sp, rec, stage):
     # ---- size: every form fits the same frame; grown forms are bigger (look.size in data.js), never taller than 3.5
     R = [r for r in m.built.values()]; V = np.concatenate([r['V'] for r in R]); want = rec.get('size', 2.15) * float(look.get('size') or 1) * (1 + .05 * stage); lo, hi = V.min(0), V.max(0); solid = m.built['solid']['V']; H = solid[:, 1].max(); sd_ = m.built['solid']; J = sd_['J'][np.arange(len(solid)), sd_['W'].argmax(1)]; nowing = ~np.isin(J, [i for i, b in enumerate(m.bones) if b.startswith('wing')]); H = max(solid[nowing, 1].max(), H / 1.3); wide = max(-lo[0], hi[0]); deep = np.percentile(solid[:, 2], 98) - np.percentile(solid[:, 2], 2); k = min(want / H, rec.get('maxDeep', 2.8) * (1 + .16 * stage) * float(look.get('size') or 1) / deep, rec.get('maxWide', 1.7 if want < 2.5 else 2.15) * (1 + .2 * stage) / wide, 3.5 / solid[:, 1].max())
     zmid = rec.get('z', None); body_z = (np.percentile(solid[:, 2], 4) + np.percentile(solid[:, 2], 96)) / 2 if zmid is None else zmid; off = A(0, 0, -body_z * .85)
+    if rec['plan'] == 'tree' or any(word(t.lstrip('+'))[0] == 'cloudbase' for t in rec['parts']):   # roots and clouds rest on the ground (a touch into it), they don't sink away in it
+        off[1] = max(0, -min(r['V'][:, 1].min() for n, r in m.built.items() if n in ('solid', 'ghost') and len(r['V'])) - SINK['tree' if rec['plan'] == 'tree' else 'cloud'] / k)
     for r in R: r['V'] = (r['V'] + off) * k
     m.bones = {b: ((p + (off if b not in ('root', 'move') else 0)) * k, par) for b, (p, par) in m.bones.items()}; u.size_k = k; u.floats *= k
     m.info = {'kind': 'uni', 'id': sp['id'], 'height': float(H * k), 'radius': float(max(.7, min(1.3, u.girth * k * 1.2)))}
@@ -107,6 +110,7 @@ def build(sp, rec, stage):
 
 def load(): return json.loads(subprocess.check_output(['node', os.path.join(HERE, 'dump.mjs')], cwd=ROOT))
 DATA = None
+SINK = {'tree': .27, 'cloud': .1}   # how far a tree's trunk and a cloud go into the ground
 def one(job):
     sp, shapes, out = job; t = time.time()
     try:

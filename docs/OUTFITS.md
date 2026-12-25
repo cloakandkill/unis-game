@@ -124,6 +124,42 @@ all owned its chests stop rolling for them.
 New parts appear in the game automatically: the generator writes
 `models/outfit/<part>.glb` and lists it in `js/outfit-manifest.js`.
 
+## Check a new piece
+
+Two steps, a minute in all. Do both before a new piece goes live.
+
+**1. Look at it.** Open `outfits.html` next to the game (it works on a phone too):
+
+| Address | Shows |
+|---|---|
+| `outfits.html?wear=hat_santa` | one piece on the everyday outfit. Use the item's `id`, or the part's name |
+| `outfits.html?wear=hat_santa&many=1` | the piece on 12 different outfits, hair styles and skin tones. **More outfits** shows the next 12 |
+| `outfits.html?wear=hat_santa:1,neck_scarf` | several pieces. `:1` is the first other color |
+
+Every slot has a menu, **Other color** goes through the colors, the move menu makes the explorer walk or throw, and
+**See front / side / back** and **Turn** turn it (or drag; pinch or scroll to zoom). The address changes with what you see, so you can send it to someone.
+What to look for: black or bright pink spots, hair or trousers poking through, gaps, parts that float, and anything
+that only shows from behind or while walking. The page's own settings are in `PAGE` at the top of `outfits.html`.
+
+**2. Run the check.**
+
+```sh
+npm install --prefix tools/unis            # once
+node tools/check_models.mjs hat_santa      # one piece (or several names)
+node tools/check_models.mjs                # every outfit piece and every Uni, about half a minute
+```
+
+It finds what is easy to miss by eye. A line that starts with `PROBLEM` needs fixing, `look` is worth a look:
+
+| It says | Do this |
+|---|---|
+| `parts are inside out and would look black` | the corners of that shape run the wrong way round. If you wrote the faces yourself, or mirrored a shape for the other side, turn them: `[tuple(reversed(f)) for f in faces]`. `pillow`, `sweep`, `lathe` and `strap` already come out right |
+| `unknown colour` | a typo in a color name. Parts use `main`, `trim`, `detail`, `skin`, `hair` |
+| `has no model yet` | run the generator for it (below) |
+| `the file changed but its address did not` | phones could keep the old model: run the generator for it again |
+| `no picture yet` | run the generator with `--icons` |
+| `boots this tall need covers` | add the `covers` word it prints (see Layers below) |
+
 ## Layers: how pieces fit over each other
 
 Any hat goes with any hair, any coat with any trousers. The game keeps them from poking through each other;

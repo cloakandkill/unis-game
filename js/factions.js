@@ -22,10 +22,10 @@
    totals; the best faction and the boards are worked out from those docs
    on each phone, so no server code is needed.
    ===================================================================== */
-import { FACTIONS as D } from './factions-data.js?v=20261225.0116';
-import * as OUT from './outfits.js?v=20261225.0116';
-import * as EVO from './evolve.js?v=20261225.0116';
-import * as EV from './events.js?v=20261225.0116';
+import { FACTIONS as D } from './factions-data.js?v=20261225.0143';
+import * as OUT from './outfits.js?v=20261225.0143';
+import * as EVO from './evolve.js?v=20261225.0143';
+import * as EV from './events.js?v=20261225.0143';
 
 const DAY = 864e5, K10 = 1e4, K100 = 1e5;
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

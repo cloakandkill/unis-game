@@ -13,11 +13,11 @@
    game.js only calls: init, repairOutfit, check, chestFind, chestFindRow,
    visit, publicLook, avatarSvg, openCustomize, devUnlockAll, menuRow.
    ===================================================================== */
-import * as HOL from './holidays.js?v=20261225.0116';   // holiday pieces: how to get them (docs/HOLIDAYS.md)
-import * as EVO from './evolve.js?v=20261225.0116';
+import * as HOL from './holidays.js?v=20261225.0143';   // holiday pieces: how to get them (docs/HOLIDAYS.md)
+import * as EVO from './evolve.js?v=20261225.0143';
 import * as THREE from 'three';
-import { setTrainerHooks, playerModel, dressPlayer, fetchGLTF, recolour, toonMat, outlineMat, blobShadow, disposeTree } from './models.js?v=20261225.0116';
-import { OUTFIT_MANIFEST, OUTFIT_ICONS } from './outfit-manifest.js?v=20261225.0116';
+import { setTrainerHooks, playerModel, dressPlayer, fetchGLTF, recolour, toonMat, outlineMat, blobShadow, disposeTree } from './models.js?v=20261225.0143';
+import { OUTFIT_MANIFEST, OUTFIT_ICONS } from './outfit-manifest.js?v=20261225.0143';
 
 const D = typeof OUTFITS !== 'undefined' ? OUTFITS : { slots: [], items: [], parts: {}, skinTones: [], hairColours: [], eyeColours: [], defaultLook: {} };
 const CH = typeof CHALLENGES !== 'undefined' ? CHALLENGES : [];

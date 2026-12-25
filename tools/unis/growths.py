@@ -209,7 +209,7 @@ def p_urchin(u, kind, s, col, col2):
     o = vec(u.chest); n = 34
     for i in range(n):
         y = 1 - 2 * (i + .5) / n; t = i * 2.39996; d = A(math.sin(t) * math.sqrt(1 - y * y), y, math.cos(t) * math.sqrt(1 - y * y))
-        if d[2] > .45 and abs(d[0]) < .72 and -.72 < d[1] < .62 or d[1] < -.75: continue
+        if d[2] > .45 and abs(d[0]) < .72 and -.72 < d[1] < .62 or d[1] < -.5: continue   # none on the face or under the feet
         q, nn = u.m.hit(o + d * 1.6, -d, ['body'])
         if q is not None: u.m.mesh(spike(.27 * s * (1 + .3 * u.a), .085 * s ** .5, 7, 3), u.c(col or 'accent', 0, 'bone'), 'chest', q - d * .03, frame(d))
 def p_shag(u, kind, s, col, col2):

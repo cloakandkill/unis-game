@@ -16,6 +16,7 @@ The five land leaders' own figures are separate: `js/leader-figures.js`.
 
 **Look at any Uni in the real game renderer:** open `viewer.html` next to the game, for
 example `viewer.html?ids=howlpup,howlpup_3&clip=Walk&shiny=1`. Add `&fps=1` to see speed.
+**Look at any outfit piece:** `outfits.html?wear=hat_santa` (docs/OUTFITS.md, "Check a new piece").
 
 ## Change how a Uni looks
 
@@ -204,6 +205,29 @@ Both win over the generated file. Requirements:
   object (export with *Include > Custom Properties*).
 * An object with custom property `unis_glow = true` renders unlit (for glowing bits).
 
+## Check your models
+
+```sh
+npm install --prefix tools/unis                    # once
+node tools/check_models.mjs                        # every Uni, outfit piece, chest and icon, about half a minute
+node tools/check_models.mjs howlpup howlpup_3      # just these
+```
+
+`PROBLEM` lines need fixing before a push: a part that is inside out (it would show up solid black), light and shadow
+swapped, a color name that doesn't exist, a missing file. `look` lines are worth a look in `viewer.html`: a Uni that hangs
+high above the ground or sinks deep into it. How strict it is, is in `LIMITS` at the top of the script. Outfit pieces: docs/OUTFITS.md, "Check a new piece".
+
+What the builder already does by itself, so parts don't run into each other:
+
+- **Things worn round the neck** (scarves, collars, bibs, manes) follow the real outline of the body, and skip arms, tails and coils.
+- **Helmets** take the shape of the head (round, or a flat round box on coin bodies). The list is `HELMETS` in `tools/unis/parts.py`. Curls only show below the rim.
+- **Moss, rocks and flowers** keep off the eyes, nose and mouth.
+- **Things held in a low hand** (lantern, bucket, shovel, staff) end at the ground or stand beside the hand.
+- **Clouds and tree roots** rest on the ground. How deep they go in is `SINK` in `tools/unis/make_unis.py`.
+- **A fluffy tail** is left out when the Uni wears a cape.
+
+Two big things on the same spot (a wide hat on a helmet, a jetpack under wings) are up to you: leave one out in that form's `grow` step.
+
 ## Size and speed
 
 - A Uni is about 95 KB and 9,500 triangles, with one or two meshes and an outline. A phone only downloads the Unis it shows.
@@ -222,6 +246,9 @@ python3 tools/blender/make_models.py --only howlpup         # one classic
 node tools/blender/fit_classics.mjs                         # then measure it, so it stays shorter than the base Uni
 python3 tools/blender/make_models.py --only chest_gloom --squash    # one chest
 ```
+
+The dark outline is drawn a touch behind the model, so flat markings and small bits don't get a black smear around them.
+How far behind is `INK_SINK` near the top of `js/models.js`: raise it if dark rings show around markings, lower it if outlines get thin.
 
 This tool only makes classics, chests and the explorer; every other form is made by `tools/unis`.
 `node tools/blender/test_runtime.mjs` checks that every model loads, recolours and moves.

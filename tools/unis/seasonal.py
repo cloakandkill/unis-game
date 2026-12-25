@@ -606,12 +606,15 @@ def h_bow(u, P, R, k, b, col, col2):
 def h_torch(u, P, R, k, b, col, col2):
     m = u.c(col or '#6ac0a8', 0, 'metal'); u.m.mesh(lathe([(0, -.3), (.035, -.3), (.05, .1), (.13, .24), (.15, .28), (.1, .3), (0, .26)], 14), m, b, P(0, 0), R, k); flame(u, b, P(0, .28), R @ UP, .42 * k, .13 * k)
 def h_bucket(u, P, R, k, b, col, col2):
-    q = P(0, -.32) ; c1 = u.c(col or '#ff8a1a', 0, 'gloss'); V, F = lathe([(0, -.18), (.14, -.18), (.22, -.05), (.21, .12), (.17, .16), (.14, .14), (0, .1)], 20); u.m.mesh((V, F), c1, b, q, None, k); u.m.mesh(tube([q + A(-.19, .12, 0) * k, P(0, -.02), q + A(.19, .12, 0) * k], .012 * k, 5, 12), u.c('#2a2030'), b); ink = u.c('#2a1a14')
+    q = P(0, -.32); h_ = P(0, 0)
+    if q[1] < .2 * k: q = h_ + A((1 if h_[0] > 0 else -1) * .3 * k, max(.2 * k - h_[1], -.1 * k), .06 * k)   # stands on the ground beside a low hand
+    c1 = u.c(col or '#ff8a1a', 0, 'gloss'); V, F = lathe([(0, -.18), (.14, -.18), (.22, -.05), (.21, .12), (.17, .16), (.14, .14), (0, .1)], 20); u.m.mesh((V, F), c1, b, q, None, k); u.m.mesh(tube([q + A(-.19, .12, 0) * k, P(0, -.02), q + A(.19, .12, 0) * k], .012 * k, 5, 12), u.c('#2a2030'), b); ink = u.c('#2a1a14')
     for e in (1, -1): u.m.mesh(pillow([(-.05, -.03), (.05, -.03), (0, .05)], .02, .03), ink, b, q + A(e * .08, .02, .2) * k, ry(e * .35), k)
     u.m.mesh(pillow([(-.1, 0), (-.04, -.04), (0, -.02), (.04, -.04), (.1, 0), (.05, -.09), (-.05, -.09)], .02, .03), ink, b, q + A(0, -.05, .2) * k, None, k)
     for i, cc in enumerate(('#ff5a8a', '#ffd84a', '#5ab8ff', '#5ad07a')): ball(u, q + A(math.sin(i * 1.7) * .09, .16, math.cos(i * 1.7) * .09) * k, .06 * k, u.c(cc, 0, 'gloss'), b, n=2)
 def h_pestle(u, P, R, k, b, col, col2):
-    j = u.c(col or '#7ad8a8', 0, 'gloss'); u.m.mesh(lathe([(0, -.5), (.05, -.48), (.035, -.2), (.035, .3), (.1, .4), (.12, .56), (.08, .64), (0, .66)], 14), j, b, P(0, 0), R, k); hoop(u, P(0, .33), .05 * k, .014 * k, u.c(GOLD_, 0, 'metal'), b, R, 12, 4)
+    e = max(-.5, -(P(0, 0)[1] - .04) / k)   # no longer than down to the ground
+    j = u.c(col or '#7ad8a8', 0, 'gloss'); u.m.mesh(lathe([(0, e), (.05, e + .02), (.035, e * .4), (.035, .3), (.1, .4), (.12, .56), (.08, .64), (0, .66)], 14), j, b, P(0, 0), R, k); hoop(u, P(0, .33), .05 * k, .014 * k, u.c(GOLD_, 0, 'metal'), b, R, 12, 4)
 def h_sparkler(u, P, R, k, b, col, col2):
     rod(u, P(0, -.1), P(0, .45), .012 * k, u.c('#8a94a8', 0, 'metal'), b, 5); q = P(0, .5)
     for i in range(12): d = norm(A(math.sin(i * 2.4) * math.cos(i), math.sin(i * 1.3), math.cos(i * 2.4))); u.m.mesh(spike((.16 + .08 * (i % 2)) * k, .012 * k, 4, 2), u.c(('#ffe14a', '#ffffff', col or '#ff8ac0')[i % 3]), b, q + d * .04 * k, frame(d), glow=True)

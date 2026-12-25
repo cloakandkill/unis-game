@@ -71,11 +71,15 @@ def hair_leafhair(u, s, col, col2):
             d = A(math.sin(t) * math.cos(e), math.sin(e), math.cos(t) * math.cos(e)); q, nn = u.m.hit(u.head_c + d * 2, -d); i += 1
             if q is not None: leaf(u, u.head_bone, q - d * .03, norm(d * A(1, .2, 1) - UP * .55), .4 * u.k * s, .13 * u.k * s, u.c(col or 'accent', .12 * (i % 3), 'leaf'), d, curl=-.1)
 def hair_curls(u, s, col, col2):
-    g = u.m.clay('hat', .045, 1300); sl = u.c(col or '#a8642a', 0, 'fur')
+    g = u.m.clay('hat', .045, 1300); sl = u.c(col or '#a8642a', 0, 'fur'); helmet = any(u.rec_has('hat', k) for k in K.HELMETS)
     for i in range(34):
         y = 1 - 1.55 * (i + .5) / 34; t = i * 2.39996; k = math.sqrt(max(0, 1 - y * y)); d = A(math.sin(t) * k, y, math.cos(t) * k)
         if d[2] > .25 and d[1] < .48 or d[1] < -.4: continue
+        if helmet and d[1] > -.12: continue   # the curls only peep out below the rim
         g.ball(u.head_c + d * u.hr * 1.0, .125 * u.hr[0] / .42, u.head_bone, sl, .02)
+    if helmet:
+        for y, n in ((-.08, 9), (-.36, 7)):
+            for t in np.linspace(1.6, tau - 1.6, n): k = math.sqrt(1 - y * y); g.ball(u.head_c + A(math.sin(t) * k, y, math.cos(t) * k) * u.hr, .125 * u.hr[0] / .42, u.head_bone, sl, .02)
 
 
 # ================================================================ extra kinds of other parts

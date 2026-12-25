@@ -1880,7 +1880,7 @@ def face_gills(P):
             p, n = hs.hit(V((s * (.5 + .085 * k), -.26 - .03 * k, 1)))
             M = at(frame_from(V((s * .15, 1, 0)), n), p + n * .02)
             gv, gf = pillow([(0, -.12), (s * .05, -.07), (s * .065, 0), (s * .05, .07), (0, .12), (s * .02, 0)], .022, .03)
-            P.add(xform(gv, M), gf if s > 0 else [tuple(reversed(x)) for x in gf], P.C('main', -.1 * k), 'head')
+            P.add(xform(gv, M), gf, P.C('main', -.1 * k), 'head')
     for (x, y) in [(-.3, .36), (-.16, .42), (.3, .38), (.17, .32)]:
         p, n = hs.hit(V((x, y, 1)))
         M = at(frame_from(V((0, 1, 0)), n), p + n * .015)

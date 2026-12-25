@@ -123,9 +123,11 @@ class Clay:
         """colour markings: fn(P) -> signed distance (< 0 inside). on: only over these slots"""
         g.paints.append((fn, slot, None if on is None else set([on] if np.isscalar(on) else on))); return g
     # ---- fields
-    def field(g, P):
+    def field(g, P, skip=()):
+        """skip: leave out what hangs on these bones ('arm', 'tail' ...)"""
         d = np.full(len(P), 9.)
         for s in g.shapes:
+            if skip and isinstance(s.bone, str) and s.bone.startswith(skip): continue
             pad = max(.35, s.k * 2)
             ii = np.nonzero(((P > s.lo - pad) & (P < s.hi + pad)).all(1))[0] if len(P) > 400 else np.arange(len(P))
             if not len(ii): continue
@@ -321,11 +323,22 @@ class Model:
         R = np.eye(3) if R is None else np.asarray(R); X = np.diag([-1., 1, 1]); sub = lambda b, c: b.replace('%', c) if isinstance(b, str) else [(n.replace('%', c), w) for n, w in b]
         m.mesh(vf, slot, sub(bone, 'L'), at, R, s, **o); m.mesh(vf, slot, sub(bone, 'R'), mirror(at), X @ R, s, **o)
     # ---- the whole skin so far (for eyes, mouths, hats that hug it)
-    def field(m, P, only=None):
+    def field(m, P, only=None, skip=()):
         P = np.atleast_2d(P); d = np.full(len(P), 9.)
         for g in m.clays:
-            if (only is None and g.name != 'ghost') or (only is not None and g.name in only): d = np.minimum(d, g.field(P))
+            if (only is None and g.name != 'ghost') or (only is not None and g.name in only): d = np.minimum(d, g.field(P, skip))
         return d
+    def exit(m, o, d, only=None, skip=(), far=2.):
+        """start inside at o and walk along d until the skin ends: the point, or None when o is not inside.
+        For bands round a neck or waist: arms, tails and coils further out are never in the way."""
+        o, d = vec(o), norm(d); t = 0.
+        for _ in range(120):
+            s = float(m.field((o + d * t)[None], only, skip)[0])
+            if t == 0. and s > -.02: return None
+            if s > -.0008: return o + d * t
+            t += max(.002, -s * .8)
+            if t > far: break
+        return None
     def hit(m, o, d, only=None, far=6.):
         """walk from o along d until the skin: (point, outward normal) or (None, None)"""
         o, d = vec(o), norm(d); t = 0.

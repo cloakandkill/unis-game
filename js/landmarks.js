@@ -14,7 +14,7 @@
    ===================================================================== */
 import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { toonMat, buildScenery, registerInk, registerTint } from './models.js?v=20261225.0116';
+import { toonMat, buildScenery, registerInk, registerTint } from './models.js?v=20261225.0143';
 
 const DIR = 'models/landmarks/';
 const DEG = Math.PI / 180;
@@ -138,7 +138,7 @@ export function buildLandmarks(items, st = {}) {
       const state = { mats, outline, faded: false };
       const r2 = Math.pow((it.clear || 4) * .8, 2);
       const probe = body.children[0];
-      if (probe) probe.onBeforeRender = (_r, _s, cam) => {
+      if (probe) probe.onAfterRender = (_r, _s, cam) => {   // after: the outline goes from the next picture on, so fading in the same one would flash it black
         const t = cameraTarget(cam); if (!t) return;
         const dx = t.x - root.position.x, dz = t.z - root.position.z;
         setFade(state, dx * dx + dz * dz < r2);

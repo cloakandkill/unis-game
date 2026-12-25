@@ -92,6 +92,9 @@ python3 tools/blender/make_outfits.py --only <part>            # only for a new 
 python3 tools/blender/make_outfits.py --icons-only --only <piece id>
 ```
 
+Then check it: `outfits.html?wear=<piece id>&many=1` shows it on 12 outfits, and `node tools/check_models.mjs <part>` finds black or missing
+parts (docs/OUTFITS.md, "Check a new piece").
+
 Draw icons a few at a time (three or four ids per command); one long run gets slower with every icon.
 
 To see a whole look on a player: `python3 tools/blender/make_outfits.py --no-models --previews out --looks hal_gloom` (a look per land and event is at the end of `SAMPLE_LOOKS`: `ny lun val clo spr ear sum moo hal har win`, then `_gloom _dragon _arcane _pixel _hub`).

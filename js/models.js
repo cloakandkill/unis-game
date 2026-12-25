@@ -17,7 +17,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { MODEL_MANIFEST } from './model-manifest.js?v=20261225.0116';
+import { MODEL_MANIFEST } from './model-manifest.js?v=20261225.0143';
 
 /* Hand-made files that override the generated ones: { player: "models/my-player.glb", chest_gloom: "models/coffin.glb" } */
 export const MODEL_FILES = {};
@@ -665,7 +665,7 @@ export const PROPS = {
   castle: (p, s, f) => { const c = mixHex('#4a4458', f, .25); p(box(3 * s, 2.4 * s, 2 * s), c, [0, 1.2 * s, 0]); for (const x of [-1.5, 1.5]) { p(cyl(.55 * s, .6 * s, 3.6 * s, 10), c, [x * s, 1.8 * s, 0]); p(cone(.75 * s, 1.4 * s, 10), '#3a2a4a', [x * s, 4.3 * s, 0]); } p(box(.6 * s, 1 * s, .1), '#ffd86a', [0, .5 * s, 1.01 * s]); },
   lamp: (p, s, f, st, glow) => { p(cyl(.06, .08, 2.2 * s, 6), '#2a2a2a', [0, 1.1 * s, 0]); glow(box(.3 * s, .35 * s, .3 * s), '#ffd86a', [0, 2.3 * s, 0]); },
   rock: (p, s, f) => p(new THREE.DodecahedronGeometry(.8 * s, 0), mixHex('#8a8a86', f, .25), [0, .45 * s, 0], [0, s * 3, 0], [1.2, .7, 1]),
-  longhouse: (p, s, f) => { p(box(3.2 * s, 1.3 * s, 1.8 * s), mixHex('#8a5a32', f, .2), [0, .65 * s, 0]); const r = new THREE.CylinderGeometry(1.4 * s, 1.4 * s, 3.4 * s, 3, 1); p(r, mixHex('#5a3a1a', f, .2), [0, 1.65 * s, 0], [0, 0, Math.PI / 2], [1, 1, .75]); p(box(.5 * s, .8 * s, .1), '#2a1a10', [0, .4 * s, .92 * s]); },
+  longhouse: (p, s, f) => { p(box(3.2 * s, 1.3 * s, 1.8 * s), mixHex('#8a5a32', f, .2), [0, .65 * s, 0]); const r = new THREE.CylinderGeometry(1.4 * s, 1.4 * s, 3.4 * s, 3, 1); p(r, mixHex('#5a3a1a', f, .2), [0, 1.75 * s, 0], [-Math.PI / 2, 0, Math.PI / 2], [1, 1, .75]); p(box(.5 * s, .8 * s, .1), '#2a1a10', [0, .4 * s, .92 * s]); },
   sea: (p, s, f, st) => p(cyl(2.4 * s, 2.4 * s, .06, 20), st.sea || '#7fc0e8', [0, .04, 0], 0, [1.4, 1, 1]),
   crookedhouse: (p, s, f) => { p(box(1.5 * s, 2.2 * s, 1.4 * s), mixHex('#e8dcc0', f, .3), [0, 1.1 * s, 0], [0, 0, .06]); p(cone(1.3 * s, 1.8 * s, 4), mixHex('#3a2a4a', f, .3), [.1 * s, 3 * s, 0], [0, Math.PI / 4, -.12]); p(box(.4 * s, .4 * s, .05), '#ffd86a', [-.3 * s, 1.4 * s, .71 * s]); },
   cauldron: (p, s, f, st, glow) => { p(new THREE.SphereGeometry(.7 * s, 12, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), '#2a2a2a', [0, .75 * s, 0]); glow(cyl(.62 * s, .62 * s, .05, 14), '#7fe07a', [0, .72 * s, 0]); },

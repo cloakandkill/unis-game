@@ -1863,7 +1863,7 @@ def main(argv):
         m = mk()
         path = os.path.join(OUT_DIR, 'classic', key[:-2] + '.glb') if kind == 'uni' else os.path.join(OUT_DIR, key + '.glb')
         info = build_one(kind, key, m, anims, path, a.previews or None, PREVIEW_VIEWS[:max(1, min(4, a.views))])
-        if kind == 'uni': info['file'] += '?v=' + __import__('hashlib').md5(open(path, 'rb').read()).hexdigest()[:6]   # changes with the file, so phones never keep an old one
+        if kind in ('uni', 'chest'): info['file'] += '?v=' + __import__('hashlib').md5(open(path, 'rb').read()).hexdigest()[:6]   # changes with the file, so phones never keep an old one
         entries[key] = info
         print('[models] %-14s %5d tris %4d KB  %s  (%.1fs)' % (key, info['tris'], info['kb'], ','.join(info['anims']), time.time() - t), flush=True)
     # compress: evolved forms always, the rest with --squash (needs: npm install --prefix tools/blender)

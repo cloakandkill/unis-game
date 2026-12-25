@@ -55,6 +55,8 @@ def scatter(u, n, seed=0, ymin=-.1, only=('body',), away=1.15, spread=1.4):
         q, nn = body_hit(u, d)
         if d[2] > .35 and u.rec['plan'] in ('tree', 'block', 'blob'): continue   # keep the face clear
         if q is None or np.linalg.norm((q - u.head_c) / u.hr) < away: continue
+        f = q - u.head_c
+        if f @ norm(u.head_f) > .3 * np.linalg.norm(f) and np.linalg.norm(f / u.hr) < 2.6: continue   # nor on a snout or in front of the eyes
         if all(np.linalg.norm(q - p[0]) > .16 * spread for p in out): out.append((q, nn, bone_at(u, q)))
         if len(out) >= n: break
     return out
@@ -156,7 +158,7 @@ def p_hold(u, kind, s, col, col2, side=None):
     wood = lambda sh=0: c(col if kind == 'cane' and col else '#8a5a36', sh, 'wood')
     me = lambda sh=0: c(STEEL, sh, 'metal')
     go = lambda sh=0: c(col or GOLD, sh, 'metal')
-    up = norm(A(sg * .16, 1, .1)); R = frame(up, A(-sg * .2, 0, 1)); P = lambda x, y, z=0: h + R @ (A(x, y, z) * k)
+    up = norm(A(sg * (.62 if kind.startswith('pixelsword') and (u.rec.get('body') or {}).get('headShape') == 'box' else .16), 1, .1)); R = frame(up, A(-sg * .2, 0, 1)); P = lambda x, y, z=0: h + R @ (A(x, y, z) * k)
     pole = lambda a, b_, r_=.026, slot=None: rod(u, P(0, a), P(0, b_), r_ * k, slot if slot is not None else wood(), b)
     low = -(h[1] - .03) / k   # how far down the ground is
     if kind == 'cane':
@@ -216,11 +218,12 @@ def p_hold(u, kind, s, col, col2, side=None):
         pole(-.05, .28, .016)
         for t in np.linspace(0, tau, 6)[:-1]: leaf(u, b, P(0, .28), norm(R @ A(math.cos(t), .4, math.sin(t))), .11 * k, .04 * k, c('#ff9ac8', 0, 'leaf'), up)
     elif kind in ('quill', 'quillspear'): quill(u, P(0, -.12), up, (.55 if kind == 'quill' else 1.0) * k, b)
-    elif kind == 'shovel': pole(-.45, .32, .024); u.m.mesh(pillow([(-.09, 0), (-.1, -.14), (0, -.25), (.1, -.14), (.09, 0)], .02, .06), me(), b, P(0, max(low + .28, -.42)), R, k)
+    elif kind == 'shovel': pole(max(low, -.45), .32, .024); u.m.mesh(pillow([(-.09, 0), (-.1, -.14), (0, -.25), (.1, -.14), (.09, 0)], .02, .06), me(), b, P(0, max(low + .28, -.42)), R, k)
     elif kind == 'candle':
         rod(u, P(0, -.02), P(0, .17), .05 * k, c('#fff6e0'), b); flame(u, b, P(0, .18), up, .16 * k, .045 * k); hoop(u, P(0, -.01), .07 * k, .02 * k, go(), b, R)
     elif kind == 'lantern':
         q = P(.02 * sg, -.2, .06); dk = c(DARK, 0, 'metal')
+        if q[1] < .17 * k: q = h + A(.16 * sg * k, max(.17 * k - h[1], -.1 * k), .1 * k)   # a low hand holds it out to the side, never under the feet
         u.m.mesh(tube([h, (h + q) / 2 + A(0, .06, 0), q + A(0, .1 * k, 0)], .012 * k, 5, 5), dk, b); rod(u, q - A(0, .1, 0) * k, q + A(0, .08, 0) * k, .075 * k, c(col or '#ffd84a', .2), b, 8, glow=True)
         for y in (-.12, .1): ball(u, q + A(0, y * k, 0), A(.105, .025, .105) * k, dk, b)
         for t in np.linspace(.4, tau + .4, 5)[:-1]: rod(u, q + A(math.cos(t) * .085, -.12, math.sin(t) * .085) * k, q + A(math.cos(t) * .085, .1, math.sin(t) * .085) * k, .012 * k, dk, b, 4)

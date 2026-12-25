@@ -42,6 +42,7 @@ const PATCH_NOTES = [];
 const patchNote = (n) => { PATCH_NOTES.push(n); };
 
 /* ---------- NEWEST NOTES GO HERE (one line each, newest at the top) ---------- */
+patchNote({ id: "tidy_unis", day: "2026-12-24", kind: "fix", title: "Tidier Unis", text: "Scarves, collars, helmets, veils and curls now fit about 300 Uni forms properly, clouds and lanterns no longer sink into the ground, chests lost their black bands, and the Unidex pictures match." });
 patchNote({ id: "whole_land_name", day: "2026-12-24", kind: "fix", title: "Full land names", text: "The name of the land you're in always shows in full at the top of the map, even on small phones with a long explorer name." });
 patchNote({ id: "neat_layers", day: "2026-12-24", kind: "fix", title: "Outfits fit together", text: "Trousers stay under coats and in boots, hair stays under hats, and wings, banners and packs lean clear of hoods. Glasses, goggles and masks have proper straps, and the fur hood has its ears on top." });
 patchNote({ id: "classic_colours", day: "2026-12-24", kind: "fix", title: "Cleaner Unis and outfits", text: "Tails, horns and scarves of the classic first forms show their own colours instead of black, and smiles, badges and seams no longer have a thin extra line around them." });

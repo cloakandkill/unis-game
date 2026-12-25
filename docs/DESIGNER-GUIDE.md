@@ -25,6 +25,7 @@ Most changes are edits to **`js/data.js`**. It's a plain list of tables; each ha
 | Turn-order messages and the FIRST tag in battles; the "can evolve" prompt after battles | `UNIBOX.turnOrder`, `UNIBOX.evolvePrompt` |
 | Faction points, missions, ranks, best faction and leaderboards | `js/factions-data.js` (docs/FACTIONS.md), then `node tools/check_factions.mjs` |
 | Add clothing or a challenge | `OUTFITS` and `CHALLENGES` (docs/OUTFITS.md) |
+| Check that a new outfit piece or Uni looks right | open `outfits.html` or `viewer.html`, and run `node tools/check_models.mjs` (docs/OUTFITS.md, docs/MODELS.md) |
 | Move a landmark on the map | `LANDMARK_MODELS` (docs/LANDMARKS.md) |
 | Map camera zoom and tilt limits | `TUNING.camera` |
 | AR Uni size and distance | `TUNING.ar` |
