@@ -3617,7 +3617,7 @@ SOUND.sfx.amuletEnd = [{ instr: "celesta", note: 83, dur: 0.3, vol: 0.25 }, { at
    A quest watches a counter and is done when the counter has gone up by n since the quest appeared.
    stat: the counter (the same names as outfit challenges: caught, wins, km, chests, autoBattles, evolved,
      hatched, battles, caughtType:<type>, caughtRarity:<rarity>, plus goodThrows, statusLanded,
-     friendBattles, raidBattles, healed)
+     friendBattles, raidBattles, healed, lineStars and lineRounds from Line Mode)
    text: what the player reads ({n} is the number, {type} the type)   n: [lowest, highest]   step: for km
    types: pick one of these for {type}   easy: can be the first quest of the day   weight: how often it comes up
    reward: items the player claims when it's done (docs/REWARDS.md) (item ids from ITEMS, or "amulet:any" for a random amulet: see AMULETS)   on: false leaves it out */
@@ -3640,6 +3640,7 @@ const QUESTS = {
     { id: "evolve",    text: "Evolve a Uni",                            stat: "evolved",           n: [1, 1], weight: 0.5, reward: { stardust: 3 } },
     { id: "friend",    text: "Have a battle with a friend",             stat: "friendBattles",     n: [1, 1], weight: 0.5, reward: { coin_gilded: 3 } },
     { id: "photo",     text: "Take an AR photo of your Unis",            stat: "photos",            n: [1, 1], weight: 0.6, reward: { berry: 2, stardust: 1 } },
+    { id: "line",      text: "Earn {n} stars in Line Mode",             stat: "lineStars",         n: [4, 7], weight: 0.8, reward: { coin_ancient: 4, berry: 1 } },   // js/line-data.js
     { id: "boss",      text: "Fight a group boss",                      stat: "raidBattles",       n: [1, 1], weight: 0.5, reward: { feather: 1, stardust: 2, "amulet:any": 1 } },
   ],
   /* the reward for finishing all three in a day, by streak day; after the last it starts again at the first */

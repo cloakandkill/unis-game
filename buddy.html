@@ -1,0 +1,50 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>EPIC buddy preview</title><meta name="robots" content="noindex">
+<!-- Preview of the buddy screen with a made-up player. It is the game's own code and settings (js/buddy-data.js,
+     js/buddy.js, js/buddy-room.js): petting, food, games, gifts and levels all work, nothing is saved, no sign-in.
+     After you change js/buddy-data.js, open this page. Guide: docs/BUDDY.md.
+     buddy.html?uni=kitsuko&hearts=60&show=gift&theme=dark&phone=small
+       uni     any Uni's id from js/data.js            hearts   its hearts at the start (0 = the very first visit)
+       show    feed, play, friends (the Friendship page), gift, level, ball, bubbles, full (every heart of today earned)
+       phone   android, iphone, small, wide            theme    light, dark (default: both)      w, h   any other size
+       land    gloom, dragon, arcane, pixel, hub       flat=1   the version for phones without 3D      shiny=1 -->
+<style>body{margin:0;padding:10px;background:#8a8694;font:15px system-ui,sans-serif}#bar{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px}#bar select,#bar input{font:inherit;padding:5px;max-width:200px}#out{display:flex;flex-wrap:wrap;gap:12px}figure{margin:0}figcaption{font-weight:600;margin-bottom:4px}iframe{border:0;border-radius:14px;display:block;background:#444}body.bare{padding:0}body.bare #bar,body.bare figcaption{display:none}body.bare iframe{border-radius:0}body.bare #out{gap:0}</style></head><body>
+<div id="bar"><label>Uni <input id="uni" list="unis" size="14"><datalist id="unis"></datalist></label> <label>Hearts <select id="hearts"></select></label> <label>Show <select id="show"><option>feed</option><option>play</option><option>friends</option><option>gift</option><option>level</option><option>ball</option><option>bubbles</option><option>full</option></select></label>
+<label>Phone <select id="phone"><option value="android">Android, 360 x 740</option><option value="iphone">iPhone, 390 x 760</option><option value="small">Small iPhone, 320 x 568</option><option value="wide">Phone on its side, 740 x 360</option></select></label>
+<label>Land <select id="land"></select></label> <label>Mode <select id="theme"><option value="">Light and dark</option><option>light</option><option>dark</option></select></label> <label><input type="checkbox" id="shiny"> Shiny</label></div><div id="out">Loading...</div>
+<script type="module">
+const $ = (i) => document.getElementById(i), q = new URLSearchParams(location.search), SIZE = { android: [360, 740], iphone: [390, 760], small: [320, 568], wide: [740, 360] };
+const html = await fetch('index.html', { cache: 'no-store' }).then((r) => r.text()), v = html.match(/js\/game\.js\?v=([\w.]+)/)?.[1] || '1';
+const css = html.match(/<style>([\s\S]*?)<\/style>/)[1], map = html.match(/<script type="importmap">[\s\S]*?<\/script>/)[0], cut = (id) => html.match(new RegExp(`<div id="${id}"[^\\n]*`))[0];
+const load = (f) => new Promise((ok, no) => { const s = document.createElement('script'); s.src = `js/${f}.js?v=${v}`; s.onload = ok; s.onerror = no; document.head.append(s); }); await load('data'); await load('holidays-data'); await load('line-data'); await load('buddy-data');   // (the preview works also while BUDDY.on is false)
+$('unis').innerHTML = ALL_UNIS.map((u) => `<option value="${u.id}">${u.name}</option>`).join(''); $('uni').value = q.get('uni') || 'kitsuko'; if (q.get('bare')) document.body.className = 'bare';
+BUDDY.levels.forEach((l, i) => $('hearts').append(new Option(`${l.hearts}: ${l.name}`, l.hearts))); if (q.get('hearts') && ![...$('hearts').options].some((o) => o.value === q.get('hearts'))) $('hearts').append(new Option(q.get('hearts'), q.get('hearts')));
+for (const [id, L] of Object.entries(LANDS)) $('land').append(new Option(L.name, id)); $('land').value = 'hub'; $('shiny').checked = q.get('shiny') === '1';
+function phone(theme, [w, h]) {
+  const f = document.createElement('iframe'), P = { uni: $('uni').value, hearts: +$('hearts').value, show: $('show').value, land: $('land').value, shiny: $('shiny').checked, flat: q.get('flat') === '1', key: q.get('key') === '1' }; f.width = w; f.height = h; f.title = 'Buddy, ' + theme;
+  f.srcdoc = `<!doctype html><html data-theme="${theme}"><head><base href="${location.href.replace(/[^/]*$/, '')}">${map}<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet"><style>${css}</style></head><body>${cut('sheet')}${cut('modal')}
+${['data', 'holidays-data', 'line-data', 'buddy-data', 'uni-pics', 'art'].map((x) => `<script src="js/${x}.js?v=${v}"><\/script>`).join('')}<script type="module">
+BUDDY.on = true; const P = ${JSON.stringify(P)}, $ = (q) => document.querySelector(q), [SC, M, BB, ROOM, RW, AMU, AU] = await Promise.all(['scenes', 'models', 'buddy', 'buddy-room', 'rewards', 'amulets', 'audio'].map((m) => import('./js/' + m + '.js?v=${v}'))), SPECIES = Object.fromEntries(ALL_UNIS.map((u) => [u.id, u])), sp = SPECIES[P.uni] || UNIS[0];
+document.documentElement.style.setProperty('--fc', LANDS[P.land].colour); document.documentElement.style.setProperty('--vh', innerHeight / 100 + 'px'); document.addEventListener('pointerdown', () => AU.unlock());
+const u = { uid: 'preview' + sp.id, sid: sp.id, lvl: 20, shiny: P.shiny, bond: P.hearts, types: null }, other = { uid: 'other', sid: 'vamplet', lvl: 9 }, S = { v: 1, name: 'Explorer', faction: P.land, buddy: u.uid, party: [u.uid], unis: [u, other], items: { coin_ancient: 9 }, stats: { km: 0, wins: 0 }, claims: {} };
+if (P.hearts || P.show === 'level') { S.bond = { start: 1 }; for (const id of Object.keys(BUDDY.foods)) if (ITEMS[id]) S.items[id] = 1 + (id.length * 7) % 6; }
+const G3 = !P.flat && SC.Gfx.init(), toast = (t) => { let d = $('#t'); d?.remove(); d = document.createElement('div'); d.id = 't'; d.textContent = t; d.style = 'position:fixed;left:50%;top:14px;transform:translateX(-50%);background:#1e1a24;color:#fff;padding:8px 14px;border-radius:12px;z-index:99;font-weight:600'; document.body.append(d); setTimeout(() => d.remove(), 1800); };
+const nothing = { save() {}, S: () => S, toast, sfx: (n) => AU.sfx(n), openSheet(t, h) { $('#sheetTitle').textContent = t; $('#sheetBody').innerHTML = h; $('#sheet').classList.remove('hidden'); return $('#sheetBody'); }, closeSheet() { $('#sheet').classList.add('hidden'); } };
+$('#sheetClose').onclick = nothing.closeSheet; RW.init({ ...nothing, idle: () => false, outfits: null }); AMU.init?.({ ...nothing, modal() {}, now: () => new Date(), located: () => true, nameOf: (id) => SPECIES[id]?.name || id, canCome: () => true, idle: () => false, burst() {} });
+BB.init({ ...nothing, SPECIES, modal: async () => 1, cry: (sid) => AU.cry(sid), nameOf: (x) => x.nick || SPECIES[x.sid].name, stats: () => ({ hp: 50 }), typesOf: (x) => x.types || SPECIES[x.sid].types, byUid: (id) => S.unis.find((x) => x.uid === id), gfx: G3, lands: LANDS, land: () => P.land, resolve: (i) => AMU.resolve(i), thumb: (sid, shiny) => ART.picUrl(SPECIES[sid], shiny) || 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(ART.uni(SPECIES[sid], { shiny, noMarker: true })), free: () => true,
+  show: (view) => { if (view === 'buddy') BB.attach(); else setTimeout(() => BB.open(), 600); }, photo: () => toast('AR photo opens here in the game'), pickBuddy: (t, then) => { nothing.closeSheet(); then(S.unis.find((x) => x.uid !== S.buddy)); }, setBuddy: (n) => { S.buddy = n.uid; } });
+if (P.show === 'full') { for (const k of ['feed', 'pet', 'play']) for (let i = 0; i < 3; i++) BB.care(k, u, 1); S.stats.km = 2.1; S.stats.wins = 4; S.stats.photos = 1; BB._test.setSeen({ km: 0, wins: 0, photos: 0 }); BB.tick(); RW.claim(null); RW.closeSplash(); }
+if (P.show === 'gift') { BB.care('pet', u); BB.care('pet', u); BB.care('play', u); RW.list(['bond']).forEach((e) => RW.claim([e.id])); RW.closeSplash(); }
+if (P.show === 'level') { const next = BUDDY.levels.find((l) => l.hearts > P.hearts) || BUDDY.levels[5]; u.bond = next.hearts - 1; BB.care('pet', u); }
+if (P.key) { const s = document.createElement('style'); s.textContent = '.bdStage{background:#0f0!important}.bdFlat,.bdBits{display:none!important}'; document.head.append(s); }
+BB.open(P.show === 'play' ? 'play' : 'feed'); $('#budBtn')?.remove();
+if (P.show === 'friends') ROOM.friendship(); if (P.show === 'level') setTimeout(() => ROOM._test.levelCard(), 700); if (P.show === 'ball' || P.show === 'bubbles') setTimeout(() => ROOM._test.startGame(P.show), 1200);
+let last = performance.now(); if (G3) SC.Gfx.loop((now) => { const raw = (now - last) / 1000; last = now; M.tickAnims(Math.min(.05, raw)); BB.frame(raw, raw); SC.Gfx.draw(); }); else (function f(now) { const raw = (now - last) / 1000; last = now; BB.frame(raw || 0, raw || 0); requestAnimationFrame(f); })(last);
+<\/script></body></html>`; return f;
+}
+for (const k of ['phone', 'hearts', 'theme', 'land', 'show']) if (q.get(k)) $(k).value = q.get(k); if (!q.get('hearts')) $('hearts').value = '60'; for (const k of ['uni', 'phone', 'hearts', 'theme', 'land', 'show', 'shiny']) $(k).onchange = draw;
+function draw() {
+  $('out').textContent = ''; const size = q.get('w') ? [+q.get('w'), +q.get('h') || 740] : SIZE[$('phone').value];
+  for (const t of $('theme').value ? [$('theme').value] : ['light', 'dark']) { const g = document.createElement('figure'); g.innerHTML = `<figcaption>${t}</figcaption>`; g.append(phone(t, size)); $('out').append(g); }
+}
+draw();
+</script></body></html>

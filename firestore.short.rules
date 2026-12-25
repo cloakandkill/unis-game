@@ -197,6 +197,60 @@ service cloud.firestore {
     && request.resource.data.at == request.time;
    allow delete: if signedIn() && resource.data.l + '_' + me() == id;
   }
+  match /flags/{id} {
+   function nd() { return request.resource.data; }
+   function od() { return resource.data; }
+   function by() { return /databases/$(database)/documents/flagby/$(me()); }
+   function score() { return /databases/$(database)/documents/scores/$(me()); }
+   function myFaction(f) {
+    return get(/databases/$(database)/documents/players/$(me())).data.faction == f
+     || (exists(score()) && get(score()).data.f == f);
+   }
+   function isUp() {
+    return request.time < od().u + duration.value(24, 'h') && request.time < od().t + duration.value(72, 'h');
+   }
+   function guard(q) {
+    return q is map && q.keys().hasOnly(['n', 's', 'l', 'm', 'h', 'at']) && q.at == request.time
+     && q.n is string && q.n.size() <= 14 && q.s is string && q.s.size() <= 24
+     && q.l is int && q.l >= 1 && q.l <= 100 && q.m is list && q.m.size() <= 4 && q.h is bool;
+   }
+   function takes() {
+    return nd().keys().hasOnly(['a', 'f', 'by', 'n', 't', 'u', 'g'])
+     && nd().a is string && nd().a.size() <= 20
+     && nd().f in ['hub', 'gloom', 'dragon', 'arcane', 'pixel'] && myFaction(nd().f)
+     && nd().by == me() && nd().n is string && nd().n.size() <= 14
+     && nd().t == request.time && nd().u == request.time
+     && nd().g is map && nd().g.keys().hasOnly([me()]) && guard(nd().g[me()])
+     && getAfter(by()).data.w == id && getAfter(by()).data.at == request.time;
+   }
+   function helps() {
+    return nd().diff(od()).affectedKeys().hasOnly(['u', 'g']) && nd().u == request.time && myFaction(od().f)
+     && (nd().g == od().g
+      || (nd().g.diff(od().g).affectedKeys().hasOnly([me()]) && guard(nd().g[me()]) && nd().g.size() <= 3));
+   }
+   allow get: if signedIn();
+   allow list: if signedIn() && request.query.limit != null && request.query.limit <= 64;
+   allow create: if signedIn() && id.matches('^(lm|w)_[a-z_]{3,24}$') && takes();
+   allow update: if signedIn()
+    && ((isUp() && helps())
+     || (takes() && (!isUp() || (nd().f != od().f && request.time > od().t + duration.value(10, 'm')))));
+  }
+  match /flagby/{uid} {
+   function nd() { return request.resource.data; }
+   function od() { return resource.data; }
+   function day() { return math.floor((request.time.toMillis() - 18000000) / 86400000); }
+   function base() {
+    return nd().keys().hasOnly(['d', 'c', 's', 'sa', 'w', 'at']) && nd().at == request.time && nd().d == day()
+     && nd().c is int && nd().s is string && nd().s.size() <= 30 && nd().w is string;
+   }
+   allow get: if isMe(uid);
+   allow create: if isMe(uid) && base() && nd().c == 0 && nd().sa == request.time && nd().w == '';
+   allow update: if isMe(uid) && base() && (
+    (nd().w == '' && nd().sa == request.time && nd().c == (od().d == day() ? od().c : 0) && nd().c < 10)
+    || (nd().w != '' && nd().w == od().s && nd().s == '' && nd().sa == od().sa
+     && nd().c == (od().d == day() ? od().c : 0) + 1 && nd().c <= 10
+     && request.time > od().sa + duration.value(20, 's') && request.time < od().sa + duration.value(2, 'h')));
+  }
   match /raids/{rid}/p/{uid} {
    allow get: if signedIn();
    allow list: if signedIn() && request.query.limit != null && request.query.limit <= 30;

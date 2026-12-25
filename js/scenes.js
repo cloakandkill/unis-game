@@ -8,13 +8,15 @@
    Map units (2000 x 2000) become 3D units at 1/10 scale.
    ===================================================================== */
 import * as THREE from 'three';
-import { SceneBackdrop, SceneLight, preloadScene, sceneQuality } from './battle-scenes.js?v=20261225.0422';   // the scenery behind battles and catches
-import { SCENE_SETTINGS } from './battle-scenes-data.js?v=20261225.0422';
-import { sizeOf, aura as mythicAura } from './mythic.js?v=20261225.0422';   // per-species / per-tier model size (RARITY[tier].scale) and the mythical glow
-import { uniModel, playerModel, chestModel, playAnim, hasAnims, buildCoin, blobShadow, glowSprite, sparkTexture, ringMesh, textSprite, buildScenery, mixHex, shadeHex, disposeTree, toonMat, plainUnis } from './models.js?v=20261225.0422';
-import { leaderFigure, ritualPlatform } from './leader-figures.js?v=20261225.0422';
-import { buildLandmarks } from './landmarks.js?v=20261225.0422';
-import { applySceneTheme, themeFrame, attachOverlay, labelStyle, fogMul, disableThemeShaders } from './themes.js?v=20261225.0422';
+import { SceneBackdrop, SceneLight, preloadScene, sceneQuality } from './battle-scenes.js?v=20261225.0509';   // the scenery behind battles and catches
+import { SCENE_SETTINGS } from './battle-scenes-data.js?v=20261225.0509';
+import { buddyMark, buddyReach } from './buddy-mark.js?v=20261225.0509';   // your buddy's gift bubble and golden hearts on the map
+import { sizeOf, aura as mythicAura } from './mythic.js?v=20261225.0509';   // per-species / per-tier model size (RARITY[tier].scale) and the mythical glow
+import { uniModel, playerModel, chestModel, playAnim, hasAnims, buildCoin, blobShadow, glowSprite, sparkTexture, ringMesh, textSprite, buildScenery, mixHex, shadeHex, disposeTree, toonMat, plainUnis } from './models.js?v=20261225.0509';
+import { leaderFigure, ritualPlatform } from './leader-figures.js?v=20261225.0509';
+import { makeFlag } from './takeover-view.js?v=20261225.0509';   // the flags of faction takeovers
+import { buildLandmarks } from './landmarks.js?v=20261225.0509';
+import { applySceneTheme, themeFrame, attachOverlay, labelStyle, fogMul, disableThemeShaders } from './themes.js?v=20261225.0509';
 
 const K = 0.1;   // map units -> 3D units
 
@@ -211,6 +213,7 @@ export class WorldView {
         Bd.root.position.set(state.bx * K, Bd.hop, state.by * K); Bd.model.lookAt(state.px * K, 0, state.py * K);
         Bd.hop = state.moving ? Math.abs(Math.sin(this.t * 9)) * .5 : 0; this.animUni(Bd); Bd.root.scale.setScalar(1); if (Bd.shadow) Bd.shadow.position.y = 0;
       }
+      buddyMark(this, Bd, state.buddy, this.t, state.moving);   // the gift bubble and a best friend's hearts (js/buddy-mark.js)
     }
     // wild Unis
     for (const w of state.wild) {
@@ -280,6 +283,11 @@ export class WorldView {
       const tag = R.active ? `${R.done ? '✔' : '⚔'} ${this.o.species[R.boss]?.name || 'Boss'}${R.count ? ` · ${R.count} 👥` : ''}` : R.p.name;
       if (M.tag !== tag) { M.tag = tag; if (M.label) { M.root.remove(M.label); disposeTree(M.label); } M.label = textSprite(tag, { scale: R.active ? .9 : .6 }); M.root.add(M.label); }
       M.label.position.y = R.active ? R.hover + 6.5 : 4.6;
+    }
+    // landmarks with their factions' flags (js/takeovers.js; drawn by js/takeover-view.js)
+    for (const F of state.flags || []) {
+      const M = want(F, () => makeFlag(this.flagKit || (this.flagKit = { textSprite, ringMesh, glowSprite, disposeTree, makeUni: (...a) => this.makeUni(...a), animUni: (o) => this.animUni(o), burst: (p, h, c, n) => this.sparks?.burst?.(new THREE.Vector3(p.x * K, h, p.y * K), c, n, 4, .8) })));
+      M.root.position.set(F.x * K, 0, F.y * K); M.face(Math.atan2(state.px - F.x, state.py - F.y)); M.update(F, this.t, this.yaw);
     }
     // auto battle on the map: a fighter that isn't your buddy (or a later team Uni stepping in)
     const C = state.clash;
@@ -508,6 +516,7 @@ export class WorldView {
       if (d < (o.pickR ?? 1.9 * k)) { const along = ray.ray.origin.distanceTo(c); if (!best || along < best.along) best = { along, obj: key }; }
     }
     if (best) return { obj: best.obj };
+    if (buddyReach()) for (const [key, o] of this.objs) if (typeof key === 'string' && key.startsWith('buddy:')) { const c = o.root.position.clone(); c.y += 1.1 * (o.size || 1); if (ray.ray.distanceToPoint(c) < buddyReach()) return { obj: { buddy: true } }; }   // your buddy, when nothing else is under your finger
     const hit = new THREE.Vector3(); if (ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit)) return { ground: [hit.x / K, hit.z / K] };
     return null;
   }

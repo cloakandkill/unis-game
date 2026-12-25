@@ -14,10 +14,10 @@
    game.js calls: init(ctx), start(db, uid), publish(), open(tab),
    onGps(lat, lon), chestGift(land), busy(), stop()
    ===================================================================== */
-import * as OUT from './outfits.js?v=20261225.0422';
-import * as PVP from './pvp.js?v=20261225.0422';
-import { word as FNW } from './finder.js?v=20261225.0422';   // the words of the page where you pick a Uni to trade
-import * as EVO from './evolve.js?v=20261225.0422';   // the classic first form in trades and player cards
+import * as OUT from './outfits.js?v=20261225.0509';
+import * as PVP from './pvp.js?v=20261225.0509';
+import { word as FNW } from './finder.js?v=20261225.0509';   // the words of the page where you pick a Uni to trade
+import * as EVO from './evolve.js?v=20261225.0509';   // the classic first form in trades and player cards
 
 const D = typeof SOCIAL !== 'undefined' ? SOCIAL : null;
 const $ = (s, el = document) => el.querySelector(s);
@@ -686,6 +686,7 @@ export function open(tab) {
   render();
 }
 export function refresh() { if (isOpen()) render(true); badge(); }
+export const friendName = (id) => (friendsList().includes(id) ? String(card(id)?.name || (loadCards([id]), '')).slice(0, 14) : '');   // names on landmarks outside the park (js/takeovers.js)
 export const socialOpen = () => isOpen();   // auto battle waits while a trade is open here
 function setView(v, extra) { F.ui.view = v; F.ui.arg = extra; if (v !== 'chat') { closeChatListener(); F.chat = null; } render(); }
 function render(soft = false) {

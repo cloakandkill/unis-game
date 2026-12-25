@@ -10,7 +10,7 @@
 <script type="importmap">{ "imports": { "three": "https://unpkg.com/three@0.164.1/build/three.module.min.js", "three/addons/": "https://unpkg.com/three@0.164.1/examples/jsm/" } }</script></head><body>
 <div id="battle"><div class="screen" id="bTop"><div class="ibox" id="foeBox"></div><div class="ibox" id="meBox"></div><div id="bText">Loading...</div><div class="bInfo" id="bInfo"></div></div>
 <div class="screen" id="bBot"><div id="bar"><label>Opponent <select id="foe"></select></label><label>Your Uni <select id="me"></select></label><label>Scene <select id="land"></select></label><label>Battle <select id="kind"><option value="">Wild</option><option value="leader">Land leader</option><option value="boss">Group boss</option><option value="friend">Friend battle</option></select></label><label>Status <select id="status"><option value="">None</option></select></label><button id="hit" class="bb fight" style="font-size:16px">Attack</button></div></div></div>
-<script src="js/data.js"></script><script src="js/holidays-data.js"></script><script src="js/uni-pics.js"></script><script src="js/art.js"></script>
+<script src="js/data.js"></script><script src="js/holidays-data.js"></script><script src="js/line-data.js"></script><script src="js/uni-pics.js"></script><script src="js/art.js"></script>
 <script>const oops = (m) => { document.getElementById('bText').textContent = 'Could not start: ' + m; }; addEventListener('error', (e) => oops(e.message)); addEventListener('unhandledrejection', (e) => oops(e.reason?.message || e.reason));</script>
 <script type="module">
 const css = await fetch('index.html', { cache: 'no-store' }).then((r) => r.text()).then((t) => [...t.matchAll(/<style>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n'));

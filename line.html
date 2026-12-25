@@ -1,0 +1,52 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>EPIC Line Mode preview</title><meta name="robots" content="noindex">
+<!-- Preview of Line Mode: the line, every minigame, the pauses and the results, in light and dark mode.
+     Everything is the game's own code and settings (js/line-data.js, js/line.js, js/line-play.js and the minigames), run
+     with a made-up player: all buttons work, nothing is saved, no sign-in, no 3D. After you change js/line-data.js, open this page.
+     line.html?phone=small&show=windows&theme=dark
+       phone   android, iphone, small, short, side (a phone on its side)     theme   light, dark (default: both)
+       show    hub, park, visitor, full, how, pause, walk, res0, res1, res2, res3, resgift, resvisit, or the id of a minigame (default: the main four)
+       land    whose line and minigame: gloom, dragon, arcane, pixel, hub
+       auto=0  a minigame waits for you instead of playing itself -->
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>body{margin:0;padding:14px;background:#8a8694;font:15px 'Fredoka',system-ui,sans-serif}#bar{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:12px}#bar select{font:inherit;padding:6px}
+#out{display:flex;flex-wrap:wrap;gap:14px}figure{margin:0}figcaption{font-weight:600;margin-bottom:4px}iframe{border:0;border-radius:14px;display:block;background:#444}</style></head><body>
+<div id="bar"><label>Phone <select id="phone"><option value="android">Android, 360 x 740</option><option value="iphone">iPhone, 390 x 760</option><option value="small">Small iPhone, 320 x 568</option><option value="short">Short screen, 360 x 600</option><option value="side">On its side, 740 x 360</option></select></label>
+<label>Showing <select id="show"><option value="">The main four</option><option value="hub">The line</option><option value="park">The line in the park</option><option value="visitor">A visitor and a prize wait</option><option value="full">End of the line</option><option value="how">First time in a game</option><option value="pause">Paused</option><option value="walk">Paused: walking</option><option value="res0">Result, no star</option><option value="res1">Result, 1 star</option><option value="res2">Result, 2 stars</option><option value="res3">Result, 3 stars</option><option value="resgift">Result with a prize</option><option value="resvisit">Result with a visitor</option></select></label>
+<label>Mode <select id="theme"><option value="">Light and dark</option><option>light</option><option>dark</option></select></label> <label>Land <select id="land"></select></label></div><div id="out">Loading...</div>
+<script src="js/data.js"></script><script src="js/holidays-data.js"></script><script src="js/line-data.js"></script>
+<script type="module">
+const $ = (i) => document.getElementById(i), q = new URLSearchParams(location.search), SIZE = { android: [360, 740], iphone: [390, 760], small: [320, 568], short: [360, 600], side: [740, 360] };
+const html = await fetch('index.html', { cache: 'no-store' }).then((r) => r.text()), v = html.match(/js\/game\.js\?v=([\w.]+)/)?.[1] || '1';
+const css = html.match(/<style>([\s\S]*?)<\/style>/)[1], map = html.match(/<script type="importmap">[\s\S]*?<\/script>/)[0], cut = (id) => html.match(new RegExp(`<div id="${id}"[^\\n]*`))[0];
+function phone(show, theme, [w, h], land) {
+  const f = document.createElement('iframe'); f.width = w; f.height = h; f.title = `${show}, ${theme}`;
+  f.srcdoc = `<!doctype html><html data-theme="${theme}"><head><base href="${location.href.replace(/[^/]*$/, '')}">${map}<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet"><style>${css}</style></head><body><div id="app"></div>${cut('sheet')}${cut('modal')}<script>window.EPIC_BUILD = '${v}';<\/script>
+${['data', 'holidays-data', 'line-data', 'uni-pics', 'art'].map((x) => `<script src="js/${x}.js?v=${v}"><\/script>`).join('')}<script type="module">
+const show = ${JSON.stringify(show)}, land = ${JSON.stringify(land)}, auto = ${q.get('auto') !== '0'};
+LINE.on = true;   // the preview works while Line Mode is switched off too
+const [LM, RW, AMU, EVO] = await Promise.all(['line', 'rewards', 'amulets', 'evolve'].map((m) => import('./js/' + m + '.js?v=${v}')));
+const SPECIES = Object.fromEntries(ALL_UNIS.map((u) => [u.id, u])), game = LINE.games.find((g) => g.id === show) || LINE.games.find((g) => g.land === land);
+document.documentElement.style.setProperty('--fc', LANDS[land].colour); document.documentElement.style.setProperty('--vh', '${h / 100}px');
+const team = { gloom: ['howlpup', 'vamplet'], dragon: ['embermaw'], arcane: [], pixel: [], hub: [] }, mine = [...(team[land] || []), ...UNIS.filter((u) => u.land === land && !u.evo?.stage).slice(3, 9).map((u) => u.id)].filter((id) => SPECIES[id]).slice(0, 5);
+const S = { v: 1, name: 'Explorer', faction: land, items: {}, unis: mine.map((sid, i) => ({ uid: 'u' + i, sid, lvl: 9 })), party: mine.map((x, i) => 'u' + i), buddy: 'u0', seen: {}, caught: {}, dex: {}, stats: {} };
+const park = show === 'park' || show === 'full';
+const X = { S: () => S, save() {}, toast(t) { console.log(t); }, sfx() {}, closeSheet() {}, SPECIES, avgLevel: () => 9, rollShiny: () => false, inPark: () => park, claimBar: () => RW.bar(['line']), busy: () => false, quiet: () => false, covered: () => false, idle: () => false,
+  startVisit(v, line, end) { alert('Here the catch would start: ' + line); end({ caught: true, left: 0 }); LM.open({ back: true }); return true; } };
+RW.init({ S: () => S, save() {}, toast() {}, sfx() {}, openSheet() {}, closeSheet() {}, idle: () => false }); EVO.init?.({ S: () => S, SPECIES }); LM.repair(S); LM.init(X);
+const l = LM.state(); l.stars = { hub: 4, park: 23, visitor: 7, full: 40, res0: 4, res1: 3, res2: 3, res3: 6, resgift: 1, resvisit: 4 }[show] ?? 2; for (const g of LINE.games) { if (show !== 'how') l.how[g.id] = 1; l.best[g.id] = show === 'hub' && g.land === 'pixel' ? 0 : Math.round(g.stars[1] * 1.1); }
+if (show === 'visitor') { LM.devVisit(land); RW.add({ id: 'x', src: 'line', p: LM.today(), title: "3 stars in today's line", items: { coin_ancient: 3, tonic: 1 } }); }
+await LM.open({ game: game.id }); const P = await LM.load(); await LM.loadGames(); const t = P._test; await new Promise((r) => setTimeout(r, 200)); P.refresh();
+const bot = (k) => { const R = t.now().R, b = R?.game.bot?.(); if (!R || R.state !== 'on' || !b) return; R.touch = 0; const g = R.g.id; if (g === 'stars') { if (Math.random() < .03 && b.length > 2) { R.game.down(...b[0]); b.slice(1).forEach((p) => R.game.move(...p)); R.game.up(0, 0); } } else if (g === 'runes') { if (b[2]) R.game.down(b[0], b[1]); else R.game.move(b[0], b[1]); } else if (g === 'glide' || Math.random() < .5) { R.game.down(b[0], b[1]); if (g === 'hopper') setTimeout(() => R.game.up?.(0, 0), (b[3] || .1) * 1000); } };
+if (LINE.games.some((g) => g.id === show) || show === 'pause' || show === 'walk') { P.play(game.id); if (auto) setInterval(bot, 60); if (show === 'pause' || show === 'walk') setTimeout(() => { P.pause(show === 'walk' ? 'walk' : 'button'); }, 5200); }
+if (show === 'how') P.play(game.id);
+if (/^res/.test(show)) { P.play(game.id); const n = show === 'res0' ? game.stars[0] * .8 : game.stars[{ res1: 0, res2: 1, res3: 2 }[show] ?? 1] * 1.06; t.now().R.k.score = Math.round(n / 10) * 10; setTimeout(() => t.done(), 300); }
+<\/script></body></html>`; return f;
+}
+for (const g of LINE.games) $('show').append(new Option('Game: ' + g.name, g.id));
+for (const l of LAND_ORDER) $('land').append(new Option(LANDS[l].name, l)); $('land').value = 'gloom'; for (const k of ['phone', 'show', 'theme', 'land']) { if (q.get(k)) $(k).value = q.get(k); $(k).onchange = draw; }
+function draw() {
+  const shows = $('show').value ? [$('show').value] : ['hub', 'windows', 'resvisit', 'visitor'], themes = $('theme').value ? [$('theme').value] : ['light', 'dark']; $('out').textContent = '';
+  for (const t of themes) for (const s of shows) { const g = document.createElement('figure'); g.innerHTML = `<figcaption>${[...$('show').options].find((o) => o.value === s)?.text}, ${t}</figcaption>`; g.append(phone(s, t, SIZE[$('phone').value], $('land').value)); $('out').append(g); }
+}
+draw();
+</script></body></html>

@@ -23,7 +23,7 @@ globalThis.ProgressEvent ??= class extends Event { constructor(t, o = {}) { supe
 const { registerHooks } = await import('node:module'), core = pathToFileURL(path.join(three, 'build/three.module.js')).href; registerHooks?.({ resolve: (s, c, next) => (s === 'three' ? { url: core, shortCircuit: true } : next(s, c)) });
 const from = (p) => import(pathToFileURL(path.join(three, p)).href), THREE = await import(core), { GLTFLoader } = await from('examples/jsm/loaders/GLTFLoader.js'), { MeshoptDecoder } = await from('examples/jsm/libs/meshopt_decoder.module.js');
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), load = (f) => { const b = fs.readFileSync(f); return new Promise((ok, no) => loader.parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), '', ok, no)); };
-const G = {}; vm.createContext(G); vm.runInContext(['data.js', 'holidays-data.js'].map((f) => fs.readFileSync(at('js', f), 'utf8')).join('\n') + '\n;globalThis.o = { OUTFITS, UNIS: ALL_UNIS, LANDS };', G); const { OUTFITS, UNIS } = G.o;
+const G = {}; vm.createContext(G); vm.runInContext(['data.js', 'holidays-data.js', 'line-data.js'].map((f) => fs.readFileSync(at('js', f), 'utf8')).join('\n') + '\n;globalThis.o = { OUTFITS, UNIS: ALL_UNIS, LANDS };', G); const { OUTFITS, UNIS } = G.o;
 const { MODEL_MANIFEST } = await import(pathToFileURL(at('js/model-manifest.js')).href), { OUTFIT_MANIFEST, OUTFIT_ICONS } = await import(pathToFileURL(at('js/outfit-manifest.js')).href);
 
 /* ------------------------------------------------ the separate closed shapes a mesh is made of */

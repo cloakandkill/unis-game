@@ -21,8 +21,8 @@
    onWalk(km), repair(save). Saves gain only optional fields:
    u.buddyKm, u.evoSnooze, S.dex, S.stats.evolved, S.stats.finalForms.
    ===================================================================== */
-import * as AU from './audio.js?v=20261225.0422';   // sounds (SOUND in data.js)
-import { DEV_TOOLS } from './dev-tools.js?v=20261225.0422';
+import * as AU from './audio.js?v=20261225.0509';   // sounds (SOUND in data.js)
+import { DEV_TOOLS } from './dev-tools.js?v=20261225.0509';
 
 const E = typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : { lines: [], times: {}, items: {}, wild: [1, 0, 0, 0] };
 const FORMS = typeof EVO_FORMS !== 'undefined' ? EVO_FORMS : [];
@@ -67,7 +67,7 @@ export const packSave = (s) => setAside({ ...s, unis: (s.unis || []).map(pack), 
    A phone that still runs a build from before a holiday doesn't know its Unis and pieces, and drops what it doesn't
    know from the save. So they are written apart (s.guests, s.guestEggs, s.guestWear), where it leaves them alone,
    and bringBack puts them in place again when the save is read (game.js repair). */
-const isGuest = (o) => !!(o && SP(o.sid)?.holiday);
+const isGuest = (o) => !!(o && (SP(o.sid)?.holiday || SP(o.sid)?.only));   // only: Unis with their own way to get them (Line Mode, js/line-data.js)
 function setAside(s) {
   const g = s.unis.filter(isGuest), rest = s.unis.filter((o) => !isGuest(o)), ge = s.eggs.filter(isGuest);
   delete s.guests; delete s.guestEggs; delete s.guestWear;
@@ -127,7 +127,7 @@ function repairCounts(s) {
 export const owned = (s, id) => +s?.dex?.[id] || 0;
 /* has this exact form been met (seen or caught)? */
 export const known = (s, id) => !!(s?.seen?.[id] || owned(s, id));
-export const foundCount = (s) => Object.keys(s?.dex || {}).filter((id) => s.dex[id] > 0 && SP(id) && !SP(id).holiday).length;   // out of the everyday Unidex; seasonal ones are extra
+export const foundCount = (s) => Object.keys(s?.dex || {}).filter((id) => s.dex[id] > 0 && SP(id) && !SP(id).holiday && !SP(id).only).length;   // out of the everyday Unidex; seasonal and Line Mode ones are extra
 function repairDex(s) {
   s.caught = s.caught || {}; s.dex = s.dex && typeof s.dex === 'object' ? s.dex : {};
   const atLeast = (id, n) => { if (n > 0 && !(s.dex[id] >= n)) s.dex[id] = n; };
@@ -142,13 +142,15 @@ let SETS_ = null, NO = null;
    holds those base Unis with all their forms; the set without a list holds every Uni no list names. */
 export function dexSets() {
   if (SETS_) return SETS_;
-  const all = typeof ALL_UNIS !== 'undefined' ? ALL_UNIS : UNIS, extra = [...all, ...(typeof MYTHICALS !== 'undefined' ? MYTHICALS : [])].filter((u, i, a) => !u.evo && !u.holiday && a.indexOf(u) === i);
+  const all = typeof ALL_UNIS !== 'undefined' ? ALL_UNIS : UNIS, extra = [...all, ...(typeof MYTHICALS !== 'undefined' ? MYTHICALS : [])].filter((u, i, a) => !u.evo && !u.holiday && !u.only && a.indexOf(u) === i);
   const C = typeof UNIDEX !== 'undefined' ? UNIDEX.sets || [] : [], defs = C.some((d) => !d.unis) ? C : [...C, { id: 'rest', title: '' }], rest = defs.find((d) => !d.unis);
   const setOf = (u) => defs.find((d) => d.unis?.includes(u.id)) || rest;
   SETS_ = defs.map((d) => ({ id: d.id, title: d.title || '', lands: LAND_ORDER.map((id) => ({ id, lines: UNIS.filter((u) => u.land === id && u.evo?.next && setOf(u) === d).map((u) => lineOf(u.id)), singles: extra.filter((u) => u.land === id && setOf(u) === d).sort((a, b) => (a.rarity === 'mythical') - (b.rarity === 'mythical')) })).filter((L) => L.lines.length || L.singles.length) })).filter((d) => d.lands.length);
   NO = new Map(); for (const d of SETS_) for (const L of d.lands) for (const sp of [...L.lines.flat(), ...L.singles]) NO.set(sp.id, NO.size + 1);
   SEASONS_ = (typeof HOLIDAYS !== 'undefined' ? HOLIDAYS : []).map((H) => ({ id: H.id, holiday: H, lines: HOLIDAY_UNIS.filter((u) => u.holiday === H.id).sort((a, b) => LAND_ORDER.indexOf(a.land) - LAND_ORDER.indexOf(b.land)).map((u) => lineOf(u.id)), singles: [] }));
   for (const L of SEASONS_) for (const sp of L.lines.flat()) NO.set(sp.id, NO.size + 1);   // numbered after all the others, so no old number changes
+  LINES_ = (typeof LINE_UNIS !== 'undefined' ? [...LINE_UNIS] : []).sort((a, b) => LAND_ORDER.indexOf(a.land) - LAND_ORDER.indexOf(b.land)).map((u) => lineOf(u.id));
+  LINES_.flat().forEach((sp, i) => NO.set(sp.id, 'L' + (i + 1)));   // their own numbers (L1, L2...), so a new holiday or a new line Uni never moves a number
   return SETS_;
 }
 export const dexLands = () => dexSets().flatMap((d) => d.lands);   // every set's lands in one list (a land can be in it once per set)
@@ -156,12 +158,14 @@ export const dexLands = () => dexSets().flatMap((d) => d.lands);   // every set'
 let SET_OF = null;
 export function setOf(id) {
   if (!SET_OF) { SET_OF = new Map(); dexSets().forEach((d, n) => { for (const L of d.lands) for (const u of [...L.lines.flat(), ...L.singles]) SET_OF.set(u.id, { n, title: d.title, set: true }); }); }
+  if (SP(id)?.only === 'line') return { n: dexSets().length + 1, title: LINE.text.dex, set: false };
   return SET_OF.get(id) || { n: dexSets().length, title: (typeof UNIDEX !== 'undefined' && UNIDEX.seasonal) || 'Seasonal Unis', set: false };
 }
 export const setTitle = (id) => { const s = setOf(id); return s.set ? s.title : ''; };
 /* the seasonal Unis, holiday by holiday (js/holidays-data.js): listed after the lands and counted apart, so no land and
    no whole-Unidex goal ever needs them. Same shape as dexLands, plus holiday: the event */
-let SEASONS_ = null;
+let SEASONS_ = null, LINES_ = null;
+export function dexLine() { dexSets(); return LINES_; }   // the Unis that only turn up in Line Mode (js/line-data.js), one evolution line each; counted apart too
 export function dexSeasons() { dexSets(); return SEASONS_; }
 export const dexNo = (id) => { dexSets(); return NO.get(id) ?? 9999; };
 /* a form's name that can wrap where it stops being like the others: Phantasm-eclipse */

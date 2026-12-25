@@ -31,11 +31,14 @@ Most changes are edits to **`js/data.js`**. It's a plain list of tables; each ha
 | Add clothing or a challenge | `OUTFITS` and `CHALLENGES` (docs/OUTFITS.md) |
 | Check that a new outfit piece or Uni looks right | open `outfits.html` or `viewer.html`, and run `node tools/check_models.mjs` (docs/OUTFITS.md, docs/MODELS.md) |
 | Move a landmark on the map | `LANDMARK_MODELS` (docs/LANDMARKS.md) |
+| Faction takeovers: which landmarks, how long a flag lasts, guards, rewards, words | `js/takeovers-data.js` (docs/TAKEOVERS.md), then `node tools/check_takeovers.mjs`; see it in `takeovers.html` |
 | Map camera zoom and tilt limits | `TUNING.camera` |
 | AR Uni size and distance | `TUNING.ar` |
 | How the Uni jumps around in the catch screen | `TUNING.catchJump` |
 | Chest frequency, lifetime and spacing | `TUNING.maxChests`, `chestEvery`, `chestLife`, `chestSpacing`, `chestAlways`, `chestRolls` |
 | Amulets that call Unis of a land or type: which Unis, how long, how many, where they're found, pictures | `AMULETS` (docs/AMULETS.md) |
+| Line Mode: its games, stars, prizes, visitors, words | js/line-data.js (docs/LINE-MODE.md, preview page line.html) |
+| Buddy bond: hearts, levels and perks, treats and who likes them, daily gifts, games, tricks, reactions, words | `js/buddy-data.js` (docs/BUDDY.md, preview buddy.html) |
 | Coins after winning a battle | `TUNING.winCoins` |
 | Carousel free healing (any time, or only when all fainted; `reach` = how close you can tap it, 140 m; `walkOnto` = how close walking heals by itself, 60 m), resting away from the park, and the heal sign above it (height, size, colours, stars) | `TUNING.carousel` (and `TUNING.carousel.effect`) |
 | Where each land starts and ends ("Off the paths" outside them): the ovals in `LANDS[id].area`, the portal paths' `walkWidth` in `PORTALS`, and `TUNING.gpsMargin` (GPS drift allowance at land edges, 25 m) | js/data.js |
@@ -57,7 +60,7 @@ Most changes are edits to **`js/data.js`**. It's a plain list of tables; each ha
 Settings: `TUNING.hud` in js/data.js. Code: js/hud.js (places and colours), `dock()` in js/factions.js (the faction button). **Preview: open `map.html`** next to the game: every land's map in light and dark mode, on three phone sizes, with "Everything at once" to check for crowding.
 - **Colours:** `TUNING.hud.colours.light` and `.dark`. `fill` is the button, `text` its words, `line` its edge, `drop` the thick bottom edge, `halo` a thin ring outside that keeps it clear on any map, `ico` the outlines of the icons. Keep `line` and `ico` strongly different from `fill`. Light or dark follows the phone's own setting.
 - **A new icon in the bottom row** (`#nav` in index.html): outlines take the `ico` colour by themselves. Add `class="in"` to a line drawn on top of a coloured shape so it stays dark.
-- **The faction button:** `factionSide` puts it on the right (above auto battle) or left (above the amulet). It never covers another piece: with no room it changes side, then drops the trophy half, then waits until there's room. Its words and red mark are `mapButton` in js/factions-data.js (docs/FACTIONS.md).
+- **The faction button:** `factionSide` puts it on the right (above auto battle) or left (above the Line button and the amulet). It never covers another piece: with no room it changes side, then drops the trophy half, then waits until there's room. Its words and red mark are `mapButton` in js/factions-data.js (docs/FACTIONS.md).
 - **Any other round button:** give it the same look by adding its id to the three `--mb-` lines at the top of the map styles in index.html, and its id to `watchHud()` in js/hud.js.
 - The land's name uses the land's colour, made darker or lighter so it reads in both modes.
 

@@ -7,7 +7,7 @@
 <script>addEventListener('error', (e) => { document.getElementById('err').textContent = 'Could not start: ' + e.message; }); addEventListener('unhandledrejection', (e) => { document.getElementById('err').textContent = 'Could not start: ' + (e.reason?.message || e.reason); });</script>
 <script>
 /* the data files load with the live build number, so this page never shows an old cached copy */
-window.__dataReady = fetch('version.json', { cache: 'no-store' }).then((r) => r.json()).then((j) => j.build).catch(() => String(Date.now())).then((v) => ["js/data.js", "js/art.js"].reduce((p, src) => p.then(() => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src + '?v=' + v; s.onload = res; s.onerror = () => rej(new Error('could not load ' + src)); document.head.appendChild(s); })), Promise.resolve()));
+window.__dataReady = fetch('version.json', { cache: 'no-store' }).then((r) => r.json()).then((j) => j.build).catch(() => String(Date.now())).then((v) => ["js/data.js", "js/buddy-data.js", "js/art.js"].reduce((p, src) => p.then(() => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src + '?v=' + v; s.onload = res; s.onerror = () => rej(new Error('could not load ' + src)); document.head.appendChild(s); })), Promise.resolve()));
 </script>
 <script type="module">
 await window.__dataReady;
@@ -17,7 +17,7 @@ const v = await fetch('version.json', { cache: 'no-store' }).then((r) => r.json(
 const RM = await import('./js/rarity-mark.js?v=' + v);
 const $ = (i) => document.getElementById(i), q = new URLSearchParams(location.search), esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 $('theme').value = q.get('theme') || 'light'; $('marks').checked = q.get('marks') !== '0';
-const groups = [['Coins', ['catch']], ['Healing', ['heal', 'revive']], ['Scrolls', ['teach']], ['Evolution', ['evolve']], ['Amulets', ['amulet']], ['Other', ['xp', 'lure', 'escape', 'berry', 'incubator']]];
+const groups = [['Coins', ['catch']], ['Healing', ['heal', 'revive']], ['Scrolls', ['teach']], ['Evolution', ['evolve']], ['Amulets', ['amulet']], ['Treats', ['treat']], ['Other', ['xp', 'lure', 'escape', 'berry', 'incubator']]];
 function draw() {
   document.documentElement.dataset.theme = $('theme').value; const on = $('marks').checked;
   const keys = Object.keys(ITEMS);

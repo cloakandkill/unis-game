@@ -22,7 +22,7 @@ const app = html.slice(html.indexOf('<div id="app">'), html.indexOf('<div id="on
 function phone(show, theme, [w, h], land) {
   const f = document.createElement('iframe'); f.width = w; f.height = h; f.title = `${show}, ${theme}`;
   f.srcdoc = `<!doctype html><html data-theme="${theme}"><head><base href="${location.href.replace(/[^/]*$/, '')}">${map}<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet"><style>${css}#mapHost{background:linear-gradient(${LANDS[land].colour},#2a3a2a)}</style></head><body>${app}
-${['data', 'holidays-data', 'uni-pics', 'art'].map((x) => `<script src="js/${x}.js?v=${v}"><\/script>`).join('')}<script type="module">
+${['data', 'holidays-data', 'line-data', 'uni-pics', 'art'].map((x) => `<script src="js/${x}.js?v=${v}"><\/script>`).join('')}<script type="module">
 const $ = (q) => document.querySelector(q), show = ${JSON.stringify(show)}, land = ${JSON.stringify(land)}, L = LANDS[land];
 const [RW, FAC, QU, OUT, H] = await Promise.all(['rewards', 'factions', 'quests', 'outfits', 'hud', 'amulet-art'].map((m) => import('./js/' + m + '.js?v=${v}')));
 document.documentElement.style.setProperty('--fc', L.colour); document.documentElement.style.setProperty('--vh', '${h / 100}px');

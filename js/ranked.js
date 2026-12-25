@@ -19,16 +19,16 @@
 
    Save: S.rank (see repair). The server's points win over the phone's.
    ===================================================================== */
-import { RANKED as D } from './ranked-data.js?v=20261225.0422';
-import * as PVP from './pvp.js?v=20261225.0422';
-import { SPECIES, lineOf, tierIx, stepOf, rankName, carry, gainFor, lossFor, rankedMoves, rankedStats } from './ranked-math.js?v=20261225.0422';   // ranks, points and evened-out strength
+import { RANKED as D } from './ranked-data.js?v=20261225.0509';
+import * as PVP from './pvp.js?v=20261225.0509';
+import { SPECIES, lineOf, tierIx, stepOf, rankName, carry, gainFor, lossFor, rankedMoves, rankedStats } from './ranked-math.js?v=20261225.0509';   // ranks, points and evened-out strength
 export { tierIx, stepOf, rankName, carry, gainFor, lossFor, rankedStats };
-import * as AI from './ranked-ai.js?v=20261225.0422';
-import * as FAC from './factions.js?v=20261225.0422';   // the same days and weeks as the faction race
-import { FACTIONS } from './factions-data.js?v=20261225.0422';
-import * as RW from './rewards.js?v=20261225.0422';
-import * as OUT from './outfits.js?v=20261225.0422';
-import * as EV from './events.js?v=20261225.0422';
+import * as AI from './ranked-ai.js?v=20261225.0509';
+import * as FAC from './factions.js?v=20261225.0509';   // the same days and weeks as the faction race
+import { FACTIONS } from './factions-data.js?v=20261225.0509';
+import * as RW from './rewards.js?v=20261225.0509';
+import * as OUT from './outfits.js?v=20261225.0509';
+import * as EV from './events.js?v=20261225.0509';
 
 const W = D.words, K = 1e5, esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fill = (t, o = {}) => String(t ?? '').replace(/\{(\w+)\}/g, (m, k) => o[k] ?? m), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -290,6 +290,7 @@ async function prizes() {
 export function tick() {
   const s = S(); if (!D.on || !s?.unis?.length) return; const r = P(); online(); let ch = roll(r); if (after(r)) ch = true; if (ch) { X.save(); redraw(); dock(); }
   if (typeof document !== 'undefined' && document.hidden) return;
+  if (root() && N.state === 'local' && online()) connect(true);   // signed in, or back online, while the arena is open
   if (r.wait) { if (r.wait.live && !r.wait.proof && Date.now() - (N.reAt || 0) > 10000) { N.reAt = Date.now(); PVP.recheck(); } send(); }
   if (r.run?.k === 'l' && N.state === 'ok' && Date.now() - r.run.t0 > 90000 && PVP.gone(r.run.id)) { N.goneAt = N.goneAt || Date.now(); if (Date.now() - N.goneAt < 20000) return; N.goneAt = 0; r.run = null; X.save(); redraw(); }   // the battle was tidied away long ago
   if (r.prev && !r.prev.done) prizes();

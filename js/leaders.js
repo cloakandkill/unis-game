@@ -16,7 +16,7 @@
        skipped quietly: the fights themselves never need the database.
    Your wins are saved in your own game only (S.leaders).
    ===================================================================== */
-import { damageRange, rulesFrom, typeChips } from './pvp.js?v=20261225.0422';
+import { damageRange, rulesFrom, typeChips } from './pvp.js?v=20261225.0509';
 
 let X = null;   // context from game.js (see init)
 const D = () => (typeof LEADERS !== 'undefined' ? LEADERS : { list: [] });
@@ -171,7 +171,7 @@ export async function poll() {
   try {
     const since = Date.now() - (D().fightSignalSeconds ?? 90) * 1000;
     const snap = await db.q('fights', { where: [['at', '>', db.ts(since)]], limit: 40 }).get();
-    for (const d of snap.docs) { const v = d.data(), id = v.l, t = +v.at; if (byId(id) && t) BUSY[id] = Math.max(BUSY[id] || 0, t + (D().fightSignalSeconds ?? 90) * 1000); }
+    for (const d of snap.docs) { const v = d.data(), id = v.l, t = +v.at; if (byId(id) && t) BUSY[id] = Math.max(BUSY[id] || 0, t + (D().fightSignalSeconds ?? 90) * 1000); else if (t) X.fightAt?.(id, t + (D().fightSignalSeconds ?? 90) * 1000); }   // or at a landmark (js/takeovers.js)
   } catch (e) { pollAt = Date.now() + 600000; }
 }
 

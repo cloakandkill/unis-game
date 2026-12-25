@@ -6,12 +6,14 @@ Where things live:
   props.py    helpers + things to hold        growths.py  floating bits, plants, shells
   costume.py  clothes, chains, scenery, heads machines.py blocks, karts, rockets, pots
   seasonal.py holiday parts: lights, wreaths, gifts, candy canes ...
+  line_parts.py  Line Mode parts: rope posts, hourglass, a queue of blocks ...
 """
 from props import *
 from growths import *
 from costume import *
 from machines import *
 from seasonal import *   # holiday parts (docs/HOLIDAYS.md)
+from line_parts import *   # Line Mode parts (docs/LINE-MODE.md)
 import seasonal as _SEASON
 
 

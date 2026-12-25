@@ -21,7 +21,7 @@ if (q.get('tab') && ![...$('tab').options].some((o) => o.value === q.get('tab'))
 function phone(theme, [w, h]) {
   const f = document.createElement('iframe'); f.width = w; f.height = h; f.title = 'Customize, ' + theme;
   f.srcdoc = `<!doctype html><html data-theme="${theme}"><head><base href="${location.href.replace(/[^/]*$/, '')}">${map}<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet"><style>${css}</style></head><body>${cut('sheet')}${cut('modal')}
-${['data', 'holidays-data', 'uni-pics', 'art'].map((x) => `<script src="js/${x}.js?v=${v}"><\/script>`).join('')}<script type="module">
+${['data', 'holidays-data', 'line-data', 'uni-pics', 'art'].map((x) => `<script src="js/${x}.js?v=${v}"><\/script>`).join('')}<script type="module">
 const $ = (q) => document.querySelector(q), land = '${$('land').value}', owns = '${$('owns').value}', [OUT, RW] = await Promise.all(['outfits', 'rewards'].map((m) => import('./js/' + m + '.js?v=${v}')));
 document.documentElement.style.setProperty('--fc', LANDS[land].colour); document.documentElement.style.setProperty('--vh', innerHeight / 100 + 'px'); addEventListener('resize', () => document.documentElement.style.setProperty('--vh', innerHeight / 100 + 'px'));
 const S = { v: 1, name: 'Explorer', faction: land, items: {}, unis: [{ lvl: 24 }], caught: {}, dex: {}, stats: { caught: 60, wins: 17, km: 12, chests: 12, hatched: 2, chestsBy: { gloom: 6 } }, look: { hair: 'hair_locs', skin: '#a46c44', hairColour: '#2a1d18', eyes: '#7a5232', hat: null, back: null, neck: null } }, own = {};
