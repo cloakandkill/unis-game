@@ -16,10 +16,10 @@
           IndexedDB epic-notify = the same for push-worker.js: cfg, on, prefs, plan, spots, log
    Nothing here holds or sends a place. What the sender gets: docs/NOTIFICATIONS.md, "What the sender knows".
    ===================================================================== */
-import { NOTIFY as D } from './notify-data.js?v=20261225.0624';
-import './notify-rules.js?v=20261225.0624';
-import * as BUS from './notify-bus.js?v=20261225.0624';
-import * as HOL from './holidays.js?v=20261225.0624';
+import { NOTIFY as D } from './notify-data.js?v=20261225.0627';
+import './notify-rules.js?v=20261225.0627';
+import * as BUS from './notify-bus.js?v=20261225.0627';
+import * as HOL from './holidays.js?v=20261225.0627';
 
 const R = globalThis.NotifyRules, W = D.words, KEY = 'epic-notify', H = 36e5;
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -151,8 +151,9 @@ const line = (ico, name, sub, right) => `<div class="row ntRow">${ico ? `<span c
 const clock = (h) => new Date(2026, 0, 5, h % 24).toLocaleTimeString([], { hour: 'numeric' });
 const hours = (id, v) => `<select data-nh="${id}" aria-label="${esc(id === 'from' ? W.from : W.to)}">${Array.from({ length: 24 }, (_, h) => `<option value="${h}"${h === v ? ' selected' : ''}>${esc(clock(h))}</option>`).join('')}</select>`;
 export function html() {
-  const c = can(), on = FAKE ? !!FAKE.on : ready(), P = chosen(), u = X?.user?.(), needHome = c.ios && !c.home, out = [];
-  if (needHome) { const I = W.iosHome; out.push(`<div class="ntCard"><b>${esc(I.title)}</b><p>${esc(I.why)}</p>${!u || u.isAnonymous ? `<p class="ntWarn">${esc(u ? I.guest : I.local)}</p>` : ''}<ol>${I.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol></div>`); }
+  const c = can(), on = FAKE ? !!FAKE.on : ready(), P = chosen(), u = X?.user?.(), needHome = c.ios && !c.home, later = c.ios && !c.sender, out = [];   // later: an iPhone has nothing to switch on until there's a sender
+  if (later && !on) { /* only the note below */ }
+  else if (needHome) { const I = W.iosHome; out.push(`<div class="ntCard"><b>${esc(I.title)}</b><p>${esc(I.why)}</p>${!u || u.isAnonymous ? `<p class="ntWarn">${esc(u ? I.guest : I.local)}</p>` : ''}<ol>${I.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol></div>`); }
   else if (c.state === 'none') out.push(`<div class="ntCard"><p>${esc(W.none)}</p></div>`);
   else if (c.state === 'denied') out.push(`<div class="ntCard"><b>${esc(W.blockedTitle)}</b><p>${esc(W.blocked[c.ios ? 'ios' : c.android ? 'android' : 'other'])}</p></div>`);
   else out.push(line('🔔', W.main, on ? W.onNote : UI.asking ? W.asking : W.why, sw('main', on, W.main, UI.asking)));
@@ -187,7 +188,7 @@ export function open() { injectCss(); X.openSheet(W.title, '<div id="ntRoot"></d
 /* the row in Menu > Settings */
 export const shown = () => D.on;
 export function settingsHtml() {
-  const c = can(), t = W.settingsSub, s = c.ios && !c.home ? t.home : c.state === 'denied' ? t.blocked : ready() ? t.on : t.off;
+  const c = can(), t = W.settingsSub, s = c.ios && !c.sender && !ready() ? t.later : c.ios && !c.home ? t.home : c.state === 'denied' ? t.blocked : ready() ? t.on : t.off;
   return `<button class="row" id="goNotify" type="button"><div class="info"><div class="name">🔔 ${esc(W.title)}</div><div class="sub">${esc(s)}</div></div></button>`;
 }
 export const wireSettings = (body) => body.querySelector('#goNotify')?.addEventListener('click', open);

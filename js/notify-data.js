@@ -96,7 +96,7 @@ export const NOTIFY = {
      ===================================================================== */
   words: {
     title: "Notifications",
-    settingsSub: { on: "On for this phone", off: "Off", blocked: "Blocked on this phone", home: "Needs the Home Screen app" },
+    settingsSub: { on: "On for this phone", off: "Off", blocked: "Blocked on this phone", home: "Needs the Home Screen app", later: "Not on iPhones yet" },
     main: "Notifications on this phone",
     why: "Know when a friend writes, a trade comes in or an egg is ready. Only a few a day, never at night, and you pick the kinds. When you switch this on, your phone asks if EPIC may do that.",
     onNote: "You can switch this off at any time.",
@@ -116,7 +116,7 @@ export const NOTIFY = {
     soon: "For now, news from friends only comes through while EPIC is still open in the background.",
     soonInstall: "Put EPIC on your Home screen to also get egg, buddy, reward and event reminders after you close it. They can be up to half a day late.",
     soonInstalled: "Egg, buddy, reward and event reminders also come after you close EPIC, but they can be up to half a day late.",
-    soonIos: "iPhones can't get them yet. This page will say so when they can. You can already pick what you'd like.",
+    soonIos: "iPhones can't get notifications from EPIC yet. This page will show you how to switch them on when they can. You can already pick what you'd like.",
     signIn: "Sign in (Menu > Account) to hear from friends while EPIC is closed.",
     install: { title: "Put EPIC on your Home screen", android: "EPIC opens like an app, full screen.", button: "Add it" },
     iosHome: {

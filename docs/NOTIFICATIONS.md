@@ -40,6 +40,8 @@ Players switch them on in **Menu > Settings > Notifications**. Nothing is asked 
 | Game closed, no sender | reminders only, and only with EPIC on the Home screen. Chrome wakes it when it wants, about once or twice a day | nothing |
 | Game closed, with the sender | everything, within seconds | everything, within seconds, but only from the Home Screen app |
 
+Until the sender is on, iPhones see a short note instead of the switch.
+
 On an iPhone, EPIC on the Home Screen starts empty: it doesn't share its save with Safari. The page tells guests to add Google or an email first, so signing in there brings the game back.
 
 ## How it's built
