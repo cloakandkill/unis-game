@@ -117,8 +117,8 @@ export function onGps(p) {
   const f = { lat: c.latitude, lon: c.longitude, t: Date.now(), acc: c.accuracy };
   FIX.push(f); while (FIX.length > 1 && f.t - FIX[0].t > 12000) FIX.shift();
   // the phone's own speed when it gives one, else how far you got in the last seconds (more than the GPS wobble)
-  const a = FIX[0], d = metres(a, f), dt = (f.t - a.t) / 1000, v = Number.isFinite(c.speed) && c.speed !== null ? c.speed : dt > 5 && d > Math.max(8, f.acc * .7) ? d / dt : 0;
-  if (v >= (L.walkSpeed ?? .8)) { walkSince = walkSince || f.t; if (f.t - walkSince >= (L.walkSeconds ?? 4) * 1000) walkAt = f.t; } else walkSince = 0;
+  const a = FIX[0], d = metres(a, f), dt = (f.t - a.t) / 1000, own = Number.isFinite(c.speed), v = own ? c.speed : dt > 5 && d > Math.max(8, f.acc * .7) ? d / dt : 0;
+  if (v >= (L.walkSpeed ?? .8)) { walkSince = walkSince || (own ? f.t : a.t); if (f.t - walkSince >= (L.walkSeconds ?? 4) * 1000) walkAt = f.t; } else walkSince = 0;
   if (!still.at || metres(still, f) > (N.withinMetres ?? 45) + Math.min(30, f.acc * .5)) Object.assign(still, { at: f.t, lat: f.lat, lon: f.lon });
 }
 export const walking = () => (D.look?.pauseWhenWalking !== false && Date.now() - walkAt < 3000);
@@ -164,7 +164,7 @@ export function devStars(n) { const l = state(); l.stars = Math.max(0, Math.min(
 export function devVisit(land) { const l = state(), v = newVisit(land || Object.keys(LANDS)[Math.floor(Math.random() * 5)], l); if (v) l.visits.push(v); X.save(); button(); return v; }
 export function devPark() { const l = state(); l.park = l.park ? 0 : 1; X.save(); PLAY?.refresh?.(); return l.park; }
 
-const API = { D, T, X: () => X, S, state, stops, goal, starsFor, finish, meet, games, loadGames, walking, close, fill, SP, today, button };
+const API = { D, T, X: () => X, S, state, stops, goal, starsFor, finish, meet, games, loadGames, walking, close, fill, SP, today, button, itemsText: RW.itemsText };
 export function init(ctx) {
   X = ctx; state(); RW.source('line', { open: () => open(), redraw: () => PLAY?.refresh?.(), live: (p) => p === today() }); button();
 }

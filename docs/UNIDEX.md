@@ -39,6 +39,7 @@ Good to know:
 - The Unibox's **Set** sort groups Unis under the same titles, holiday Unis last (`UNIDEX.seasonal` is their heading).
 - With two or more sets, each also gets its own button at the top of the Unidex. The number in the Unidex title covers all sets.
 - Sets only change how the Unidex looks. Saves, challenges, spawns and trades don't use them. New Unis do count in challenges, like any Uni.
+- Line Mode Unis are in no set either. They have their own section and their own numbers, L1, L2 and so on (docs/LINE-MODE.md).
 - Holiday Unis are in no set. They stay in the Seasonal section and are counted apart (docs/HOLIDAYS.md).
 
 ## Change things

@@ -14,7 +14,7 @@
    Preview: open line.html. Check your changes: node tools/check_line.mjs
    ===================================================================== */
 const LINE = {
-  on: false,                 // false: no button, no menu row, no nudge, no daily quest. Line Unis players own stay theirs
+  on: true,                  // false: no button, no menu row, no nudge, no daily quest. Line Unis players own stay theirs
   name: "Line Mode",
 
   /* 1. ---------- today's line ----------
@@ -61,11 +61,11 @@ const LINE = {
        tune     numbers of that game, explained in docs/LINE-MODE.md
        on       false hides it */
   games: [
-    { id: "windows", land: "gloom", name: "Peek-a-Boo Manor", how: "Tap the Unis that peek out. Leave the garlic alone!", seconds: 40, stars: [350, 900, 1500],
+    { id: "windows", land: "gloom", name: "Peek-a-Boo Manor", how: "Tap the Unis that peek out. Leave the garlic alone!", seconds: 40, stars: [450, 1200, 2000],
       tune: { cols: 3, rows: 4, show: [1.5, 0.75], every: [0.85, 0.38], bad: 0.22, gold: 0.08, combo: 5 } },
-    { id: "glide", land: "dragon", name: "Cloud Glide", how: "Slide your thumb to steer. Grab fish, dodge storm clouds.", seconds: 45, stars: [150, 380, 620],
+    { id: "glide", land: "dragon", name: "Cloud Glide", how: "Slide your thumb to steer. Grab fish, dodge storm clouds.", seconds: 45, stars: [130, 320, 520],
       tune: { speed: [230, 430], fishEvery: [0.55, 0.36], stormEvery: [1.9, 0.75], ring: 7, magnet: 34 } },
-    { id: "runes", land: "arcane", name: "Spell Tracer", how: "Follow the glowing line with your finger to cast the spell.", seconds: 45, stars: [200, 520, 850],
+    { id: "runes", land: "arcane", name: "Spell Tracer", how: "Follow the glowing line with your finger to cast the spell.", seconds: 45, stars: [250, 700, 1200],
       tune: { near: 34, base: 20, fast: 20, clean: 10, fadeAfter: 6, candles: 40 },
       // the runes, easiest first: [name, points]. One stroke; x and y go from -1 to 1 (y down); a 1 after a point makes it a sharp corner
       shapes: [
@@ -82,7 +82,7 @@ const LINE = {
         ["star",     [[-.6, .85, 1], [0, -.95, 1], [.6, .85, 1], [-.95, -.25, 1], [.95, -.25, 1], [-.5, .75, 1]]],
         ["dragon",   [[-.95, .75], [-.55, .1], [-.75, -.55], [-.15, -.85], [.1, -.2], [-.2, .4], [.3, .85], [.8, .35], [.55, -.3], [.95, -.8]]],
       ] },
-    { id: "hopper", land: "pixel", name: "Block Hopper", how: "Tap to jump, hold to jump higher. Don't bump into things!", seconds: 45, stars: [300, 750, 1200],
+    { id: "hopper", land: "pixel", name: "Block Hopper", how: "Tap to jump, hold to jump higher. Don't bump into things!", seconds: 45, stars: [400, 900, 1350],
       tune: { speed: [190, 330], gravity: 2100, jump: 720, hold: 0.16, gap: [1.35, 0.95] } },
     { id: "stars", land: "hub", name: "Star Links", how: "Draw a line through 3 or more matching stars. No rush!", seconds: 0, idle: 0, stars: [300, 700, 1150],
       tune: { cols: 6, rows: 7, moves: 14, kinds: 5, comet: 6 } },
@@ -113,7 +113,7 @@ const LINE = {
     menu: "Quick games for ride lines, and Unis that only come when you wait.",
     sub: "Little games while you wait",
     stars: "{n} of {all} stars today",
-    nextGift: "Next prize in {n}", nextVisit: "A Uni joins in {n}",
+    nextGift: "Next prize: {n} ★ to go", nextVisit: "A Uni joins you: {n} ★ to go",
     done: "You reached the front of today's line! Play on for best scores.",
     doneHome: "You reached the front of today's line! In the park it goes on, with more visitors.",
     play: "Play", again: "Again", other: "Back to the line", stop: "Stop here", stopNote: "You keep the stars you have so far.", resume: "Keep playing",
