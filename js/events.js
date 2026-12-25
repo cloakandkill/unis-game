@@ -14,11 +14,12 @@
    game.js only calls: init, repair, the boost functions above,
    worldFrame, menuRow, openEvents, devHtml, devWire, diagRows.
    ===================================================================== */
-import * as HOL from './holidays.js?v=20261225.0242';   // holiday events (js/holidays-data.js, docs/HOLIDAYS.md)
-import * as OUT from './outfits.js?v=20261225.0242';
-import * as EVO from './evolve.js?v=20261225.0242';
+import * as HOL from './holidays.js?v=20261225.0246';   // holiday events (js/holidays-data.js, docs/HOLIDAYS.md)
+import * as OUT from './outfits.js?v=20261225.0246';
+import * as EVO from './evolve.js?v=20261225.0246';
+import * as RW from './rewards.js?v=20261225.0246';   // finished tasks wait there until the player claims them (docs/REWARDS.md)
 import * as THREE from 'three';
-import { glowSprite, sparkTexture, chestModel, disposeTree, ringMesh, toonMat, outlineMat } from './models.js?v=20261225.0242';
+import { glowSprite, sparkTexture, chestModel, disposeTree, ringMesh, toonMat, outlineMat } from './models.js?v=20261225.0246';
 
 const SET = Object.assign({ seed: 'epic-events-1', windowUTC: [12, 4], perDay: [3, 5], minGapMinutes: 20, stepMinutes: 5, enabled: true },
   typeof EVENT_SETTINGS !== 'undefined' ? EVENT_SETTINGS : {});
@@ -258,16 +259,14 @@ export function taskProgress(run, task, s = X?.S?.()) {
   return { value, goal: task.goal, done: !!rec?.done?.[task.id] };
 }
 const rewardText = (rw, outfit) => [outfit && OUT.item(outfit)?.name, ...Object.entries(rw || {}).filter(([id]) => items()[id]).map(([id, n]) => `${n} ${items()[id].name}`)].filter(Boolean).join(' + ');
+const claimId = (run, task) => `ev|${run.key}|${task.id}`;
 function checkTasks(run, s) {
   const rec = record(run, s); let changed = false;
   for (const task of run.type.tasks || []) {
     if (rec.done[task.id]) continue;
     const p = taskProgress(run, task, s); if (p.value < task.goal) continue;
     rec.done[task.id] = Date.now(); s.events.tasks++; changed = true;
-    for (const [id, n] of Object.entries(task.reward || {})) if (items()[id]) s.items[id] = (s.items[id] || 0) + n;
-    const wear = task.outfit && OUT.grant(task.outfit) ? task.outfit : null, got = rewardText(task.reward, wear);
-    X?.toast?.(`${run.type.name} task done: ${task.desc}! ${got ? 'You got ' + got + '.' : ''}`, 3600);
-    if (wear) OUT.reveal(wear, `${run.type.name}: ${task.desc}`);
+    RW.add({ id: claimId(run, task), src: 'events', p: run.key, title: `${run.type.name}: ${task.desc}`, items: task.reward, outfits: task.outfit && !OUT.owns(task.outfit) ? [task.outfit] : [] }, s);
   }
   return changed;
 }
@@ -427,7 +426,7 @@ function holidayCard(r, t) {
     <p>${HOL.unisOf(r.id).length} new Unis, one per land, and ${(r.type.outfits || []).length} outfit pieces. What they look like is a surprise until the first day!</p></div>`;
   const T = r.type, s = X?.S?.(), live = r.start <= t && r.end > t, unis = HOL.unisOf(r.id), pieces = T.outfits || [], have = pieces.filter((o) => OUT.owns(o.id)).length;
   const pic = (u) => { const line = EVO.lineOf(u.id), got = s && line.some((f) => EVO.owned(s, f.id)), met = got || (s && line.some((f) => EVO.known(s, f.id))); return `<div class="hoUni${got ? '' : met ? ' seen' : ' un'}">${typeof ART !== 'undefined' ? ART.uni(u, { size: 62, noMarker: true }) : ''}<b>${met || live ? esc(u.name) : '???'}</b><small>${esc(landName(u.land))}</small></div>`; };
-  const tasks = live ? (T.tasks || []).map((task) => { const p = taskProgress(r, task), own = task.outfit && OUT.owns(task.outfit) && !p.done; return `<div class="evTask${p.done ? ' ok' : ''}">${task.outfit ? OUT.iconHtml(OUT.item(task.outfit), 0, 34) : ''}<div style="flex:1;min-width:0">${p.done ? '✓ ' : ''}${esc(task.desc)}<div style="font-size:12px;opacity:.9">${esc(rewardText(task.reward, own ? null : task.outfit))}</div>${p.done ? '' : `<div class="bar"><i style="width:${Math.min(100, p.value / p.goal * 100)}%"></i></div><div style="font-size:12px;opacity:.85">${p.value} / ${p.goal}</div>`}</div></div>`; }).join('') : '';
+  const tasks = live ? (T.tasks || []).map((task) => { const p = taskProgress(r, task), own = task.outfit && OUT.owns(task.outfit) && !p.done, id = claimId(r, task), wait = RW.waiting(id); return `<div class="evTask${p.done && !wait ? ' ok' : ''}">${task.outfit ? OUT.iconHtml(OUT.item(task.outfit), 0, 34) : ''}<div style="flex:1;min-width:0">${p.done && !wait ? '✓ ' : ''}${esc(task.desc)}<div style="font-size:12px;opacity:.9">${esc(rewardText(task.reward, own ? null : task.outfit))}</div>${p.done ? '' : `<div class="bar"><i style="width:${Math.min(100, p.value / p.goal * 100)}%"></i></div><div style="font-size:12px;opacity:.85">${p.value} / ${p.goal}</div>`}</div>${wait ? RW.button(id) : ''}</div>`; }).join('') : '';
   return `<div class="evCard hoCard" style="--ec:${T.colour};--ec2:${T.colour2 || T.colour}"><h3>${icon(T.icon, 24, '#fff')} ${esc(T.name)}</h3>
     <div class="evMeta">${esc(HOL.spanText(r))} · everywhere${live ? ` · <b data-evcd="${r.end}">${left(r.end - t)}</b> left` : ''}${r.dev ? ' · preview on this phone' : ''}</div>
     <p>${esc(T.desc)}</p><div class="hoUnis">${unis.map(pic).join('')}</div>
@@ -442,8 +441,8 @@ function card(r, t) {
   if (r.holiday) return holidayCard(r, t);
   const T = r.type, here = X?.land?.() === T.land || T.scope === 'park', live = r.start <= t && r.end > t;
   const tasks = (T.tasks || []).map((task) => {
-    const p = taskProgress(r, task);
-    return `<div class="evTask">${p.done ? '✓ ' : ''}${esc(task.desc)} <span style="opacity:.85">· ${rewardText(task.reward)}</span>${live ? `<div class="bar"><i style="width:${Math.min(100, p.value / p.goal * 100)}%"></i></div><div style="font-size:12px;opacity:.85">${p.value} / ${p.goal}</div>` : ''}</div>`;
+    const p = taskProgress(r, task), id = claimId(r, task), wait = RW.waiting(id);
+    return `<div class="evTask">${wait ? RW.button(id) + ' ' : p.done ? '✓ ' : ''}${esc(task.desc)} <span style="opacity:.85">· ${rewardText(task.reward)}</span>${live ? `<div class="bar"><i style="width:${Math.min(100, p.value / p.goal * 100)}%"></i></div><div style="font-size:12px;opacity:.85">${p.value} / ${p.goal}</div>` : ''}</div>`;
   }).join('');
   return `<div class="evCard" style="--ec:${T.colour}"><h3>${icon(T.icon, 24, '#fff')} ${esc(T.name)}</h3>
     <div class="evMeta">${live ? `Ends in <b data-evcd="${r.end}">${left(r.end - t)}</b> (at ${fmtTime(r.end)})` : `Starts ${fmtTime(r.start)} · in ${until(r.start - t)} · ${Math.round((r.end - r.start) / MIN)} min`} · ${T.scope === 'park' ? 'Everywhere in the park' : `In ${esc(landName(T.land))}`}${here && live ? ' · <b>you\'re here!</b>' : ''}${r.dev ? ' · dev test' : ''}</div>
@@ -458,7 +457,7 @@ export function openEvents() {
   const rows = next.map((r, i) => `<button class="row evRow" data-ev="${i}" style="--ec:${r.type.colour}"><div class="evDot">${icon(r.type.icon, 18, '#fff')}</div><div class="info"><div class="name">${esc(r.type.name)}</div><div class="sub">${day(r.start)} ${fmtTime(r.start)}–${fmtTime(r.end)} · ${esc(landName(r.type.land))} · in ${until(r.start - t)}</div></div></button>`).join('');
   const s = X.S?.(), hol = HOL.upcoming(t);
   const holRows = hol.map((r, i) => `<button class="row evRow" data-hol="${i}" style="--ec:${r.type.colour}"><div class="evDot">${icon(r.type.icon, 18, '#fff')}</div><div class="info"><div class="name">${esc(r.type.name)}</div><div class="sub">${esc(HOL.spanText(r))} · everywhere · in ${until(r.start - t)}</div></div></button>`).join('');
-  const body = X.openSheet('Events', `${act.length ? act.map((r) => card(r, t)).join('') : '<p class="note">No event right now.</p>'}
+  const body = X.openSheet('Events', `<div id="evRoot"></div>${RW.bar(['events'])}${RW.rows('events', (e) => !act.some((r) => r.key === e.p))}${act.length ? act.map((r) => card(r, t)).join('') : '<p class="note">No event right now.</p>'}
     <h4>Coming up</h4>${rows || '<p class="note">Nothing scheduled in the next day and a half.</p>'}
     ${holRows ? `<h4>Holidays</h4>${holRows}` : ''}
     <p class="note">Land events happen a few times a day, at the same moment for every player. Times are shown in your phone's time.${s?.events ? ` You've joined ${s.events.joined} event${s.events.joined === 1 ? '' : 's'} and finished ${s.events.tasks} event task${s.events.tasks === 1 ? '' : 's'}.` : ''}</p>`);
@@ -469,7 +468,7 @@ export function menuRow(t = now()) {
   const a = activeAt(t)[0], n = upcoming(t, 36).find((r) => r.start > t);
   const r = a || n, col = r?.type.colour || '#888';
   const sub = a ? `Live now: ${esc(a.type.name)} ${esc(where(a.type))} · ${until(a.end - t)} left` : n ? `Next: ${esc(n.type.name)} at ${fmtTime(n.start)} (in ${until(n.start - t)})` : 'No events scheduled';
-  return `<button class="row evRow ${a ? 'live' : ''}" id="goEvents" style="--ec:${col}"><div class="evDot">${icon(r?.type.icon || 'star', 18, '#fff')}</div><div class="info"><div class="name">Events</div><div class="sub">${sub}</div></div></button>`;
+  return `<button class="row evRow ${a ? 'live' : ''}" id="goEvents" style="--ec:${col}"><div class="evDot">${icon(r?.type.icon || 'star', 18, '#fff')}</div><div class="info"><div class="name">Events</div><div class="sub">${sub}</div></div>${RW.tag(['events'])}</button>`;
 }
 function celebrate(r, t) {
   if (typeof document === 'undefined') return;
@@ -611,6 +610,7 @@ export function diagRows(t = now()) {
 /* ctx: { S(), save(), toast(), modal(), openSheet(), closeSheet(), idle(), land(), burst(colour) } */
 export function init(ctx) {
   X = ctx; ensureDom();
+  RW.source('events', { open: () => openEvents(), live: (p) => activeAt().some((r) => r.key === p), redraw: () => { const r = document.getElementById('evRoot'); if (r && !document.getElementById('sheet').classList.contains('hidden')) { const b = r.closest('.body'), y = b?.scrollTop || 0; openEvents(); if (b) b.scrollTop = y; } } });
   if (!TIMER) TIMER = setInterval(() => { try { tick(); } catch (e) { console.warn('[events]', e); } }, 1000);
   tick();
 }

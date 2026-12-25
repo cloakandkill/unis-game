@@ -68,6 +68,7 @@ export const FACTIONS = {
        only   ["gloom", ...] gives a mission to those factions only
        weight how often it comes up (1 if left out)
      Keep them doable outside the park.
+     A finished mission's points count at once; the player claims its reward (docs/REWARDS.md).
      ===================================================================== */
   missions: {
     daily: {
@@ -111,7 +112,7 @@ export const FACTIONS = {
     on: true,                 // false: only in the Menu
     faction: "Faction",       // the words under the icons (keep them under 8 letters)
     boards: "Scores",         // "" hides the trophy half
-    mark: true,               // the red mark: how many missions, ranks and prizes came in since you last looked
+    mark: true,               // the red mark: how many missions, ranks and prizes are waiting to be claimed
     firstMark: "New",         // shown until a player opens it for the first time ("" for none)
   },
 

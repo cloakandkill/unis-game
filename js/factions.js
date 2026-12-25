@@ -18,14 +18,17 @@
                pd: { day, d, f }, pw: { week, w, f },                       the last day / week you played before this one
                rank: {faction: rank already rewarded}, champ: {faction: n},
                res: { d: result of yesterday, w: result of last week }, got: { d, w }, hist: [...] }
+   Points count the moment something is done. The items and outfit pieces of missions, ranks and prizes
+   wait in S.claims (js/rewards.js) until the player claims them.
    Online, one small public doc per player (scores/{uid}) holds the same
    totals; the best faction and the boards are worked out from those docs
    on each phone, so no server code is needed.
    ===================================================================== */
-import { FACTIONS as D } from './factions-data.js?v=20261225.0242';
-import * as OUT from './outfits.js?v=20261225.0242';
-import * as EVO from './evolve.js?v=20261225.0242';
-import * as EV from './events.js?v=20261225.0242';
+import { FACTIONS as D } from './factions-data.js?v=20261225.0246';
+import * as OUT from './outfits.js?v=20261225.0246';
+import * as EVO from './evolve.js?v=20261225.0246';
+import * as EV from './events.js?v=20261225.0246';
+import * as RW from './rewards.js?v=20261225.0246';   // finished missions, ranks and prizes wait there until the player claims them (docs/REWARDS.md)
 
 const DAY = 864e5, K10 = 1e4, K100 = 1e5;
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -127,19 +130,18 @@ function missions(s) {
       if (q.done) continue;
       const v = value(q.stat, s, f.wf); if (v < q.base) { q.base = v; changed = true; }
       if (v - q.base < q.n - 1e-9) continue;
-      q.done = true; changed = true; f.news = num(f.news) + 1; const pts = add(f, M.points); give(s, M.reward);
-      X?.sfx?.('item'); X?.toast?.(`Faction mission done: ${q.text}! +${pts} points for ${L(f.wf).faction}. ${itemText(M.reward)}`, 3800);
+      q.done = true; changed = true; const pts = add(f, M.points);   // the points count now, so nobody's faction loses a race because a claim was forgotten
+      RW.add({ id: misId(slot, period, f.wf, q), src: 'missions', p: slot + period, title: q.text, items: M.reward, points: pts, fac: f.wf }, s);
     }
   }
   return changed;
 }
+const misId = (slot, period, fac, q) => `mis|${slot}|${period}|${fac}|${q.id}`;
 const progress = (q) => { const s = S(); return q.done ? q.n : clamp(value(q.stat, s, s.fac.wf) - q.base, 0, q.n); };
 
 /* =============================== prizes and ranks =============================== */
-function give(s, items) { for (const [k, n] of Object.entries(items || {})) if (typeof ITEMS === 'undefined' || ITEMS[k]) s.items[k] = (s.items[k] || 0) + n; }
 function itemText(items, lead = 'You got ') {
-  const l = Object.entries(items || {}).filter(([k]) => typeof ITEMS !== 'undefined' && ITEMS[k]).map(([k, n]) => `${n} ${ITEMS[k].name}${n > 1 && !/(s|dust|Ambrosia)$/.test(ITEMS[k].name) ? 's' : ''}`);
-  return l.length ? `${lead}${l.join(', ')}${lead ? '.' : ''}` : '';
+  const l = RW.itemsText(items); return l ? `${lead}${l}${lead ? '.' : ''}` : '';
 }
 export const rankAt = (pts) => { let r = 1; D.ranks.forEach((x, i) => { if (pts >= x.points) r = i + 1; }); return r; };
 export const rankName = (fac, r) => D.lands[fac]?.ranks?.[r - 1] || `Rank ${r}`;
@@ -148,19 +150,19 @@ const pieces = (fac, r) => (typeof OUTFITS !== 'undefined' ? OUTFITS.items : [])
 const banners = (fac) => (typeof OUTFITS !== 'undefined' ? OUTFITS.items : []).filter((i) => i.unlock?.champion === fac);
 const stickers = (fac, r) => (typeof SOCIAL !== 'undefined' ? SOCIAL.stickers || [] : []).filter((x) => x.faction === fac && (r == null || x.rank === r));
 export const stickerOpen = (x) => !!x.faction && (P()?.rank?.[x.faction] || 1) >= x.rank;   // js/social.js
-const NOTICE = [];   // shown one at a time when nothing else is on screen
+const rankId = (fac, r) => `rank|${fac}|${r}`;
 function ranks(s) {
   const f = s.fac; let changed = false;
   for (const fac of IDS) {
     if (!f.pts[fac]) continue;
     const now = rankAt(f.pts[fac]), was = f.rank[fac] || 1;
     for (let r = was + 1; r <= now; r++) {
-      const got = pieces(fac, r).filter((i) => OUT.grant(i.id)); give(s, D.ranks[r - 1].items);
-      f.rank[fac] = r; changed = true; f.news = num(f.news) + 1; NOTICE.push({ kind: 'rank', fac, r, got });
+      f.rank[fac] = r; changed = true;   // boosts, trails and stickers open now; the items and outfit pieces are claimed
+      RW.add({ id: rankId(fac, r), src: 'ranks', title: `${L(fac).faction} rank ${r}: ${rankName(fac, r)}`, items: D.ranks[r - 1].items, outfits: pieces(fac, r).filter((i) => !OUT.owns(i.id)).map((i) => i.id), rank: [fac, r] }, s);
     }
     if (!f.rank[fac]) { f.rank[fac] = 1; changed = true; }
-    for (const i of pieces(fac)) if (i.unlock.rank <= f.rank[fac] && OUT.grant(i.id)) changed = true;   // pieces added to the game after you reached their rank
-    if (f.champ[fac]) for (const i of banners(fac)) if (OUT.grant(i.id)) changed = true;
+    for (const i of pieces(fac)) if (i.unlock.rank <= f.rank[fac] && !RW.holder(i.id) && OUT.grant(i.id)) changed = true;   // pieces added to the game after you reached their rank
+    if (f.champ[fac]) for (const i of banners(fac)) if (!RW.holder(i.id) && OUT.grant(i.id)) changed = true;
   }
   return changed;
 }
@@ -306,10 +308,9 @@ async function results() {
       f.res[w] = { k, win, table: table.map((x) => [x.f, x.score, x.n]) };
       if (win.length) f.hist = [{ w, k, win, score: table[0].score }, ...f.hist.filter((h) => !(h.w === w && h.k === k))].slice(0, 24);
       if (mine && mine.d >= B.join && f.got[w] !== k && win.length) {
-        f.got[w] = k; const won = win.includes(mine.f), prize = won ? B.win : B.played; give(s, prize);
-        let got = [];
-        if (won && B.banner) { got = banners(mine.f).filter((i) => OUT.grant(i.id)); f.champ[mine.f] = (f.champ[mine.f] || 0) + 1; }
-        f.news = num(f.news) + 1; NOTICE.push({ kind: 'best', w, won, win, fac: mine.f, pts: mine.d, table, prize, got });
+        f.got[w] = k; const won = win.includes(mine.f), prize = won ? B.win : B.played, when = w === 'd' ? 'yesterday' : 'last week';
+        RW.add({ id: `best|${w}|${k}`, src: 'best', p: w + k, title: won ? `${L(mine.f).faction} won ${when}!` : `You scored ${mine.d} points ${when}`, items: prize, outfits: won && B.banner ? banners(mine.f).filter((i) => !OUT.owns(i.id)).map((i) => i.id) : [] }, s);
+        if (won && B.banner) f.champ[mine.f] = (f.champ[mine.f] || 0) + 1;
       } else if (win.length && w === 'd') X.toast(`Best faction yesterday: ${win.map((x) => L(x).faction).join(' and ')}!`, 3200);
       X.save();
     }
@@ -318,7 +319,6 @@ async function results() {
 }
 
 /* =============================== ticking =============================== */
-let savedAt = 0, showing = false;
 export function tick() {
   const s = S(); if (!D.on || !s || !s.unis?.length) return;
   repairOnce(s);
@@ -328,29 +328,10 @@ export function tick() {
   if (dirty) { X.save(); if (e.got) redraw(); dock(); }
   if (e.got && s.fac.act >= D.points.dayCap && s.fac.capDay !== s.fac.day) { s.fac.capDay = s.fac.day; X.toast(`You've earned today's ${D.points.dayCap} faction points from playing. Missions still count!`, 4200); }
   if (document.hidden) return;
-  send(); results(); notices();
+  send(); results();
 }
 let repaired = null;
 function repairOnce(s) { if (repaired !== s || !s.fac?.v) { repair(s); repaired = s; } }
-async function notices() {
-  if (showing || !NOTICE.length || X.idle?.() === false) return;
-  showing = true; const n = NOTICE.shift();
-  try {
-    if (n.kind === 'rank') {
-      const R = D.ranks[n.r - 1], lines = perkLines(n.fac, n.r).map((t) => `<li>${t}</li>`).join(''), wear = n.got[0];
-      X.sfx?.('win');
-      const v = await X.modal(`${L(n.fac).faction} rank ${n.r}!`, '', [...(wear ? [{ label: 'Wear it', value: 'wear', cls: 'gold' }] : []), { label: 'Great', value: 0, cls: wear ? '' : 'gold' }],
-        `<div class="facUp" style="--c:${L(n.fac).colour}">${emblem(n.fac, 84)}<h3>${esc(rankName(n.fac, n.r))}</h3>${n.got.map((i) => `<div class="facGot">${OUT.iconHtml(i, 0, 84)}<b>${esc(i.name)}</b></div>`).join('')}${lines ? `<ul>${lines}</ul>` : ''}${R.items ? `<p>${esc(itemText(R.items))}</p>` : ''}</div>`);
-      if (v === 'wear') OUT.wear(wear.id);
-    } else {
-      const who = n.win.map((x) => L(x).faction).join(' and '), when = n.w === 'd' ? 'yesterday' : 'last week', wear = n.got[0];
-      X.sfx?.(n.won ? 'win' : 'item');
-      const v = await X.modal(n.won ? `Your faction won ${when}!` : `Best faction ${when}`, '', [...(wear ? [{ label: 'Wear the banner', value: 'wear', cls: 'gold' }] : []), { label: 'See the standings', value: 'see' }, { label: 'Close', value: 0 }],
-        `<div class="facUp" style="--c:${L(n.win[0]).colour}">${n.win.map((x) => emblem(x, 84, true)).join('')}<h3>${esc(who)}</h3>${bars(n.table)}${n.got.map((i) => `<div class="facGot">${OUT.iconHtml(i, 0, 84)}<b>${esc(i.name)}</b></div>`).join('')}<p>You scored ${n.pts} points for ${esc(L(n.fac).faction)}. ${esc(itemText(n.prize))}</p></div>`);
-      if (v === 'wear') OUT.wear(wear.id); if (v === 'see') open('best');
-    }
-  } finally { showing = false; }
-}
 
 /* =============================== drawing: small parts =============================== */
 export function emblem(f, size = 40, crown = false) {
@@ -392,17 +373,18 @@ function boardRows(rows, unit, o = {}) {
 /* =============================== the sheet =============================== */
 const UI = { tab: 'me', board: 'global', cat: 'points', span: 'week', fac: null, how: false };
 const TABS = [['me', '⚑', 'My faction'], ['best', '👑', 'Best faction'], ['boards', '🏆', 'Leaderboards'], ['ranks', '🎁', 'Rewards']];
+const MINE = ['missions', 'ranks', 'best'], TAB_SRC = { me: 'missions', best: 'best', ranks: 'ranks' };   // the kinds of reward claimed here (js/rewards-data.js)
 const root = () => { const r = document.getElementById('facRoot'); return r && !document.getElementById('sheet')?.classList.contains('hidden') ? r : null; };
 function redraw() { if (root()) draw(true); }
 export function open(tab) {
   const s = S(); if (!s) return; tick(); if (tab) UI.tab = tab; if (tab === 'boards') { UI.board = 'global'; if (UI.cat === 'points' && N.off_ === 'rules') UI.cat = 'dex'; }   // the points board isn't open yet: start on one that is
-  injectCss(); const f = P(); if (f.news || !f.looked) { f.news = 0; f.looked = 1; X.save(); } dock();
+  injectCss(); const f = P(); if (!f.looked) { f.looked = 1; X.save(); } dock();
   if (!root()) X.openSheet('Factions and leaderboards', '<div id="facRoot"></div>');
   draw();
 }
 function draw(soft = false) {
   const r = root(); if (!r) return; const body = r.closest('.body'), y = soft && body ? body.scrollTop : 0;
-  r.innerHTML = `<div class="facTabs" role="tablist">${TABS.map(([id, ico, label]) => `<button role="tab" aria-selected="${UI.tab === id}" class="${UI.tab === id ? 'sel' : ''}" data-ft="${id}"><b>${ico}</b><span>${label}</span></button>`).join('')}</div>${{ me: meTab, best: bestTab, boards: boardsTab, ranks: ranksTab }[UI.tab]()}`;
+  r.innerHTML = `<div class="facTabs" role="tablist">${TABS.map(([id, ico, label]) => `<button role="tab" aria-selected="${UI.tab === id}" class="${UI.tab === id ? 'sel' : ''}" data-ft="${id}"><b>${ico}</b><span>${label}</span>${TAB_SRC[id] && RW.count([TAB_SRC[id]]) ? `<i class="facDot">${RW.count([TAB_SRC[id]])}</i>` : ''}</button>`).join('')}</div>${UI.tab === 'boards' ? '' : RW.bar(MINE)}${{ me: meTab, best: bestTab, boards: boardsTab, ranks: ranksTab }[UI.tab]()}`;
   if (body) body.scrollTop = y;
   const on = (sel, f) => r.querySelectorAll(sel).forEach((b) => b.onclick = () => f(b));
   on('[data-ft]', (b) => { UI.tab = b.dataset.ft; draw(); });
@@ -419,13 +401,13 @@ function draw(soft = false) {
 function meTab() {
   const s = S(), f = P(), fac = f.wf, pts = f.pts[fac] || 0, r = myRank(fac), next = D.ranks[r], prev = D.ranks[r - 1], C = L(fac).colour;
   const m = (slot, kind, end) => `<h4>${kind === 'daily' ? "Today's missions" : "This week's missions"} <small>new in ${leftText(end - EV.now())}</small></h4>
-    ${f[slot].list.map((q) => { const v = progress(q); return `<div class="facMis ${q.done ? 'done' : ''}"><div class="facMisT"><span>${q.done ? '✅ ' : ''}${esc(q.text)}</span><b>+${D.missions[kind].points}</b></div>${bar(v / q.n, q.done ? '#3ec46d' : C)}<div class="sub">${Number.isInteger(q.n) ? Math.floor(v) : v.toFixed(1)} / ${q.n} · also ${esc(itemText(D.missions[kind].reward, ''))}</div></div>`; }).join('')}`;
+    ${f[slot].list.map((q) => { const v = progress(q), id = misId(slot, f[slot].k, f[slot].f, q), wait = RW.waiting(id); return `<div class="facMis ${wait ? 'wait' : q.done ? 'done' : ''}"><div class="facMisT"><span>${q.done && !wait ? '✅ ' : ''}${esc(q.text)}</span>${wait ? RW.button(id) : `<b>+${D.missions[kind].points}</b>`}</div>${bar(v / q.n, q.done ? '#3ec46d' : C)}<div class="sub">${Number.isInteger(q.n) ? Math.floor(v) : v.toFixed(1)} / ${q.n} · ${wait ? `+${D.missions[kind].points} points and ` : 'also '}${esc(itemText(D.missions[kind].reward, ''))}</div></div>`; }).join('')}`;
   const crowns = [isBest('d') && 'Best faction yesterday', isBest('w') && 'Best faction last week'].filter(Boolean);
   return `<div class="facHero" style="--c:${C}">${emblem(fac, 74, crowns.length > 0)}<div class="info"><div class="facHN">${esc(L(fac).faction)}</div><div>Rank ${r} · ${esc(rankName(fac, r))}</div>
       ${bar(next ? (pts - prev.points) / (next.points - prev.points) : 1, '#ffd84a')}<div class="facSm">${next ? `${pts} / ${next.points} points to ${esc(rankName(fac, r + 1))}` : `${pts} points · top rank!`}</div>${crowns.length ? `<div class="facSm">👑 ${crowns.join(' · ')}</div>` : ''}</div></div>
     ${fac !== s.faction ? `<p class="note">You play for ${esc(L(fac).faction)} until Monday, then for ${esc(L(s.faction).faction)}.</p>` : ''}
     <div class="facNums"><div><b>${f.d}</b>today</div><div><b>${f.w}</b>this week</div><div><b>${Math.round((boost() - 1) * 100)}%</b>stronger boost</div></div>
-    ${m('md', 'daily', dayEnd(f.day))}${m('mw', 'weekly', weekEnd(f.week))}
+    ${m('md', 'daily', dayEnd(f.day))}${m('mw', 'weekly', weekEnd(f.week))}${RW.rows('missions', (e) => !liveMission(e.p))}
     <h4>Points from playing <small>${f.act} / ${D.points.dayCap} today</small></h4>${bar(f.act / D.points.dayCap, C)}
     <button class="btn facWide" data-how="1" aria-expanded="${UI.how}">${UI.how ? 'Hide' : 'Show'} everything that scores</button>
     ${UI.how ? `<div class="facHow">${D.points.actions.map((a) => `<div><span>${a.icon}</span><span>${esc(a.text.replace('{land}', L(fac).name))}</span><b>+${a.points}</b><small>${f.src[a.id] || 0}/${a.cap}</small></div>`).join('')}</div><p class="note">The small numbers are today's points from that action and the most it can give in a day. Everything counts in and outside the park, apart from land leaders.</p>` : ''}`;
@@ -437,12 +419,12 @@ function bestTab() {
   const past = (which, label) => { const r = f.res[which], k = (which === 'd' ? dayNo() : weekNo()) - 1; if (r?.k !== k) return ''; return `<div class="facWin">${r.win.length ? r.win.map((x) => emblem(x, 46, true)).join('') : ''}<div><div class="sub">${label}</div><b>${r.win.length ? r.win.map((x) => esc(L(x).faction)).join(' and ') : 'Nobody'}</b></div></div>`; };
   const wins = {}; f.hist.forEach((h) => h.win.forEach((x) => { wins[x] = wins[x] || { d: 0, w: 0 }; wins[x][h.w]++; }));
   const same = d.err && !d.rows && trouble(d) === trouble(w);
-  return `<div class="facWins">${past('d', 'Yesterday')}${past('w', 'Last week')}</div>
+  return `${RW.rows('best')}<div class="facWins">${past('d', 'Yesterday')}${past('w', 'Last week')}</div>
     ${same ? `<h4>Today and this week</h4>${trouble(d)}` : race(d, dayEnd(dayNo()), "Today's race") + race(w, weekEnd(weekNo()), "This week's race")}
     <h4>How it's scored</h4><p class="note">A faction's score adds up its players' points, but the best player counts in full, the second ${pct(B.weights[1])}, the third ${pct(B.weights[2])}, and the fourth and fifth ${pct(B.weights[3])}. So a small faction can win, and one more player always helps.</p>
     <h4>What the best faction gets</h4>
     <div class="facHow two"><div><span>☀️</span><span><b>Best of the day.</b> ${esc(itemText(B.day.win, ''))}, and a ${pct(B.day.boost - 1)} stronger faction boost the next day.</span></div><div><span>📅</span><span><b>Best of the week.</b> ${esc(itemText(B.week.win, ''))}, a ${pct(B.week.boost - 1)} stronger boost for a week, a crown on the boards, and your faction's Champion banner to wear.</span></div></div>
-    <p class="note">You need ${B.day.join} points in the day (${B.week.join} in the week) for a prize. Everyone else who scored that much gets a smaller one. Prizes arrive the next time you play, the day or week after.</p>
+    <p class="note">You need ${B.day.join} points in the day (${B.week.join} in the week) for a prize. Everyone else who scored that much gets a smaller one. Prizes arrive the next time you play, the day or week after, and wait here until you claim them.</p>
     ${Object.keys(wins).length ? `<h4>Wins you've seen</h4><div class="facHow two">${order().filter((x) => wins[x]).map((x) => `<div>${emblem(x, 28)}<span>${esc(L(x).faction)}: ${wins[x].d} day${wins[x].d === 1 ? '' : 's'}, ${wins[x].w} week${wins[x].w === 1 ? '' : 's'}</span></div>`).join('')}</div>` : ''}`;
 }
 const pct = (v) => `${Math.round(v * 100)}%`;
@@ -479,7 +461,7 @@ function ranksTab() {
   const item = (i, own) => `<button class="facItem ${own ? '' : 'lock'}" ${own ? `data-wear="${esc(i.id)}"` : 'disabled'}>${OUT.iconHtml(i, 0, 64)}<span>${esc(i.name)}</span>${own ? '<small>Wear</small>' : ''}</button>`;
   return `<p class="note">Everything here is only for ${esc(L(fac).faction)} players. You keep what you unlock.</p>
     ${D.ranks.map((R, i) => { const n = i + 1, open_ = n <= r, ps = pieces(fac, n), lines = perkLines(fac, n);
-      return `<div class="facRank ${open_ ? 'open' : ''} ${n === r ? 'now' : ''}" style="--c:${L(fac).colour}"><div class="facRkH"><b class="facRkN">${n}</b><div><b>${esc(rankName(fac, n))}</b><div class="sub">${R.points ? `${R.points} points${open_ ? '' : ` · ${R.points - pts} to go`}` : 'Where everyone starts'}</div></div>${open_ ? '<span>✅</span>' : '<span>🔒</span>'}</div>
+      return `<div class="facRank ${open_ ? 'open' : ''} ${n === r ? 'now' : ''}" style="--c:${L(fac).colour}"><div class="facRkH"><b class="facRkN">${n}</b><div><b>${esc(rankName(fac, n))}</b><div class="sub">${R.points ? `${R.points} points${open_ ? '' : ` · ${R.points - pts} to go`}` : 'Where everyone starts'}</div></div>${RW.waiting(rankId(fac, n)) ? RW.button(rankId(fac, n)) : open_ ? '<span>✅</span>' : '<span>🔒</span>'}</div>
         ${ps.length ? `<div class="facItems">${ps.map((p) => item(p, OUT.owns(p.id))).join('')}</div>` : ''}${lines.length || R.items ? `<ul>${lines.map((t) => `<li>${t}</li>`).join('')}${R.items ? `<li>${esc(itemText(R.items, ''))}</li>` : ''}</ul>` : ''}
         ${R.trail && open_ ? `<button class="btn" data-trail="1">${f.trailOff ? 'Turn my trail on' : 'Turn my trail off'}</button>` : ''}</div>`; }).join('')}
     <div class="facRank ${f.champ[fac] ? 'open' : ''}" style="--c:#ffd84a"><div class="facRkH"><b class="facRkN">👑</b><div><b>Champions of the week</b><div class="sub">Be in the best faction of a week with ${D.best.week.join} points or more</div></div>${f.champ[fac] ? `<span>${f.champ[fac]}×</span>` : '<span>🔒</span>'}</div><div class="facItems">${banners(fac).map((p) => item(p, OUT.owns(p.id))).join('')}</div></div>`;
@@ -490,7 +472,7 @@ export function menuRow() {
   const s = S(); if (!D.on || !s) return ''; repairOnce(s); injectCss();
   const f = s.fac, fac = f.wf, r = myRank(fac), left = f.md?.list?.filter((q) => !q.done).length || 0;
   const c = [isBest('w') && 'best faction last week', isBest('d') && 'best faction yesterday'].filter(Boolean)[0];
-  return `<h4>Faction</h4><div class="row facMenu" id="goFac" style="cursor:pointer">${emblem(fac, 48, !!c)}<div class="info"><div class="name">${esc(L(fac).faction)} · ${esc(rankName(fac, r))}</div><div class="sub">${f.d} points today${left ? ` · ${left} mission${left > 1 ? 's' : ''} to do` : f.md ? ' · missions done!' : ''}${c ? ` · ${c}` : ''}</div></div></div>
+  return `<h4>Faction</h4><div class="row facMenu" id="goFac" style="cursor:pointer">${emblem(fac, 48, !!c)}<div class="info"><div class="name">${esc(L(fac).faction)} · ${esc(rankName(fac, r))}</div><div class="sub">${f.d} points today${left ? ` · ${left} mission${left > 1 ? 's' : ''} to do` : f.md ? ' · missions done!' : ''}${c ? ` · ${c}` : ''}</div></div>${RW.tag(MINE)}</div>
     <div class="row facMenu" id="goBoards" style="cursor:pointer"><span class="facEmb" style="--c:#e8c35a;width:48px;height:48px;font-size:24px">🏆</span><div class="info"><div class="name">Leaderboards</div><div class="sub">Global, your faction, and this week</div></div></div>`;
 }
 /* the buttons on the map screen (#facDock in index.html). game.js says whether the map is showing. */
@@ -500,11 +482,11 @@ export function dock(show = dockShow) {
   const d = document.getElementById('facDock'), B = D.mapButton || {}; if (!d) return;
   const s = S(), on = !!(show && D.on && B.on !== false && s && IDS.includes(s.faction)); if (d.classList.contains('hidden') === on) d.classList.toggle('hidden', !on);
   if (!on) return;
-  const f = P(), n = num(f.news), mark = B.mark === false ? '' : !f.looked ? B.firstMark || '' : n ? String(Math.min(9, n)) : '', crown = isBest('w') || isBest('d'), k = [f.wf, mark, crown].join();
+  const f = P(), n = RW.count(MINE), mark = B.mark === false ? '' : !f.looked ? B.firstMark || '' : n ? String(Math.min(9, n)) : '', crown = isBest('w') || isBest('d'), k = [f.wf, mark, crown].join();
   if (k === dockKey) return; dockKey = k; injectCss();
   const b = document.getElementById('facBtn'), t = document.getElementById('boardBtn');
   b.innerHTML = `${emblem(f.wf, 36, crown)}<span>${esc(B.faction || 'Faction')}</span>${mark ? `<i class="mark${/\d/.test(mark) ? '' : ' word'}" style="font-style:normal">${esc(mark)}</i>` : ''}`;
-  b.title = `${L(f.wf).faction} faction: missions, points and rewards`; b.setAttribute('aria-label', b.title + (n && f.looked ? `. ${n} new` : ''));
+  b.title = `${L(f.wf).faction} faction: missions, points and rewards`; b.setAttribute('aria-label', b.title + (n && f.looked ? `. ${n} to claim` : ''));
   b.onclick = () => open('me'); t.onclick = () => open('boards'); t.style.display = B.boards === '' ? 'none' : ''; t.lastElementChild.textContent = B.boards || 'Scores';
 }
 export function wireMenu(body) { body.querySelector('#goFac')?.addEventListener('click', () => open('me')); body.querySelector('#goBoards')?.addEventListener('click', () => open('boards')); }
@@ -512,12 +494,18 @@ export function wireMenu(body) { body.querySelector('#goFac')?.addEventListener(
 /* a new game on this account: forget the old points online too */
 export async function reset() { try { const db = online(); if (db && N.off_ !== 'rules') await db.doc('scores/' + N.uid).delete(); } catch (e) { } }
 
+const liveMission = (p) => { const f = P(); return p === 'md' + f.day || p === 'mw' + f.week; };
+const openFor = (kind) => open({ ranks: 'ranks', best: 'best' }[kind] || 'me');   // the notification's Claim button
 let started = false;
 export function init(ctx) {
-  X = ctx; repaired = null; if (S()) repairOnce(S()); if (started) return; started = true;
+  X = ctx; repaired = null; if (S()) repairOnce(S());
+  RW.source('missions', { open: openFor, live: liveMission, redraw: () => { redraw(); dock(); }, emblem: (f) => emblem(f, 44), factionName: (f) => L(f).faction });
+  RW.source('ranks', { open: openFor, extra: (e) => { const [fac, r] = e.rank, l = perkLines(fac, r); return `${emblem(fac, 78)}<h3>${esc(`Rank ${r}: ${rankName(fac, r)}`)}</h3>${l.length ? `<ul>${l.map((t) => `<li>${t}</li>`).join('')}</ul>` : ''}`; } });
+  RW.source('best', { open: openFor, live: (p) => p === 'd' + (dayNo() - 1) || p === 'w' + (weekNo() - 1) });
+  if (started) return; started = true;
   document.addEventListener('visibilitychange', () => { if (document.hidden) send(true); });
 }
-export const _test = { N, NOTICE, UI, send, results, period, read, value };
+export const _test = { N, UI, send, results, period, read, value };
 
 /* =============================== styles (kept here so index.html stays small) =============================== */
 function injectCss() {
@@ -534,7 +522,8 @@ function injectCss() {
 .facHero .info{flex:1;min-width:0}.facHN{font-size:22px;font-weight:700;line-height:1.15}.facSm{font-size:13px}.facHero .facBar{background:rgba(0,0,0,.4)}
 .facNums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:6px}.facNums div{background:var(--panel2);border-radius:12px;padding:8px 4px;text-align:center;font-size:12px;color:var(--mute)}.facNums b{display:block;font-size:20px;color:var(--txt)}
 #facRoot h4{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:16px 0 8px}#facRoot h4 small{font-weight:500;font-size:12px;color:var(--mute)}
-.facMis{padding:9px 11px;border-radius:14px;background:var(--panel2);margin-bottom:8px}.facMis.done{opacity:.75}.facMisT{display:flex;justify-content:space-between;gap:10px;font-weight:600}.facMisT b{flex:none}
+.facMis{padding:9px 11px;border-radius:14px;background:var(--panel2);margin-bottom:8px}.facMis.done{opacity:.75}.facMis.wait{outline:2.5px solid #ffd84a;outline-offset:-1px}.facMis.wait .facMisT{align-items:center}
+.facTabs button{position:relative}.facDot{position:absolute;top:0;right:12%;min-width:18px;height:18px;padding:0 4px;border-radius:999px;background:#e0341e;color:#fff;font:700 11px/18px 'Fredoka',system-ui,sans-serif}.facMisT{display:flex;justify-content:space-between;gap:10px;font-weight:600}.facMisT b{flex:none}
 .facMis .sub,.facLane .sub{font-size:12px;color:var(--mute)}.facWide{width:100%;margin-top:6px}
 .facHow{margin-top:8px}.facHow>div{display:grid;grid-template-columns:28px 1fr auto 52px;align-items:center;gap:6px;padding:7px 4px;border-bottom:1.5px solid color-mix(in srgb,var(--txt) 10%,transparent);font-size:15px}.facHow small{text-align:right;color:var(--mute)}
 .facHow.two>div{grid-template-columns:32px 1fr;align-items:start}
@@ -551,7 +540,6 @@ function injectCss() {
 .facTag{display:inline-block;padding:0 8px;border-radius:999px;color:#fff;font-size:11.5px;font-weight:600;line-height:18px;text-shadow:0 1px 1px rgba(0,0,0,.55)}.facDots{text-align:center;padding:4px}
 .facRank{padding:11px 12px;border-radius:16px;background:var(--panel2);margin-bottom:9px;border:2.5px solid transparent}.facRank.now{border-color:#ffd84a}.facRkH{display:flex;gap:11px;align-items:center}.facRkH>div{flex:1}.facRkH .sub{font-size:13px;color:var(--mute)}
 .facRkN{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;border:2.5px solid var(--line);background:color-mix(in srgb,var(--txt) 12%,var(--panel));flex:none}.facRank.open .facRkN{background:var(--c);color:#fff;text-shadow:0 1px 2px #000}
-.facRank ul{margin:8px 0 2px;padding-left:20px;font-size:14px}.facItems{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}.facItem{width:104px;padding:6px;border-radius:12px;background:var(--panel);border:2px solid color-mix(in srgb,var(--txt) 15%,transparent);font-size:12px;font-weight:600;line-height:1.15;text-align:center;color:var(--txt)}.facItem>*{display:block;margin:0 auto}.facItem small{color:var(--mute)}.facItem.lock{opacity:.6}
-.facUp ul{text-align:left;padding-left:20px;font-size:14px}.facUp h3{margin:8px 0 4px!important}.facGot{display:inline-grid;justify-items:center;gap:2px;margin:6px;padding:8px;border-radius:14px;background:var(--panel2);font-size:14px}.facUp .facEmb{margin-top:12px}.facUp .facRace{margin-top:10px}`;
+.facRank ul{margin:8px 0 2px;padding-left:20px;font-size:14px}.facItems{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}.facItem{width:104px;padding:6px;border-radius:12px;background:var(--panel);border:2px solid color-mix(in srgb,var(--txt) 15%,transparent);font-size:12px;font-weight:600;line-height:1.15;text-align:center;color:var(--txt)}.facItem>*{display:block;margin:0 auto}.facItem small{color:var(--mute)}.facItem.lock{opacity:.6}`;
   document.head.appendChild(st);
 }

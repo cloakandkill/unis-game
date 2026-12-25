@@ -1,0 +1,49 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>EPIC rewards preview</title><meta name="robots" content="noindex">
+<!-- Preview of rewards you claim: the notification, the menus with Claim all, and the reward splash, in light and dark mode.
+     Everything is the game's own code and words (js/rewards.js, js/rewards-data.js, js/quests.js, js/factions.js), run with a
+     made-up player: buttons work, nothing is saved, no sign-in, no 3D. After you change js/rewards-data.js, open this page.
+     rewards.html?phone=small&show=quests&theme=dark
+       phone   android, iphone, small     theme   light, dark (default: both)
+       show    alert, one (alert for one thing), quests, faction, ranks, menu (all kinds), splash (one quest), splashall, splashrank (default: the main four)
+       land    the player's faction: gloom, dragon, arcane, pixel, hub -->
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>body{margin:0;padding:14px;background:#8a8694;font:15px 'Fredoka',system-ui,sans-serif}#bar{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:12px}#bar select{font:inherit;padding:6px}
+#out{display:flex;flex-wrap:wrap;gap:14px}figure{margin:0}figcaption{font-weight:600;margin-bottom:4px}iframe{border:0;border-radius:14px;display:block;background:#444}</style></head><body>
+<div id="bar"><label>Phone <select id="phone"><option value="android">Android, 360 x 740</option><option value="iphone">iPhone, 390 x 760</option><option value="small">Small iPhone, 320 x 568</option></select></label>
+<label>Showing <select id="show"><option value="">The main four</option><option value="alert">Notification, several</option><option value="one">Notification, one</option><option value="quests">Daily quests</option><option value="faction">Faction missions</option><option value="ranks">Faction ranks</option><option value="menu">All rewards</option><option value="splash">Splash, one quest</option><option value="splashall">Splash, Claim all</option><option value="splashrank">Splash, rank up</option></select></label>
+<label>Mode <select id="theme"><option value="">Light and dark</option><option>light</option><option>dark</option></select></label> <label>Faction <select id="land"></select></label></div><div id="out">Loading...</div>
+<script src="js/data.js"></script>
+<script type="module">
+const $ = (i) => document.getElementById(i), q = new URLSearchParams(location.search), SIZE = { android: [360, 740], iphone: [390, 760], small: [320, 568] };
+const html = await fetch('index.html', { cache: 'no-store' }).then((r) => r.text()), v = html.match(/js\/game\.js\?v=([\w.]+)/)?.[1] || '1';
+const css = html.match(/<style>([\s\S]*?)<\/style>/)[1], map = html.match(/<script type="importmap">[\s\S]*?<\/script>/)[0], cut = (id) => html.match(new RegExp(`<div id="${id}"[^\\n]*`))[0];
+const app = html.slice(html.indexOf('<div id="app">'), html.indexOf('<div id="onboard"')).replace(/<div id="nogl"[\s\S]*?<\/div><\/div>/, '') + cut('sheet') + cut('modal');
+function phone(show, theme, [w, h], land) {
+  const f = document.createElement('iframe'); f.width = w; f.height = h; f.title = `${show}, ${theme}`;
+  f.srcdoc = `<!doctype html><html data-theme="${theme}"><head><base href="${location.href.replace(/[^/]*$/, '')}">${map}<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet"><style>${css}#mapHost{background:linear-gradient(${LANDS[land].colour},#2a3a2a)}</style></head><body>${app}
+${['data', 'holidays-data', 'uni-pics', 'art'].map((x) => `<script src="js/${x}.js?v=${v}"><\/script>`).join('')}<script type="module">
+const $ = (q) => document.querySelector(q), show = ${JSON.stringify(show)}, land = ${JSON.stringify(land)}, L = LANDS[land];
+const [RW, FAC, QU, OUT, H] = await Promise.all(['rewards', 'factions', 'quests', 'outfits', 'hud', 'amulet-art'].map((m) => import('./js/' + m + '.js?v=${v}')));
+document.documentElement.style.setProperty('--fc', L.colour); document.documentElement.style.setProperty('--vh', '${h / 100}px');
+$('#mename').textContent = 'Explorer'; $('#landname').textContent = L.name; $('#landchip').style.setProperty('--lc', L.colour); $('#modechip').textContent = 'GPS on'; $('#netchip').textContent = 'Online'; $('#hint').classList.add('hidden'); $('#autoBtn').classList.remove('hidden');
+const S = { v: 1, name: 'Explorer', faction: land, code: 'ABC234', items: {}, unis: [{ lvl: 9 }], look: {}, stats: { caught: 60, wins: 40, km: 8, chests: 12 }, fac: { v: 1, day: 0, looked: 1, pts: { [land]: 480 }, t: 480, rank: { [land]: 3 } } };
+OUT.repairOutfit(S); for (const c of CHALLENGES) S.wardrobe.done[c.id] = 1; let free = false;
+const ctx = { S: () => S, save() {}, toast() {}, sfx() {}, idle: () => free, stat: (k) => OUT.statOf(k), reward: (it) => Object.fromEntries(Object.entries(it || {}).filter(([k]) => ITEMS[k])), faction: () => L.colour, db: () => null, uid: () => null, modal: async () => 0,
+  openSheet(t, h) { $('#sheetTitle').textContent = t; $('#sheetBody').innerHTML = h; $('#sheet').classList.remove('hidden'); return $('#sheetBody'); }, closeSheet() { $('#sheet').classList.add('hidden'); } };
+$('#sheetClose').onclick = ctx.closeSheet; RW.init({ ...ctx, outfits: { item: OUT.item, grant: OUT.grant, wear: OUT.wear, iconHtml: OUT.iconHtml, rarity: OUT.rarityOf } }); OUT.init(ctx); QU.init(ctx); FAC.init(ctx); H.watchHud(); FAC.dock(true);
+QU.tick(); FAC.tick(); const done = (l, n) => l.slice(0, n).forEach((x) => { x.base = -1e6; });
+if (show === 'one' || show === 'splash') done(S.quests.list, 1); else { done(S.quests.list, show === 'splashall' ? 3 : 2); done(S.fac.md.list, 2); }
+if (/ranks|menu|splashall|splashrank/.test(show)) done(S.fac.mw.list, 1);
+S.quests.list.forEach((x, i) => { if (x.base > -1) x.base = -x.n * .4 * i; }); QU.tick(); FAC.tick(); FAC.dock(); RW.marks();
+if (show === 'alert' || show === 'one') { free = true; $('#sheet').classList.add('hidden'); RW._test.D.alert.quietSeconds = 0; RW._test.D.alert.seconds = 9999; setInterval(RW.tick, 300); }
+if (show === 'quests') QU.open(); if (show === 'faction') FAC.open('me'); if (show === 'ranks') FAC.open('ranks'); if (show === 'menu') RW.openAll();
+if (show === 'splash') { QU.open(); RW.claim(null, ['quests']); } if (show === 'splashall') { RW.openAll(); RW.claim(null); } if (show === 'splashrank') { FAC.open('ranks'); RW.claim(null, ['ranks']); }
+<\/script></body></html>`; return f;
+}
+for (const l of LAND_ORDER) $('land').append(new Option(LANDS[l].faction, l)); $('land').value = 'gloom'; for (const k of ['phone', 'show', 'theme', 'land']) { if (q.get(k)) $(k).value = q.get(k); $(k).onchange = draw; }
+function draw() {
+  const shows = $('show').value ? [$('show').value] : ['alert', 'quests', 'faction', 'splashall'], themes = $('theme').value ? [$('theme').value] : ['light', 'dark']; $('out').textContent = '';
+  for (const t of themes) for (const s of shows) { const g = document.createElement('figure'); g.innerHTML = `<figcaption>${[...$('show').options].find((o) => o.value === s)?.text}, ${t}</figcaption>`; g.append(phone(s, t, SIZE[$('phone').value], $('land').value)); $('out').append(g); }
+}
+draw();
+</script></body></html>

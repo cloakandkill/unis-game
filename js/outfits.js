@@ -13,11 +13,12 @@
    game.js only calls: init, repairOutfit, check, chestFind, chestFindRow,
    visit, publicLook, avatarSvg, openCustomize, devUnlockAll, menuRow.
    ===================================================================== */
-import * as HOL from './holidays.js?v=20261225.0242';   // holiday pieces: how to get them (docs/HOLIDAYS.md)
-import * as EVO from './evolve.js?v=20261225.0242';
+import * as HOL from './holidays.js?v=20261225.0246';   // holiday pieces: how to get them (docs/HOLIDAYS.md)
+import * as EVO from './evolve.js?v=20261225.0246';
+import * as RW from './rewards.js?v=20261225.0246';   // a finished challenge waits there until the player claims it (docs/REWARDS.md)
 import * as THREE from 'three';
-import { setTrainerHooks, playerModel, dressPlayer, fetchGLTF, recolour, toonMat, outlineMat, blobShadow, disposeTree } from './models.js?v=20261225.0242';
-import { OUTFIT_MANIFEST, OUTFIT_ICONS } from './outfit-manifest.js?v=20261225.0242';
+import { setTrainerHooks, playerModel, dressPlayer, fetchGLTF, recolour, toonMat, outlineMat, blobShadow, disposeTree } from './models.js?v=20261225.0246';
+import { OUTFIT_MANIFEST, OUTFIT_ICONS } from './outfit-manifest.js?v=20261225.0246';
 
 const D = typeof OUTFITS !== 'undefined' ? OUTFITS : { slots: [], items: [], parts: {}, skinTones: [], hairColours: [], eyeColours: [], defaultLook: {} };
 const CH = typeof CHALLENGES !== 'undefined' ? CHALLENGES : [];
@@ -58,6 +59,7 @@ function clean(o, ok) { const r = {}; if (o && typeof o === 'object') for (const
 const ownedIn = (s, id) => !!ITEM[id] && (ITEM[id].unlock === 'start' || !!s?.wardrobe?.owned?.[id]);
 export const owns = (id) => ownedIn(S(), id);
 export const item = (id) => ITEM[id] || null;
+export { rarityOf };
 export function reveal(id, why) { if (ITEM[id]) { QUEUE.push({ it: ITEM[id], why }); pump(); } }   // the "New outfit piece!" pop-up
 
 /* a look that only uses items that exist (and pass `ok`); missing slots get the default */
@@ -290,8 +292,9 @@ export const statOf = (stat) => statValue(stat);   // also used by daily quests 
 export function progress(c) { const g = goalOf(c), v = statValue(c.stat); return { value: Math.min(v, g), goal: g, done: !!S()?.wardrobe?.done?.[c.id] || v >= g }; }
 const rewardsOf = (c) => D.items.filter((i) => i.unlock?.challenge === c.id);
 
+const claimId = (cid) => 'ch|' + cid;
 const QUEUE = []; let checking = false;
-/* called after every save: completes challenges that are now met */
+/* called after every save: completes challenges that are now met. Their pieces are claimed in Customize > Challenges */
 export function check() {
   const s = S(); if (!s?.wardrobe || checking) return;
   checking = true; const got = [];
@@ -300,10 +303,11 @@ export function check() {
       if (s.wardrobe.done[c.id]) continue;
       if (statValue(c.stat, s) < goalOf(c)) continue;
       s.wardrobe.done[c.id] = Date.now();
-      for (const it of rewardsOf(c)) if (grant(it.id)) got.push({ it, why: `Challenge complete: ${c.name}` });
-      if (!rewardsOf(c).length) got.push({ it: null, why: `Challenge complete: ${c.name}` });
+      const fits = rewardsOf(c).filter((it) => !ownedIn(s, it.id)).map((it) => it.id);
+      if (fits.length) RW.add({ id: claimId(c.id), src: 'challenges', title: c.name, outfits: fits }, s);
+      got.push(c); if (!rewardsOf(c).length) X?.toast?.(`Challenge complete: ${c.name}`, 3200);
     }
-    if (got.length) { X?.save?.(); announce(got); }
+    if (got.length) X?.save?.();
   } finally { checking = false; }
 }
 /* the outfit pieces a land leader can give (LEADERS in data.js) */
@@ -312,12 +316,6 @@ export const raidPieces = () => D.items.filter((i) => i.unlock?.raid);
 export function grant(id) {
   const s = S(); if (!s || !ITEM[id] || ownedIn(s, id)) return false;
   s.wardrobe.owned[id] = 1; s.wardrobe.fresh[id] = 1; return true;
-}
-function announce(list) {
-  if (list.length > 2) X?.toast?.(`${list.length} new outfit unlocks! Open Customize to see them.`, 3600);
-  else list.forEach(({ it, why }) => X?.toast?.(it ? `New outfit piece: ${it.name}!` : why, 3200));
-  list.filter((x) => x.it).slice(0, 3).forEach((x) => QUEUE.push(x));
-  pump();
 }
 /* show unlock reveals one at a time, only when nothing else is on screen */
 let pumpTimer = null;
@@ -469,7 +467,7 @@ export function openCustomize(tab) {
     <div class="czTop"><div class="czStage" id="czStage"></div>
       <div class="czSide"><div class="name">${esc(s.name)}</div><div class="sub">${ownedCount()}/${D.items.filter((i) => !secret(i)).length} pieces</div>
       <button class="btn" id="czSpin" title="Turn">⟳</button></div></div>
-    <div class="czTabs" role="tablist">${tabs.map(([id, l]) => `<button class="czTab${UI.tab === id ? ' on' : ''}" data-tab="${id}" role="tab">${esc(l)}${tabFresh(id) ? '<i></i>' : ''}</button>`).join('')}</div>
+    <div class="czTabs" role="tablist">${tabs.map(([id, l]) => `<button class="czTab${UI.tab === id ? ' on' : ''}" data-tab="${id}" role="tab">${esc(l)}${tabFresh(id) || (id === 'challenges' && RW.count(['challenges'])) ? '<i></i>' : ''}</button>`).join('')}</div>
     <div id="czPanel"></div></div>`);
   body.querySelectorAll('[data-tab]').forEach((b) => b.onclick = () => { UI.tab = b.dataset.tab; UI.sel = null; UI.tryOn = null; body.querySelectorAll('.czTab').forEach((x) => x.classList.toggle('on', x === b)); panel(); preview(); });
   body.querySelector('#czSpin').onclick = () => { UI.spin = !UI.spin; };
@@ -486,11 +484,11 @@ function panel() {
     el.innerHTML = `<h4>Skin tone</h4>${swatches('skin', D.skinTones, L.skin)}<h4>Eye colour</h4>${swatches('eyes', D.eyeColours, L.eyes)}
       <h4>Hair colour</h4>${swatches('hairColour', D.hairColours, L.hairColour)}<p class="note">Pick a hair style in the Hair tab. Tap and drag the explorer to turn them.</p>`;
   } else if (UI.tab === 'challenges') {
-    const list = CH.map((c) => ({ c, p: progress(c) })).sort((a, b) => (a.p.done - b.p.done) || (b.p.value / b.p.goal - a.p.value / a.p.goal));
-    el.innerHTML = `<p class="note">Complete challenges to unlock outfit pieces. Rare pieces also turn up in land chests.</p>` + list.map(({ c, p }) => {
-      const rw = rewardsOf(c);
-      return `<div class="row czCh${p.done ? ' done' : ''}">${rw[0] ? iconHtml(rw[0], 0, 48) : ''}<div class="info"><div class="name">${esc(c.name)}${p.done ? ' ✓' : ''}</div><div class="sub">${esc(c.desc)}${rw.length ? ` · Reward: ${rw.map((r) => esc(r.name)).join(', ')}` : ''}</div>
-        <div class="bar"><i style="width:${Math.round(p.value / p.goal * 100)}%"></i></div><div class="sub">${fmtNum(p.value)} / ${fmtNum(p.goal)}</div></div></div>`;
+    const list = CH.map((c) => ({ c, p: progress(c) })).sort((a, b) => (RW.waiting(claimId(b.c.id)) - RW.waiting(claimId(a.c.id))) || (a.p.done - b.p.done) || (b.p.value / b.p.goal - a.p.value / a.p.goal));
+    el.innerHTML = `<p class="note">Complete challenges to unlock outfit pieces. Rare pieces also turn up in land chests.</p>${RW.bar(['challenges'])}` + list.map(({ c, p }) => {
+      const rw = rewardsOf(c), wait = RW.waiting(claimId(c.id));
+      return `<div class="row czCh${p.done && !wait ? ' done' : ''}">${rw[0] ? iconHtml(rw[0], 0, 48) : ''}<div class="info"><div class="name">${esc(c.name)}${p.done && !wait ? ' ✓' : ''}</div><div class="sub">${esc(c.desc)}${rw.length ? ` · Reward: ${rw.map((r) => esc(r.name)).join(', ')}` : ''}</div>
+        <div class="bar"><i style="width:${Math.round(p.value / p.goal * 100)}%"></i></div><div class="sub">${fmtNum(p.value)} / ${fmtNum(p.goal)}</div></div>${wait ? RW.button(claimId(c.id)) : ''}</div>`;
     }).join('');
   } else {
     const sl = SLOT[UI.tab], items = D.items.filter((i) => i.slot === sl.id && !secret(i));
@@ -528,7 +526,7 @@ function detail() {
   const c = it.unlock?.challenge && CH.find((x) => x.id === it.unlock.challenge), p = c && progress(c);
   const vars = it.variants?.length ? [{ name: 'Original', ...(it.colours || {}) }, ...it.variants] : null;
   el.innerHTML = `<div class="row czDet" style="display:block"><div class="name">${esc(it.name)} <span class="rar" style="color:${r.colour}">${esc(r.label)}</span></div>
-    <div class="sub">${esc(it.desc || '')}</div><div class="sub">${o ? (it.unlock === 'start' ? 'Yours from the start' : 'Unlocked') : '🔒 ' + unlockText(it) + ' · trying it on'}</div>${setLine(it)}
+    <div class="sub">${esc(it.desc || '')}</div><div class="sub">${o ? (it.unlock === 'start' ? 'Yours from the start' : 'Unlocked') : '🔒 ' + unlockText(it) + ' · trying it on'}</div>${RW.holder(id) ? `<div style="margin:6px 0">${RW.button(RW.holder(id))}</div>` : ''}${setLine(it)}
     ${p && !o ? `<div class="bar"><i style="width:${Math.round(p.value / p.goal * 100)}%"></i></div><div class="sub">${fmtNum(p.value)} / ${fmtNum(p.goal)}</div>` : ''}
     ${vars ? `<div class="czVars">${vars.map((x, i) => `<button class="${i === v ? 'on' : ''}" data-v="${i}" title="${esc(x.name || '')}" style="background:${x.main === 'faction' ? X.faction() : (x.main || '#888')};border-color:${x.trim === 'faction' ? X.faction() : (x.trim || '#1e1a24')}"></button>`).join('')}</div>` : ''}</div>`;
   el.querySelectorAll('[data-v]').forEach((b) => b.onclick = () => {
@@ -584,6 +582,7 @@ function preview() {
 /* =============================== init =============================== */
 export function init(ctx) {
   X = ctx;
+  RW.source('challenges', { open: () => openCustomize('challenges'), redraw: () => { if (document.getElementById('czPanel')) { panel(); document.querySelector('.czTab[data-tab="challenges"] i')?.classList.toggle('hidden', !RW.count(['challenges'])); } } });
   refreshChip(); preloadLook();
   setTimeout(check, 1500);    // progress made before this version (old saves) unlocks quietly-ish
 }

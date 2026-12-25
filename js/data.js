@@ -3429,7 +3429,7 @@ SOUND.sfx.amuletEnd = [{ instr: "celesta", note: 83, dur: 0.3, vol: 0.25 }, { at
      friendBattles, raidBattles, healed)
    text: what the player reads ({n} is the number, {type} the type)   n: [lowest, highest]   step: for km
    types: pick one of these for {type}   easy: can be the first quest of the day   weight: how often it comes up
-   reward: items given when it's done (item ids from ITEMS, or "amulet:any" for a random amulet: see AMULETS)   on: false leaves it out */
+   reward: items the player claims when it's done (docs/REWARDS.md) (item ids from ITEMS, or "amulet:any" for a random amulet: see AMULETS)   on: false leaves it out */
 const QUESTS = {
   on: true,
   perDay: 3,
