@@ -14,7 +14,7 @@
    publish the rules again, or the server refuses the result.
    ===================================================================== */
 export const RANKED = {
-  on: false,                  // false hides ranked battles everywhere (off while it is being checked)
+  on: true,                   // false hides ranked battles everywhere
 
   /* =====================================================================
      A FAIR FIGHT

@@ -19,16 +19,16 @@
 
    Save: S.rank (see repair). The server's points win over the phone's.
    ===================================================================== */
-import { RANKED as D } from './ranked-data.js?v=20261225.0510';
-import * as PVP from './pvp.js?v=20261225.0510';
-import { SPECIES, lineOf, tierIx, stepOf, rankName, carry, gainFor, lossFor, rankedMoves, rankedStats } from './ranked-math.js?v=20261225.0510';   // ranks, points and evened-out strength
+import { RANKED as D } from './ranked-data.js?v=20261225.0514';
+import * as PVP from './pvp.js?v=20261225.0514';
+import { SPECIES, lineOf, tierIx, stepOf, rankName, carry, gainFor, lossFor, rankedMoves, rankedStats } from './ranked-math.js?v=20261225.0514';   // ranks, points and evened-out strength
 export { tierIx, stepOf, rankName, carry, gainFor, lossFor, rankedStats };
-import * as AI from './ranked-ai.js?v=20261225.0510';
-import * as FAC from './factions.js?v=20261225.0510';   // the same days and weeks as the faction race
-import { FACTIONS } from './factions-data.js?v=20261225.0510';
-import * as RW from './rewards.js?v=20261225.0510';
-import * as OUT from './outfits.js?v=20261225.0510';
-import * as EV from './events.js?v=20261225.0510';
+import * as AI from './ranked-ai.js?v=20261225.0514';
+import * as FAC from './factions.js?v=20261225.0514';   // the same days and weeks as the faction race
+import { FACTIONS } from './factions-data.js?v=20261225.0514';
+import * as RW from './rewards.js?v=20261225.0514';
+import * as OUT from './outfits.js?v=20261225.0514';
+import * as EV from './events.js?v=20261225.0514';
 
 const W = D.words, K = 1e5, esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fill = (t, o = {}) => String(t ?? '').replace(/\{(\w+)\}/g, (m, k) => o[k] ?? m), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -341,7 +341,7 @@ export function open(tab) {
   const s = S(); if (!s) return; injectCss(); if (tab) UI.tab = tab; const r = P(); if (!r.looked) { r.looked = 1; X.save(); } dock();
   if (!root()) X.openSheet(W.title, '<div id="rkRoot"></div>'); connect().then(redraw); draw();
 }
-const TABS = [['arena', '⚔️'], ['ladder', '🏆'], ['rewards', '🎁'], ['how', '❔']];
+const TABS = [['arena', '⚔️'], ['ladder', '🏆'], ['rewards', '🎁'], ['how', '📖']];
 function draw(soft) {
   const el = root(); if (!el) return; const body = el.closest('.body'), y = soft && body ? body.scrollTop : 0, n = RW.count(['ranked']);
   el.innerHTML = `<div class="rkTabs" role="tablist">${TABS.map(([id, i]) => `<button role="tab" aria-selected="${UI.tab === id}" class="${UI.tab === id ? 'sel' : ''}" data-rt="${id}"><b>${i}</b><span>${esc(W.tabs[id])}</span>${id === 'rewards' && n ? `<i class="rkDot">${n}</i>` : ''}</button>`).join('')}</div>${UI.tab === 'how' ? '' : RW.bar(['ranked'])}${{ arena, ladder: ladderTab, rewards, how }[UI.tab]()}`;
@@ -515,19 +515,19 @@ function injectCss() {
 .pick .rkRadar{display:none}.pick .rkIn h2{font-size:26px}.rkPick{width:100%;display:grid;gap:10px;margin-bottom:14px}.rkPick:empty{display:none}
 .rkFoe{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:4px 10px;align-items:center;text-align:left;padding:10px 12px;border-radius:18px;border:2.5px solid #0c0a10;background:var(--panel);color:var(--txt);box-shadow:0 4px 0 #0c0a10}.rkFoe:active{transform:translateY(3px);box-shadow:0 1px 0 #0c0a10}.rkFoe .info>b{display:block;font-size:18px;line-height:1.15}.rkBy{display:block;font-size:12px;line-height:1.25;color:var(--mute)}.rkMini{display:flex}.rkMini .rkUni{width:44px;height:44px;margin-right:-2px}
 .rkOdds{display:grid;justify-items:center;font-size:12.5px;gap:1px}.rkOdds .hard{color:light-dark(#b3321c,#ff9c86)}.rkOdds .easy{color:light-dark(#1d7a3c,#7fe39a)}.rkFoe em{grid-column:1/-1;font-style:normal;font-weight:700;font-size:14px;text-align:center;padding:5px 8px;border-radius:10px;background:color-mix(in srgb,var(--txt) 9%,transparent)}
-.rkStop{min-width:140px}
-#rkOv.k-vs{padding:0;grid-template-rows:1fr auto 1fr;overflow:hidden;background:#150d2a}.rkSide{display:flex;align-items:center;gap:16px;padding:20px max(20px,calc(50% - 190px));background:linear-gradient(135deg,var(--c),color-mix(in srgb,var(--c) 40%,#0c0814))}.rkSide.a{align-items:flex-end;padding-top:calc(env(safe-area-inset-top) + 20px);padding-bottom:40px;animation:rkL .45s cubic-bezier(.2,1.2,.4,1)}.rkSide.b{align-items:flex-start;padding-top:40px;flex-direction:row-reverse;text-align:right;animation:rkR .45s cubic-bezier(.2,1.2,.4,1)}@keyframes rkL{from{transform:translateX(-100%)}}@keyframes rkR{from{transform:translateX(100%)}}
+.rkStop{min-width:140px}#rkOv .btn{color:var(--txt)}#rkOv .btn.gold{color:#1e1a24}
+#rkOv.k-vs{padding:0;grid-template-rows:1fr auto 1fr;overflow:hidden;background:#150d2a}.rkSide{display:flex;align-items:center;gap:16px;padding:20px max(20px,calc(50% - 190px));background:linear-gradient(135deg,var(--c),color-mix(in srgb,var(--c) 40%,#0c0814))}.rkSide.a{align-items:flex-end;padding-top:calc(env(safe-area-inset-top) + 20px);padding-bottom:50px;animation:rkL .45s cubic-bezier(.2,1.2,.4,1)}.rkSide.b{align-items:flex-start;padding-top:92px;flex-direction:row-reverse;text-align:right;animation:rkR .45s cubic-bezier(.2,1.2,.4,1)}@keyframes rkL{from{transform:translateX(-100%)}}@keyframes rkR{from{transform:translateX(100%)}}
 .rkSide b{display:block;font-size:28px;line-height:1.1;text-shadow:0 2px 3px rgba(0,0,0,.6);overflow-wrap:anywhere}.rkSide span{display:flex;align-items:center;gap:6px;font-weight:700;font-size:17px;text-shadow:0 1px 2px #000}.rkSide.b span{flex-direction:row-reverse}.rkSide small{font-size:13.5px;font-weight:600;display:inline-block;background:rgba(0,0,0,.42);border-radius:9px;padding:2px 9px;margin-top:4px}
-.rkVs{position:relative;z-index:1;height:0;display:grid;place-items:center}.rkVs i{font:700 54px/1 'Fredoka',system-ui,sans-serif;color:#ffe27a;text-shadow:0 4px 0 #1e1a24,0 0 22px #ff9a3a;-webkit-text-stroke:2px #1e1a24;animation:rkBoom .5s .3s cubic-bezier(.2,1.8,.4,1) both}.rkVs span{position:absolute;top:32px;white-space:nowrap;background:#1e1a24;border:2px solid #ffd84a;border-radius:12px;padding:4px 14px;font-weight:700;font-size:15px}@keyframes rkBoom{from{transform:scale(3);opacity:0}}
+.rkVs{position:relative;z-index:1;height:0;display:grid;place-items:center}.rkVs i{font:700 54px/1 'Fredoka',system-ui,sans-serif;color:#ffe27a;text-shadow:0 4px 0 #1e1a24,0 0 22px #ff9a3a;-webkit-text-stroke:2px #1e1a24;animation:rkBoom .5s .3s cubic-bezier(.2,1.8,.4,1) both}.rkVs span{position:absolute;top:36px;white-space:nowrap;background:#1e1a24;border:2px solid #ffd84a;border-radius:12px;padding:4px 14px;font-weight:700;font-size:15px}@keyframes rkBoom{from{transform:scale(3);opacity:0}}
 .k-vs .rkWait{grid-row:1/-1;align-self:center}
 .rkIn.loss h2{color:#cfd6ea}.rkIn.loss .rkBig{filter:saturate(.75)}.rkWhy{margin:4px 0 0;font-size:15px;min-height:20px}.rkBig{margin:6px 0;filter:drop-shadow(0 8px 14px rgba(0,0,0,.5));position:relative}.rkBig.pop,.rkIn h2.pop{animation:rkBoom .55s cubic-bezier(.2,1.7,.4,1)}
 .rkRes{position:relative;width:100%;max-width:320px;background:rgba(12,8,20,.55);border:2px solid rgba(255,255,255,.16);border-radius:18px;padding:10px 16px 12px}.rkRk{display:block;font-size:24px;line-height:1.15}.rkCount{font-size:15px}.rkCount b{font-size:24px;font-variant-numeric:tabular-nums}.rkCount em{font-style:normal;font-weight:700;font-size:20px;color:#8fe89f;margin-left:6px}.rkCount em.neg{color:#ffab98}.rkRes small{font-size:13px}
-.rkExtra{display:flex;flex-direction:column;gap:5px;margin:12px 0 4px;font-size:14.5px;font-weight:600;line-height:1.3;position:relative}.rkSend{min-height:18px;font-size:12.5px;opacity:.85;position:relative}.rkIn .btns{margin-top:8px;position:relative}.rkIn .btns .btn{min-height:52px;font-size:17px;color:var(--txt)}.rkIn .btns .gold{color:#1e1a24}
-.rkRays{position:absolute;left:50%;top:150px;width:900px;height:900px;margin:-450px 0 0 -450px;background:repeating-conic-gradient(rgba(255,226,122,.2) 0 9deg,transparent 9deg 24deg);-webkit-mask:radial-gradient(circle,#000 5%,transparent 60%);mask:radial-gradient(circle,#000 5%,transparent 60%);animation:rkSpin 40s linear infinite;pointer-events:none}@keyframes rkSpin{to{transform:rotate(1turn)}}
+.rkExtra{display:flex;flex-direction:column;gap:5px;margin:12px 0 4px;font-size:14.5px;font-weight:600;line-height:1.3;position:relative}.rkSend{min-height:18px;font-size:12.5px;opacity:.85;position:relative}.rkIn .btns{margin-top:8px;position:relative}.rkIn .btns .btn{min-height:52px;font-size:17px}
+.rkRays{position:fixed;left:50%;top:40%;width:900px;height:900px;margin:-450px 0 0 -450px;background:repeating-conic-gradient(rgba(255,226,122,.2) 0 9deg,transparent 9deg 24deg);-webkit-mask:radial-gradient(circle,#000 5%,transparent 60%);mask:radial-gradient(circle,#000 5%,transparent 60%);animation:rkSpin 40s linear infinite;pointer-events:none}@keyframes rkSpin{to{transform:rotate(1turn)}}
 .rkConf{position:fixed;inset:0;pointer-events:none;overflow:hidden}.rkConf i{position:absolute;top:-20px;width:9px;height:15px;border-radius:2px;animation:rkFall 2.4s linear both}@keyframes rkFall{to{transform:translateY(108vh) rotate(620deg);opacity:.6}}
 #rkCall{position:fixed;left:10px;right:10px;top:calc(env(safe-area-inset-top) + 8px);max-width:460px;margin:0 auto;z-index:44;display:flex;align-items:center;gap:10px;padding:9px 8px 9px 12px;border-radius:18px;border:2.5px solid var(--mb-line);background:var(--mb-fill);color:var(--mb-text);box-shadow:0 4px 0 var(--mb-drop),0 8px 24px rgba(0,0,0,.45)}#rkCall b{flex:1;font-size:15px;line-height:1.2}.rkCallIco{font-size:24px}.rkCallX{width:38px;height:44px;font-size:24px;opacity:.75}#rkCall .btn{min-height:44px;box-shadow:none}
 @media (max-width:350px){.rkHero{gap:8px;padding:10px}.rkHero .rkB{width:84px;height:90px}.rkHN{font-size:21px}.rkUni{width:58px;height:58px}.rkTile{width:84px}.rkTier{gap:7px;padding:8px}.rkIn h2{font-size:26px}.rkRow{padding:6px;gap:6px}.rkSide b{font-size:23px}}
-@media (max-height:620px){.rkBig .rkB{height:104px;width:97px}.rkIn h2{font-size:26px}.rkExtra{margin:7px 0 2px;font-size:13.5px}.rkRadar{width:130px;height:130px;margin:8px 0}.rkSide{padding-top:12px;padding-bottom:12px}}
+@media (max-height:620px){.rkBig .rkB{height:104px;width:97px}.rkIn h2{font-size:26px}.rkExtra{margin:7px 0 2px;font-size:13.5px}.rkRadar{width:130px;height:130px;margin:8px 0}.rkSide.a{padding-top:12px;padding-bottom:46px}.rkSide.b{padding-top:84px;padding-bottom:12px}}
 @media (prefers-reduced-motion:reduce){.rkRadar i{animation:none;opacity:.4}.rkSide.a,.rkSide.b,.rkVs i,.rkBig.pop,.rkIn h2.pop{animation:none}}`;
   document.head.appendChild(st);
 }
