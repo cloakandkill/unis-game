@@ -11,17 +11,17 @@
    The 3D stops as soon as the page is gone, and gives its memory back a few seconds later.
    ===================================================================== */
 import * as THREE from 'three';
-import { PROFILE as D } from './profile-data.js?v=20261225.0613';
-import { playerModel, uniModel, playAnim, blobShadow, disposeTree } from './models.js?v=20261225.0613';
-import { sizeOf, aura } from './mythic.js?v=20261225.0613';
-import { sceneSettings } from './battle-scenes.js?v=20261225.0613';
-import { SCENE_SETTINGS } from './battle-scenes-data.js?v=20261225.0613';
-import * as OUT from './outfits.js?v=20261225.0613';
-import * as EVO from './evolve.js?v=20261225.0613';
-import * as BB from './buddy.js?v=20261225.0613';
-import * as FAC from './factions.js?v=20261225.0613';
-import * as RANK from './ranked.js?v=20261225.0613';
-import * as AU from './audio.js?v=20261225.0613';
+import { PROFILE as D } from './profile-data.js?v=20261225.0616';
+import { playerModel, uniModel, playAnim, blobShadow, disposeTree } from './models.js?v=20261225.0616';
+import { sizeOf, aura } from './mythic.js?v=20261225.0616';
+import { sceneSettings } from './battle-scenes.js?v=20261225.0616';
+import { SCENE_SETTINGS } from './battle-scenes-data.js?v=20261225.0616';
+import * as OUT from './outfits.js?v=20261225.0616';
+import * as EVO from './evolve.js?v=20261225.0616';
+import * as BB from './buddy.js?v=20261225.0616';
+import * as FAC from './factions.js?v=20261225.0616';
+import * as RANK from './ranked.js?v=20261225.0616';
+import * as AU from './audio.js?v=20261225.0616';
 
 const W = D.words, T = D.stage;
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -73,7 +73,7 @@ const PART = {
     const st = v.statsOf({ sid: b.sid, lvl: b.lvl }), most = Math.max(...D.buddyStats.map(([k]) => st[k]), 1), P = b.bond != null && (typeof BUDDY === 'undefined' || BUDDY.on !== false) ? BB.progress({ bond: b.bond }) : null, R = RARITY[b.sp.rarity];
     return `<div class="pfCard pfBud" style="--pc:${esc(R.colour)}"><h4>${esc(say('buddyTitle', v))}</h4><div class="pfBudTop"><div class="pfPic">${ART.uni(b.sp, { shiny: b.shiny })}</div><div class="pfBudInfo"><b>${esc(b.name)}${b.shiny ? ART.shinyBadge(18) : ''}</b><div><span class="pfLv">Lv ${b.lvl}</span>${b.power ? `<span class="ubPow" title="Uni Power">⚡${num(b.power)}</span>` : ''}</div>
         <div>${b.types.map((t) => `<span class="tag" style="background:${TYPES[t].colour}">${esc(TYPES[t].label)}</span>`).join(' ')} <span class="rar" style="color:${R.colour}">${esc(R.label)}</span></div></div></div>
-      ${P ? `<div class="pfBond">${BB.heartRow({ bond: b.bond })}<b>${esc(P.name)}</b></div>` : ''}<div class="pfBars">${D.buddyStats.map(([k, label, c]) => `<div><span>${esc(label)}</span><u><i style="width:${Math.round(st[k] / most * 100)}%;background:${c}"></i></u><b>${st[k]}</b></div>`).join('')}</div>${b.more ? '' : `<p class="note">${esc(say('oldCard', v))}</p>`}</div>`;
+      ${P ? `<div class="pfBond">${BB.heartRow({ bond: b.bond })}<b>${esc(say('bond', { ...v, level: P.name }))}</b></div>` : ''}<div class="pfBars">${D.buddyStats.map(([k, label, c]) => `<div><span>${esc(label)}</span><u><i style="width:${Math.round(st[k] / most * 100)}%;background:${c}"></i></u><b>${st[k]}</b></div>`).join('')}</div>${b.more ? '' : `<p class="note">${esc(say('oldCard', v))}</p>`}</div>`;
   },
   friendship: (v) => {
     if (!v.friends) return ''; const lv = v.lv, k = lv.perks || {};
@@ -179,7 +179,7 @@ function css() {
 .pfViews{position:absolute;left:50%;bottom:9px;transform:translateX(-50%);display:flex;gap:4px;max-width:calc(100% - 20px);padding:3px;border-radius:20px;background:rgba(20,14,30,.55)}.pfViews button{min-height:34px;padding:2px 13px;border-radius:17px;border:2px solid transparent;background:none;color:#fff;font:inherit;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.pfViews button[aria-pressed=true]{background:#ffd84a;border-color:#1e1a24;color:#1e1a24}
 .pfFlat{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center;gap:6px;padding-bottom:26px}.pfFlat span{width:110px;height:110px}.pfFlat span>*{width:100%;height:100%}
 .pfName{text-align:center;display:flex;flex-direction:column;align-items:center;gap:3px}.pfName h3{margin:0;font-size:26px;line-height:1.1;overflow-wrap:anywhere}.pfOn{display:inline-block;width:14px;height:14px;border-radius:50%;background:#3fc85a;border:2.5px solid var(--line);margin-right:7px;vertical-align:3px}
-.pfFac{display:inline-flex;align-items:center;gap:7px;padding:3px 13px 3px 4px;border-radius:22px;border:2.5px solid var(--line);background:color-mix(in srgb,var(--pc) 32%,var(--panel));font-size:15px}.pfFac small{opacity:.8}
+.pfFac{display:inline-flex;align-items:center;gap:7px;padding:3px 13px 3px 4px;border-radius:22px;border:2.5px solid var(--line);background:color-mix(in srgb,var(--pc) 32%,var(--panel));font-size:15px}.pfFac small{opacity:.8}.pfFac .facEmb{position:relative;display:inline-grid;place-items:center;flex:none;border-radius:50%;background:var(--c);border:2px solid var(--line)}
 .pfActs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}.pfAct{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:62px;padding:5px 2px;border-radius:16px;border:2.5px solid var(--line);color:#1e1a24;font:inherit;font-size:14px;font-weight:700;box-shadow:0 3px 0 var(--line);background:#ddd}.pfAct span{font-size:23px;line-height:1.15}.pfAct:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line)}.pfAct:disabled{opacity:.5}.pfAct.chat{background:#cdb8f0}.pfAct.battle{background:#ffb3a2}.pfAct.trade{background:#a9d8f7}.pfAct.gift{background:#ffd84a}.pfWide{width:100%}
 .pfCard{border:2.5px solid var(--line);border-radius:18px;padding:10px 12px 12px;background:linear-gradient(135deg,color-mix(in srgb,var(--pc) 24%,var(--panel2)),var(--panel2) 65%);box-shadow:0 3px 0 var(--line)}.pfCard h4{margin:0 0 7px;font-size:15px;color:var(--mute)}.pfCard .note{margin:8px 0 0}
 .pfBudTop{display:flex;align-items:center;gap:11px}.pfPic{flex:none;width:76px;height:76px}.pfPic>*{width:100%;height:100%;object-fit:contain}.pfBudInfo{min-width:0;display:flex;flex-direction:column;gap:4px}.pfBudInfo>b{font-size:20px;line-height:1.1;overflow-wrap:anywhere}.pfLv{font-weight:700;margin-right:7px}

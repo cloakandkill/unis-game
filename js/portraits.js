@@ -6,9 +6,9 @@
    without one is photographed here too. Hairstyles and beards are tinted in your own colours.
    ===================================================================== */
 import * as THREE from 'three';
-import { fetchGLTF, modelFile, playerModel, disposeTree } from './models.js?v=20261225.0613';
-import { alone } from './wear.js?v=20261225.0613';
-import { OUTFIT_ICONS, ICONS_V } from './outfit-manifest.js?v=20261225.0613';
+import { fetchGLTF, modelFile, playerModel, disposeTree } from './models.js?v=20261225.0616';
+import { alone } from './wear.js?v=20261225.0616';
+import { OUTFIT_ICONS, ICONS_V } from './outfit-manifest.js?v=20261225.0616';
 
 /* ---------- settings ----------
    shots: how each kind of picture is framed. turn: how far the explorer is turned (0 = straight at you).
