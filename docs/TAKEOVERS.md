@@ -12,7 +12,13 @@ Landmarks fly the flag of the faction that holds them, and every player sees the
 1. **Find a landmark.** Grey flag: open, guarded by wild Unis. Coloured flag: a faction holds it.
 2. **Walk up and tap it, then Battle for it.** You fight its guards one after the other with your team.
 3. **Win and your flag goes up** for everyone. The Uni that won stands guard, or pick another. It's a copy: your own Uni stays with you.
-4. **Come back.** At your faction's flag you can refresh it (once a day, with a few supplies) and leave a guard next to your friends'.
+4. **Come back.** At any flag of your own faction you can refresh it (once a day, with a few supplies) and press **Add your guard**.
+
+### Five guard places
+
+A flag is always guarded by five. Each player of the faction can add one guard; wild guards fill the places nobody has taken and step aside when a player joins. The landmark's page shows whose guard each one is, with the player's picture and name, for friends and rivals alike: **You** marks your own, **Friend** a friend's, and a dashed line a wild guard. In the battle the same tag hangs under the opponent's box.
+
+You fight the wild guards first, then the players' guards, and whoever put the flag up last.
 
 Menu > Landmarks (also in Faction > My faction) shows who holds what around you, your guards and what happened to them.
 
@@ -23,13 +29,27 @@ Menu > Landmarks (also in Faction > My faction) shows who holds what around you,
 | One faction owns everything | A flag comes down 24 hours after it was last refreshed, and after 72 hours whatever happens | `flagHours`, `maxHours` |
 | | A faction holding more than 3 landmarks around here is spread thin: its guards start battles with less HP | `guards.thinAfter`, `thinEach` |
 | Nobody else is playing | Open landmarks have wild guards, new ones every day, so there is always something to battle for | `wild` |
-| A strong player's guard can't be beaten | A guard fights at its own level, but never more than 2 above (or 4 below) the attacker's best Uni | `guards.level` |
+| A strong player's guard can't be beaten | A guard fights at its own level, but never above the attacker's best Uni, and never more than 4 below it | `guards.level` |
 | Two players take it back and forth | A shield for 10 minutes after every takeover | `shieldMinutes` |
 | Someone plays all day | At most 10 flags a day, and faction points stop at each line's cap and the usual 300 a day | `maxPerDay`, `js/factions-data.js` |
 | Unis stuck on guard | Guards are copies. The real Uni can battle, evolve, be traded or let go | |
-| A single guard is too easy | Every landmark fields at least 2: wild helpers fill the empty places | `guards.team` |
+| A single guard is too easy | A flag always has five guards: wild ones fill the empty places | `guards.team`, `guards.helpers` |
+| Five players' guards are too hard for one | From the third player's guard on, each starts with 6% less HP (five: 18% less), and all of them tire over the day | `guards.crowd` |
+| Beating a full landmark isn't worth it | One more Ancient Coin for every player's guard you beat, and XP for each of the five | `perGuard` |
 
-Guards get tired: full HP when placed, half after a day, never below 30% (`energyLow`, `energyMin`).
+Guards get tired: full HP when placed, half after a day, never below 30% (`energyLow`, `energyMin`). Wild guards start at half HP, 5 levels under your best Uni.
+
+How often a simulated player without items wins (6 Unis, best one level 25; a fresh flag, then one 14 hours old):
+
+| Players' guards | Fresh | 14 hours old |
+|---|---|---|
+| 1 (and 4 wild) | 99% | 100% |
+| 2 | 93% | 98% |
+| 3 | 92% | 98% |
+| 4 | 90% | 97% |
+| 5 | 83% | 94% |
+
+With only four Unis on the team, five fresh guards are won about half the time (54%), and 85% of the time 14 hours later. With three, 37% and 65%.
 
 ## Where the landmarks are
 
@@ -42,7 +62,7 @@ Guards get tired: full HP when placed, half after a day, never below 30% (`energ
 
 **Outside the park:** about one every 480 m on the real map, in parks, on footpaths or on open grass where there are any, picked from the map data the same way as healing springs (docs/WORLDMAP.md), so every phone has the same ones. `outside.cellMetres` sets how many, `names` what they're called, `maxTier: 3` keeps them off small streets (some neighbourhoods would then have none).
 
-**Names outside the park** are only shown to that player's friends (`showNames: "friends"`), and the name isn't stored with the flag. A flag near somebody's home should not tell strangers who lives there.
+**Names outside the park** are shown to everyone, like in the park (`showNames: "all"`). A flag near somebody's home then tells other players who plays around there: `"friends"` shows names and pictures only to their friends, `"none"` to nobody. Players you blocked are never named.
 
 ## Rewards and points
 
@@ -69,17 +89,19 @@ One small doc per landmark that has been taken, `flags/{id}` (`lm_...` in the pa
 | Field | What it is |
 |---|---|
 | `a` | the area the map listens to: `park`, or a square of about 2 km |
-| `f`, `by`, `n` | faction, player id, name (no name outside the park) |
+| `f`, `by`, `n` | faction, player id, name |
 | `t`, `u` | when it was taken, when it was last refreshed |
-| `g` | the guards, one per player: Uni, level, moves, shiny, since when |
+| `g` | the players' guards, one each, up to 5: Uni, level, moves, shiny, since when. Wild guards are not stored: every phone works out the same ones from the landmark, the faction and the day. Pictures come from the players' public cards |
 
 `flagby/{uid}` is each player's own counter: where and when their battle began, and today's wins.
 
 Nothing takes a flag down on a server. Every phone works out from `t` and `u` whether it's still up, and the next takeover writes over the old doc, so the data never grows beyond one doc per landmark.
 
-**What `firestore.rules` holds everyone to:** you can only raise the flag of your own faction and only with your own Uni on guard; a battle has to have begun there at least 20 seconds before; 10 wins a day; the shield; no changes to a rival's flag other than taking it; at most 3 guards, and you can't touch somebody else's. The server can't see the battle itself, so someone who edits the page could still claim wins inside those limits, as with everything in a browser game.
+**What `firestore.rules` holds everyone to:** you can only raise the flag of your own faction and only with your own Uni on guard; a battle has to have begun there at least 20 seconds before; 10 wins a day; the shield; no changes to a rival's flag other than taking it; at most 5 guards, one for each player, and you can't touch somebody else's. The server can't see the battle itself, so someone who edits the page could still claim wins inside those limits, as with everything in a browser game.
 
 **Must match in both files** (marked RULES in js/takeovers-data.js; the checker compares them): `flagHours`, `maxHours`, `shieldMinutes`, `maxPerDay`, `minFightSeconds`, `guards.max`.
+
+**If the published rules still stop at 3 guards**, a fourth player reads "Three players can stand guard here for now", nothing is lost, and the game tries again every 10 minutes.
 
 **Before the rules are published** nothing shows on the map, and Menu > Landmarks says "Landmark takeovers open soon". The game tries again every 10 minutes and switches itself on.
 
@@ -97,6 +119,6 @@ Nothing takes a flag down on a server. Every phone works out from `t` and `u` wh
 
 ## What was tested
 
-- The rules in the Firestore emulator: 51 allowed and refused cases, on both rules files.
-- Three copies of the whole game on those rules: taking a landmark, everyone seeing it, a friend joining, the shield, a rival taking it back, two rivals winning at the same moment.
+- The rules in the Firestore emulator: 56 allowed and refused cases, on both rules files, among them two players taking the last two places at once, a sixth guard, and swapping your own at a full landmark.
+- Three copies of the whole game on those rules: taking a landmark, everyone seeing it, a friend joining, the shield, a rival taking it back, two rivals winning at the same moment, two players joining a flag with three guards at the same moment, and the same with the older rules that stop at three.
 - Not tested: a real phone, the live database, real street maps.

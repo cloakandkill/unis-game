@@ -42,6 +42,7 @@ const PATCH_NOTES = [];
 const patchNote = (n) => { PATCH_NOTES.push(n); };
 
 /* ---------- NEWEST NOTES GO HERE (one line each, newest at the top) ---------- */
+patchNote({ id: "five_guards", day: "2026-12-25", kind: "new", title: "Five guards for every flag", text: "Walk to a landmark your faction holds and add your own Uni as a guard. Up to five players can stand guard together, wild Unis fill the empty places, and you can see whose guard each one is." });
 patchNote({ id: "landmarks_open", day: "2026-12-25", kind: "new", title: "Landmarks and ranked are open", text: "Beat a landmark's guards and your faction's flag goes up on everyone's map. Ranked battles now count for points, and new faction missions send you after landmarks. See Menu > Landmarks and Menu > Ranked battles." });
 patchNote({ id: "buddy_petting_fix", day: "2026-12-25", kind: "fix", title: "Petting your buddy works now", text: "Petting didn't count at all, sorry! Rub your buddy or rest a finger on it: a heart above your finger fills up, and when it's full you've earned a heart." });
 patchNote({ id: "ranked_battles", day: "2026-12-25", kind: "new", title: "Ranked battles and a weekly ladder", text: "Pick three Unis and climb from Bronze to Legend. Everyone fights at level 50, so new players can win too. Eight arena outfit pieces can only be earned here. Find it in the Menu and on the map. Points open soon; practice battles work now." });

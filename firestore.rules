@@ -319,11 +319,11 @@ service cloud.firestore {
           && nd().g is map && nd().g.keys().hasOnly([me()]) && guard(nd().g[me()])
           && getAfter(by()).data.w == id && getAfter(by()).data.at == request.time;
       }
-      // refresh your faction's flag, or put your guard there (at most 3 guards; the others' stay as they are)
+      // refresh your faction's flag, or put your guard there (at most 5 guards; the others' stay as they are)
       function helps() {
         return nd().diff(od()).affectedKeys().hasOnly(['u', 'g']) && nd().u == request.time && myFaction(od().f)
           && (nd().g == od().g
-            || (nd().g.diff(od().g).affectedKeys().hasOnly([me()]) && guard(nd().g[me()]) && nd().g.size() <= 3));
+            || (nd().g.diff(od().g).affectedKeys().hasOnly([me()]) && guard(nd().g[me()]) && nd().g.size() <= 5));
       }
       allow get: if signedIn();
       allow list: if signedIn() && request.query.limit != null && request.query.limit <= 64;

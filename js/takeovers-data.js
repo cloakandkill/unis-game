@@ -53,7 +53,7 @@ export const TAKEOVERS = {
     lands: ["hub", "arcane", "gloom", "pixel", "dragon"],   // each square's land follows a pattern: its wild guards, its battle scene
     /* the names: one word from each list, always the same for the same place */
     names: { first: ["Copper", "Windy", "Lantern", "Echo", "Falcon", "Maple", "Silver", "Thunder", "Juniper", "Comet", "Willow", "Marble", "Ember", "Clover", "Harbor", "Meadow"], second: ["Hill", "Lookout", "Corner", "Green", "Crossing", "Rise", "Hollow", "Post"] },
-    showNames: "friends",      // whose names players see on flags outside the park: "friends" (only their friends'), "all" or "none"
+    showNames: "all",          // whose names and pictures players see on flags outside the park: "all", "friends" (only their friends') or "none". In the park it is always everyone's
   },
 
   /* =====================================================================
@@ -72,9 +72,11 @@ export const TAKEOVERS = {
      still battle, be traded or evolve.
      ===================================================================== */
   guards: {
-    max: 3,                    // RULES: guards at one landmark, one for each player of the faction
-    team: 2,                   // a landmark always fields at least this many: wild helpers fill the empty places
-    level: { under: 4, over: 2 },   // a guard fights at its own level, but never further than this from your best Uni, so anyone can take on any flag
+    max: 5,                    // RULES: guard places at a landmark a faction holds, one for each player of that faction
+    team: 5,                   // the flag is always guarded by this many: wild guards fill the places no player has taken, and step aside when one does
+    level: { under: 4, over: 0 },   // a player's guard fights at its own level, but never further than this from your best Uni, so anyone can take on any flag
+    crowd: 0.06,               // from the third player's guard on, every one of them starts with this share of HP less (5 guards: 18% less), so a full landmark is hard but not hopeless
+    helpers: { level: -5, energy: 0.5, energyLow: 0.35 },   // the wild guards beside them: level compared with your best Uni, share of HP on a fresh flag and on one that is about to come down
     energyLow: 0.5,            // a guard starts with full HP; after flagHours on duty it starts battles with this share of it
     thinAfter: 3,              // a faction that holds more landmarks than this around here is spread thin...
     thinEach: 0.08,            // ...and its guards lose this share of their HP for every landmark more
@@ -91,6 +93,7 @@ export const TAKEOVERS = {
      ===================================================================== */
   win: [["coin_ancient", 3, 5], ["coin_gilded", 1, 2]],   // after every takeover: [item, fewest, most]
   firstWin: { coin_gilded: 3, stardust: 2 },              // on top, for the first one of the day
+  perGuard: { coin_ancient: 1 },                          // on top, for every other player's guard you beat on the way
   tooLate: { coin_ancient: 3 },                           // you won, but somebody else's flag went up first
   supplies: { items: [["coin_ancient", 2, 3], ["berry", 0, 1], ["tonic", 0, 1]], perDay: 8 },   // refreshing your faction's flag: once a day at each landmark, this many landmarks a day
   duty: { everyHours: 8, items: { coin_gilded: 1 } },     // for every so many hours your guard stands (to claim, docs/REWARDS.md)
@@ -122,9 +125,12 @@ export const TAKEOVERS = {
     howOpen: "Beat the guards and your faction's flag goes up on everyone's map.",
     howFlag: "Beat all its guards and your flag replaces theirs on everyone's map.",
     refresh: "Refresh the flag", refreshed: "Refreshed for today",
-    guard: "Leave a guard", change: "Change my guard",
+    guard: "Add your guard", change: "Change my guard", walkGuard: "Walk closer to add your guard",
+    free: "{n} of {m} places are free. Your Uni takes one, and a wild guard steps aside.",
+    capped: "Three players can stand guard here for now. The other places open soon.",
+    wildGuard: "Wild guard",     // the game's own guards
     guardNote: "A copy stands guard. Your own Uni stays with you.",
-    full: "All {n} guard places are taken.",
+    full: "All {n} guard places are taken by your faction.",
     intro: "This landmark is ours!", introWild: "The wild guards won't give it up without a fight!",
     raising: "Raising your flag...",
     queued: "No signal here. Your flag goes up as soon as you're back online.",
@@ -135,7 +141,8 @@ export const TAKEOVERS = {
       ["⚔", "Walk up to a landmark and beat its guards."],
       ["⚑", "Your faction's flag goes up on everyone's map, and a copy of your Uni stands guard."],
       ["⏳", "A flag lasts {h} hours. Refresh it when you pass by, at most {m} hours in all."],
-      ["💪", "Friends in your faction can add guards, up to {g}. Guards get tired over the day, and more so when their faction holds a lot."],
+      ["💪", "Players of your faction can each add one guard, up to {g}. Wild guards fill the places nobody has taken."],
+      ["💤", "Guards get tired over the day, and more so when their faction holds a lot."],
       ["⭐", "Takeovers and hours on guard earn faction points."],
     ],
   },

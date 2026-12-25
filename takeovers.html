@@ -5,13 +5,13 @@
      After you change js/takeovers-data.js, open this page.
      takeovers.html?phone=small&show=rival&theme=dark&land=pixel
        phone   android, iphone, small     theme   light, dark (default: both)
-       show    open, rival, shield, own, won, list, soon, flags (3D) (default: the main four)
+       show    open, rival, shield, own, full, battle, won, list, soon, flags (3D) (default: the main four)
        land    the player's faction: gloom, dragon, arcane, pixel, hub -->
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>body{margin:0;padding:14px;background:#8a8694;font:15px 'Fredoka',system-ui,sans-serif}#bar{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:12px}#bar select{font:inherit;padding:6px}
 #out{display:flex;flex-wrap:wrap;gap:14px}figure{margin:0}figcaption{font-weight:600;margin-bottom:4px}iframe{border:0;border-radius:14px;display:block;background:#444}</style></head><body>
 <div id="bar"><label>Phone <select id="phone"><option value="android">Android, 360 x 740</option><option value="iphone">iPhone, 390 x 760</option><option value="small">Small iPhone, 320 x 568</option></select></label>
-<label>Showing <select id="show"><option value="">The main four</option><option value="open">An open landmark</option><option value="rival">A rival's flag</option><option value="shield">Just taken (shielded)</option><option value="own">Your faction's flag</option><option value="won">After a takeover</option><option value="list">All landmarks</option><option value="soon">Opens soon</option><option value="flags">The flags in 3D</option></select></label>
+<label>Showing <select id="show"><option value="">The main four</option><option value="open">An open landmark</option><option value="rival">A rival's flag</option><option value="shield">Just taken (shielded)</option><option value="own">Your faction's flag</option><option value="full">Your flag, all five guards</option><option value="battle">In a battle: whose guard</option><option value="won">After a takeover</option><option value="list">All landmarks</option><option value="soon">Opens soon</option><option value="flags">The flags in 3D</option></select></label>
 <label>Mode <select id="theme"><option value="">Light and dark</option><option>light</option><option>dark</option></select></label> <label>Faction <select id="land"></select></label></div><div id="out">Loading...</div>
 <script src="js/data.js"></script>
 <script type="module">
@@ -34,7 +34,7 @@ const toMap = (lat, lon) => { const E = (lon - GEO.anchorLon) * Math.cos(GEO.anc
 const sheet = { openSheet(t, h) { $('#sheetTitle').textContent = t; $('#sheetBody').innerHTML = h; $('#sheet').classList.remove('hidden'); return $('#sheetBody'); }, closeSheet() { $('#sheet').classList.add('hidden'); } }; $('#sheetClose').onclick = sheet.closeSheet;
 const ctx = { ...sheet, S: () => S, save() {}, toast(t) { const e = document.createElement('div'); e.className = 'toast'; e.textContent = t; $('#toasts').append(e); setTimeout(() => e.remove(), 2600); }, sfx() {}, card: (h, c) => new Promise((r) => { const m = $('#modal'), b = $('#modalBox'); b.innerHTML = h; m.classList.add(c); m.classList.remove('hidden'); b.querySelectorAll('[data-v]').forEach((e) => e.onclick = () => { m.classList.add('hidden'); r(e.dataset.v); }); }),
   SPECIES, MOVES, ITEMS, GEO, G, makeUni, stats, partyUnis: () => mine, dist: (a, b, c, d) => Math.hypot(a - c, b - d), uniSvg: (u) => ART.uni(SPECIES[u.sid], { shiny: u.shiny }), nameOf: (u) => SPECIES[u.sid].name, power: (u) => u.lvl, pick: async () => null, itemPic: (id, n) => ART.item(ITEMS[id], n),
-  tapMode: () => false, walkTo() {}, walkable: () => true, real: () => false, onPark: () => true, here: () => null, places: () => [], battle: () => null, canBattle: () => { ctx.toast('The battle would start now'); return false; }, start() {}, burst() {}, idle: () => true, friendName: () => '',
+  tapMode: () => false, walkTo() {}, walkable: () => true, real: () => false, onPark: () => true, here: () => null, places: () => [], battle: () => null, canBattle: () => { ctx.toast('The battle would start now'); return false; }, start() {}, burst() {}, idle: () => true, isFriend: (id) => id === 'dev1', isBlocked: () => false, player: () => null, loadPlayers: async () => 0,
   now: () => EV.now(), hash32: EV.hash32, prng: EV.prng, resolveLandmarks: () => LM.resolveLandmarks(LANDMARK_MODELS, { toMap, portals: PORTALS, hub: [LANDS.hub.x, LANDS.hub.y] }), db: () => null, uid: () => null, stat: () => 0, modal: async () => 0 };
 RW.init({ ...ctx, outfits: {} }); LEAD.init(ctx); FAC.init({ ...ctx, idle: () => false }); FAC.repair(S); TK.init(ctx); TK.repair(S);
 if (show === 'flags') {
@@ -44,16 +44,17 @@ if (show === 'flags') {
   r.setAnimationLoop((t) => { for (const [m, p] of F) m.update(p, t / 1000); M.tickAnims?.(.016); r.render(sc, cam); }); throw 'flags shown';
 }
 if (show !== 'soon') TK.devLocal(true); else TK.setPreview('rules');
-const P = TK.mapSpots(), others = LAND_ORDER.filter((f) => f !== land), put = (i, f, g, h) => TK.devFlag(f, { p: P[i], guards: g, hours: h });
+const P = TK.mapSpots(), others = LAND_ORDER.filter((f) => f !== land), put = (i, f, g, h, me) => TK.devFlag(f, { p: P[i], guards: g, hours: h, me });
 if (P.length) { G.px = P[8].x + 30; G.py = P[8].y; put(1, others[0], 3, 12); put(2, others[1], 1, 20); put(4, others[1], 2, .1); put(6, others[2], 2, 5); put(9, land, 2, 3); put(3, others[0], 1, 7); }
 const t = S.tko, now = EV.now(); t.won = 2; t.guards = [{ id: 'x', name: P[9]?.name || 'Stardust Racers', at: now - 3 * 36e5, paid: 3, uni: 'u1', sid: mine[1].sid }]; t.log = [{ t: now - 36e5, k: 'lost', name: P[1]?.name, who: 'Robin', f: others[0], h: 14 }, { t: now - 3 * 36e5, k: 'won', name: P[9]?.name, f: others[2], who: 'Sky' }];
-if (show === 'open') TK.openCard(P[8]); if (show === 'rival') TK.openCard(put(8, others[0], 3, 9)); if (show === 'shield') TK.openCard(put(8, others[1], 1, .05)); if (show === 'own') TK.openCard(put(8, land, 2, 6)); if (show === 'list' || show === 'soon') TK.open();
+if (show === 'open') TK.openCard(P[8]); if (show === 'rival') TK.openCard(put(8, others[0], 3, 9)); if (show === 'shield') TK.openCard(put(8, others[1], 1, .05)); if (show === 'own') TK.openCard(put(8, land, 2, 6)); if (show === 'full') TK.openCard(put(8, land, 4, 6, mine[1]));
+if (show === 'battle') { const { boxHtml, infoLine } = await load('battle-boxes'), p = put(8, others[0], 3, 9), q = TK.teamAt(p)[3], box = (u, m) => boxHtml({ name: SPECIES[u.sid].name, lvl: u.lvl, types: SPECIES[u.sid].types, power: 900, hp: u.hp, max: stats(u).hp, mine: m, xp: m ? 40 : null, rarity: m ? '' : SPECIES[u.sid].rarity }); $('#battle').classList.remove('hidden'); $('#bTop').style.background = 'linear-gradient(#6a5a8a,#3a5a4a)'; $('#foeBox').innerHTML = box(q.u, false) + TK.ownerTag(p, others[0], q, 4, 5); $('#meBox').innerHTML = box(mine[0], true); $('#bText').textContent = q.owner + ' sent out ' + SPECIES[q.u.sid].name + '!'; $('#bInfo').innerHTML = infoLine({ types: SPECIES[q.u.sid].types, rarity: SPECIES[q.u.sid].rarity }, 'foe'); TK.menuRow(); } if (show === 'list' || show === 'soon') TK.open();
 if (show === 'won') { TK.devFlag(land, { p: P[8], guards: 1, hours: 0 }); TK._test.won({ p: P[8], from: others[0], fromName: 'Robin', uni: mine[0], items: { coin_ancient: 4, coin_gilded: 4, stardust: 2 }, first: true, result: 'up' }); }
 <\/script></body></html>`; return f;
 }
 for (const l of LAND_ORDER) $('land').append(new Option(LANDS[l].faction, l)); $('land').value = 'gloom'; for (const k of ['phone', 'show', 'theme', 'land']) { if (q.get(k)) $(k).value = q.get(k); $(k).onchange = draw; }
 function draw() {
-  const shows = $('show').value ? [$('show').value] : ['open', 'rival', 'won', 'list'], themes = $('theme').value ? [$('theme').value] : ['light', 'dark']; $('out').textContent = '';
+  const shows = $('show').value ? [$('show').value] : ['rival', 'own', 'full', 'battle'], themes = $('theme').value ? [$('theme').value] : ['light', 'dark']; $('out').textContent = '';
   for (const t of themes) for (const s of shows) { const g = document.createElement('figure'); g.innerHTML = `<figcaption>${[...$('show').options].find((o) => o.value === s)?.text}, ${t}</figcaption>`; g.append(phone(s, t, SIZE[$('phone').value], $('land').value)); $('out').append(g); }
 }
 draw();
