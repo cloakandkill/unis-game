@@ -13,15 +13,15 @@
    game.js only calls: init, repairOutfit, check, chestFind, chestFindRow,
    visit, publicLook, avatarSvg, openCustomize, devUnlockAll, menuRow.
    ===================================================================== */
-import * as HOL from './holidays.js?v=20261225.0350';   // holiday pieces: how to get them (docs/HOLIDAYS.md)
-import * as EVO from './evolve.js?v=20261225.0350';
-import * as RW from './rewards.js?v=20261225.0350';   // a finished challenge waits there until the player claims it (docs/REWARDS.md)
+import * as HOL from './holidays.js?v=20261225.0352';   // holiday pieces: how to get them (docs/HOLIDAYS.md)
+import * as EVO from './evolve.js?v=20261225.0352';
+import * as RW from './rewards.js?v=20261225.0352';   // a finished challenge waits there until the player claims it (docs/REWARDS.md)
 import * as THREE from 'three';
-import * as ROOM from './customize.js?v=20261225.0350';               // the screen where players dress up
-import * as PIC from './portraits.js?v=20261225.0350';
-import { drawPlayer, unknownPlayer } from './player-icons.js?v=20261225.0350';
-import * as WEAR from './wear.js?v=20261225.0350';           // fits the pieces to each other and to the body
-import { playerModel, dressPlayer, blobShadow, disposeTree } from './models.js?v=20261225.0350';
+import * as ROOM from './customize.js?v=20261225.0352';               // the screen where players dress up
+import * as PIC from './portraits.js?v=20261225.0352';
+import { drawPlayer, unknownPlayer } from './player-icons.js?v=20261225.0352';
+import * as WEAR from './wear.js?v=20261225.0352';           // fits the pieces to each other and to the body
+import { playerModel, dressPlayer, blobShadow, disposeTree } from './models.js?v=20261225.0352';
 
 
 const D = typeof OUTFITS !== 'undefined' ? OUTFITS : { slots: [], items: [], parts: {}, skinTones: [], hairColours: [], eyeColours: [], defaultLook: {} };

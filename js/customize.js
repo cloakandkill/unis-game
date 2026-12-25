@@ -6,9 +6,9 @@
    everything this screen needs in setup(). Preview it without the game: customize.html
    ===================================================================== */
 import * as THREE from 'three';
-import { CUSTOMIZE as C } from './customize-data.js?v=20261225.0350';
-import { FACTIONS } from './factions-data.js?v=20261225.0350';
-import { playerModel, dressPlayer, blobShadow, disposeTree, playAnim } from './models.js?v=20261225.0350';
+import { CUSTOMIZE as C } from './customize-data.js?v=20261225.0352';
+import { FACTIONS } from './factions-data.js?v=20261225.0352';
+import { playerModel, dressPlayer, blobShadow, disposeTree, playAnim } from './models.js?v=20261225.0352';
 
 let A = null;                                                            // from outfits.js, see the end of that file
 export function setup(api) { A = api; }
@@ -268,6 +268,7 @@ export const CSS = `
 .czSet{border-radius:16px;border:2px solid color-mix(in srgb,var(--txt) 14%,transparent);border-left:7px solid var(--lc);background:var(--panel2);padding:9px 10px;margin-bottom:9px}.czSet .top{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap}.czSet .top b{font-size:16px}.czSet .top small{color:var(--mute);flex:1}.czSet .top span{font-weight:700}.czSet .fits{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 8px}.czSet .fits button{border:0;border-radius:11px;background:color-mix(in srgb,var(--txt) 7%,transparent);padding:2px}.czSet .fits .no .czIconWrap{opacity:.4;filter:saturate(.4)}.czSet .btns{justify-content:flex-start}.czSet .btn{min-height:42px;font-size:14.5px}.czSet .btn:disabled{opacity:.6}
 .czGoal{display:flex;align-items:center;gap:10px;border-radius:16px;border:2px solid color-mix(in srgb,var(--txt) 14%,transparent);background:var(--panel2);padding:7px 9px;margin-bottom:8px}.czGoal>div{flex:1;min-width:0}.czGoal>button[data-jump]{border:0;border-radius:12px;background:color-mix(in srgb,var(--txt) 7%,transparent);padding:2px;flex:none}.czGoal small{display:block;color:var(--mute);font-size:13px}.czGoal u{margin:5px 0 3px}.czGoal.done{opacity:.72}.czGoal.done u{display:none}
 @media (max-height:640px){.czStage{flex-basis:37%;min-height:150px}.czTools{bottom:7px;gap:5px;left:8px}.czTools button{width:38px;height:38px}.czTools{flex-wrap:wrap;height:84px;align-content:flex-start}.czTabs button{min-height:44px}.czParts{padding-top:6px}.czParts button{min-height:34px}.czBar{padding-top:5px}.czBar .t{min-height:26px}}
+@media (max-height:640px) and (max-width:559px){.czRoom.low #czIcon{display:none}.czRoom.low .czTools{height:auto;bottom:6px;flex-direction:row;flex-wrap:nowrap}.czRoom.low .czTools button{width:34px;height:34px}.czRoom.low .czTools [data-tool=save]{display:none}.czRoom.low .czTry{max-width:calc(100% - 138px)}}
 @media (max-width:340px){.czTabs button{font-size:11.5px}.czGrid{grid-template-columns:repeat(3,1fr)}}
 @media (min-width:760px),(max-height:500px) and (min-width:560px){#sheet:has(.czRoom) .box{max-width:1000px}.czRoom{flex-direction:row}.czStage{flex:0 0 43%;border-bottom:0;border-right:3px solid var(--line)}.czWork{padding-top:4px}.czTabs{padding-right:62px}}
 `;
