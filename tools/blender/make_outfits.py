@@ -2159,6 +2159,290 @@ def back_snowwings(P):
             c = base @ (d * L); v, f = lathe([(-.075, 0), (0, .042), (.075, 0)], 6, 1.0); P.add(xform(v, Matrix.Translation(c)), f, P.C('detail'), 'back', glow=True)
         v, f = blob(base @ V((0, 0, 0)), (.1, .12, .07), 3); P.add(v, f, P.C('detail'), 'back', glow=True)
 
+# ---- the rest of the year
+def _flower(P, c, r, bone, petal, heart='#ffd84a', n=5, normal=(0, 0, 1), glow=False):
+    """a little flower facing `normal`"""
+    R = at(frame_from(V(normal), V((0, 1, .01))), V(c))      # +y = the way it faces
+    for i in range(n):
+        a = TAU * i / n; v, f = blob((math.cos(a) * r * .62, 0, math.sin(a) * r * .62), (r * .44, r * .16, r * .44), 3); P.add(xform(v, R), f, petal, bone, glow=glow)
+    v, f = blob((0, r * .1, 0), (r * .3, r * .2, r * .3), 3); P.add(xform(v, R), f, P.C(heart), bone)
+
+HEART2 = [(0, -1.0), (.55, -.45), (.98, .08), (1.0, .5), (.72, .84), (.34, .82), (0, .5), (-.34, .82), (-.72, .84), (-1.0, .5), (-.98, .08), (-.55, -.45)]
+def _heart(P, M, r, slot, bone, glow=False, thick=.4):
+    v, f = pillow([(q.x * r, q.y * r) for q in catmull([V((x, y, 0)) for x, y in HEART2 + HEART2[:1]], 33)[:-1]], r * thick, r * .3); P.add(xform(v, M), f, slot, bone, glow=glow)
+
+def hat_party(P):
+    """a striped cone with a pompom"""
+    M = piv((-.1, 0, .1), (0, 2.5, 0)); H = 1.0
+    prof = [(2.5, .5), (2.52, .52), (2.55, .5)] + [(2.55 + H * k / 6, .5 * (1 - k / 6) + .02) for k in range(1, 7)]
+    v, f = lathe(prof, 28, 1.0, cz=-.04, samples=26)
+    P.add_split(v, f, lambda c: P.C('main') if math.floor(((c.y - 2.5) / H * 3 + math.atan2(c.z + .04, c.x) / TAU) * 2) % 2 == 0 else P.C('trim'), 'head', M=M)
+    for i in range(9):
+        a = i * 2.39996; y = 1 - 2 * (i + .5) / 9; q = math.sqrt(1 - y * y)
+        v, f = blob(M @ (V((0, 3.58, -.04)) + V((math.cos(a) * q, y, math.sin(a) * q)) * .08), (.075, .075, .075), 2); P.add(v, f, P.C('detail'), 'head')
+    v, f = ring(2.52, .51, .51, .045, cz=-.04, n=6, samples=30); P.add(v, f, P.C('detail'), 'head', M=M)
+
+def hat_lion(P):
+    """the head of a dancing lion, worn as a hood: fringe, brows, pompom and horn"""
+    dome(P, 2.12, .76, 2.92, P.C('main'), tilt=-.1, bulge=1.06)
+    for j, (y, r, col) in enumerate(((2.14, .86, 'trim'), (2.24, .84, 'detail'), (2.36, .8, 'trim'))):
+        n = 22
+        for i in range(n):
+            a = TAU * (i + .5 * (j % 2)) / n; front = math.sin(a) > .55
+            c = V((math.cos(a) * r, y, -.02 + math.sin(a) * r * .96)); L = .1 if front else .24
+            tuft(P, c, (math.cos(a) * .7, -1 if not front else .25, math.sin(a) * .7), L, .06, slot=P.C(col), n=5)
+    for s in (1, -1):
+        v, f = blob((s * .28, 2.62, .56), (.15, .17, .09), 4); P.add(v, f, P.C('#ffffff'), 'head'); v, f = blob((s * .28, 2.6, .64), (.075, .09, .04), 3); P.add(v, f, P.C('#1e1a24'), 'head')
+        for k in range(4): v, f = blob((s * (.14 + k * .09), 2.8 + .03 * math.sin(k * 1.2), .5 - .03 * k), (.07, .06, .07), 3); P.add(v, f, P.C('trim'), 'head')
+        v, f = blob((s * .6, 2.78, -.02), (.16, .19, .08), 3); P.add(v, f, P.C('main', -.1), 'head'); v, f = blob((s * .61, 2.78, .05), (.09, .12, .05), 3); P.add(v, f, P.C('detail'), 'head')
+    v, f = blob((0, 2.44, .74), (.13, .1, .08), 3); P.add(v, f, P.C('detail'), 'head')
+    v, f = sweep([V((0, 2.86, .26)), V((0, 3.04, .3)), V((0, 3.2, .26))], lambda t: .08 * (1 - t) + .01, n=8, samples=8); P.add(v, f, P.C('detail'), 'head')
+    v, f = blob((0, 2.98, -.1), (.13, .13, .13), 4); P.add(v, f, P.C('trim'), 'head')
+
+def hat_rabbit(P):
+    """a headband with two tall ears, one of them folded"""
+    pts = [head_pt(.42 if abs(math.cos(a)) < .1 else .42, a, .1) for a in (0,)]
+    band = [head_pt(abs(t) * 1.35, 0 if t > 0 else math.pi, .1) + V((0, 0, .06)) for t in [i / 8 - 1 for i in range(17)]]
+    v, f = sweep(band, .045, n=6, samples=30, flat=1.5); P.add(v, f, P.C('trim'), 'head')
+    for s in (1, -1):
+        base = head_pt(.42, 0 if s > 0 else math.pi, .1) + V((0, 0, .06))
+        path = [base, base + V((s * .08, .4, 0)), base + V((s * .12, .8, -.04)), base + V((s * .1, 1.02, -.08))] if s > 0 else [base, base + V((-.1, .4, 0)), base + V((-.16, .66, .04)), base + V((-.42, .62, .2)), base + V((-.5, .4, .3))]
+        v, f = sweep(path, lambda t: .17 * math.sin(math.pi * min(1, .2 + .78 * t)) ** .7 + .01, n=10, samples=16, flat=.55, up_hint=(0, 0, 1)); P.add(v, f, P.C('main'), 'head')
+        inner = [p + V((0, 0, .055)) for p in path[:3 if s < 0 else 4]]; v, f = sweep(inner, lambda t: .1 * math.sin(math.pi * min(1, .2 + .72 * t)) ** .7 + .005, n=8, samples=12, flat=.45, up_hint=(0, 0, 1)); P.add(v, f, P.C('detail'), 'head')
+
+def hat_heartband(P):
+    """a headband with two hearts bobbing on springs"""
+    band = [head_pt(abs(t) * 1.35, 0 if t > 0 else math.pi, .1) + V((0, 0, .06)) for t in [i / 8 - 1 for i in range(17)]]
+    v, f = sweep(band, .05, n=6, samples=30, flat=1.5); P.add(v, f, P.C('trim'), 'head')
+    for s in (1, -1):
+        b = head_pt(.45, 0 if s > 0 else math.pi, .1) + V((0, 0, .06)); d = V((s * .22, .52, .02))
+        coil = [b + d * (k / 24) + V((math.cos(k * 1.05) * .045, 0, math.sin(k * 1.05) * .045)) for k in range(25)]
+        v, f = sweep(coil, .013, n=4, samples=70); P.add(v, f, P.C('detail'), 'head')
+        _heart(P, TRS(tuple(b + d + V((s * .02, .16, 0))), (0, s * .15, -s * .22)), .2, P.C('main'), 'head')
+
+def hat_buckle(P):
+    """a tall felt hat with a belt, a big buckle and a four-leaf clover"""
+    M = piv((-.08, 0, -.06), (0, 2.3, 0))
+    v, f = lathe([(2.22, .6), (2.25, .92), (2.28, .97), (2.32, .93), (2.31, .6)], 26, .94, cz=-.02); P.add(v, f, P.C('main', -.1), 'head', M=M)
+    v, f = lathe([(2.28, .64), (2.55, .57), (2.9, .5), (3.0, .47), (3.03, .4), (3.04, 0)], 24, .95, cz=-.02); P.add(v, f, P.C('main'), 'head', M=M)
+    v, f = ring(2.42, .625, .595, .085, cz=-.02, flat=1.7, n=7, samples=30); P.add(v, f, P.C('#23202a'), 'head', M=M)
+    for q, s in (((.13, 0), (.035, .13, .03)), ((-.13, 0), (.035, .13, .03)), ((0, .11), (.16, .035, .03)), ((0, -.11), (.16, .035, .03))):
+        v, f = blob((q[0], 2.43 + q[1], .66), s, 3, p=6); P.add(v, f, P.C('trim'), 'head', M=M)
+    for i in range(4):
+        a = TAU * i / 4 + math.pi / 4; _heart(P, M @ TRS((.33, 2.72, .47), (-.08, .6, 0)) @ TRS((math.cos(a) * .1, math.sin(a) * .1, 0), (0, 0, a - math.pi / 2)), .095, P.C('detail'), 'head')
+
+def hat_eggshell(P):
+    """the top half of a painted egg, cracked at the rim"""
+    n = 36; G = []
+    prof = [(2.2, .78), (2.4, .77), (2.62, .7), (2.82, .56), (2.98, .36), (3.06, .16), (3.08, 0)]
+    v, f = lathe([(2.32, .74), (2.22, .8)] + prof[1:], n, .97, cz=-.02, samples=30, cap0=False, wobble=None)
+    v = [V((p.x, p.y + (.075 if int((math.atan2(p.z, p.x) + math.pi) / (TAU / 18)) % 2 else -.06) * max(0, 1 - (p.y - 2.2) / .14), p.z)) for p in v]
+    def slot(c):
+        a = math.atan2(c.z, c.x); zig = .05 * (1 if int((a + math.pi) / (TAU / 18)) % 2 else -1)
+        if abs(c.y - (2.52 + zig)) < .065: return P.C('trim')
+        if 2.7 < c.y < 2.78: return P.C('detail')
+        return P.C('main')
+    P.add_split(v, f, slot, 'head', M=piv((-.06, 0, .06)))
+
+def hat_flowercrown(P):
+    """a ring of leaves and flowers"""
+    M = piv((-.1, 0, 0), (0, 2.5, 0)); v, f = ring(2.46, .62, .6, .035, cz=-.03, n=6, samples=34); P.add(v, f, P.C('detail', -.15), 'head', M=M)
+    for i in range(26):
+        a = TAU * i / 26; d = V((math.cos(a), 0, math.sin(a))); c = V((0, 2.46, -.03)) + d * .62
+        v, f = blob((0, .1, 0), (.045, .11, .02), 3); P.add(xform(v, M @ at(frame_from(d * .8 + V((0, .5 if i % 2 else -.35, 0)) + V((-d.z, 0, d.x)) * .7, d), c)), f, P.C('detail', .1 * (i % 2)), 'head')
+    for i in range(11):
+        a = TAU * i / 11 + math.pi / 2; d = V((math.cos(a), .25, math.sin(a))); big = i in (0, 1, 10)
+        _flower(P, M @ (V((0, 2.49, -.03)) + V((d.x, 0, d.z)) * .68), .17 if big else .12, 'head', P.C('main' if i % 2 == 0 else 'trim'), normal=tuple(d))
+
+def hat_straw(P):
+    """a wide woven straw hat with a ribbon"""
+    M = piv((-.1, 0, 0)); weave = lambda c: P.C('main') if int(math.hypot(c.x, c.z) * 16 + c.y * 13) % 2 == 0 else P.C('main', -.14)
+    v, f = lathe([(2.2, .6), (2.2, .98), (2.17, 1.16), (2.21, 1.2), (2.25, 1.1), (2.27, .62)], 34, .96, cz=-.02, samples=26, wobble=lambda a, y: 1 + .02 * math.cos(a * 5)); P.add_split(v, f, weave, 'head', M=M)
+    v, f = lathe([(2.22, .68), (2.5, .64), (2.72, .5), (2.8, .3), (2.8, 0)], 30, .95, cz=-.02, samples=22); P.add_split(v, f, weave, 'head', M=M)
+    v, f = ring(2.33, .7, .67, .075, cz=-.02, flat=1.6, n=7, samples=30); P.add(v, f, P.C('trim'), 'head', M=M)
+    _flower(P, M @ V((.46, 2.36, .56)), .15, 'head', P.C('detail'), normal=(.6, .1, .8))
+
+def hat_liberty(P):
+    """a crown of seven rays"""
+    M = piv((-.16, 0, 0), (0, 2.4, 0)); v, f = lathe([(2.36, .7), (2.4, .74), (2.56, .74), (2.6, .7), (2.56, .66), (2.4, .66)], 30, .97, cz=-.03, cap0=False, cap1=False); P.add(v, f, P.C('main'), 'head', M=M)
+    for y in (2.4, 2.57): v, f = ring(y, .745, .72, .03, cz=-.03, n=6, samples=32); P.add(v, f, P.C('trim'), 'head', M=M)
+    for i in range(7):
+        a = math.pi * (.06 + .88 * i / 6); d = V((math.cos(a), .85, math.sin(a) * .45)).normalized(); c = V((math.cos(a) * .7, 2.56, -.03 + math.sin(a) * .68))
+        v, f = lathe([(0, .085), (.3, .06), (.66, 0)], 4, 1.0); P.add(xform(v, M @ at(frame_from(d, V((0, 0, 1))), c)), f, P.C('main', .06), 'head')
+        v, f = blob(M @ V((math.cos(a) * .76, 2.48, -.03 + math.sin(a) * .74)), (.045, .045, .03), 2); P.add(v, f, P.C('detail'), 'head', glow=True)
+
+def hat_pumpkin(P):
+    """a carved pumpkin worn over the head, face open at the front"""
+    R = Matrix.Rotation(-math.pi / 2, 3, 'X')
+    def pos(th, ph, off): return head_pt(th, ph, off, R)
+    opening = lambda ph: math.pi - .86
+    v, f = polar_cap(opening, lambda th, ph: .2, 0.0, 44, 12, .04, pos)
+    out = []
+    for p in v:   # ribs run from top to bottom
+        a = math.atan2(p.z - HC.z, p.x - HC.x); k = 1 - .06 * abs(math.sin(a * 5)) ** .6; out.append(V((HC.x + (p.x - HC.x) * k, p.y, HC.z + (p.z - HC.z) * k)))
+    P.add_split(out, f, lambda c: P.C('main') if abs(math.sin(math.atan2(c.z - HC.z, c.x - HC.x) * 5)) < .82 else P.C('main', -.13), 'head')
+    rim = [head_pt(opening(ph), ph, .15, R) for ph in [TAU * i / 28 for i in range(28)]]
+    v, f = sweep(rim, .06, n=6, samples=44, closed=True); P.add(v, f, P.C('main', -.3), 'head')
+    for i, a in enumerate([TAU * (i + .5) / 8 for i in range(8)]):   # carved teeth round the opening
+        c = head_pt(opening(a), a, .16, R); d = (V((HC.x, c.y * .0 + HC.y, c.z)) - c).normalized(); v, f = lathe([(0, .07), (.15, 0)], 4, .6); P.add(xform(v, at(frame_from(d, V((0, 0, 1))), c)), f, P.C('main', -.05), 'head')
+    v, f = sweep([V((0, 2.72, -.05)), V((.02, 2.95, -.07)), V((.14, 3.1, -.05))], lambda t: .11 - .045 * t, n=8, samples=8); P.add(v, f, P.C('trim'), 'head')
+    for s in (1, -1): v, f = blob((s * .17, 2.8, .03), (.17, .03, .1), 3); P.add(v, f, P.C('detail'), 'head', M=piv((0, s * .5, s * .2), (0, 2.8, 0)))
+
+def top_island(P):
+    """an open-collar holiday shirt covered in flowers"""
+    torso(P, [(.7, .47), (.78, .49), (.9, .475)] + [(y, r + .02) for y, r in TORSO[2:]], n=26)
+    sleeves(P, t_end=.5, r0=.15, r1=.17, flare=.04, cuff=P.C('trim'))
+    hem(P, .72, .055, P.C('trim'), tube=.025)
+    for s in (1, -1):
+        cv, cf = pillow([(0, 0), (s * .2, .02), (s * .2, .15), (s * .02, .17)], .02, .05); cf = cf if s > 0 else [tuple(reversed(x)) for x in cf]
+        P.add(xform(cv, TRS((s * .05, 1.42, .27), (-.9, s * .35, 0))), cf, P.C('main', .1), 'spine')
+    zv, zf = sweep([torso_front(y, extra=.045) for y in (1.4, 1.1, .74)], .012, n=4, samples=8); P.add(zv, zf, P.C('main', -.25), 'spine')
+    k = 0
+    for y, off in ((1.3, .35), (1.05, 0), (.85, .4)):
+        for i in range(6):
+            a = TAU * (i + off) / 6 + .28; r = torso_r(y) + .035; d = V((math.cos(a), .1, math.sin(a)))
+            _flower(P, (math.cos(a) * r, y, math.sin(a) * r * .8), .085, 'spine', P.C('trim' if k % 2 else 'detail'), heart='#ffe14a', normal=tuple(d)); k += 1
+
+def back_rocket(P):
+    """a festival rocket strapped to the back, fuse lit"""
+    M = TRS((0, 1.15, -.62), (.08, 0, -.22))
+    v, f = lathe([(-.5, 0), (-.5, .15), (-.44, .19), (.32, .19), (.36, .23), (.72, 0)], 22, 1.0, samples=30)
+    P.add_split(v, f, lambda c: P.C('trim') if c.y > .33 else (P.C('main') if math.floor((c.y * 2.6 + math.atan2(c.z, c.x) / TAU) * 2) % 2 == 0 else P.C('detail')), 'back', M=M)
+    for k in range(3):
+        a = TAU * k / 3 + .5; v, f = pillow([(.16, -.5), (.38, -.62), (.36, -.36), (.17, -.12)], .02, .05); P.add(xform(v, M @ TRS((0, 0, 0), (0, a, 0))), f, P.C('trim'), 'back')
+    v, f = sweep([M @ V((0, -.5, 0)), M @ V((.03, -.66, .02)), M @ V((-.03, -.78, 0))], .015, n=4, samples=8); P.add(v, f, P.C('#e8d8b0'), 'back')
+    for i in range(10):
+        a = i * 2.39996; y = 1 - 2 * (i + .5) / 10; q = math.sqrt(1 - y * y); d = V((math.cos(a) * q, y, math.sin(a) * q)); v, f = sweep([M @ V((-.03, -.8, 0)) + d * .02, M @ V((-.03, -.8, 0)) + d * (.1 + .05 * (i % 2))], lambda t: .013 * (1 - t) + .003, n=4, samples=3); P.add(v, f, P.C('#ffe14a'), 'back', glow=True)
+    for y in (-.2, .12): v, f = ring(y, .2, .2, .018, n=5, samples=20); P.add(xform(v, M), f, P.C('trim'), 'back')
+    _straps(P, P.C('trim', -.15))
+
+def back_fireworks(P):
+    """three bursts of light opening behind the shoulders"""
+    v, f = blob((0, 1.3, -.46), (.13, .13, .08), 3); P.add(v, f, P.C('main'), 'back', glow=True)
+    for (x, y, r, col) in ((-.85, 1.75, .5, 'main'), (.85, 1.85, .55, 'trim'), (0, 2.55, .0, 'detail'), (-.62, .95, .32, 'detail'), (.68, .98, .34, 'main')):
+        if not r: continue
+        c = V((x, y, -.72)); v, f = sweep([V((0, 1.3, -.48)), V((x * .4, 1.3 + (y - 1.3) * .2, -.62)), c], lambda t: .02 * t + .004, n=5, samples=12); P.add(v, f, P.C(col, .15), 'back', glow=True)
+        n = 14
+        for i in range(n):
+            a = TAU * i / n; L = r * (1 if i % 2 == 0 else .68); d = V((math.cos(a), math.sin(a), -.12 if i % 2 else .1)); p1, p2 = c + d * L * .22, c + d * L
+            v, f = sweep([p1, (p1 + p2) / 2 + V((0, .02, 0)), p2 - V((0, .05 * r, 0))], lambda t: .008 + .02 * t, n=5, samples=7); P.add(v, f, P.C(col if i % 2 == 0 else '#ffffff'), 'back', glow=True)
+            v, f = blob(p2 - V((0, .05 * r, 0)), (.034, .034, .034), 2); P.add(v, f, P.C(col, .2), 'back', glow=True)
+
+def back_lanterns(P):
+    """a bamboo pole across the back with a paper lantern on each end"""
+    A_, B_ = V((-.92, 1.62, -.5)), V((.92, 1.72, -.5)); v, f = sweep([A_, (A_ + B_) / 2 + V((0, .08, 0)), B_], .03, n=7, samples=14); P.add(v, f, P.C('detail'), 'back')
+    for x in (-.45, 0, .45): v, f = ring(0, .034, .034, .01, n=4, samples=10); P.add(xform(v, TRS((x, 1.7 + (.03 if x == 0 else .0) + x * .055, -.5), (0, 0, math.pi / 2))), f, P.C('detail', -.2), 'back')
+    for q, r in ((A_, .22), (B_, .25)):
+        c = q - V((0, .22 + r, 0)); v, f = sweep([q, c + V((0, r * .85, 0))], .009, n=4, samples=4); P.add(v, f, P.C('trim'), 'back')
+        v, f = lathe([(-.82, .42), (-.6, .8), (0, 1.0), (.6, .8), (.82, .42)], 18, 1.0, samples=12); P.add(xform(v, TRS(tuple(c), s=(r, r * .95, r))), f, P.C('main'), 'back', glow=True)
+        for y in (-.55, -.2, .2, .55): v, f = ring(y * r * .95, r * math.sqrt(1 - (y * .92) ** 2) * 1.01, r * math.sqrt(1 - (y * .92) ** 2) * 1.01, .008, n=4, samples=20); P.add(xform(v, TRS(tuple(c))), f, P.C('main', -.25), 'back')
+        for y in (.84, -.84): v, f = lathe([(-.05, .42 * r), (.05, .42 * r)], 14, 1.0); P.add(xform(v, TRS(tuple(c + V((0, y * r * .95, 0))))), f, P.C('trim'), 'back')
+        for k in range(5): a = TAU * k / 5; v, f = sweep([c + V((math.cos(a) * .02, -r * .85, math.sin(a) * .02)), c + V((math.cos(a) * .045, -r * 1.7, math.sin(a) * .045))], .012, n=4, samples=3); P.add(v, f, P.C('trim'), 'back')
+
+def back_heartwings(P):
+    """two big soft hearts for wings"""
+    for s in (1, -1):
+        for k, (r, x, y, rz, z, col) in enumerate(((.46, .56, 1.55, .62, 0, 'main'), (.3, .5, 1.02, 1.15, -.03, 'trim'))):
+            M = TRS((s * x, y, -.52 - z), (0, s * .32, -s * rz)); _heart(P, M, r, P.C(col), 'back', thick=.26); _heart(P, M @ TRS((0, .02, -.055)), r * .62, P.C('detail'), 'back', thick=.2); _heart(P, M @ TRS((0, .02, .055)), r * .62, P.C('detail'), 'back', thick=.2)
+    _heart(P, TRS((0, 1.3, -.5)), .13, P.C('detail'), 'back', glow=True, thick=.8)
+
+def back_rainbow(P):
+    """a rainbow from shoulder to shoulder, clouds at its ends"""
+    cols = ('#ff5a5a', '#ff9a3a', '#ffe14a', '#5ad07a', '#4aa8ff', '#9a6aff')
+    for i, cc in enumerate(cols):
+        r = .98 - .075 * i; v, f = sweep([V((math.cos(t) * r * .92, 1.12 + math.sin(t) * r * 1.42, -.6)) for t in [math.pi * k / 16 for k in range(17)]], .042, n=6, samples=34); P.add(v, f, P.C(cc), 'back', glow=True)
+    for s in (1, -1):
+        for x, y, r in ((.74, 1.08, .2), (.52, 1.04, .15), (.95, 1.05, .14), (.78, .95, .16), (.62, 1.18, .12)): v, f = blob((s * x, y, -.58), (r, r * .85, r * .8), 3); P.add(v, f, P.C('main'), 'back')
+    v, f = blob((0, 1.15, -.44), (.2, .1, .06), 3); P.add(v, f, P.C('trim'), 'back')
+    for s in (1, -1): v, f = sweep([V((s * .1, 1.15, -.46)), V((s * .5, 1.08, -.56))], .03, n=5, samples=5); P.add(v, f, P.C('trim'), 'back')
+
+def back_basket(P):
+    """a woven basket on the back, full of round things (eggs, apples, pumpkins)"""
+    c = V((0, .82, -.62)); weave = lambda q: P.C('main') if (int((q.y + 2) * 13) + int((math.atan2(q.z, q.x) + math.pi) / (TAU / 18))) % 2 == 0 else P.C('main', -.16)
+    v, f = lathe([(0, .0), (.02, .26), (.3, .34), (.52, .38), (.52, .33), (.4, .3), (.4, 0)], 36, .8, samples=30); P.add_split(v, f, weave, 'back', M=Matrix.Translation(c))
+    v, f = ring(.52, .375, .3, .04, n=6, samples=30); P.add(xform(v, Matrix.Translation(c)), f, P.C('main', -.25), 'back')
+    cols = ['trim', 'detail', '#ffffff', 'trim', 'detail', 'trim', 'detail']
+    for i, col in enumerate(cols):
+        a = i * 2.39996; r = .19 * (i > 0) + .02 * (i % 3); v, f = blob(c + V((math.cos(a) * r, .56 + .05 * ((i * 3) % 4) / 2 + (.09 if i == 0 else 0), math.sin(a) * r * .8)), (.115, .15, .115), 4); m = c.y + .58
+        P.add_split(v, f, (lambda q, col=col, m=m: P.C(col, .3) if abs(q.y - m - .03) < .025 else P.C(col)), 'back')
+    v, f = sweep([c + V((-.36, .5, 0)), c + V((-.3, .95, 0)), c + V((0, 1.12, 0)), c + V((.3, .95, 0)), c + V((.36, .5, 0))], .03, n=6, samples=20); P.add(v, f, P.C('main', -.1), 'back')
+    _straps(P, P.C('main', -.3))
+
+def back_butterflywings(P):
+    """big butterfly wings: main colour, dark edge, dots"""
+    up = [(0, 0), (.2, .5), (.52, .92), (.92, 1.02), (1.08, .8), (1.0, .42), (.62, .1), (.2, -.04)]; lo = [(0, 0), (.42, -.04), (.8, -.16), (.88, -.44), (.7, -.7), (.52, -.66), (.42, -.86), (.3, -.62), (.12, -.3)]
+    for s in (1, -1):
+        for out, z, y0 in ((up, 0, 1.36), (lo, -.04, 1.3)):
+            pts = [(q.x, q.y) for q in catmull([V((x, y, 0)) for x, y in out] + [V((out[0][0], out[0][1], 0))], 34)[:-1]]
+            cx = sum(p[0] for p in pts) / len(pts); cy = sum(p[1] for p in pts) / len(pts); M = TRS((s * .1, y0, -.48 + z), (0, s * .38, 0)) @ Matrix.Diagonal((s, 1, 1, 1))
+            ccw = sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(pts, pts[1:] + pts[:1])) > 0; pp = pts if ccw else pts[::-1]
+            fl = (lambda fs: fs) if s > 0 else (lambda fs: [tuple(reversed(x)) for x in fs])
+            v, f = pillow(pp, .018, .08); P.add(xform(v, M), fl(f), P.C('trim'), 'back')
+            inner = [(cx + (x - cx) * .8, cy + (y - cy) * .8) for x, y in pp]; v, f = pillow(inner, .034, .08); P.add(xform(v, M), fl(f), P.C('main'), 'back')
+            core = [(cx * .7 + (x - cx) * .42, cy * .7 + (y - cy) * .42) for x, y in pp]; v, f = pillow(core, .046, .08); P.add(xform(v, M), fl(f), P.C('detail'), 'back')
+            for k in range(0, len(pp), 3): x, y = pp[k]; q = V((cx + (x - cx) * .92, cy + (y - cy) * .92, 0)); (q.length > .3) and [P.add(xform(vv, M), ff, P.C('#ffffff'), 'back', glow=True) for vv, ff in [blob(q, (.028, .028, .03), 2)]]
+    v, f = blob((0, 1.28, -.47), (.07, .2, .07), 4); P.add(v, f, P.C('trim'), 'back')
+
+def back_surfboard(P):
+    """a surfboard slung across the back"""
+    M = TRS((0, 1.35, -.56), (.06, 0, .32)); out = [(math.sin(math.pi * t) ** .7 * .3, (t - .5) * 2.2) for t in [i / 14 for i in range(15)]]; pts = out + [(-x, y) for x, y in out[-2:0:-1]]
+    v, f = pillow(pts, .05, .04); P.add_split(v, f, lambda c: P.C('trim') if abs(c.x) < .035 or abs(c.y - .45) < .06 or abs(c.y + .5) < .05 else P.C('main'), 'back', M=M)
+    for k, a in enumerate([TAU * i / 5 + .3 for i in range(5)]): v, f = blob((math.cos(a) * .1, .05 + math.sin(a) * .1, -.05), (.075, .075, .025), 3); P.add(xform(v, M), f, P.C('detail'), 'back')
+    v, f = lathe([(0, .07), (.2, 0)], 4, .3); P.add(xform(v, M @ TRS((0, -.85, -.05), (-math.pi / 2, 0, 0))), f, P.C('detail'), 'back'); _straps(P, P.C('detail', -.2))
+
+def back_turkeytail(P):
+    """a proud fan of feathers"""
+    feather = lambda L, W: [(math.sin(math.pi * min(1, .06 + .9 * t)) ** .6 * W * (.45 + .55 * t) * e, t * L) for e, ts in ((1, [i / 9 for i in range(10)]), (-1, [1 - i / 9 for i in range(1, 9)])) for t in ts]
+    for j, (n, L, z, W) in enumerate(((11, 1.15, -.6, .17), (9, .86, -.56, .15), (7, .56, -.52, .12))):
+        for i in range(n):
+            a = -1.62 + 3.24 * i / (n - 1); v, f = pillow(feather(L, W), .016, .09)
+            P.add_split(v, f, lambda c, L=L, j=j: P.C('detail') if c.y > L * .9 else P.C('trim') if c.y > L * .74 else P.C('detail', -.1) if c.y > L * .66 else P.C('main', -.08 * j), 'back', M=TRS((0, .98, z), (-.12, 0, -a)))
+    v, f = blob((0, .98, -.47), (.17, .17, .1), 4); P.add(v, f, P.C('main', -.2), 'back')
+
+def back_cornucopia(P):
+    """a horn of plenty with fruit spilling over the shoulder"""
+    path = catmull([V((-.28, 1.62, -.52)), V((-.08, 1.42, -.62)), V((.14, 1.14, -.64)), V((.3, .86, -.58)), V((.56, .8, -.5)), V((.6, 1.02, -.46))], 41); n = len(path) - 1
+    v, f = sweep(path, lambda t: .32 * (1 - t) ** .85 + .02, n=18, samples=30); P.add_split(v, f, lambda c: P.C('main') if min(range(n + 1), key=lambda k: (path[k] - c).length) // 3 % 2 == 0 else P.C('main', -.18), 'back')
+    d = (path[0] - path[2]).normalized(); v, f = ring(0, .32, .32, .045, n=7, samples=28); P.add(xform(v, at(frame_from(d, V((0, 0, 1))), path[0])), f, P.C('main', -.28), 'back')
+    for x, y, z, r, col in ((0, .1, 0, .14, 'trim'), (.16, .02, .05, .12, 'detail'), (-.14, .02, .08, .12, '#7ab83a'), (.02, .0, -.17, .12, '#8a3a7a'), (-.08, .0, .2, .1, 'trim'), (.1, .15, -.1, .1, 'detail')):
+        v, f = blob((x, y, z), (r, r, r), 4); P.add(xform(v, at(frame_from(d, V((0, 0, 1))), path[0])), f, P.C(col), 'back')
+    for a in (.4, 2.4, 4.5):
+        v, f = blob((0, .12, 0), (.07, .14, .02), 3); P.add(xform(v, at(frame_from(d, V((0, 0, 1))), path[0]) @ TRS((math.cos(a) * .24, .02, math.sin(a) * .24), (math.sin(a) * 1.0, 0, -math.cos(a) * 1.0))), f, P.C('#4a9a3a'), 'back')
+    _straps(P, P.C('main', -.35))
+
+def hat_mushroom(P):
+    """a big spotted toadstool cap"""
+    M = piv((-.12, 0, .06), (0, 2.4, 0)); v, f = lathe([(2.5, .62), (2.42, .98), (2.36, 1.1), (2.42, 1.16), (2.62, 1.08), (2.86, .82), (3.02, .45), (3.07, 0)], 36, .97, cz=-.02, samples=36); P.add_split(v, f, lambda c: P.C('main') if c.y > 2.45 or math.hypot(c.x, c.z) > 1.12 else P.C('trim'), 'head', M=M)
+    for i in range(13):
+        t = i / 13; a = i * 2.39996; r = .16 + .86 * math.sqrt(t); y = next(y0 + (y1 - y0) * (r - r0) / (r1 - r0) for (r0, y0), (r1, y1) in (((0, 3.085), (.45, 3.035)), ((.45, 3.035), (.82, 2.875)), ((.82, 2.875), (1.2, 2.5))) if r <= r1); n = V((math.cos(a) * r * .9, .75, math.sin(a) * r * .9)).normalized(); s = .13 if i % 3 == 0 else .085
+        v, f = blob((0, 0, 0), (s, .035, s), 3); P.add(xform(v, M @ at(frame_from(n, V((0, .01, 1))), V((math.cos(a) * r, y, -.02 + math.sin(a) * r * .97)))), f, P.C('detail' if i % 2 else 'trim'), 'head', glow=(i % 2 == 1))
+    for i in range(18): a = TAU * i / 18; v, f = sweep([M @ V((math.cos(a) * .64, 2.5, math.sin(a) * .62)), M @ V((math.cos(a) * 1.04, 2.39, math.sin(a) * 1.0))], .012, n=4, samples=3); P.add(v, f, P.C('trim', -.18), 'head')
+
+def back_globe(P):
+    """a small planet with land, clouds and a ring road for the moon"""
+    c = V((0, 1.62, -.86)); R = .46; land = (((.3, .5, -.8), .42), ((-.5, .1, -.7), .36), ((.62, -.35, -.5), .33), ((-.2, -.6, -.7), .3), ((-.85, .35, .1), .4), ((.9, .3, .1), .3), ((0, .95, .1), .34), ((.1, .15, .95), .45))
+    lz = [(V(d).normalized(), r) for d, r in land]; v, f = blob((0, 0, 0), (R, R, R), 5)
+    def slot(p):
+        d = p.normalized(); w = .06 * math.sin(d.x * 11 + d.y * 7) + .05 * math.sin(d.y * 13 - d.z * 9); return P.C('trim') if any((d - q).length < r + w for q, r in lz) else P.C('main')
+    P.add_split(xform(v, Matrix.Translation(c)), f, lambda p: slot(p - c), 'back')
+    for d, s in (((.5, .75, -.6), .13), ((-.75, .5, -.55), .11), ((.1, -.2, -1.05), .14), ((-.5, -.7, -.5), .1), ((.95, -.05, -.4), .1)):
+        q = V(d).normalized() * R * 1.08; t = q.cross(V((0, 1, 0))).normalized()
+        for k in (-1, 0, 1): v, f = blob(c + q + t * k * s * .7, (s * (.62 if k else .8), s * (.4 if k else .55), s * .5), 3); P.add(v, f, P.C('detail'), 'back')
+    pts = [c + V((math.cos(a) * R * 1.45, math.sin(a) * R * .38, math.sin(a) * R * 1.35)) for a in [TAU * i / 30 for i in range(30)]]; v, f = sweep(pts, .012, n=4, samples=44, closed=True); P.add(v, f, P.C('detail'), 'back', glow=True)
+    v, f = blob(pts[4], (.085, .085, .085), 4); P.add(v, f, P.C('#fff0b8'), 'back', glow=True); v, f = sweep([V((0, 1.12, -.4)), V((0, 1.1, -.6)), c - V((0, R * .92, 0))], .045, n=6, samples=8); P.add(v, f, P.C('main', -.3), 'back'); _straps(P, P.C('main', -.3))
+
+def back_crescent(P):
+    """a crescent moon rising behind the shoulders, stars on threads"""
+    c = V((0, 1.72, -.72)); R = 1.06; n = 26; outer = [(math.cos(a) * R, math.sin(a) * R) for a in [math.radians(205 + 230 * (i / n)) * 1 for i in range(n + 1)]]
+    # a crescent open to the top: big arc below, smaller arc cut out above
+    outer = [(math.sin(a) * R, -math.cos(a) * R) for a in [math.radians(-128 + 256 * i / n) for i in range(n + 1)]]; e = outer[-1]; q = .36; r2 = math.hypot(e[0], e[1] - q); a2 = math.atan2(e[0], -(e[1] - q))
+    inner = [(math.sin(a) * r2, q - math.cos(a) * r2) for a in [a2 - 2 * a2 * i / n for i in range(1, n)]]
+    v, f = pillow(outer + inner, .11, .16); P.add_split(xform(v, TRS(tuple(c), (-.08, 0, .22))), f, lambda p: P.C('main'), 'back', glow=True)
+    for a, s in ((-.9, .085), (-.2, .06), (.35, .095), (.95, .06)): d = V((math.sin(a) * .83, -math.cos(a) * .83, -.1)); v, f = blob(TRS(tuple(c), (-.08, 0, .22)) @ d, (s, s, .035), 3); P.add(v, f, P.C('main', -.14), 'back')
+    star = lambda r: [((r if i % 2 == 0 else r * .45) * math.sin(TAU * i / 10), (r if i % 2 == 0 else r * .45) * math.cos(TAU * i / 10)) for i in range(10)][::-1]
+    for x, y, r, col in ((.05, 2.72, .15, 'detail'), (-.42, 2.45, .1, 'trim'), (.42, 2.35, .11, 'trim'), (-.15, 2.12, .08, 'detail')): v, f = pillow(star(r), .035, .05); P.add(xform(v, TRS((x, y, -.74), (0, 0, x))), f, P.C(col), 'back', glow=True)
+    v, f = sweep([V((0, 1.15, -.42)), V((0, .92, -.62))], .05, n=6, samples=5); P.add(v, f, P.C('trim'), 'back'); _straps(P, P.C('trim', -.1))
+
 PARTS = {k: v for k, v in globals().items() if k.split('_')[0] in ('hair', 'hat', 'face', 'top', 'bottoms', 'shoes', 'back', 'neck') and callable(v) and '_' in k
          and k not in ('hair_cap', 'face_eyes')}
 
@@ -2381,6 +2665,57 @@ SAMPLE_LOOKS = {
     'fac_hub':    dict(hair='hair_ponytail', hairColour='#f4e4b0', skin='#7d5032', hat='fac_hub_hat', face=None, top='fac_hub_top', bottoms='bottoms_trousers', shoes='shoes_boots', back='fac_hub_back', neck='fac_hub_neck'),
     'fac_banner': dict(hair='hair_short', hairColour='#5a3a2a', skin='#f1c29a', hat=None, face=None, top='fac_arcane_top', bottoms='bottoms_trousers', shoes='shoes_boots', back='fac_arcane_banner', neck='fac_arcane_neck'),
     'bat':    dict(hair='hair_bob', hairColour='#a956f0', hat='hat_batears', top='top_tee', bottoms='bottoms_stripes', shoes='shoes_boots', back='back_batwings', neck=None),
+    # a look per land for each holiday (docs/HOLIDAYS.md): --looks ny_gloom,ny_dragon ...
+    'ny_gloom': dict(hair='hair_long', hairColour='#2a1d18', skin='#f1c29a', hat='ny_gloom_a', face=None, back='ny_gloom_b', neck=None, top='top_hoodie', shoes='ny_all_g', bottoms='ny_all_w'),
+    'ny_dragon': dict(hair='hair_braids', hairColour='#c98a4a', skin='#e0a878', hat='ny_dragon_b', face=None, back='ny_dragon_a', neck=None, top='top_hoodie', shoes='ny_all_g', bottoms='ny_all_w'),
+    'ny_arcane': dict(hair='hair_bun', hairColour='#b8442a', skin='#ffe0c8', hat='ny_arcane_a', face=None, back=None, neck=None, top='ny_arcane_b', shoes='ny_all_g', bottoms='ny_all_w'),
+    'ny_pixel': dict(hair='hair_spiky', hairColour='#3d8ef0', skin='#a46c44', hat=None, face='ny_pixel_a', back=None, neck=None, top='ny_pixel_b', shoes='ny_all_g', bottoms='ny_all_w'),
+    'ny_hub': dict(hair='hair_curly', hairColour='#2a1d18', skin='#7d5032', hat='ny_hub_a', face=None, back='ny_hub_b', neck=None, top='top_hoodie', shoes='ny_all_g', bottoms='ny_all_w'),
+    'lun_gloom': dict(hair='hair_braids', hairColour='#c98a4a', skin='#e0a878', hat=None, face='lun_gloom_b', back='lun_gloom_a', neck=None, top='top_hoodie', shoes='lun_all_g', bottoms='lun_all_w'),
+    'lun_dragon': dict(hair='hair_bun', hairColour='#b8442a', skin='#ffe0c8', hat='lun_dragon_a', face=None, back=None, neck=None, top='lun_dragon_b', shoes='lun_all_g', bottoms='lun_all_w'),
+    'lun_arcane': dict(hair='hair_spiky', hairColour='#3d8ef0', skin='#a46c44', hat=None, face=None, back=None, neck='lun_arcane_a', top='lun_arcane_b', shoes='lun_all_g', bottoms='lun_all_w'),
+    'lun_pixel': dict(hair='hair_curly', hairColour='#2a1d18', skin='#7d5032', hat='lun_pixel_a', face=None, back='lun_pixel_b', neck=None, top='top_hoodie', shoes='lun_all_g', bottoms='lun_all_w'),
+    'lun_hub': dict(hair='hair_long', hairColour='#2a1d18', skin='#f1c29a', hat='lun_hub_a', face=None, back='lun_hub_b', neck=None, top='top_hoodie', shoes='lun_all_g', bottoms='lun_all_w'),
+    'val_gloom': dict(hair='hair_bun', hairColour='#b8442a', skin='#ffe0c8', hat=None, face=None, back='val_gloom_a', neck=None, top='val_gloom_b', shoes='val_all_g', bottoms='val_all_w'),
+    'val_dragon': dict(hair='hair_spiky', hairColour='#3d8ef0', skin='#a46c44', hat='val_dragon_a', face=None, back='val_dragon_b', neck=None, top='top_hoodie', shoes='val_all_g', bottoms='val_all_w'),
+    'val_arcane': dict(hair='hair_curly', hairColour='#2a1d18', skin='#7d5032', hat='val_arcane_a', face=None, back='val_arcane_b', neck=None, top='top_hoodie', shoes='val_all_g', bottoms='val_all_w'),
+    'val_pixel': dict(hair='hair_long', hairColour='#2a1d18', skin='#f1c29a', hat=None, face=None, back='val_pixel_b', neck=None, top='val_pixel_a', shoes='val_all_g', bottoms='val_all_w'),
+    'val_hub': dict(hair='hair_braids', hairColour='#c98a4a', skin='#e0a878', hat='val_hub_a', face=None, back='val_hub_b', neck=None, top='top_hoodie', shoes='val_all_g', bottoms='val_all_w'),
+    'clo_gloom': dict(hair='hair_spiky', hairColour='#3d8ef0', skin='#a46c44', hat='clo_gloom_a', face=None, back=None, neck='clo_gloom_b', top='top_hoodie', shoes='clo_all_g', bottoms='clo_all_w'),
+    'clo_dragon': dict(hair='hair_curly', hairColour='#2a1d18', skin='#7d5032', hat='clo_dragon_a', face=None, back=None, neck=None, top='clo_dragon_b', shoes='clo_all_g', bottoms='clo_all_w'),
+    'clo_arcane': dict(hair='hair_long', hairColour='#2a1d18', skin='#f1c29a', hat='clo_arcane_a', face=None, back='clo_arcane_b', neck=None, top='top_hoodie', shoes='clo_all_g', bottoms='clo_all_w'),
+    'clo_pixel': dict(hair='hair_braids', hairColour='#c98a4a', skin='#e0a878', hat=None, face='clo_pixel_a', back='clo_pixel_b', neck=None, top='top_hoodie', shoes='clo_all_g', bottoms='clo_all_w'),
+    'clo_hub': dict(hair='hair_bun', hairColour='#b8442a', skin='#ffe0c8', hat='clo_hub_a', face=None, back='clo_hub_b', neck=None, top='top_hoodie', shoes='clo_all_g', bottoms='clo_all_w'),
+    'spr_gloom': dict(hair='hair_curly', hairColour='#2a1d18', skin='#7d5032', hat='spr_gloom_a', face=None, back=None, neck=None, top='spr_gloom_b', shoes='spr_all_g', bottoms='spr_all_w'),
+    'spr_dragon': dict(hair='hair_long', hairColour='#2a1d18', skin='#f1c29a', hat=None, face=None, back='spr_dragon_a', neck=None, top='spr_dragon_b', shoes='spr_all_g', bottoms='spr_all_w'),
+    'spr_arcane': dict(hair='hair_braids', hairColour='#c98a4a', skin='#e0a878', hat='spr_arcane_a', face=None, back=None, neck=None, top='spr_arcane_b', shoes='spr_all_g', bottoms='spr_all_w'),
+    'spr_pixel': dict(hair='hair_bun', hairColour='#b8442a', skin='#ffe0c8', hat='spr_pixel_a', face=None, back=None, neck=None, top='spr_pixel_b', shoes='spr_all_g', bottoms='spr_all_w'),
+    'spr_hub': dict(hair='hair_spiky', hairColour='#3d8ef0', skin='#a46c44', hat='spr_hub_a', face=None, back='spr_hub_b', neck=None, top='top_hoodie', shoes='spr_all_g', bottoms='spr_all_w'),
+    'ear_gloom': dict(hair='hair_long', hairColour='#2a1d18', skin='#f1c29a', hat='ear_gloom_a', face=None, back=None, neck=None, top='ear_gloom_b', shoes='ear_all_g', bottoms='ear_all_w'),
+    'ear_dragon': dict(hair='hair_braids', hairColour='#c98a4a', skin='#e0a878', hat=None, face=None, back='ear_dragon_a', neck=None, top='ear_dragon_b', shoes='ear_all_g', bottoms='ear_all_w'),
+    'ear_arcane': dict(hair='hair_bun', hairColour='#b8442a', skin='#ffe0c8', hat='ear_arcane_a', face=None, back='ear_arcane_b', neck=None, top='top_hoodie', shoes='ear_all_g', bottoms='ear_all_w'),
+    'ear_pixel': dict(hair='hair_spiky', hairColour='#3d8ef0', skin='#a46c44', hat='ear_pixel_b', face=None, back='ear_pixel_a', neck=None, top='top_hoodie', shoes='ear_all_g', bottoms='ear_all_w'),
+    'ear_hub': dict(hair='hair_curly', hairColour='#2a1d18', skin='#7d5032', hat='ear_hub_a', face=None, back='ear_hub_b', neck=None, top='top_hoodie', shoes='ear_all_g', bottoms='ear_all_w'),
+    'sum_gloom': dict(hair='hair_braids', hairColour='#c98a4a', skin='#e0a878', hat='sum_gloom_b', face=None, back=None, neck=None, top='sum_gloom_a', shoes='sum_all_g', bottoms='sum_all_w'),
+    'sum_dragon': dict(hair='hair_bun', hairColour='#b8442a', skin='#ffe0c8', hat=None, face='sum_dragon_b', back='sum_dragon_a', neck=None, top='top_hoodie', shoes='sum_all_g', bottoms='sum_all_w'),
+    'sum_arcane': dict(hair='hair_spiky', hairColour='#3d8ef0', skin='#a46c44', hat='sum_arcane_a', face=None, back='sum_arcane_b', neck=None, top='top_hoodie', shoes='sum_all_g', bottoms='sum_all_w'),
+    'sum_pixel': dict(hair='hair_curly', hairColour='#2a1d18', skin='#7d5032', hat=None, face='sum_pixel_a', back='sum_pixel_b', neck=None, top='top_hoodie', shoes='sum_all_g', bottoms='sum_all_w'),
+    'sum_hub': dict(hair='hair_long', hairColour='#2a1d18', skin='#f1c29a', hat='sum_hub_a', face=None, back='sum_hub_b', neck=None, top='top_hoodie', shoes='sum_all_g', bottoms='sum_all_w'),
+    'moo_gloom': dict(hair='hair_bun', hairColour='#b8442a', skin='#ffe0c8', hat='moo_gloom_b', face=None, back='moo_gloom_a', neck=None, top='top_hoodie', shoes='moo_all_g', bottoms='moo_all_w'),
+    'moo_dragon': dict(hair='hair_spiky', hairColour='#3d8ef0', skin='#a46c44', hat=None, face=None, back='moo_dragon_a', neck=None, top='moo_dragon_b', shoes='moo_all_g', bottoms='moo_all_w'),
+    'moo_arcane': dict(hair='hair_curly', hairColour='#2a1d18', skin='#7d5032', hat='moo_arcane_a', face=None, back='moo_arcane_b', neck=None, top='top_hoodie', shoes='moo_all_g', bottoms='moo_all_w'),
+    'moo_pixel': dict(hair='hair_long', hairColour='#2a1d18', skin='#f1c29a', hat=None, face=None, back='moo_pixel_a', neck=None, top='moo_pixel_b', shoes='moo_all_g', bottoms='moo_all_w'),
+    'moo_hub': dict(hair='hair_braids', hairColour='#c98a4a', skin='#e0a878', hat='moo_hub_a', face=None, back='moo_hub_b', neck=None, top='top_hoodie', shoes='moo_all_g', bottoms='moo_all_w'),
+    'hal_gloom': dict(hair='hair_spiky', hairColour='#3d8ef0', skin='#a46c44', hat='hal_gloom_a', face=None, back='hal_gloom_b', neck=None, top='top_hoodie', shoes='hal_all_g', bottoms='hal_all_w'),
+    'hal_dragon': dict(hair='hair_curly', hairColour='#2a1d18', skin='#7d5032', hat='hal_dragon_a', face=None, back='hal_dragon_b', neck=None, top='top_hoodie', shoes='hal_all_g', bottoms='hal_all_w'),
+    'hal_arcane': dict(hair='hair_long', hairColour='#2a1d18', skin='#f1c29a', hat='hal_arcane_a', face=None, back='hal_arcane_b', neck=None, top='top_hoodie', shoes='hal_all_g', bottoms='hal_all_w'),
+    'hal_pixel': dict(hair='hair_braids', hairColour='#c98a4a', skin='#e0a878', hat=None, face=None, back='hal_pixel_a', neck=None, top='hal_pixel_b', shoes='hal_all_g', bottoms='hal_all_w'),
+    'hal_hub': dict(hair='hair_bun', hairColour='#b8442a', skin='#ffe0c8', hat='hal_hub_a', face=None, back='hal_hub_b', neck=None, top='top_hoodie', shoes='hal_all_g', bottoms='hal_all_w'),
+    'har_gloom': dict(hair='hair_curly', hairColour='#2a1d18', skin='#7d5032', hat='har_gloom_a', face=None, back=None, neck=None, top='har_gloom_b', shoes='har_all_g', bottoms='har_all_w'),
+    'har_dragon': dict(hair='hair_long', hairColour='#2a1d18', skin='#f1c29a', hat='har_dragon_b', face=None, back='har_dragon_a', neck=None, top='top_hoodie', shoes='har_all_g', bottoms='har_all_w'),
+    'har_arcane': dict(hair='hair_braids', hairColour='#c98a4a', skin='#e0a878', hat='har_arcane_a', face=None, back='har_arcane_b', neck=None, top='top_hoodie', shoes='har_all_g', bottoms='har_all_w'),
+    'har_pixel': dict(hair='hair_bun', hairColour='#b8442a', skin='#ffe0c8', hat='har_pixel_a', face=None, back=None, neck=None, top='har_pixel_b', shoes='har_all_g', bottoms='har_all_w'),
+    'har_hub': dict(hair='hair_spiky', hairColour='#3d8ef0', skin='#a46c44', hat='har_hub_a', face=None, back='har_hub_b', neck=None, top='top_hoodie', shoes='har_all_g', bottoms='har_all_w'),
 }
 
 def full_look(data, look, faction):

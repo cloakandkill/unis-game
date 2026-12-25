@@ -14,11 +14,11 @@
    game.js only calls: init, repair, the boost functions above,
    worldFrame, menuRow, openEvents, devHtml, devWire, diagRows.
    ===================================================================== */
-import * as HOL from './holidays.js?v=20261224.2353';   // holiday events (js/holidays-data.js, docs/HOLIDAYS.md)
-import * as OUT from './outfits.js?v=20261224.2353';
-import * as EVO from './evolve.js?v=20261224.2353';
+import * as HOL from './holidays.js?v=20261225.0001';   // holiday events (js/holidays-data.js, docs/HOLIDAYS.md)
+import * as OUT from './outfits.js?v=20261225.0001';
+import * as EVO from './evolve.js?v=20261225.0001';
 import * as THREE from 'three';
-import { glowSprite, sparkTexture, chestModel, disposeTree, ringMesh, toonMat, outlineMat } from './models.js?v=20261224.2353';
+import { glowSprite, sparkTexture, chestModel, disposeTree, ringMesh, toonMat, outlineMat } from './models.js?v=20261225.0001';
 
 const SET = Object.assign({ seed: 'epic-events-1', windowUTC: [12, 4], perDay: [3, 5], minGapMinutes: 20, stepMinutes: 5, enabled: true },
   typeof EVENT_SETTINGS !== 'undefined' ? EVENT_SETTINGS : {});
@@ -323,6 +323,15 @@ const ICON = {
   crown: '<path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z"/>',
   star: '<path d="M12 2l3 7 7 .6-5.3 4.7 1.6 7.2L12 17.8 5.7 21.5l1.6-7.2L2 9.6 9 9z"/>',
   snow: '<path d="M11 1h2v5l3-2 1 1.700-4 2.700v2.600l2.300-1.300.3-4.800 2 .1-.2 3.600L21.600 6l1 1.700-4.300 2.500 3.200 1.600-.9 1.800-4.300-2.200L14 12.700l2.300 1.300 4.300-2.200.9 1.800-3.200 1.600 4.300 2.500-1 1.700-4.200-2.500.2 3.600-2 .1-.3-4.800-2.300-1.300v2.600l4 2.700-1 1.700-3-2v5h-2v-5l-3 2-1-1.700 4-2.700v-2.600l-2.300 1.300-.3 4.800-2-.1.2-3.600-4.200 2.500-1-1.700 4.300-2.500-3.200-1.600.9-1.800L7.700 14l2.300-1.300-2.300-1.400-4.300 2.200-.9-1.800 3.200-1.600L1.400 7.700l1-1.700 4.200 2.500-.2-3.600 2-.1.3 4.800L11 10.900V8.400L7 5.700 8 4l3 2z"/>',
+  clock: '<path fill-rule="evenodd" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM11 6h2v5.600l3.600 2.100-1 1.700L11 12.700z"/>',
+  lantern: '<path d="M11 1h2v2h3v2h1c3 2 4 4 4 7s-1 5-4 7h-1v1h-3v3h-2v-3H8v-1H7c-3-2-4-4-4-7s1-5 4-7h1V3h3zM8 7c-1 3-1 7 0 10h1.500c-1-3-1-7 0-10zM14.500 7c1 3 1 7 0 10H16c1-3 1-7 0-10z" fill-rule="evenodd"/>',
+  heart: '<path d="M12 21C5 15.500 2 12 2 8a5 5 0 0 1 10-1.500A5 5 0 0 1 22 8c0 4-3 7.500-10 13z"/>',
+  clover: '<path d="M12 11C9 10 6.500 8 7 5.500 7.400 3 10.500 2.800 12 5c1.500-2.200 4.600-2 5 .5.5 2.500-2 4.500-5 5.500 1-3 3-5.500 5.500-5 2.500.4 2.700 3.500.5 5 2.200 1.500 2 4.600-.5 5-2 .4-3.900-1.200-5-3.500.2 3.500 1.200 6 3 8.500l-2 1c-2-2.500-2.700-6-2.500-9.500C10 14.800 8.500 16.400 6.500 16c-2.500-.4-2.700-3.500-.5-5-2.200-1.500-2-4.600.5-5C9 5.500 11 8 12 11z"/>',
+  egg: '<path fill-rule="evenodd" d="M12 2c4 0 7.500 6 7.500 11.500a7.500 7.500 0 0 1-15 0C4.500 8 8 2 12 2zM6.300 11l2 1.800 1.900-1.800 1.800 1.800 1.900-1.800 1.900 1.800 2-1.800.2 2.400-2.200 2-1.900-1.800-1.900 1.800-1.800-1.800-1.900 1.800-2.200-2z"/>',
+  leaf: '<path d="M21 3C10 3 4 8 4 15c0 1 .1 2 .5 3L3 21l1.700 1 1.700-3c6 2.500 14-1.500 14.600-16zM7 16c2-4 5-6.500 9-8-3 2.500-6 5-8 8.500z" fill-rule="evenodd"/>',
+  sun: '<path d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM11 1h2v4h-2zM11 19h2v4h-2zM1 11h4v2H1zM19 11h4v2h-4zM4.900 3.500l2.800 2.800-1.400 1.400L3.500 4.900zM17.700 16.300l2.800 2.800-1.400 1.400-2.800-2.800zM19.100 3.500l1.400 1.400-2.800 2.800-1.400-1.400zM6.300 16.300l1.400 1.400-2.800 2.800-1.400-1.400z"/>',
+  pumpkin: '<path fill-rule="evenodd" d="M11 2h3l-1 4c1-.6 2.200-.8 3.500-.6C20.500 6 22 9.500 22 13.500c0 5-2.500 8-5.500 8-1.500 0-3-.5-4.500-.5s-3 .5-4.500.5c-3 0-5.500-3-5.500-8C2 9.500 3.500 6 7.500 5.400c1.200-.2 2.400 0 3.400.6zM6 13h4L8 9.500zM14 13h4l-2-3.500zM6 15.500c3.500 3.500 8.500 3.500 12 0l-2 .3-1 1-1.500-1-1.500 1.200-1.500-1.200-1.500 1-1-1z"/>',
+  acorn: '<path d="M11 1h2v3c4.500 0 8 2.200 8 5v1.500H3V9c0-2.800 3.500-5 8-5zM5 12h14c0 5-3 8.500-7 11-4-2.500-7-6-7-11z"/>',
   laurel: '<path d="M12 21c-5-2-8-7-7-14 2 4 4 6 7 7 3-1 5-3 7-7 1 7-2 12-7 14z"/>',
 };
 export function icon(name, size = 20, colour = 'currentColor') {
@@ -413,6 +422,8 @@ export function describe(type) {
 }
 /* a holiday's card: its five Unis, tasks and outfit pieces */
 function holidayCard(r, t) {
+  if (!HOL.revealed(r.id, t)) return `<div class="evCard hoCard" style="--ec:${r.type.colour};--ec2:${r.type.colour2 || r.type.colour}"><h3>${icon(r.type.icon, 24, '#fff')} ${esc(r.type.name)}</h3><div class="evMeta">${esc(HOL.spanText(r))} · everywhere · in ${until(r.start - t)}</div>
+    <p>${HOL.unisOf(r.id).length} new Unis, one per land, and ${(r.type.outfits || []).length} outfit pieces. What they look like is a surprise until the first day!</p></div>`;
   const T = r.type, s = X?.S?.(), live = r.start <= t && r.end > t, unis = HOL.unisOf(r.id), pieces = T.outfits || [], have = pieces.filter((o) => OUT.owns(o.id)).length;
   const pic = (u) => { const line = EVO.lineOf(u.id), got = s && line.some((f) => EVO.owned(s, f.id)), met = got || (s && line.some((f) => EVO.known(s, f.id))); return `<div class="hoUni${got ? '' : met ? ' seen' : ' un'}">${typeof ART !== 'undefined' ? ART.uni(u, { size: 62, noMarker: true }) : ''}<b>${met || live ? esc(u.name) : '???'}</b><small>${esc(landName(u.land))}</small></div>`; };
   const tasks = live ? (T.tasks || []).map((task) => { const p = taskProgress(r, task), own = task.outfit && OUT.owns(task.outfit) && !p.done; return `<div class="evTask${p.done ? ' ok' : ''}">${task.outfit ? OUT.iconHtml(OUT.item(task.outfit), 0, 34) : ''}<div style="flex:1;min-width:0">${p.done ? '✓ ' : ''}${esc(task.desc)}<div style="font-size:12px;opacity:.9">${esc(rewardText(task.reward, own ? null : task.outfit))}</div>${p.done ? '' : `<div class="bar"><i style="width:${Math.min(100, p.value / p.goal * 100)}%"></i></div><div style="font-size:12px;opacity:.85">${p.value} / ${p.goal}</div>`}</div></div>`; }).join('') : '';

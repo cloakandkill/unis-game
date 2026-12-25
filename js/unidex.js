@@ -13,9 +13,9 @@
    game.js calls: init(ctx), show(); anything drawn by EVO.lineHtml becomes
    tappable with bindLine(element).
    ===================================================================== */
-import * as EVO from './evolve.js?v=20261224.2353';
-import * as HOL from './holidays.js?v=20261224.2353';
-import * as UB from './unibox.js?v=20261224.2353';
+import * as EVO from './evolve.js?v=20261225.0001';
+import * as HOL from './holidays.js?v=20261225.0001';
+import * as UB from './unibox.js?v=20261225.0001';
 
 const D = typeof UNIDEX !== 'undefined' ? UNIDEX : {};
 let X = null;
@@ -46,11 +46,11 @@ export function show() {
   const all = lands.flatMap((L) => [...L.lines.flat(), ...L.singles]);
   const count = (L) => { const l = [...L.lines.flat(), ...L.singles]; return `${got(l)}/${l.length}`; };
   const sum = (d) => { const l = d.lands.flatMap((L) => [...L.lines.flat(), ...L.singles]); return `${got(l)}/${l.length}`; };
-  const seasons = EVO.dexSeasons().filter((L) => L.lines.length), t = X.now(), on = (L) => HOL.isOn(L.id, t); seasons.sort((a, b) => on(b) - on(a));   // a holiday that's on comes first
+  const t = X.now(), seasons = EVO.dexSeasons().filter((L) => L.lines.length && (HOL.revealed(L.id, t) || L.lines.flat().some((sp) => EVO.known(S, sp.id)))), on = (L) => HOL.isOn(L.id, t); seasons.sort((a, b) => on(b) - on(a));   // a holiday that's on comes first
   const sAll = seasons.flatMap((L) => L.lines.flat());
   const body = X.openSheet(`Unidex · ${got(all)}/${all.length}`, `<div class="dxTop">${sets.map((d) => (sets.length > 1 && d.title ? `<button data-land="${d.id}" class="set">${esc(d.title)}<small>${sum(d)}</small></button>` : '') + d.lands.map((L) => `<button data-land="${d.id}_${L.id}" style="border-color:${LANDS[L.id].colour}">${esc(LANDS[L.id].name)}<small>${count(L)}</small></button>`).join('')).join('')}${seasons.length ? `<button data-land="season" style="border-color:${seasons[0].holiday.colour}">Seasonal<small>${got(sAll)}/${sAll.length}</small></button>` : ''}</div>
     <div id="dxAll">${sets.map((d) => (d.title ? `<h3 class="dxSet" id="dx_${d.id}"><span>${esc(d.title)}</span><small>${sum(d)}</small></h3>` : '') + d.lands.map((L) => `<section class="dxLand" id="dx_${d.id}_${L.id}"><h4 style="color:${LANDS[L.id].colour}"><span>${esc(LANDS[L.id].name)}</span><span>${count(L)}</span></h4><div class="dxLines">${L.lines.map((l) => row(l)).join('')}</div>${L.singles.length ? `<h4><span>${esc(D.singles || "Don't evolve")}</span></h4><div class="dxLines">${row(L.singles, true)}</div>` : ''}</section>`).join('')).join('')}
-    ${seasons.length ? `<section class="dxLand" id="dx_season"><h4><span>${esc(D.seasonal || 'Seasonal Unis')}</span><span>${got(sAll)}/${sAll.length}</span></h4><p class="note" style="margin-top:0">They come only during their holiday event and are counted apart, so your Unidex can be complete without them.</p>${seasons.map((L) => `<h4 style="color:${L.holiday.colour}"><span>${esc(L.holiday.name)}<small style="display:block;font-weight:600;color:var(--mute)">${esc(HOL.whenText(L.id, t))}</small></span><span>${count(L)}</span></h4><div class="dxLines s4">${L.lines.map((l) => row(l)).join('')}</div>`).join('')}</section>` : ''}</div>
+    ${seasons.length ? `<section class="dxLand" id="dx_season"><h4><span>${esc(D.seasonal || 'Seasonal Unis')}</span><span>${got(sAll)}/${sAll.length}</span></h4><p class="note" style="margin-top:0">They come only during their holiday event and are counted apart, so your Unidex can be complete without them. New ones appear here when their holiday starts.</p>${seasons.map((L) => `<h4 style="color:${L.holiday.colour}"><span>${esc(L.holiday.name)}<small style="display:block;font-weight:600;color:var(--mute)">${esc(HOL.whenText(L.id, t))}</small></span><span>${count(L)}</span></h4><div class="dxLines s4">${L.lines.map((l) => row(l)).join('')}</div>`).join('')}</section>` : ''}</div>
     <p class="note">Each row is one evolution line, first form to final form. Grey: seen, not caught yet. Gold frame: you've had every form. ${ART.shinyBadge(14)} You've had a shiny one.</p>`);
   body.querySelectorAll('[data-land]').forEach((b) => b.onclick = () => { const sc = body.closest('.body') || body, el = body.querySelector('#dx_' + b.dataset.land); if (el) sc.scrollTop += el.getBoundingClientRect().top - sc.getBoundingClientRect().top - (body.querySelector('.dxTop')?.offsetHeight || 0); });
   body.querySelector('#dxAll').onclick = (e) => { const c = e.target.closest?.('[data-sid]'); if (c) entry(c.dataset.sid); };

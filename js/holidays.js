@@ -14,7 +14,7 @@
    ===================================================================== */
 import * as THREE from 'three';
 
-const SET = Object.assign({ on: true, timeZone: 'America/New_York', parkShare: {}, outsideShare: .2, outsideWeights: {}, outsideOwnLand: 2, keepTiers: [], giftShare: .4, pieceChance: .5, piecePity: 2, sameLandPiece: 3, breedOnlyDuring: true, marker: true },
+const SET = Object.assign({ on: true, timeZone: 'America/New_York', parkShare: {}, outsideShare: .2, outsideWeights: {}, outsideOwnLand: 2, keepTiers: [], giftShare: .4, pieceChance: .5, piecePity: 2, sameLandPiece: 3, breedOnlyDuring: true, firstDay: '2026-12-15', secretUntilStart: true, marker: true },
   typeof HOLIDAY_SETTINGS !== 'undefined' ? HOLIDAY_SETTINGS : {});
 export const LIST = typeof HOLIDAYS !== 'undefined' ? HOLIDAYS : [];
 const UNI = typeof HOLIDAY_UNIS !== 'undefined' ? HOLIDAY_UNIS : [];
@@ -86,6 +86,14 @@ export const isOn = (id, t) => activeAt(t).some((r) => r.id === id);
 /* the next time holiday `id` runs (or the run that is on now) */
 export function nextRun(id, t) { for (let y = new Date(t).getUTCFullYear() - 1, n = 0; n < 6; n++, y++) for (const r of yearRuns(y)) if (r.id === id && r.end > t) return r; return null; }
 export function upcoming(t, days = 370) { return LIST.map((H) => nextRun(H.id, t)).filter((r) => r && r.start > t && r.start < t + days * DAY).sort((a, b) => a.start - b.start); }
+
+/* has this holiday ever started? Before that its Unis and outfit pieces stay a surprise (HOLIDAY_SETTINGS.secretUntilStart) */
+const DEBUT = Date.parse(SET.firstDay + 'T00:00:00Z') || 0;
+export function revealed(id, t) {
+  if (SET.secretUntilStart === false || DEV.run?.id === id) return true;
+  for (let y = new Date(DEBUT).getUTCFullYear(); y <= new Date(t).getUTCFullYear(); y++) for (const r of yearRuns(y)) if (r.id === id && r.start <= t && r.end > DEBUT) return true;
+  return false;
+}
 
 /* ---------- words ---------- */
 const dayText = (ms, year) => { try { return new Date(ms).toLocaleDateString([], { month: 'long', day: 'numeric', timeZone: SET.timeZone, ...(year ? { year: 'numeric' } : {}) }); } catch (e) { return new Date(ms - 5 * HOUR).toUTCString().slice(5, 11); } };

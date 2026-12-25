@@ -13,11 +13,11 @@
    game.js only calls: init, repairOutfit, check, chestFind, chestFindRow,
    visit, publicLook, avatarSvg, openCustomize, devUnlockAll, menuRow.
    ===================================================================== */
-import * as HOL from './holidays.js?v=20261224.2353';   // holiday pieces: how to get them (docs/HOLIDAYS.md)
-import * as EVO from './evolve.js?v=20261224.2353';
+import * as HOL from './holidays.js?v=20261225.0001';   // holiday pieces: how to get them (docs/HOLIDAYS.md)
+import * as EVO from './evolve.js?v=20261225.0001';
 import * as THREE from 'three';
-import { setTrainerHooks, playerModel, dressPlayer, fetchGLTF, recolour, toonMat, outlineMat, blobShadow, disposeTree } from './models.js?v=20261224.2353';
-import { OUTFIT_MANIFEST, OUTFIT_ICONS } from './outfit-manifest.js?v=20261224.2353';
+import { setTrainerHooks, playerModel, dressPlayer, fetchGLTF, recolour, toonMat, outlineMat, blobShadow, disposeTree } from './models.js?v=20261225.0001';
+import { OUTFIT_MANIFEST, OUTFIT_ICONS } from './outfit-manifest.js?v=20261225.0001';
 
 const D = typeof OUTFITS !== 'undefined' ? OUTFITS : { slots: [], items: [], parts: {}, skinTones: [], hairColours: [], eyeColours: [], defaultLook: {} };
 const CH = typeof CHALLENGES !== 'undefined' ? CHALLENGES : [];
@@ -357,6 +357,8 @@ function unlockText(it) {
   if (u?.chest) return u.chest === 'any' ? 'Rare find in any chest' : `Rare find in ${landName(u.chest)} chests (${(typeof LANDS !== 'undefined' && LANDS[u.chest]?.chest?.name) || 'chests'})`;
   return '';
 }
+/* pieces of a holiday that hasn't started yet stay a surprise, unless you own them */
+const secret = (i) => !!i.holiday && !owns(i.id) && !HOL.revealed(i.holiday, Date.now());
 const ownedCount = () => D.items.filter((i) => owns(i.id)).length;
 export function menuRow() {
   const done = CH.filter((c) => progress(c).done).length, fresh = Object.keys(S()?.wardrobe?.fresh || {}).length;
@@ -370,7 +372,7 @@ export function openCustomize(tab) {
   const tabs = [['body', 'Body'], ...D.slots.map((sl) => [sl.id, sl.label]), ['challenges', 'Challenges']];
   const body = X.openSheet('Customize', `<div class="cz">
     <div class="czTop"><div class="czStage" id="czStage"></div>
-      <div class="czSide"><div class="name">${esc(s.name)}</div><div class="sub">${ownedCount()}/${D.items.length} pieces</div>
+      <div class="czSide"><div class="name">${esc(s.name)}</div><div class="sub">${ownedCount()}/${D.items.filter((i) => !secret(i)).length} pieces</div>
       <button class="btn" id="czSpin" title="Turn">⟳</button></div></div>
     <div class="czTabs" role="tablist">${tabs.map(([id, l]) => `<button class="czTab${UI.tab === id ? ' on' : ''}" data-tab="${id}" role="tab">${esc(l)}${tabFresh(id) ? '<i></i>' : ''}</button>`).join('')}</div>
     <div id="czPanel"></div></div>`);
@@ -396,7 +398,7 @@ function panel() {
         <div class="bar"><i style="width:${Math.round(p.value / p.goal * 100)}%"></i></div><div class="sub">${fmtNum(p.value)} / ${fmtNum(p.goal)}</div></div></div>`;
     }).join('');
   } else {
-    const sl = SLOT[UI.tab], items = D.items.filter((i) => i.slot === sl.id);
+    const sl = SLOT[UI.tab], items = D.items.filter((i) => i.slot === sl.id && !secret(i));
     const rank = (i) => owns(i.id) ? 0 : 1;
     items.sort((a, b) => rank(a) - rank(b));
     const cur = L[sl.id];

@@ -164,6 +164,7 @@ def p_hold(u, kind, s, col, col2, side=None):
     elif kind == 'crook':
         pole(max(low, -.55), .35, .028, go()); u.m.mesh(tube([(0, .33, 0), (0, .5, 0), (.1, .62, 0), (.22, .52, 0), (.18, .4, 0)], .028, 7, 14), go(), b, h, R, k)
         for y in (-.3, -.1, .1, .25): hoop(u, P(0, y), .035 * k, .012 * k, c('#2b5ad9', 0, 'gloss'), b, R, 10, 4)
+    elif kind in ('envelope', 'loveletter', 'bow', 'torch', 'bucket', 'pestle', 'sparkler'): import seasonal; seasonal.HOLDS[kind](u, P, R, k, b, col, col2)   # holiday things (seasonal.py)
     elif kind == 'candycane': import seasonal; seasonal.twist_tube(u, [P(0, -.45), P(0, 0), P(0, .45), P(.06, .62), P(.2, .68), P(.29, .55)], .05 * k, '#ffffff', '#e0242e', b, 7)
     elif kind == 'staffankh': pole(max(low, -.6), .4, .024, go()); ankh(u, P(0, .52), .26 * k, b, col or GOLD, R)
     elif kind == 'staffcrystal':

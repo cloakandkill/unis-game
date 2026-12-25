@@ -11,6 +11,29 @@ The short land events (docs/EVENTS.md) keep running next to it. What players cat
 
 **Everything you edit is in one file: `js/holidays-data.js`.** The only other place is `js/uni-shapes.js`, for the 3D design of a new Uni. After any change run `node tools/stamp_build.mjs`.
 
+## The year
+
+| Event (id) | Dates | Dark Universe | Isle of Berk | Wizarding World | Super Nintendo World | Celestial Park |
+| --- | --- | --- | --- | --- | --- | --- |
+| Countdown Carnival (`newyear`) | Dec 31 to Jan 5 | Ticklurk | Fizzdrake | Poppix | Countdot | Januling |
+| Lunar Lantern Festival (`lunar`) | 3 days either side of Lunar New Year (2027: Feb 3 to 9) | Nianling | Loongling | Jadehop | Dancelion | Fengling |
+| Sweetheart Week (`valentine`) | Feb 10 to 16 | Heartbat | Rosedrake | Philtrix | Lovebit | Cupidove |
+| Lucky Clover Week (`clover`) | Mar 13 to 19 | Dullakin | Shamdrake | Pookling | Luckbit | Irisling |
+| Spring Egg Hunt (`spring`) | 8 days before Easter to 1 after (2027: Mar 20 to 29) | Eggspook | Hatchdrake | Prestobun | Chickbit | Vernalamb |
+| Earth Week (`earth`) | Apr 17 to 25 | Mulchling | Terradrake | Druidowl | Recybit | Gaialing |
+| Summer Splash (`summer`) | Jul 1 to 14 | Smoreboo | Surfdrake | Scooplet | Boombit | Libertalon |
+| Harvest Moon Festival (`moon`) | Sep 10 to 19 | Corvling | Lunadrake | Tanuling | Cakebit | Vulpelune |
+| Fright Night Festival (`halloween`) | Oct 15 to Nov 2 | Treatling | Ossidrake | Brewkit | Candibit | Mariglow |
+| Harvest Feast (`harvest`) | 10 days before Thanksgiving to 3 after (2027: Nov 15 to 28) | Strawkin | Gobbledrake | Acornimp | Cobbit | Copiasnail |
+| Winterlight Festival (`winter`) | Dec 15 to 30 | Krampling | Yulewhelp | Gingerhut | Frostbit | Solstag |
+
+The same events come back every year by themselves. Two things to look at once a year:
+
+- **Harvest Moon Festival** has fixed dates. The Mid-Autumn Festival moves with the moon (Sep 15 in 2027), so set `from` and `to` around it each year.
+- In some years two events touch. That's fine: both run, both count.
+
+**Surprises:** until its first day an event shows only its name, dates and how much is in it. Its Unis stay out of the Unidex and its outfits out of Customize (`HOLIDAY_SETTINGS.secretUntilStart: false` shows everything early). From its first day on they stay visible for good. A preview in the dev tools shows them on that phone.
+
 ## Change a holiday
 
 Find it in `HOLIDAYS` by name.
@@ -20,7 +43,7 @@ Find it in `HOLIDAYS` by name.
 | The dates | `from` and `to` as "MM-DD", both days included. Past New Year is fine: `from: "12-31", to: "01-05"` |
 | A moving day | `around: "easter"`, `"thanksgiving"` or `"lunar"` with `before` and `after` in days (instead of from/to) |
 | Lunar New Year dates | the `LUNAR_NEW_YEAR` table near the top, one date per year. It is filled in up to 2035 |
-| The gift | `chest`: `name`, `body`, `trim`, `glow` colours, `rolls`, and `loot` rows `[item, weight, min, max]` |
+| The gift | `chest`: `name`, `body`, `trim`, `glow` colours, `rolls`, and `loot`: `HOLIDAY_LOOT` (shared by most events, one list to edit) or its own rows `[item, weight, min, max]` |
 | What falls on the map | `particles`: `kind` "fall", "rise" or "drift", `colour`, `count` (up to 240), `size`, and `soft: true` for round flakes |
 | Boosts | `effects`, the same as a land event: `catch`, `xp`, `shiny`, `coinMult` ... |
 | A task | `tasks`: `desc`, `stat`, `goal`, and a `reward` of items and/or an `outfit` |
@@ -58,6 +81,8 @@ Seasonal Unis are not in the `UNIS` list on purpose. So they never hatch from ch
 Add a line to the holiday's `outfits`: `{ id, name, land, slot, part, rarity, from, desc, colours }`.
 
 - `part` is the 3D shape: any part from `OUTFITS.parts` in data.js or `HOLIDAY_PARTS`. Recolouring an existing shape needs no new model, only its icon.
+- Shapes made for holidays, free to recolour: hats `party lion rabbit heartband buckle eggshell flowercrown mushroom straw liberty pumpkin krampus yulehelm treehat santa auroracrown`, tops `island yulecoat yulesweater`, backs `rocket fireworks lanterns heartwings rainbow basket butterflywings globe surfboard crescent turkeytail cornucopia giftsack yulelog snowglobe giftbox snowwings` (write them as `hat_party`, `back_rocket` ...).
+- `variants: [{ name, main, trim, detail }]` gives players extra colours of the piece.
 - `from: "gift"` puts it in the gifts. `from: "task"` needs a task with `outfit: "<its id>"`.
 - `land: null` means it belongs to the whole holiday.
 - A new shape is a function in `tools/blender/make_outfits.py` ("HOLIDAYS") plus a line in `HOLIDAY_PARTS`.
@@ -67,9 +92,13 @@ python3 tools/blender/make_outfits.py --only <part>            # only for a new 
 python3 tools/blender/make_outfits.py --icons-only --only <piece id>
 ```
 
+Draw icons a few at a time (three or four ids per command); one long run gets slower with every icon.
+
+To see a whole look on a player: `python3 tools/blender/make_outfits.py --no-models --previews out --looks hal_gloom` (a look per land and event is at the end of `SAMPLE_LOOKS`: `ny lun val clo spr ear sum moo hal har win`, then `_gloom _dragon _arcane _pixel _hub`).
+
 ## Add a holiday
 
-Copy a whole entry in `HOLIDAYS`, change the `id`, name, dates, colours, gift, tasks and outfits, and add five Unis with that `holiday` in `HOLIDAY_UNIS`, one per land. It then shows up by itself in the events sheet, the Unidex, Customize and the dev tools. `icon` is one of the names in `ICON` in `js/events.js`.
+Copy a whole entry in `HOLIDAYS`, change the `id`, name, dates, colours, gift, tasks and outfits, and add five Unis with that `holiday` in `HOLIDAY_UNIS`, one per land. It then shows up by itself in the events sheet, the Unidex, Customize and the dev tools. `icon` is one of the names in `ICON` in `js/events.js` (`clock lantern heart clover egg leaf sun moon pumpkin acorn snow star flame` ...); a new one is a single 24 x 24 SVG path.
 
 A mistake (unknown item, missing Uni, a task without its outfit) is written to the browser console as `[holidays] ...`.
 
