@@ -42,6 +42,7 @@ const PATCH_NOTES = [];
 const patchNote = (n) => { PATCH_NOTES.push(n); };
 
 /* ---------- NEWEST NOTES GO HERE (one line each, newest at the top) ---------- */
+patchNote({ id: "team_swap", day: "2026-12-24", kind: "better", title: "Swap your team in two taps", text: "Your team now sits at the top of the Unibox: tap one of them, then tap who takes its place, or another team Uni to trade places. The Team page has Swap buttons too, and you can undo a swap." });
 patchNote({ id: "dressing_room", day: "2026-12-24", kind: "new", title: "A new Customize screen", text: "Turn your explorer around, tap a piece to wear it, try on pieces you have not earned yet, mix any color, save 12 looks, undo, or roll the dice. Scroll down and more of your wardrobe fits on the screen." });
 patchNote({ id: "wardrobe_check", day: "2026-12-24", kind: "fix", title: "Every outfit piece looked over", text: "All 421 pieces were checked from every side and in every color. Glasses, masks and face paint fit the face again, shoes, trousers and hair ties are rebuilt, and patterns on hats and shirts are crisp." });
 patchNote({ id: "drawn_players", day: "2026-12-24", kind: "better", title: "Drawn player icons are back", text: "The little drawn explorers are back in your name chip, friends, chats and leaderboards, now with every hairstyle, hat, beard, face and pair of wings you can wear." });

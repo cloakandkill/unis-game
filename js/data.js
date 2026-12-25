@@ -3286,6 +3286,26 @@ const UNIBOX = {
     { id: "land",    label: "Land",    dir: "asc" },
   ],
 
+  /* ---------- changing your team (js/team.js; guide: docs/UNIBOX.md, "Your team") ----------
+     The team strip at the top of the Unibox, Swap on the Team page, and "Swap into team" on a Uni's page.
+     undoSeconds : how long Undo stays after a change
+     words       : everything the player reads there. {name} is the Uni you tapped, {out} the one it replaces.
+     (The team's size is TUNING.partySize.) */
+  team: {
+    undoSeconds: 60,
+    words: {
+      hint: "Tap a team Uni to swap it.",                         // above the list, when nothing is picked
+      pick: "Who takes {name}'s place? Tap a Uni.",               // a team Uni is picked ({name})
+      pickEmpty: "Tap a Uni to add it to your team.",             // an empty place is picked
+      add: "Add to team", swapIn: "Swap into team", swap: "Swap", stats: "Stats", out: "Take out", cancel: "Cancel", undo: "Undo",
+      addSlot: "Add a Uni", lead: "Lead",
+      whoLeaves: "Who makes room for {name}?",                    // full team, from a Uni's page or its hold menu
+      swapped: "{name} is in for {out}.", moved: "{name} and {out} traded places.", added: "{name} joined your team.",
+      removed: "{name} left the team.", leads: "{name} leads the team now.", undone: "Your team is back as it was.",
+      busy: "Finish your battle first.",
+    },
+  },
+
   /* ---------- releasing ----------
      Releasing a Uni sends it home and gives you item x n by its rarity (a shiny
      gives shinyMultiplier times as much). Kept below what catching that tier costs
