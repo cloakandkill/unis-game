@@ -4,7 +4,7 @@
    (guide: docs/OUTFITS.md). This module:
      · keeps the player's look + wardrobe in the save (S.look, S.wardrobe)
      · dresses every explorer model (models.js playerModel calls the hooks
-       registered here): base parts live in models/player.glb, the rest are
+       registered here): base parts live in models/explorer/base.glb, the rest are
        lazy-loaded from models/outfit/<part>.glb and bound to the same
        skeleton by bone name, recoloured from data.js
      · tracks challenges (stats from S.stats + the collection) and unlocks
@@ -13,18 +13,20 @@
    game.js only calls: init, repairOutfit, check, chestFind, chestFindRow,
    visit, publicLook, avatarSvg, openCustomize, devUnlockAll, menuRow.
    ===================================================================== */
-import * as HOL from './holidays.js?v=20261225.0255';   // holiday pieces: how to get them (docs/HOLIDAYS.md)
-import * as EVO from './evolve.js?v=20261225.0255';
-import * as RW from './rewards.js?v=20261225.0255';   // a finished challenge waits there until the player claims it (docs/REWARDS.md)
+import * as HOL from './holidays.js?v=20261225.0259';   // holiday pieces: how to get them (docs/HOLIDAYS.md)
+import * as EVO from './evolve.js?v=20261225.0259';
+import * as RW from './rewards.js?v=20261225.0259';   // a finished challenge waits there until the player claims it (docs/REWARDS.md)
 import * as THREE from 'three';
-import { setTrainerHooks, playerModel, dressPlayer, fetchGLTF, recolour, toonMat, outlineMat, blobShadow, disposeTree } from './models.js?v=20261225.0255';
-import { OUTFIT_MANIFEST, OUTFIT_ICONS } from './outfit-manifest.js?v=20261225.0255';
+import * as PIC from './portraits.js?v=20261225.0259';
+import * as WEAR from './wear.js?v=20261225.0259';           // fits the pieces to each other and to the body
+import { playerModel, dressPlayer, blobShadow, disposeTree } from './models.js?v=20261225.0259';
+
 
 const D = typeof OUTFITS !== 'undefined' ? OUTFITS : { slots: [], items: [], parts: {}, skinTones: [], hairColours: [], eyeColours: [], defaultLook: {} };
 const CH = typeof CHALLENGES !== 'undefined' ? CHALLENGES : [];
 const ITEM = Object.fromEntries(D.items.map((i) => [i.id, i]));
+const PIECES = D.items.filter((i) => !D.slots.find((s) => s.id === i.slot)?.free);   // what counts as an outfit piece (face shapes are free and don't)
 const SLOT = Object.fromEntries(D.slots.map((s) => [s.id, s]));
-const ICONS = new Set(OUTFIT_ICONS || []);
 const HEX = /^#[0-9a-f]{6}$/i;
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const rarityOf = (it) => (typeof RARITY !== 'undefined' && RARITY[it.rarity]) || { label: it.rarity || '', colour: '#9aa4ad' };
@@ -69,6 +71,7 @@ function sanitizeLook(l, ok = () => true) {
   out.skin = HEX.test(l.skin) ? l.skin : d.skin;
   out.hairColour = HEX.test(l.hairColour) ? l.hairColour : d.hairColour;
   out.eyes = HEX.test(l.eyes) ? l.eyes : d.eyes;
+  out.hairTip = HEX.test(l.hairTip) ? l.hairTip : null;
   for (const sl of D.slots) {
     const v = l[sl.id];
     if (v === null && sl.none) out[sl.id] = null;
@@ -88,185 +91,23 @@ function itemColours(it, v) {
 }
 /* palette dict the models are recoloured with (sources: skin, hair, eyes, <slot>.main/trim/detail) */
 export function lookColours(look, faction) {
-  const c = { skin: look.skin, hair: look.hairColour, eyes: look.eyes, faction };
+  const c = { skin: look.skin, hair: look.hairColour, tip: look.hairTip || look.hairColour, eyes: look.eyes, faction };
   for (const sl of D.slots) {
     const it = ITEM[look[sl.id]]; if (!it) continue;
     for (const [k, v] of Object.entries(itemColours(it, look.var?.[it.id]))) c[`${sl.id}.${k}`] = v === 'faction' ? faction : v;
   }
   return c;
 }
-const hairMode = (look) => { const h = ITEM[look.hat]; return h ? (D.parts[h.part]?.hair || 'cap') : 'keep'; };
-/* the mesh names (p_<part>[__cap][__g|__s]) a look shows (__g glows, __s is see-through cloth) */
-function wantedMeshes(look) {
-  const want = new Set(['p_body']);
-  for (const sl of D.slots) {
-    const it = ITEM[look[sl.id]]; if (!it) continue;
-    let n = 'p_' + it.part;
-    if (sl.id === 'hair') { const m = hairMode(look); if (m === 'hide') continue; if (m === 'cap') n += '__cap'; }
-    want.add(n); want.add(n + '__g'); want.add(n + '__s');
-  }
-  return want;
-}
-function partsOf(look) {
-  const out = [];
-  for (const sl of D.slots) { const it = ITEM[look[sl.id]]; if (it && !(sl.id === 'hair' && hairMode(look) === 'hide')) out.push(it.part); }
-  return out;
-}
 
-/* =============================== dressing 3D models =============================== */
-const SELF = new Set();     // explorer models that show *your* look (re-dressed when it changes)
-function prepare(colour, look) {
-  const self = !look, L = self ? myLook() : sanitizeLook(look);
-  const colours = lookColours(L, colour), tag = 'o:' + JSON.stringify(colours);
-  return {
-    colours, tag, tint: colours['top.main'] || colour,
-    track: (holder) => { if (self) { for (const h of SELF) if (!h.parent) SELF.delete(h); SELF.add(holder); } },
-    dress: (holder, gl) => dressGl(holder, gl, L, colours, tag),
-  };
-}
-setTrainerHooks({ prepare });
-
-/* ---------- layers: a coat hides the trousers under it ----------
-   `covers` on a part (OUTFITS.parts in data.js) says which heights it hides: { above: .78 } on a jacket,
-   { below: .38 } on a boot. The trousers or skirt worn with it are pulled in a little there and left out
-   further inside, so they never poke through, standing or walking. */
-const TUCK = { pull: .07, boot: .025, soft: .03, drop: .06, whole: .03 };   // how far cloth is pulled in under a coat and in a boot, over what height that starts, how far inside it is left out, and how far a skirt may peep out below before a longer coat hides all of it
-const UNDER_HOOD = 1.52;                           // a high collar is left out above this height when a hood is worn
-const TUCKED = new Map();                          // geometry -> { "above|below": tucked copy }
-function coverOf(look) {
-  let above = Infinity, below = -Infinity;
-  for (const sl of ['top', 'shoes', 'back']) { const c = D.parts[ITEM[look[sl]]?.part]?.covers; if (!c) continue; if (c.above !== undefined) above = Math.min(above, c.above); if (c.below !== undefined) below = Math.max(below, c.below); }
-  return above < Infinity || below > -Infinity ? { above, below } : null;
-}
-function tucked(g, cover) {
-  const key = cover.above + '|' + cover.below; let by = TUCKED.get(g); if (!by) TUCKED.set(g, by = {}); if (by[key]) return by[key];
-  const P = g.attributes.position, N = g.attributes.normal, n = P.count, pos = new Float32Array(n * 3), gone = new Uint8Array(n);
-  let low = Infinity; for (let i = 0; i < n; i++) low = Math.min(low, P.getY(i)); const none = low > cover.above - TUCK.whole;
-  for (let i = 0; i < n; i++) {
-    const y = P.getY(i), d = Math.max(y - cover.above, cover.below - y), k = Math.max(0, Math.min(1, d / TUCK.soft)) * (y > cover.above ? TUCK.pull : TUCK.boot); gone[i] = none || d > TUCK.drop ? 1 : 0;
-    pos[i * 3] = P.getX(i) - N.getX(i) * k; pos[i * 3 + 1] = y - N.getY(i) * k; pos[i * 3 + 2] = P.getZ(i) - N.getZ(i) * k;
-  }
-  const src = g.index ? g.index.array : Uint32Array.from({ length: n }, (_, i) => i), idx = [];
-  for (let i = 0; i < src.length; i += 3) if (!gone[src[i]] && !gone[src[i + 1]] && !gone[src[i + 2]]) idx.push(src[i], src[i + 1], src[i + 2]);
-  const t = new THREE.BufferGeometry(); for (const [k, a] of Object.entries(g.attributes)) t.setAttribute(k, a);
-  t.setAttribute('position', new THREE.BufferAttribute(pos, 3)); t.setIndex(idx); t.userData.keep = true; return (by[key] = t);
-}
-
-/* a hat and tall hair: curls, spikes, tufts and buns that would stick through the hat are left out.
-   `covers: { above: 2.55 }` on a hat says from which height; hats that cap the hair use CAP_ABOVE. */
-const CAP_ABOVE = 2.2;
-const hairTop = (look) => { const p = D.parts[ITEM[look.hat]?.part]; return !p ? Infinity : p.covers?.above ?? (hairMode(look) === 'cap' ? CAP_ABOVE : Infinity); };
-function lowHair(g, above) {
-  const key = 'hair' + above; let by = TUCKED.get(g); if (!by) TUCKED.set(g, by = {}); if (by[key]) return by[key];
-  const P = g.attributes.position, n = P.count, src = g.index ? g.index.array : Uint32Array.from({ length: n }, (_, i) => i), at = new Map(), par = new Int32Array(n);
-  for (let i = 0; i < n; i++) { const k = `${Math.round(P.getX(i) * 5e3)},${Math.round(P.getY(i) * 5e3)},${Math.round(P.getZ(i) * 5e3)}`; if (!at.has(k)) at.set(k, i); par[i] = at.get(k); }
-  const find = (a) => { while (par[a] !== a) a = par[a] = par[par[a]]; return a; }, top = {}, size = {};
-  for (let i = 0; i < src.length; i += 3) { const a = find(src[i]); par[find(src[i + 1])] = a; par[find(src[i + 2])] = find(src[i]); }
-  for (let i = 0; i < src.length; i++) { const r = find(src[i]); top[r] = Math.max(top[r] ?? -9, P.getY(src[i])); size[r] = (size[r] || 0) + 1; }
-  const main = +Object.keys(size).sort((a, b) => size[b] - size[a])[0], idx = [];   // the hair itself always stays
-  for (let i = 0; i < src.length; i += 3) { const r = find(src[i]); if (r === main || top[r] <= above) idx.push(src[i], src[i + 1], src[i + 2]); }
-  const t = new THREE.BufferGeometry(); for (const [k, a] of Object.entries(g.attributes)) t.setAttribute(k, a);
-  t.setIndex(idx); t.userData.keep = true; return (by[key] = t);
-}
-
-/* long hair and something on the back: below the head the hair lies closer to the back, so a pack, wings
-   or a sword sit over it. A part can change that: `covers: { hair: 1.62 }` (a high collar: hair below that
-   height is inside it and left out), `hairLies: .56` (a flat cape: the hair falls over it, this far back). */
-const LONG_HAIR = { from: 2.05, lift: .065, back: .45 };   // below `from` hair stays `lift` off the head, and `back` from the middle of the body further down
-function flatHair(g, cut, back) {
-  const key = `flat${cut}|${back}`; let by = TUCKED.get(g); if (!by) TUCKED.set(g, by = {}); if (by[key]) return by[key];
-  const P = g.attributes.position, n = P.count, pos = new Float32Array(n * 3), gone = new Uint8Array(n), idx = []; let moved = 0;
-  for (let i = 0; i < n; i++) {
-    let x = P.getX(i), z = P.getZ(i); const y = P.getY(i), h = Math.sqrt(Math.max(0, 1 - ((y - 2) / .6) ** 2)), far = Math.max(.6 * h + LONG_HAIR.lift, back);   // the head is .64 x .6 x .6 around y = 2
-    if (y < LONG_HAIR.from && z < -far) { z = -far; moved++; }
-    if (cut && y < LONG_HAIR.from) { const w = Math.max(.64 * h + LONG_HAIR.lift, .3); if (Math.abs(x) > w && z < .25) { x = Math.sign(x) * w; moved++; } if (y < cut && z < .25) { gone[i] = 1; moved++; } }
-    pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z;
-  }
-  if (!moved) return (by[key] = g);
-  const src = g.index ? g.index.array : Uint32Array.from({ length: n }, (_, i) => i); for (let i = 0; i < src.length; i += 3) if (!gone[src[i]] && !gone[src[i + 1]] && !gone[src[i + 2]]) idx.push(src[i], src[i + 1], src[i + 2]);
-  const t = new THREE.BufferGeometry(); for (const [k, a] of Object.entries(g.attributes)) t.setAttribute(k, a);
-  t.setAttribute('position', new THREE.BufferAttribute(pos, 3)); t.setIndex(idx); t.userData.keep = true; return (by[key] = t);
-}
-
-/* a hood or a wide brim and something on the back: the generator measures how far each hat sticks out behind
-   the head (`reach` in outfit-manifest.js) and a banner pole, wings or a quiver lean back until they are clear
-   of it. `floats: true` on a part (a portal, a planet, fireworks) moves the whole thing back instead. */
-const BEHIND_HAT = { gap: .04, lean: .42, float: .7, from: .7, to: 1.5, straps: -.42 };   // space left behind the hat; the furthest a piece may lean and a floating one may move (one that needs more stays where it is: a pole through a very wide brim looks better than a bent one); between which heights it leans; anything nearer the body than `straps` stays put
-function behindHat(list, hat, part) {                            // list: the geometries of one back piece -> their versions behind this hat
-  const reach = OUTFIT_MANIFEST[hat]?.reach, d = D.parts[part]; if (!reach || !d || d.hairLies || d.covers) return list;   // a cape goes under the hood
-  const key = 'hat:' + hat, known = list.map((g) => TUCKED.get(g)?.[key]); if (known.every(Boolean)) return known;
-  const rows = new Map(reach.map(([y, r, w]) => [Math.round(y * 10), [r, w]])), floats = d.floats, at = (y) => floats ? 1 : Math.max(.01, Math.min(1, (y - BEHIND_HAT.from) / (BEHIND_HAT.to - BEHIND_HAT.from))); let push = 0;
-  for (const g of list) {
-    const P = g.attributes.position, ix = g.index ? g.index.array : Uint32Array.from({ length: P.count }, (_, i) => i);
-    for (let i = 0; i < ix.length; i++) {                         // walk every edge in small steps, so a long pole can't slip past a thin brim
-      const a = ix[i], b = ix[i % 3 === 2 ? i - 2 : i + 1], x = P.getX(a), y = P.getY(a), z = P.getZ(a), X = P.getX(b) - x, Y = P.getY(b) - y, Z = P.getZ(b) - z, n = Math.max(1, Math.ceil(Math.hypot(X, Y, Z) / .08));
-      for (let k = 0; k < n; k++) { const t = k / n, zz = z + Z * t; if (zz > BEHIND_HAT.straps) continue; const r = rows.get(Math.round((y + Y * t) * 10)); if (!r) continue; const e = 1 - ((x + X * t) / r[1]) ** 2; if (e > 0) push = Math.max(push, (zz + r[0] * Math.sqrt(e) + BEHIND_HAT.gap) / at(y + Y * t)); }
-    }
-  }
-  if (push > BEHIND_HAT[floats ? 'float' : 'lean']) push = 0;
-  return list.map((g) => {
-    let t = g; if (push > .01) {
-      const P = g.attributes.position, pos = Float32Array.from({ length: P.count * 3 }, (_, i) => P.array[i]); if (P.isInterleavedBufferAttribute || P.normalized) for (let i = 0; i < P.count; i++) { pos[i * 3] = P.getX(i); pos[i * 3 + 1] = P.getY(i); pos[i * 3 + 2] = P.getZ(i); }
-      for (let i = 0; i < P.count; i++) { const k = at(pos[i * 3 + 1]); pos[i * 3 + 2] -= push * k * Math.max(0, Math.min(1, (BEHIND_HAT.straps + .06 - pos[i * 3 + 2]) / .06)); }
-      t = new THREE.BufferGeometry(); for (const [k, a] of Object.entries(g.attributes)) t.setAttribute(k, a); t.setAttribute('position', new THREE.BufferAttribute(pos, 3)); t.setIndex(g.index); t.userData.keep = true;
-    }
-    let by = TUCKED.get(g); if (!by) TUCKED.set(g, by = {}); return (by[key] = t);
-  });
-}
-
-function dressGl(holder, gl, look, colours, tag) {
-  const hair = 'p_' + (ITEM[look.hair]?.part || ''), high = hairTop(look), onBack = D.parts[ITEM[look.back]?.part], cut = Math.max(onBack?.covers?.hair || 0, D.parts[ITEM[look.neck]?.part]?.covers?.hair || 0), lies = onBack ? onBack.hairLies || LONG_HAIR.back : cut ? LONG_HAIR.back : 0;
-  const pack = 'p_' + (ITEM[look.back]?.part || ''), hatPart = ITEM[look.hat]?.part;
-  const folded = hairMode(look) === 'hide' ? ['back', 'neck'].map((sl) => ITEM[look[sl]]?.part).filter((p) => D.parts[p]?.covers?.hair).map((p) => 'p_' + p) : [];   // a high collar folds away under a hood
-  const fit = (name, g, all = [g]) => { if (folded.includes(name)) return tucked(g, { above: UNDER_HOOD, below: -Infinity }); if (name === pack) return behindHat(all, hatPart, pack.slice(2))[all.indexOf(g)]; if (name === under) return cover ? tucked(g, cover) : g; if (!name.startsWith(hair)) return g; if (high < Infinity) g = lowHair(g, high); return lies ? flatHair(g, cut, lies) : g; };   // the shape of a piece in this outfit
-  const cover = coverOf(look), under = 'p_' + (ITEM[look.bottoms]?.part || '');   // the trousers or skirt under the coat and in the boots
-  const want = wantedMeshes(look), byGeo = new Map(), have = new Set();
-  let body = null;
-  gl.root.traverse((o) => { if (o.isMesh) { if (!byGeo.has(o.geometry)) byGeo.set(o.geometry, []); byGeo.get(o.geometry).push(o); } });
-  for (const list of byGeo.values()) {
-    const named = list.find((o) => o.name.startsWith('p_')); if (!named) continue;
-    const on = want.has(named.name); if (on) have.add(named.name.replace(/__[gs]$/, ''));
-    list.forEach((o) => { o.visible = on; });
-    if (on) { const t = fit(named.name.replace(/__[gs]$/, ''), named.geometry); if (t !== named.geometry) list.forEach((o) => { o.geometry = t; }); }
-    if (named.name === 'p_body') body = named;
-  }
-  if (!body) return;
-  // parts that aren't in player.glb: load their own file and bind it to this skeleton
-  const bones = {}; gl.root.traverse((o) => { if (o.isBone) bones[o.name] = o; });
-  for (const part of partsOf(look)) {
-    const names = [...want].filter((n) => n === 'p_' + part || n.startsWith('p_' + part + '__'));
-    if (names.some((n) => have.has(n))) continue;
-    const url = OUTFIT_MANIFEST[part]?.file; if (!url) continue;
-    const e = fetchGLTF(url);
-    const put = () => { if (holder.userData.gl === gl) attachPiece(url, e, names, body, bones, colours, tag, fit); };
-    if (e.gltf) put(); else e.p.then(put).catch(() => {});
-  }
-}
-const SHEER_OPACITY = 0.62;   // see-through cloth and glass (veil, goggle lenses, spark jar): 0 = invisible, 1 = solid
-function attachPiece(url, e, names, body, bones, colours, tag, fit) {
-  const all = []; e.gltf.scene.traverse((src) => { if (src.isSkinnedMesh && names.includes(src.name)) all.push(recolour(url, src, colours, tag)); });
-  e.gltf.scene.traverse((src) => {
-    if (!src.isSkinnedMesh || !names.includes(src.name)) return;
-    const sk = src.skeleton, mapped = sk.bones.map((b) => bones[b.name]);
-    if (mapped.some((b) => !b)) return console.warn('[outfits] rig mismatch in', url);
-    const skel = new THREE.Skeleton(mapped, sk.boneInverses), full = recolour(url, src, colours, tag), geo = fit(src.name.replace(/__[gs]$/, ''), full, all);
-    const glow = !!src.userData.unis_glow, sheer = !!src.userData.unis_sheer;
-    const m = new THREE.SkinnedMesh(geo, glow ? new THREE.MeshBasicMaterial({ vertexColors: true }) : toonMat({ vertexColors: true }));
-    if (sheer) { Object.assign(m.material, { transparent: true, opacity: SHEER_OPACITY, depthWrite: false, side: THREE.DoubleSide }); m.renderOrder = 2; }   // a veil, glass: no outline
-    m.name = src.name; m.bind(skel, new THREE.Matrix4()); m.frustumCulled = false;
-    body.parent.add(m);
-    if (!glow && !sheer) { const ol = new THREE.SkinnedMesh(geo, outlineMat()); ol.bind(skel, new THREE.Matrix4()); ol.frustumCulled = false; body.parent.add(ol); }
-  });
-}
+PIC.setup({ data: D, items: ITEM, clean: (l) => sanitizeLook(l), files: WEAR.filesOf, mine: () => myLook(), faction: () => X?.faction?.() || '#3d8ef0', colours: itemColours });
+WEAR.setup({ data: D, items: ITEM, mine: () => myLook(), clean: (l) => sanitizeLook(l), colours: lookColours });
 /* put the new look on every model of your explorer (map, previews) */
 function redressSelf() {
-  for (const h of SELF) { if (!h.parent) { SELF.delete(h); continue; } dressPlayer(h, h.userData.trainer?.colour || X?.faction?.()); }
+  for (const h of WEAR.SELF) { if (!h.parent) { WEAR.SELF.delete(h); continue; } dressPlayer(h, h.userData.trainer?.colour || X?.faction?.()); }
   refreshChip();
 }
 /* preload the files of the current look so the map model appears dressed */
-export function preloadLook(look = myLook()) {
-  for (const p of partsOf(look)) { const f = OUTFIT_MANIFEST[p]?.file; if (f) fetchGLTF(f); }
-}
+export const preloadLook = (look = myLook()) => WEAR.preload(look);
 
 /* =============================== challenges =============================== */
 function statValue(stat, s = S()) {
@@ -357,7 +198,7 @@ export function chestFindRow(it, label = 'Rare find') {
 }
 /* what other players see on your card */
 export const cleanLook = (look) => sanitizeLook(look);   // someone else's look from their public card, made safe to draw
-export function publicLook() { const l = myLook(); return { ...l, var: { ...l.var } }; }
+export function publicLook() { const l = myLook(); const v = {}; for (const sl of D.slots) if (l.var[l[sl.id]]) v[l[sl.id]] = l.var[l[sl.id]]; return { ...l, var: v }; }   // only the colours of what you wear
 export function devUnlockAll() {
   const s = S(); if (!s) return 0; let n = 0;
   for (const it of D.items) if (grant(it.id)) n++;
@@ -375,64 +216,9 @@ export const wear = (id) => equip(id);   // the faction screen's Wear buttons
 function setLook(patch) { const s = S(); if (!s) return; Object.assign(s.look, patch); s.look = sanitizeLook(s.look, (id) => ownedIn(s, id)); X?.save?.(); redressSelf(); }
 
 /* =============================== 2D art =============================== */
-/* item thumbnail: the rendered icon (models/outfit/icons) or a drawn fallback */
-export function iconHtml(it, variant = 0, size = 64) {
-  if (!it) return '';
-  const c = itemColours(it, variant), fc = X?.faction?.() || '#3d8ef0';
-  const col = (k, d) => (c[k] === 'faction' ? fc : c[k]) || d;
-  if (ICONS.has(it.id)) return `<span class="czIconWrap"><img class="czIcon" src="models/outfit/icons/${esc(it.id)}.png" width="${size}" height="${size}" alt="" loading="lazy">${variant ? `<i style="background:${esc(col('main', '#888'))}"></i>` : ''}</span>`;
-  const m = col('main', S()?.look?.hairColour || '#8a5a32'), t = col('trim', '#ffffff'), dt = col('detail', '#ffd84a');
-  const g = {
-    hair: `<path d="M14 40c0-16 8-26 18-26s18 10 18 26c-4-6-8-9-18-9s-14 3-18 9z" fill="${it.slot === 'hair' ? (S()?.look?.hairColour || '#8a5a32') : m}"/>`,
-    hat: `<path d="M12 40c0-14 9-24 20-24s20 10 20 24z" fill="${m}"/><rect x="8" y="38" width="48" height="7" rx="3" fill="${t}"/><circle cx="32" cy="27" r="4" fill="${dt}"/>`,
-    face: `<circle cx="22" cy="32" r="9" fill="none" stroke="${m}" stroke-width="4"/><circle cx="42" cy="32" r="9" fill="none" stroke="${m}" stroke-width="4"/><path d="M31 31h2" stroke="${m}" stroke-width="4"/>`,
-    top: `<path d="M18 18l-10 10 6 8 5-4v20h26V32l5 4 6-8-10-10-8-2q-6 6-12 0z" fill="${m}"/><path d="M32 22v30" stroke="${t}" stroke-width="3"/>`,
-    bottoms: `<path d="M18 14h28l3 38h-12l-5-24-5 24H15z" fill="${m}"/><rect x="18" y="14" width="28" height="5" fill="${t}"/>`,
-    shoes: `<path d="M10 40c0-8 4-14 10-14h8v8l18 4c4 1 8 4 8 8H10z" fill="${m}"/><rect x="10" y="44" width="44" height="6" rx="3" fill="${t}"/>`,
-    back: `<rect x="16" y="14" width="32" height="38" rx="9" fill="${m}"/><rect x="16" y="14" width="32" height="10" rx="5" fill="${t}"/><circle cx="32" cy="36" r="4" fill="${dt}"/>`,
-    neck: `<path d="M12 26q20 14 40 0v8q-20 14-40 0z" fill="${m}"/><path d="M38 34l4 18 6-2-3-17z" fill="${m}"/>`,
-  }[it.slot] || '';
-  return `<svg class="czIcon" viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><g stroke="#1e1a24" stroke-width="2.5" stroke-linejoin="round">${g}</g></svg>`;
-}
-/* little flat portrait of a trainer (friend cards, menu, name chip) */
-export function avatarSvg(look, faction = '#3d8ef0', size = 56) {
-  const L = sanitizeLook(look), c = lookColours(L, faction), hm = hairMode(L);
-  const hat = ITEM[L.hat]?.part || '', hair = ITEM[L.hair]?.part || '';
-  const hc = c.hair, sk = c.skin, top = c['top.main'] || faction, hm_ = c['hat.main'] || '#888', ht = c['hat.trim'] || '#fff', hd = c['hat.detail'] || '#ffd84a';
-  const longHair = /long|braids|bob/.test(hair) && hm !== 'hide';
-  let h = `<circle cx="32" cy="32" r="31" fill="${faction}" opacity=".25"/>`;
-  h += `<path d="M10 64c0-14 9-20 22-20s22 6 22 20z" fill="${top}" stroke="#1e1a24" stroke-width="2.5"/>`;
-  if (longHair) h += `<path d="M13 30c0 12 2 22 6 24h26c4-2 6-12 6-24z" fill="${hc}" stroke="#1e1a24" stroke-width="2.5"/>`;
-  h += `<ellipse cx="32" cy="30" rx="18" ry="17" fill="${sk}" stroke="#1e1a24" stroke-width="2.5"/>`;
-  h += `<ellipse cx="25.5" cy="32" rx="2.6" ry="3.6" fill="#1e1a24"/><ellipse cx="38.5" cy="32" rx="2.6" ry="3.6" fill="#1e1a24"/><path d="M29 39q3 2.5 6 0" fill="none" stroke="#7a3a3a" stroke-width="1.8" stroke-linecap="round"/>`;
-  if (hm !== 'hide' && !/^hat_(explorer|beanie|tophat|viking|propeller|wizard)$/.test(hat)) {
-    if (/spiky/.test(hair)) h += `<path d="M14 28l-2-12 7 5 2-12 6 8 5-11 4 11 6-8 2 12 7-5-2 12q-18-8-35 0z" fill="${hc}" stroke="#1e1a24" stroke-width="2.5" stroke-linejoin="round"/>`;
-    else if (/curly/.test(hair)) h += `<g fill="${hc}" stroke="#1e1a24" stroke-width="2.2">${[[16, 24], [22, 16], [32, 13], [42, 16], [48, 24], [27, 20], [37, 20]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="7"/>`).join('')}</g>`;
-    else h += `<path d="M14 30c0-12 8-19 18-19s18 7 18 19c-6-4-11-6-18-6s-12 2-18 6z" fill="${hc}" stroke="#1e1a24" stroke-width="2.5"/>`;
-    if (/bun/.test(hair)) h += `<circle cx="32" cy="9" r="6" fill="${hc}" stroke="#1e1a24" stroke-width="2.2"/>`;
-  }
-  const hats = {
-    hat_explorer: `<path d="M13 25c0-11 8-17 19-17s19 6 19 17z" fill="${hm_}"/><path d="M30 24h26q-2 5-26 4z" fill="${ht}"/><circle cx="32" cy="17" r="3" fill="${hd}"/>`,
-    hat_beanie: `<path d="M13 26c0-12 8-19 19-19s19 7 19 19z" fill="${hm_}"/><rect x="12" y="22" width="40" height="7" rx="3" fill="${ht}"/><circle cx="32" cy="6" r="4" fill="${hd}"/>`,
-    hat_wizard: `<path d="M18 24l14-24 6 6-2 18z" fill="${hm_}"/><ellipse cx="32" cy="25" rx="24" ry="4" fill="${hm_}"/><path d="M19 21h26" stroke="${ht}" stroke-width="3"/>`,
-    hat_tophat: `<rect x="20" y="2" width="24" height="21" rx="2" fill="${hm_}"/><ellipse cx="32" cy="23" rx="20" ry="3.5" fill="${hm_}"/><rect x="20" y="15" width="24" height="4" fill="${ht}"/>`,
-    hat_viking: `<path d="M13 26c0-12 8-19 19-19s19 7 19 19z" fill="${hm_}"/><path d="M12 18q-6-8-2-16 4 8 8 11zM52 18q6-8 2-16-4 8-8 11z" fill="${hd}"/><rect x="12" y="23" width="40" height="4" fill="${ht}"/>`,
-    hat_crown: `<path d="M18 16l4-9 5 6 5-9 5 9 5-6 4 9z" fill="${hm_}"/>`,
-    hat_laurel: `<path d="M14 24q18-12 36 0" fill="none" stroke="${hm_}" stroke-width="5" stroke-dasharray="4 2"/>`,
-    hat_halo: `<ellipse cx="32" cy="7" rx="13" ry="3.5" fill="none" stroke="${hm_}" stroke-width="3"/>`,
-    hat_propeller: `<path d="M13 26c0-12 8-19 19-19s19 7 19 19z" fill="${hm_}"/><path d="M32 7V3M22 3h20" stroke="${hd}" stroke-width="3"/>`,
-    hat_furhood: `<path d="M8 40c0-22 10-34 24-34s24 12 24 34c-4-2-6-4-8-4 0-12-6-20-16-20s-16 8-16 20c-2 0-4 2-8 4z" fill="${hm_}"/>`,
-    hat_headphones: `<path d="M12 32c0-16 9-22 20-22s20 6 20 22" fill="none" stroke="${hm_}" stroke-width="4"/><rect x="8" y="27" width="8" height="12" rx="3" fill="${hm_}"/><rect x="48" y="27" width="8" height="12" rx="3" fill="${hm_}"/>`,
-    hat_batears: `<path d="M18 16l-4-12 10 7zM46 16l4-12-10 7z" fill="${hm_}"/>`,
-    hat_startiara: `<path d="M14 22q18-7 36 0" fill="none" stroke="${hm_}" stroke-width="3"/><path d="M32 6l2.6 5.4 5.9.8-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z" fill="${hd}"/>`,
-    hat_dragonhood: `<path d="M8 40c0-22 10-34 24-34s24 12 24 34c-4-2-6-4-8-4 0-12-6-20-16-20s-16 8-16 20c-2 0-4 2-8 4z" fill="${hm_}"/><path d="M14 12q-6-6-4-12 5 4 9 8zM50 12q6-6 4-12-5 4-9 8z" fill="${hd}"/><ellipse cx="32" cy="11" rx="8" ry="4" fill="${hm_}"/>`,
-  };
-  if (hats[hat]) h += `<g stroke="#1e1a24" stroke-width="2.2" stroke-linejoin="round">${hats[hat]}</g>`;
-  const face = ITEM[L.face]?.part;
-  if (face && /glasses|shades|starshades|pixelshades/.test(face)) { const fm = c['face.main'] || '#333', fl = /shades/.test(face) ? (c['face.detail'] || '#222') : 'none'; h += `<g fill="${fl}" stroke="${fm}" stroke-width="2.2"><circle cx="25.5" cy="32" r="5.5"/><circle cx="38.5" cy="32" r="5.5"/><path d="M31 31h2"/></g>`; }
-  if (face === 'face_eyepatch') h += `<circle cx="38.5" cy="32" r="5" fill="${c['face.main'] || '#222'}"/><path d="M14 24l36 6" stroke="${c['face.trim'] || '#222'}" stroke-width="2"/>`;
-  return `<svg class="czAvatar" viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true">${h}</svg>`;
-}
+/* the picture of a piece and the round portrait of an explorer (js/portraits.js) */
+export const iconHtml = (it, variant = 0, size = 64) => it ? PIC.icon(it, variant, size) : '';
+export const avatarSvg = (look, faction, size) => PIC.face(look, faction, size);
 function refreshChip() { const el = typeof document !== 'undefined' && document.getElementById('medot'); if (el && S()) { el.innerHTML = avatarSvg(myLook(), X?.faction?.(), 30); el.classList.add('czDot'); } }
 
 /* =============================== customize sheet =============================== */
@@ -452,10 +238,10 @@ function unlockText(it) {
 }
 /* pieces of a holiday that hasn't started yet stay a surprise, unless you own them */
 const secret = (i) => !!i.holiday && !owns(i.id) && !HOL.revealed(i.holiday, Date.now());
-const ownedCount = () => D.items.filter((i) => owns(i.id)).length;
+const ownedCount = () => PIECES.filter((i) => owns(i.id)).length, shownCount = () => PIECES.filter((i) => !secret(i)).length;
 export function menuRow() {
   const done = CH.filter((c) => progress(c).done).length, fresh = Object.keys(S()?.wardrobe?.fresh || {}).length;
-  return `<button class="row czMenu" id="goLook">${avatarSvg(myLook(), X?.faction?.(), 48)}<div class="info"><div class="name">Customize explorer${fresh ? ` <span class="czBadge">${fresh} new</span>` : ''}</div><div class="sub">${ownedCount()}/${D.items.length} outfit pieces · ${done}/${CH.length} challenges</div></div></button>`;
+  return `<button class="row czMenu" id="goLook">${avatarSvg(myLook(), X?.faction?.(), 48)}<div class="info"><div class="name">Customize explorer${fresh ? ` <span class="czBadge">${fresh} new</span>` : ''}</div><div class="sub">${ownedCount()} of ${shownCount()} outfit pieces · ${done}/${CH.length} challenges</div></div></button>`;
 }
 
 export function openCustomize(tab) {
@@ -465,7 +251,7 @@ export function openCustomize(tab) {
   const tabs = [['body', 'Body'], ...D.slots.map((sl) => [sl.id, sl.label]), ['challenges', 'Challenges']];
   const body = X.openSheet('Customize', `<div class="cz">
     <div class="czTop"><div class="czStage" id="czStage"></div>
-      <div class="czSide"><div class="name">${esc(s.name)}</div><div class="sub">${ownedCount()}/${D.items.filter((i) => !secret(i)).length} pieces</div>
+      <div class="czSide"><div class="name">${esc(s.name)}</div><div class="sub">${ownedCount()}/${shownCount()} pieces</div>
       <button class="btn" id="czSpin" title="Turn">⟳</button></div></div>
     <div class="czTabs" role="tablist">${tabs.map(([id, l]) => `<button class="czTab${UI.tab === id ? ' on' : ''}" data-tab="${id}" role="tab">${esc(l)}${tabFresh(id) || (id === 'challenges' && RW.count(['challenges'])) ? '<i></i>' : ''}</button>`).join('')}</div>
     <div id="czPanel"></div></div>`);

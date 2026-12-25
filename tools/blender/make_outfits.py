@@ -31,21 +31,27 @@ Each part is built from its id by a function in PARTS below (one block
 per part). Hair parts are built twice: the full style and a "__cap"
 version trimmed for hats with hair: "cap".
 """
-import sys, os, json, math, argparse, subprocess, time, hashlib
+import sys, os, json, math, argparse, subprocess, time, hashlib, fnmatch
+from concurrent.futures import ProcessPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import bpy
 from mathutils import Vector, Matrix, Euler
+from mathutils.bvhtree import BVHTree
+import numpy as np
 import make_models as mm
 from make_models import (V, UP, TRS, at, frame_from, cube_sphere, loft, sweep, pillow, catmull, xform, Surface,
                          Palette, Model, decal, star_shape, superellipse, surface_curve, wing_outline, arc_pts,
                          smooth01, lerp, C_MAT, INK, key_anims, action_fcurves, export_glb, setup_preview, hex_lin)
 
+sys.path.insert(0, os.path.join(mm.ROOT, 'tools', 'explorer'))
+import kit as XK, hair as XHAIR, face as XFACE, body as XBODY      # hair, faces and the body are sculpted there
+
 ROOT = mm.ROOT
 OUT_DIR = os.path.join(ROOT, 'models')
-PIECE_DIR = os.path.join(OUT_DIR, 'outfit')
-ICON_DIR = os.path.join(PIECE_DIR, 'icons')
+PIECE_DIR = os.path.join(OUT_DIR, 'explorer')
+ICON_DIR = os.path.join(OUT_DIR, 'outfit', 'icons')
 MANIFEST = os.path.join(ROOT, 'js', 'outfit-manifest.js')
 TAU = 2 * math.pi
 
@@ -180,173 +186,12 @@ class Piece:
         for s in (1, -1): build(s)
 
 # ======================================================================
-# THE BODY (always shown): head, face, ears, neck, hands, bare arms/legs
+# hair, faces and the body live in tools/explorer (hair.py, face.py, body.py)
 # ======================================================================
-def build_body(P):
-    skin = P.C('skin'); hs = P.hs
-    head_pts, hf, _ = head_surface()
-    P.add(head_pts, hf, skin, 'head')
-    # neck
-    nv, nf = lathe([(1.36, .17), (1.5, .16), (1.62, .15)], 10, 1.0)
-    P.add(nv, nf, skin, 'spine')
-    # face
-    for s in (1, -1):
-        nm = 'eye.L' if s > 0 else 'eye.R'
-        p, n = hs.hit(V((s * .25, -.06, 1)))
-        decal(P.m, hs, None, .105, .145, P.C('#1e1a24'), nm, offset=.008, bulge=.015, rings=4, segs=18, centre_pt=(p, n),
-              slot_fn=lambda u, v: P.C('eyes') if v < -.3 else P.C('#1e1a24'))
-        decal(P.m, hs, None, .035, .045, P.C('#ffffff'), nm, offset=.026, rings=1, segs=10, centre_pt=hs.hit((p + V((.03, .045, 0))) - hs.c))
-        decal(P.m, hs, None, .016, .02, P.C('#ffffff'), nm, offset=.026, rings=1, segs=8, centre_pt=hs.hit((p + V((-.03, -.05, 0))) - hs.c))
-        decal(P.m, hs, V((s * .34, -.14, 1)), .07, .04, P.C('#ff9aa8'), 'head', offset=.006, rings=2, segs=12)
-        # brows
-        bp, bn = hs.hit(V((s * .26, .14, 1)))
-        bc = surface_curve(hs, [(-.06, -.005), (0, .012), (.06, -.005)], bp, bn, .012)
-        bv, bf = sweep(bc, .014, n=5, samples=6); P.add(bv, bf, P.C('hair', -.15), 'head')
-    p, n = hs.hit(V((0, -.22, 1)))
-    sm = surface_curve(hs, [(math.cos(a) * .06, -math.sin(a) * .03) for a in [math.pi * i / 8 for i in range(9)]], p, n, .01)
-    mv, mf = sweep(sm, .016, n=5, samples=10); P.add(mv, mf, P.C('#7a3a3a'), 'head')
-    for s in (1, -1):
-        ev, ef = blob((s * .6, 2.0, 0), (.08, .12, .1)); P.add(ev, ef, skin, 'head')
-        ev, ef = blob((s * .63, 2.0, .01), (.035, .06, .05), 3); P.add(ev, ef, P.C('skin', -.12), 'head')
-    # bare arms + hands, bare legs (clothes cover them)
-    for s in (1, -1):
-        arm = 'arm.L' if s > 0 else 'arm.R'
-        av, af = sweep(catmull(arm_path(s), 21)[1:], lambda t: (.088 - .01 * t) * (.45 + .55 * smooth01(t / .22)), n=8, samples=8, cap_round=False); P.add(av, af, skin, arm)   # thin where it starts: a thick round end came out of the sleeve at the shoulder
-        hv, hf2 = blob((s * .61, .9, .05), (.11, .115, .11)); P.add(hv, hf2, skin, arm)
-        tv, tf = sweep([V((s * .56, .94, .1)), V((s * .55, .9, .15))], .04, n=6, samples=3); P.add(tv, tf, skin, arm)   # thumb
-        leg = 'leg.L' if s > 0 else 'leg.R'
-        lv, lf = sweep(leg_path(s, .82, .14), .1, n=8, samples=5, cap_round=False); P.add(lv, lf, skin, leg)
-
-# ======================================================================
-# HAIR  (P.capped = trimmed for a hat: nothing above HAT_LINE, no tall bits)
-# ======================================================================
-def hairline(front, side_, back):
-    """polar angle of the hairline by azimuth: front at ph=90 deg, back at -90 deg"""
-    def f(ph):
-        s = math.sin(ph)
-        return lerp(side_, front, smooth01(s)) if s >= 0 else lerp(side_, back, smooth01(-s))
-    return f
-
-def hair_cap(P, th_max, vol=.05, top=.03, n_ph=30, n_th=7, pos=None, bone='head', slot=None, tuck=.03):
-    th_min = HAT_LINE - .08 if P.capped else 0.0
-    def off(th, ph):
-        o = vol * (.55 + .45 * math.cos(min(th, math.pi) * .8)) + top * max(0.0, math.cos(th)) ** 2
-        if P.capped: o *= .35 + .65 * smooth01((th - th_min) / .35)
-        return o
-    v, f = polar_cap(th_max, off, th_min, n_ph, n_th, tuck, pos)
-    P.add(v, f, slot if slot is not None else P.C('hair'), bone)
-
-def bangs(front, depth, n, ph0=math.pi / 2, width=1.4, phase=0.0):
-    """scalloped fringe added to a hairline (deeper = further down the forehead)"""
-    def f(ph):
-        d = (ph - ph0 + math.pi) % TAU - math.pi
-        if abs(d) > width / 2: return 0.0
-        k = 1 - (abs(d) / (width / 2)) ** 2
-        return depth * k * (.55 + .45 * math.cos(n * d * 2 + phase))
-    return f
-
 def tuft(P, base, direction, length, r0, bend=(0, 0, 0), slot=None, bone='head', n=7):
     d = V(direction).normalized(); b = V(base)
     v, f = sweep([b, b + d * length * .5 + V(bend) * .5, b + d * length + V(bend)], lambda t: r0 * (1 - t) ** .9 + .004, n=n, samples=6)
     P.add(v, f, slot if slot is not None else P.C('hair'), bone)
-
-def hair_short(P):
-    base = hairline(1.0, 1.55, 2.05); fr = bangs(0, .3, 3, width=1.9, phase=.6)
-    hair_cap(P, lambda ph: base(ph) + fr(ph), vol=.05, top=.05)
-    if not P.capped:   # crown tufts
-        for x, z, rot in [(-.12, -.05, .5), (.1, -.1, -.4), (0, .12, .1)]:
-            p = head_pt(.25, math.atan2(z, x) if abs(x) + abs(z) > 0 else 0, .09)
-            tuft(P, p - V((0, .03, 0)), (x * 2 + rot * .3, 1, z * 2), .2, .07, bend=(rot * .1, 0, -.05))
-    # side flicks
-    for s in (1, -1):
-        p = head_pt(1.62, side(s, 0.25, math.pi - .25), .04)
-        tuft(P, p, (s * .3, -1, .15), .16, .06, bend=(s * .06, 0, .02))
-
-def hair_bob(P):
-    base = hairline(1.08, 1.75, 1.95); fr = bangs(0, .12, 6, width=1.5)
-    def pos(th, ph, off):
-        k = 1.72
-        if th <= k: return head_pt(th, ph, off)
-        q = head_pt(k, ph, off); return q + V((q.x - HC.x, 0, q.z - HC.z)) * (th - k) * .25 - V((0, (th - k) * .55, 0))
-    hair_cap(P, lambda ph: base(ph) + fr(ph) + (.25 if math.sin(ph) < .6 else .25 * smooth01((.95 - math.sin(ph)) / .35)), vol=.07, top=.04, pos=pos)
-
-def hair_long(P):
-    base = hairline(1.05, 1.7, 1.7); fr = bangs(0, .38, 1, ph0=math.pi / 2 + .35, width=1.6)
-    def pos(th, ph, off):
-        k = 1.7
-        if th <= k: return head_pt(th, ph, off)
-        q = head_pt(k, ph, off); return q + V((q.x - HC.x, 0, (q.z - HC.z) * .7)) * (th - k) * .18 - V((0, (th - k) * .95, 0))
-    def th_max(ph):
-        s = math.sin(ph)
-        extra = .62 if s < .55 else .62 * smooth01((.92 - s) / .37)    # long down the back and sides, open at the face
-        return base(ph) + fr(ph) + extra
-    hair_cap(P, th_max, vol=.06, top=.04, pos=pos, n_th=9)
-
-def hair_ponytail(P):
-    base = hairline(.92, 1.5, 1.95)
-    hair_cap(P, base, vol=.035, top=.02)
-    tie = head_pt(1.95, -math.pi / 2, .04)
-    tv, tf = ring(0, .1, .1, .035, n=6, samples=12); P.add(xform(tv, TRS(tuple(tie), (math.pi / 2 - .5, 0, 0))), tf, P.C('detail'), 'head')
-    pv, pf = sweep([tie + V((0, .02, -.02)), tie + V((0, -.12, -.2)), tie + V((.03, -.42, -.22)), tie + V((.06, -.62, -.12))],
-                   lambda t: .13 * math.sin(math.pi * min(1, .25 + t * .8)) ** .6 + .01, n=9, samples=12)
-    P.add(pv, pf, P.C('hair'), 'head')
-
-def hair_buzz(P):
-    hair_cap(P, hairline(.85, 1.45, 1.95), vol=.026, top=.01)
-
-def hair_curly(P):
-    base = hairline(1.05, 1.62, 2.0)
-    hair_cap(P, base, vol=.06, top=.04)
-    import random
-    rnd = random.Random(7); n = 20
-    for i in range(n):
-        th = math.acos(1 - (i + .5) / n * 1.45)          # spread over the cap
-        ph = i * 2.39996 + .3
-        if th > base(ph) - .08: continue
-        if P.capped and th < HAT_LINE + .02: continue
-        r = .12 + rnd.random() * .04
-        c = head_pt(th, ph, .06)
-        v, f = blob(c, (r, r, r), 3); P.add(v, f, P.C('hair', -rnd.random() * .14), 'head')
-
-def hair_spiky(P):
-    base = hairline(1.0, 1.55, 2.0); fr = bangs(0, .32, 2, width=1.3)
-    hair_cap(P, lambda ph: base(ph) + fr(ph), vol=.05, top=.03)
-    for (th, ph, L) in [(.15, 1.0, .5), (.55, .9, .42), (.55, 2.3, .42), (.6, -.5, .45), (.62, -2.6, .45), (.95, -1.57, .4),
-                        (.95, .2, .36), (.95, 2.95, .36), (.4, -1.6, .44)]:
-        if P.capped and th < HAT_LINE + .1: continue
-        p = head_pt(th, ph, .02); n = (p - HC).normalized()
-        tuft(P, p, n + V((0, .55, 0)), L, .14, bend=(0, .05, -.05))
-    for s in (-1, 0, 1):   # fringe spikes
-        p = head_pt(1.05, math.pi / 2 + s * .32, .05)
-        tuft(P, p, (s * .25, -1, .5), .2, .07)
-
-def hair_bun(P):
-    hair_cap(P, hairline(.9, 1.5, 1.92), vol=.035, top=.02)
-    if not P.capped:
-        c = head_pt(.42, -math.pi / 2, .13)
-        v, f = blob(c, (.21, .19, .2), 5); P.add(v, f, P.C('hair'), 'head')
-        tv, tf = ring(0, .17, .17, .035, n=6, samples=14); P.add(xform(tv, TRS(tuple(head_pt(.42, -math.pi / 2, .05)), (-.42, 0, 0))), tf, P.C('detail'), 'head')
-    for s in (1, -1):   # loose strands at the temples
-        p = head_pt(1.25, side(s, .55, math.pi - .55), .03)
-        tuft(P, p, (s * .1, -1, .1), .26, .045, bend=(s * .04, 0, .03))
-
-def hair_braids(P):
-    base = hairline(1.0, 1.6, 1.85)
-    def th_max(ph):  # centre parting
-        d = abs((ph - math.pi / 2 + math.pi) % TAU - math.pi)
-        return base(ph) - (.12 * (1 - d / .25) if d < .25 else 0)
-    hair_cap(P, th_max, vol=.045, top=.02)
-    for s in (1, -1):
-        st = head_pt(1.75, side(s, -.25, math.pi + .25), .03)
-        path = catmull([st, st + V((s * .04, -.25, .08)), st + V((s * .02, -.55, .22)), st + V((-s * .02, -.78, .3))], 8)
-        for k in range(len(path) - 1):
-            a, b = path[k], path[k + 1]; c = (a + b) / 2; d = (b - a)
-            r = .095 - k * .006
-            v, f = blob(c, (r, d.length * .62, r * .9)); M = at(frame_from(d, V((0, 0, 1))), c)
-            P.add(xform(v, M @ Matrix.Translation(-c)), f, P.C('hair', -.06 if k % 2 else 0), 'head')
-        end = path[-1]
-        v, f = blob(end + V((0, -.03, 0)), (.07, .06, .07), 3); P.add(v, f, P.C('detail'), 'head')
-        tuft(P, end + V((0, -.07, 0)), (0, -1, .1), .14, .06)
 
 # ======================================================================
 # HATS
@@ -2461,26 +2306,6 @@ PARTS = {k: v for k, v in globals().items() if k.split('_')[0] in ('hair', 'hat'
          and k not in ('hair_cap', 'face_eyes')}
 
 # ======================================================================
-# animation (same clips as the old player + the back sway and propeller)
-# ======================================================================
-def anim_trainer(_m=None):
-    base = mm.anim_player(None)
-    idle0, walk0, throw0 = base['Idle'][1], base['Walk'][1], base['Throw'][1]
-    def idle(f, n):
-        k = idle0(f, n); t = f / n
-        k['back'] = dict(r=(.05 + .03 * math.sin(TAU * t), 0, 0)); k['prop'] = dict(r=(0, TAU * t, 0))
-        return k
-    def walk(f, n):
-        k = walk0(f, n); t = f / n
-        k['back'] = dict(r=(.22 + .08 * math.sin(2 * TAU * t), 0, .04 * math.sin(TAU * t))); k['prop'] = dict(r=(0, 2 * TAU * t, 0))
-        return k
-    def throw(f, n):
-        k = throw0(f, n); t = f / n
-        k['back'] = dict(r=(.1 + .1 * math.sin(math.pi * t), 0, 0)); k['prop'] = dict(r=(0, TAU * t, 0))
-        return k
-    return {'Idle': (60, idle, 2), 'Walk': (24, walk, 2), 'Throw': (24, throw, 2)}
-
-# ======================================================================
 # data -> colours
 # ======================================================================
 def load_data():
@@ -2523,108 +2348,112 @@ def look_colours(data, look, faction='#3d8ef0'):
     return c
 
 # ======================================================================
-# Blender objects: one armature, one object per piece (solid + glow)
+# from shapes to the game's format (tools/explorer/kit.py writes the files)
 # ======================================================================
-def make_rig():
-    sc = bpy.context.scene
-    arm = bpy.data.armatures.new('player_rig'); ao = bpy.data.objects.new('player_rig', arm); sc.collection.objects.link(ao)
-    bpy.context.view_layer.objects.active = ao
-    bpy.ops.object.mode_set(mode='EDIT')
-    hs = head_surface()[2]
-    bones = list(BONES)
-    for s in (1, -1):
-        p, n = hs.hit(V((s * .25, -.06, 1))); bones.append(('eye.L' if s > 0 else 'eye.R', tuple(p), 'head'))
-    for bn, head, parent in bones:
-        eb = arm.edit_bones.new(bn); eb.head = C_MAT @ V(head); eb.tail = C_MAT @ (V(head) + V((0, .15, 0))); eb.roll = 0; eb.use_deform = True
-    for bn, head, parent in bones:
-        if parent: arm.edit_bones[bn].parent = arm.edit_bones[parent]
-    bpy.ops.object.mode_set(mode='OBJECT')
-    return ao
-
 def bone_weights(b):
     """'spine' -> [('spine', 1.0)]; 'leg.L:0.7|hips:0.3' -> [('leg.L', .7), ('hips', .3)]"""
     if ':' not in b: return [(b, 1.0)]
     return [(nm, float(w)) for nm, w in (x.split(':') for x in b.split('|')) if float(w) > 0]
 
-def make_piece_objects(ao, name, m, pal):
-    sc = bpy.context.scene; out = []
+# What each piece is made of. The game draws every feel differently (js/models.js, uDetail): cloth, knit, leather,
+# metal, gloss (shiny plastic, glass, gems), fur, feather, scales, wood, leaf, bone, stone, pixel, skin (plain).
+# A slot without an entry here uses SLOT_FEEL; a part not listed uses only that.
+SLOT_FEEL = {'hat': 'cloth', 'face': 'gloss', 'top': 'cloth', 'bottoms': 'cloth', 'shoes': 'leather', 'back': 'cloth', 'neck': 'cloth'}
+FEEL = {
+    'hat_beanie': 'knit knit fur', 'hat_viking': 'metal leather bone', 'hat_crown': 'metal gloss gloss', 'hat_laurel': 'leaf metal metal', 'hat_halo': 'gloss gloss gloss', 'hat_propeller': 'cloth cloth gloss', 'hat_furhood': 'leather fur fur',
+    'hat_headphones': 'gloss leather gloss', 'hat_batears': 'fur cloth cloth', 'hat_startiara': 'metal gloss gloss', 'hat_dragonhood': 'scales leather bone', 'hat_candlecrown': 'skin metal gloss', 'hat_cauldron': 'metal metal gloss', 'hat_dragonet': 'scales skin gloss',
+    'hat_joystick': 'gloss gloss metal', 'hat_armillary': 'metal metal gloss', 'hat_widebrim': 'leather leather metal', 'hat_wolfears': 'fur skin fur', 'hat_swampcrown': 'leaf leaf leaf', 'hat_krampus': 'fur cloth bone', 'hat_yulehelm': 'metal leaf bone', 'hat_treehat': 'leaf gloss gloss',
+    'hat_santa': 'cloth fur fur', 'hat_auroracrown': 'gloss metal gloss', 'hat_lion': 'fur fur gloss', 'hat_rabbit': 'fur skin cloth', 'hat_straw': 'wood cloth cloth', 'hat_pumpkin': 'skin leaf leaf', 'hat_eggshell': 'skin cloth cloth', 'hat_liberty': 'metal metal metal', 'hat_mushroom': 'skin skin skin', 'hat_flowercrown': 'leaf leaf leaf',
+    'face_glasses': 'metal metal metal', 'face_monocle': 'metal metal gloss', 'face_eyepatch': 'leather leather leather', 'face_stickers': 'gloss gloss gloss', 'face_pixelshades': 'pixel pixel pixel', 'face_wolfmuzzle': 'fur fur gloss', 'face_gills': 'skin skin skin', 'face_stitches': 'skin skin skin', 'face_operamask': 'cloth metal metal', 'face_goggles': 'metal leather gloss',
+    'top_sweater': 'knit knit knit', 'top_yulesweater': 'knit knit knit', 'top_longcoat': 'leather leather metal', 'top_mossy': 'leaf leaf leaf', 'top_tornshirt': 'cloth cloth fur', 'top_pixeltee': 'pixel pixel pixel', 'top_tunic': 'cloth leather metal', 'top_yulecoat': 'cloth fur metal',
+    'bottoms_furpants': 'cloth fur leather', 'bottoms_stripes': 'knit knit knit', 'shoes_furboots': 'leather fur leather', 'shoes_sneakers': 'cloth skin skin', 'shoes_pixel': 'pixel pixel pixel', 'shoes_wolfpaws': 'fur skin fur', 'shoes_webbed': 'scales skin skin',
+    'back_pack': 'leather leather metal', 'back_dragonwings': 'scales scales scales', 'back_batwings': 'leather leather leather', 'back_featherwings': 'feather feather feather', 'back_shield': 'wood metal wood', 'back_jetpack': 'metal gloss gloss', 'back_broom': 'wood wood cloth', 'back_orbit': 'stone gloss gloss', 'back_lantern': 'metal wood gloss',
+    'back_pixelsword': 'pixel pixel pixel', 'back_spellbook': 'leather metal gloss', 'back_coffinpack': 'wood cloth gloss', 'back_wandquiver': 'leather metal gloss', 'back_eggsling': 'leather cloth gloss', 'back_arcade': 'gloss gloss gloss', 'back_portal': 'metal gloss gloss', 'back_crossbow': 'wood wood metal', 'back_sparkjar': 'metal leather gloss', 'back_wolftail': 'fur fur fur',
+    'back_giftsack': 'cloth cloth cloth', 'back_yulelog': 'wood leaf cloth', 'back_snowglobe': 'wood metal gloss', 'back_snowwings': 'gloss gloss gloss', 'back_rocket': 'gloss gloss metal', 'back_lanterns': 'cloth metal gloss', 'back_heartwings': 'feather feather gloss', 'back_basket': 'wood cloth cloth', 'back_butterflywings': 'scales scales scales', 'back_surfboard': 'gloss gloss gloss', 'back_turkeytail': 'feather feather feather', 'back_cornucopia': 'wood wood skin', 'back_globe': 'gloss metal gloss', 'back_crescent': 'metal metal gloss',
+    'neck_scarf': 'knit knit knit', 'neck_amulet': 'metal metal gloss', 'neck_furcollar': 'fur fur metal', 'neck_facmedal': 'cloth metal gloss', 'neck_batmedal': 'cloth metal gloss',
+}
+def feel(pid, src):
+    if src in ('skin',) or src.startswith('skin>'): return 'human'
+    if src == 'hair': return 'hair'
+    if src.startswith('#') or '.' not in src: return 'skin'
+    slot, key = src.split('.'); f = FEEL.get(pid); return f.split()[('main', 'trim', 'detail').index(key)] if f else SLOT_FEEL.get(slot, 'cloth')
+
+RAYS = [(math.sin(a) * math.cos(b), math.sin(a) * math.sin(b), math.cos(a)) for a, n, o in ((.35, 3, 0), (.85, 5, .4), (1.25, 6, .1)) for b in [TAU * i / n + o for i in range(n)]]
+def soft_shadow(V_, N_, tree, reach=.36):
+    """how much light reaches each point: short rays against the piece itself, plus the body it sits on"""
+    n = len(V_); own = np.zeros(n)
+    for i in range(n):
+        nn = V(N_[i]); t = nn.cross(V((0, 1, 0)) if abs(nn.y) < .9 else V((1, 0, 0))).normalized(); b = nn.cross(t); o = V(V_[i]) + nn * .012; s = 0.0
+        for x, y, z in RAYS:
+            h = tree.ray_cast(o, t * x + b * y + nn * z, reach)
+            if h[0] is not None and h[1].dot(t * x + b * y + nn * z) < 0: s += (1 - h[3] / reach) * (.4 + .6 * z)
+        own[i] = s / len(RAYS)
+    body = np.zeros(n)
+    for h, w in ((.06, .3), (.14, .3), (.28, .25)): body += w * np.clip(1 - np.maximum(0, XK.body_field(V_ + N_ * h)) / h, 0, 1)
+    return np.clip(1 - 1.9 * own - .75 * body, 0, 1)
+
+def to_parts(name, P, slots):
+    """a Piece as parts for write_parts: triangles, smooth normals, colours, soft shadows, bones"""
+    out = {}
     for kind in ('solid', 'glow', 'sheer'):
-        vs, fs, sl, bnl, sm = m.acc.get(kind) or ([], [], [], [], [])
-        if not vs: continue
-        nm = name + {'solid': '', 'glow': '__g', 'sheer': '__s'}[kind]
-        me = bpy.data.meshes.new(nm)
-        fs = mm.face_outward(vs, fs)
-        me.from_pydata([tuple(C_MAT @ v) for v in vs], [], fs)
-        me.validate(clean_customdata=False)
-        for i, p in enumerate(me.polygons): p.use_smooth = sm[i] if i < len(sm) else True
-        n = len(me.vertices)
-        at_ = me.attributes.new('_slot', 'FLOAT', 'POINT'); at_.data.foreach_set('value', [float(s) for s in sl[:n]])
-        ca = me.color_attributes.new('Color', 'FLOAT_COLOR', 'POINT')
-        cols = []
-        for s in sl[:n]: r, g, b = pal.lin(s); cols += [r, g, b, 1.0]
-        ca.data.foreach_set('color', cols); me.color_attributes.active_color = ca
-        ob = bpy.data.objects.new(nm, me); sc.collection.objects.link(ob); ob.parent = ao
-        groups = {}
-        for i, b in enumerate(bnl[:n]):
-            for bnm, w in bone_weights(b): groups.setdefault(bnm, {}).setdefault(w, []).append(i)
-        for bnm, byw in groups.items():
-            vg = ob.vertex_groups.new(name=bnm)
-            for w, idx in byw.items(): vg.add(idx, w, 'REPLACE')
-        mod = ob.modifiers.new('rig', 'ARMATURE'); mod.object = ao
-        mat = bpy.data.materials.new(nm + '_m'); mat.use_nodes = True
-        nt = mat.node_tree; bsdf = nt.nodes.get('Principled BSDF'); vc = nt.nodes.new('ShaderNodeVertexColor'); vc.layer_name = 'Color'
-        if kind == 'glow': nt.links.new(vc.outputs['Color'], bsdf.inputs['Emission Color']); bsdf.inputs['Emission Strength'].default_value = 1.0
-        nt.links.new(vc.outputs['Color'], bsdf.inputs['Base Color']); bsdf.inputs['Roughness'].default_value = .8
-        if kind == 'sheer':
-            bsdf.inputs['Alpha'].default_value = .62
-            for attr, val in (('surface_render_method', 'BLENDED'), ('blend_method', 'BLEND')):
-                try: setattr(mat, attr, val)
-                except Exception: pass
-        me.materials.append(mat)
-        ob['unis_slots'] = json.dumps(pal.slots); ob['unis_glow'] = kind == 'glow'
-        if kind == 'sheer': ob['unis_sheer'] = True   # js/models.js draws it see-through
-        out.append(ob)
+        vs, fs, sl, bnl, sm = P.m.acc.get(kind) or ([], [], [], [], [])
+        if not fs: continue
+        fs = mm.face_outward(vs, fs); vv, tri, src, flat = np.array([tuple(v) for v in vs], float), [], [], []
+        for f, s in zip(fs, sm):
+            for i in range(1, len(f) - 1): tri.append((f[0], f[i], f[i + 1])); flat.append(not s)
+        tri = np.array(tri); flat = np.array(flat); ar = np.linalg.norm(np.cross(vv[tri[:, 1]] - vv[tri[:, 0]], vv[tri[:, 2]] - vv[tri[:, 0]]), axis=1); tri, flat = tri[ar > 1e-9], flat[ar > 1e-9]
+        ix = [np.unique(tri[~flat])]; re_ = np.zeros(len(vv), int); re_[ix[0]] = np.arange(len(ix[0])); F = [re_[tri[~flat]]]; k = len(ix[0])
+        if flat.any(): ix.append(tri[flat].reshape(-1)); F.append(k + np.arange(flat.sum() * 3).reshape(-1, 3))
+        ix = np.concatenate(ix).astype(int); F = np.concatenate(F).astype(int); V_ = vv[ix]; N_ = XK.smooth_normals(V_, F)
+        by = {}                                       # colours have their own points along a border: smooth the light across it
+        for i, v in enumerate(np.round(V_, 5)): by.setdefault(tuple(v), []).append(i)
+        N2 = N_.copy()
+        for g in by.values():
+            if len(g) > 1:
+                for i in g:
+                    q = [j for j in g if N_[i] @ N_[j] > .55]; m_ = N_[q].sum(0); N2[i] = m_ / max(1e-9, np.linalg.norm(m_))
+        N_ = N2; cols = {}
+        for s in set(sl):
+            c, sh, fb = P.pal.slots[s]; mat = feel(P.id, c); cols[s] = slots.add(c, sh, fb, mat)
+        A = np.array([cols[sl[i]] for i in ix]); J = np.zeros((len(ix), 4), int); W = np.zeros((len(ix), 4))
+        for r, i in enumerate(ix):
+            for q, (b, w) in enumerate(bone_weights(bnl[i])[:4]): J[r, q] = XK.BI[b]; W[r, q] = w
+        O_ = np.ones(len(ix)) if kind != 'solid' else soft_shadow(V_, N_, BVHTree.FromPolygons([tuple(v) for v in V_], [tuple(int(x) for x in f) for f in F]))
+        out[name + {'solid': '', 'glow': '__g', 'sheer': '__s'}[kind]] = XK.part(V_, F, N_, A, J=J, W=W / np.maximum(1e-9, W.sum(1))[:, None], O=.1 + .9 * O_, kind=kind)
     return out
 
-def build_piece(pid, slot, pal, fb, capped=False):
-    P = Piece(pid, slot, pal, fb, capped, head_surface()[2])
-    if pid == 'body': build_body(P)
-    else: PARTS[pid](P)
-    return P
-
-def pieces_for(pid, part, pal, fb):
-    """[(object name, Piece)] for a part: hair gets a __cap twin"""
-    out = [('p_' + pid, build_piece(pid, part['slot'], pal, fb))]
-    if part['slot'] == 'hair': out.append(('p_' + pid + '__cap', build_piece(pid, part['slot'], pal, fb, capped=True)))
-    return out
-
+def build_piece(pid, slot, pal, fb):
+    P = Piece(pid, slot, pal, fb, False, head_surface()[2]); PARTS[pid](P); return P
 def tris(pieces): return sum(p.m.tris() for _, p in pieces)
 
-def export_file(path, pieces, pal, extras, anims=True):
-    mm.reset_scene()
-    ao = make_rig()
-    objs = []
-    for nm, P in pieces: objs += make_piece_objects(ao, nm, P.m, pal)
-    clips = key_anims(ao, anim_trainer()) if anims else []
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    export_glb(path, {'unis': json.dumps(extras)})
-    return ao, objs, clips
+class Slots(XK.Slots):
+    def add(s, src, shade, fb, mat):
+        key = (src, round(shade, 3), mat)
+        if key not in s.idx: s.idx[key] = len(s.slots); s.slots.append([src, round(shade, 3), fb, XK.MATS[mat]])
+        return s.idx[key]
+class Sculpt:
+    """what the hair and face functions get: P.slots(colour, shade, feel)"""
+    def __init__(s, slots): s.slots = slots
+SCULPTED = {**XHAIR.STYLES, **XFACE.FACES}          # hair, eyes, brows, mouths, marks, beards (tools/explorer)
 
-# ---------------------------------------------------------------------- base player file
-def build_base(data, faction='#3d8ef0', pal_colours=None):
-    O = data['outfits']; fbp, fb0 = fallbacks(data, faction)
-    pal = Palette(pal_colours or {})
-    pieces = [('p_body', build_piece('body', 'body', pal, fb0))]
+def parts_for(pid, part, slots, fb):
+    """every mesh of a part, ready for the file"""
+    if pid in SCULPTED:
+        m = SCULPTED[pid](Sculpt(slots))
+        return {} if m is None else {'p_' + pid + ('__g' if k == 'glow' else ''): r for k, r in m.build().items()}
+    return to_parts('p_' + pid, build_piece(pid, part['slot'], Palette({}), fb), slots)
+def squash(paths):
+    """packs the files (about a third of the size; needs npm install --prefix tools/blender)"""
+    r = subprocess.run(['node', os.path.join(XK.HERE, 'pack.mjs')] + paths, cwd=ROOT, capture_output=True, text=True)
+    if r.returncode: print('  not packed:', r.stderr.strip()[-300:])
+
+BASE_FILE = os.path.join(PIECE_DIR, 'base.glb')
+def write_base(data):
+    """the body and every part marked base: true (what a new explorer wears) in one file, with the moves"""
+    O = data['outfits']; fbp, fb0 = fallbacks(data); slots = Slots(fb0); parts = {'p_body' + ('' if k == 'solid' else '__g'): r for k, r in XBODY.body(Sculpt(slots)).items()}
     for pid, part in O['parts'].items():
-        if part.get('base'): pieces += pieces_for(pid, part, pal, fbp.get(pid, fb0))
-    return pal, pieces
-
-def write_base(data, out_path=None):
-    pal, pieces = build_base(data)
-    out_path = out_path or os.path.join(OUT_DIR, 'player.glb')
-    t = tris(pieces)
-    _, _, clips = export_file(out_path, pieces, pal, {'kind': 'player', 'height': 2.65, 'parts': [n for n, _ in pieces]})
-    return {'file': versioned(out_path), 'anims': clips, 'tris': t, 'kb': round(os.path.getsize(out_path) / 1024)}
+        if part.get('base'): slots.fb = fbp.get(pid, fb0); parts.update(parts_for(pid, part, slots, fbp.get(pid, fb0)))
+    t = XK.write_parts(BASE_FILE, parts, slots, XBODY.CLIPS, {'kind': 'player', 'height': 2.65, 'parts': list(parts)}); return {'anims': list(XBODY.CLIPS), 'tris': t}
 
 def hat_reach(pieces):
     """how far a hat, hood or brim sticks out behind the head: [[height, how far back, half width], ...] every .1,
@@ -2644,15 +2473,15 @@ def hat_reach(pieces):
     return [[k / 10, round(r, 2), round(w, 2)] for k, (r, w) in sorted(bins.items()) if r > (.66 if k >= 18 else .45)]
 
 def write_piece(data, pid):
-    O = data['outfits']; part = O['parts'][pid]; fbp, fb0 = fallbacks(data)
-    pal = Palette({})
-    pieces = pieces_for(pid, part, pal, fbp.get(pid, fb0))
-    path = os.path.join(PIECE_DIR, pid + '.glb')
-    export_file(path, pieces, pal, {'kind': 'outfit', 'part': pid, 'slot': part['slot']}, anims=False)
-    info = {'file': versioned(path), 'tris': tris(pieces), 'kb': round(os.path.getsize(path) / 1024)}
+    O = data['outfits']; part = O['parts'][pid]; fbp, fb0 = fallbacks(data); fb = fbp.get(pid, fb0); slots = Slots(fb); parts = parts_for(pid, part, slots, fb); path = os.path.join(PIECE_DIR, pid + '.glb')
+    if not parts: return None                          # a shape with nothing to show (a clean chin)
+    t = XK.write_parts(path, parts, slots, extras={'kind': 'outfit', 'part': pid, 'slot': part['slot']}); info = {'tris': t}
     if part['slot'] == 'hat':
-        reach = hat_reach(pieces)
+        reach = hat_reach([('p_' + pid, build_piece(pid, 'hat', Palette({}), fb))])
         if reach: info['reach'] = reach
+    if part['slot'] == 'hair':
+        top = max(r['V'][:, 1].max() for r in parts.values())
+        if top > 2.78: info['top'] = round(float(top), 2)      # tall hair: small hats (a crown, a halo) sit this much higher
     return info
 
 # ======================================================================
@@ -2754,112 +2583,6 @@ SAMPLE_LOOKS = {
     'har_hub': dict(hair='hair_spiky', hairColour='#3d8ef0', skin='#a46c44', hat='har_hub_a', face=None, back='har_hub_b', neck=None, top='top_hoodie', shoes='har_all_g', bottoms='har_all_w'),
 }
 
-def full_look(data, look, faction):
-    O = data['outfits']; d = dict(O['defaultLook']); d.update(look); return d
-
-def scene_for_look(data, look, faction='#3d8ef0'):
-    O = data['outfits']; L = full_look(data, look, faction)
-    cols = look_colours(data, L, faction)
-    fbp, fb0 = fallbacks(data, faction)
-    pal = Palette(cols)
-    hat = L.get('hat'); hat_mode = O['parts'][O_items(data)[hat]['part']].get('hair', 'cap') if hat else 'keep'
-    pieces = [('p_body', build_piece('body', 'body', pal, fb0))]
-    for sl in O['slots']:
-        iid = L.get(sl['id'])
-        if not iid: continue
-        pid = O_items(data)[iid]['part']; part = O['parts'][pid]
-        if sl['id'] == 'hair':
-            if hat_mode == 'hide': continue
-            pieces.append(('p_' + pid, build_piece(pid, 'hair', pal, fbp.get(pid, fb0), capped=hat_mode == 'cap')))
-        else:
-            pieces.append(('p_' + pid, build_piece(pid, part['slot'], pal, fbp.get(pid, fb0))))
-    return pal, pieces
-
-_ITEMS = None
-def O_items(data):
-    global _ITEMS
-    if _ITEMS is None: _ITEMS = {i['id']: i for i in data['outfits']['items']}
-    return _ITEMS
-
-CHECK_VIEWS = ((-.6, None, 0), (1.57, None, 0), (3.14, None, 0), (0.0, 'Walk', 6), (1.57, 'Walk', 6), (1.57, 'Walk', 18))   # --views check
-
-def render_look(data, name, look, out_dir, views=((-.6, None, 0), (2.6, None, 0), (0.0, 'Walk', 6)), faction='#3d8ef0', res=420):
-    pal, pieces = scene_for_look(data, look, faction)
-    mm.reset_scene()
-    ao = make_rig(); objs = []
-    for nm, P in pieces: objs += make_piece_objects(ao, nm, P.m, pal)
-    key_anims(ao, anim_trainer())
-    co = setup_preview(objs, 'player', None)
-    sc = bpy.context.scene; sc.render.resolution_x = res; sc.render.resolution_y = int(res * 1.15)
-    for o in bpy.data.objects:
-        if o.type == 'MESH' and o.name.startswith('Circle'): o.scale = (.85, .85, .85)
-    tiles = []
-    for i, (yaw, action, fr) in enumerate(views):
-        if action: ao.animation_data.action = bpy.data.actions[action]; sc.frame_set(fr)
-        else:
-            ao.animation_data.action = None
-            for pb in ao.pose.bones: pb.location = (0, 0, 0); pb.rotation_quaternion = (1, 0, 0, 0); pb.scale = (1, 1, 1)
-            sc.frame_set(1)
-        d = 6.4; tgt = V((0, 0, 1.45))
-        pos = V((-math.sin(yaw) * d, -math.cos(yaw) * d, 1.45 + d * .3))
-        co.location = pos; co.rotation_euler = (tgt - pos).to_track_quat('-Z', 'Y').to_euler()
-        p = os.path.join(out_dir, '%s_%d.png' % (name, i)); sc.render.filepath = p; bpy.ops.render.render(write_still=True); tiles.append(p)
-    stitch(tiles, os.path.join(out_dir, name + '.png'))
-    return tris(pieces)
-
-def stitch(tiles, out_png):
-    imgs = [bpy.data.images.load(p) for p in tiles]
-    w, h = imgs[0].size; W = w * len(imgs)
-    out = bpy.data.images.new('sheet', W, h, alpha=True)
-    px = [0.0] * (W * h * 4)
-    for k, im in enumerate(imgs):
-        src = list(im.pixels)
-        for y in range(h): px[(y * W + k * w) * 4:(y * W + k * w + w) * 4] = src[y * w * 4:(y + 1) * w * 4]
-    out.pixels = px; out.filepath_raw = out_png; out.file_format = 'PNG'; out.save()
-    for p in tiles:
-        try: os.remove(p)
-        except OSError: pass
-
-def keep_bones(m, bones):
-    """drop every face of a Model that isn't bound to one of `bones`"""
-    for kind in m.acc:
-        vs, fs, sl, bn, sm = m.acc[kind]
-        keep = [i for i, f in enumerate(fs) if all(all(nm in bones for nm, _ in bone_weights(bn[k])) for k in f)]
-        m.acc[kind] = (vs, [fs[i] for i in keep], sl, bn, [sm[i] for i in keep])
-
-def render_icon(data, item, out_png, res=128):
-    """small transparent thumbnail of one item (head-worn items on a bald head)"""
-    O = data['outfits']; pid = item['part']; part = O['parts'][pid]; slot = item['slot']
-    look = dict(O['defaultLook']); look[slot] = item['id']
-    cols = look_colours(data, look)
-    if slot == 'hair': cols['hair'] = '#8a5a32'
-    fbp, fb0 = fallbacks(data)
-    pal = Palette(cols)
-    pieces = []
-    head_slot = slot in ('hair', 'hat', 'face')
-    if head_slot:   # just the head, so the item reads at icon size
-        body = build_piece('body', 'body', pal, fb0); keep_bones(body.m, ('head', 'eye.L', 'eye.R'))
-        pieces.append(('p_body', body))
-    pieces.append(('p_' + pid, build_piece(pid, slot, pal, fbp.get(pid, fb0))))
-    mm.reset_scene()
-    ao = make_rig(); objs = []
-    for nm, P in pieces: objs += make_piece_objects(ao, nm, P.m, pal)
-    co = setup_preview(objs, 'icon', None)
-    sc = bpy.context.scene; sc.render.resolution_x = sc.render.resolution_y = res; sc.render.film_transparent = True
-    for o in list(bpy.data.objects):
-        if o.type == 'MESH' and o.name.startswith('Circle'): bpy.data.objects.remove(o)
-    # frame the part (and the head for head-worn things)
-    vs = [v for _, P in pieces[-1:] for v in P.m.acc['solid'][0] + P.m.acc['glow'][0]]
-    if head_slot: vs += [HC + V((0, -.62, 0)), HC + V((0, .62, 0)), HC + V((.66, 0, 0)), HC - V((.66, 0, 0))]
-    lo = V((min(v.x for v in vs), min(v.y for v in vs), min(v.z for v in vs))); hi = V((max(v.x for v in vs), max(v.y for v in vs), max(v.z for v in vs)))
-    c3 = (lo + hi) / 2; size = max(hi.x - lo.x, hi.y - lo.y, (hi.z - lo.z) * .8)
-    yaw = 2.6 if slot == 'back' else -.45
-    cb = C_MAT @ c3; d = size * 1.75 + .25
-    lift = .85 if slot == 'neck' else .25
-    pos = cb + V((-math.sin(yaw) * d, -math.cos(yaw) * d, d * lift))
-    co.location = pos; co.rotation_euler = (cb - pos).to_track_quat('-Z', 'Y').to_euler()
-    sc.render.filepath = out_png; bpy.ops.render.render(write_still=True)
-
 # ======================================================================
 # manifest + main
 # ======================================================================
@@ -2869,7 +2592,7 @@ def versioned(path):
 
 def write_manifest(entries):
     lines = ['/* GENERATED by tools/blender/make_outfits.py — do not edit by hand.',
-             '   outfit part id -> .glb file (base parts live inside models/player.glb).',
+             '   outfit part id -> .glb file (base parts live inside models/explorer/base.glb).',
              '   reach: how far a hat sticks out behind the head, [height, how far back, half width]. */',
              'export const OUTFIT_MANIFEST = {']
     for k in sorted(entries):
@@ -2897,44 +2620,28 @@ def update_player_manifest(info):
             src[i] = '  "player": { file: %s, anims: %s, tris: %d, kb: %d },' % (json.dumps(info['file']), json.dumps(info['anims']), info['tris'], info['kb'])
     open(p, 'w').write('\n'.join(src) + '\n')
 
+_DATA = None
+def _job(pid): t = time.time(); return pid, write_piece(_DATA, pid) if pid != 'player' else write_base(_DATA), time.time() - t
 def main(argv):
+    global _DATA
     ap = argparse.ArgumentParser()
-    ap.add_argument('--only', default='', help='comma separated part ids (or player)')
-    ap.add_argument('--icons', action='store_true', help='render item icons (models/outfit/icons)')
-    ap.add_argument('--icons-only', action='store_true')
-    ap.add_argument('--previews', default='', help='folder for whole-look preview PNGs')
-    ap.add_argument('--looks', default='', help='comma separated sample looks for --previews (default: all)')
-    ap.add_argument('--no-models', action='store_true', help='only previews / icons')
-    ap.add_argument('--views', default='', help='"check": six views per look for --previews (front, side, back, walking front and side, mid-stride side)')
-    a = ap.parse_args(argv)
-    data = load_data(); O = data['outfits']
-    only = set(x for x in a.only.split(',') if x)
-    t0 = time.time()
-    if not a.no_models and not a.icons_only:
-        entries = {k: v for k, v in read_manifest().items() if k in O['parts'] and not O['parts'][k].get('base')}
-        if not only or 'player' in only or any(O['parts'].get(k, {}).get('base') for k in only):
-            info = write_base(data); update_player_manifest(info)
-            print('[outfits] player.glb      %5d tris %4d KB' % (info['tris'], info['kb']), flush=True)
-        for pid, part in O['parts'].items():
-            if part.get('base') or (only and pid not in only): continue
-            t = time.time(); info = write_piece(data, pid); entries[pid] = info
-            print('[outfits] %-18s %5d tris %4d KB (%.1fs)' % (pid, info['tris'], info['kb'], time.time() - t), flush=True)
-        write_manifest(entries)
-    if a.icons or a.icons_only:
-        os.makedirs(ICON_DIR, exist_ok=True)
-        for it in O['items']:
-            if only and it['id'] not in only and it['part'] not in only: continue
-            render_icon(data, it, os.path.join(ICON_DIR, it['id'] + '.png'))
-        write_manifest(read_manifest())
-        print('[outfits] icons done (%.0fs)' % (time.time() - t0))
-    if a.previews:
-        os.makedirs(a.previews, exist_ok=True)
-        names = [x for x in a.looks.split(',') if x] or list(SAMPLE_LOOKS)
-        for n in names:
-            t = time.time(); tr = render_look(data, n, SAMPLE_LOOKS[n], a.previews, **({'views': CHECK_VIEWS} if a.views == 'check' else {}))
-            print('[outfits] preview %-8s %5d tris (%.1fs)' % (n, tr, time.time() - t), flush=True)
-    print('[outfits] done in %.0fs' % (time.time() - t0))
+    ap.add_argument('--only', default='', help='comma separated part ids (player = the body and what a new explorer wears); a word with a star matches many: hair_*')
+    ap.add_argument('--jobs', type=int, default=os.cpu_count(), help='how many pieces to build side by side'); a = ap.parse_args(argv); t0 = time.time()
+    _DATA = load_data(); P_ = _DATA['outfits']['parts']; only = [x for x in a.only.split(',') if x]; hit = lambda k: not only or any(fnmatch.fnmatch(k, x) for x in only)
+    todo = [k for k, p in P_.items() if hit(k) and not p.get('base')]; missing = [k for k in todo if k not in SCULPTED and k not in PARTS]
+    if missing: sys.exit('no shape yet for: ' + ', '.join(missing))
+    if any(hit(k) for k, p in P_.items() if p.get('base')) or 'player' in only: todo.insert(0, 'player')
+    entries = {k: v for k, v in read_manifest().items() if k in P_ and not P_[k].get('base')}; done = []
+    ex = ProcessPoolExecutor(a.jobs) if a.jobs > 1 and len(todo) > 1 else None
+    for pid, info, dt in (ex.map(_job, todo) if ex else map(_job, todo)):
+        if info: done.append((pid, info, dt))
+        else: entries.pop(pid, None)
+    squash([BASE_FILE if pid == 'player' else os.path.join(PIECE_DIR, pid + '.glb') for pid, info, _ in done])
+    for pid, info, dt in done:
+        path = BASE_FILE if pid == 'player' else os.path.join(PIECE_DIR, pid + '.glb'); info['file'] = versioned(path); info['kb'] = round(os.path.getsize(path) / 1024)
+        print('[outfits] %-18s %5d tris %4d KB (%.1fs)' % (pid, info['tris'], info['kb'], dt), flush=True)
+        if pid == 'player': update_player_manifest(info)
+        else: entries[pid] = info
+    write_manifest(entries); print('[outfits] %d files in %.0fs' % (len(done), time.time() - t0))
 
-if __name__ == '__main__':
-    argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:]
-    main(argv)
+if __name__ == '__main__': main(sys.argv[1:])

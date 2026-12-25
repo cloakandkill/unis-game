@@ -325,9 +325,14 @@ h4{margin:14px 0 8px;font-size:15px;color:var(--mute);font-weight:600}
 
 /* ---------- explorer customize (js/outfits.js) ---------- */
 .chip .dot.czDot{background:var(--fc);overflow:hidden;padding:0}
-.chip .dot.czDot svg{width:100%;height:100%;display:block}
+.chip .dot.czDot .czAvatar{width:100%!important;height:100%!important}
+.czAvatar{display:inline-block;background:radial-gradient(circle at 50% 30%,color-mix(in srgb,var(--ac,#9ab) 22%,#fff),color-mix(in srgb,var(--ac,#9ab) 62%,#fff));overflow:hidden;border-radius:50%;line-height:0;vertical-align:middle}
+.czAvatar img,.czIconWrap img{display:block;width:100%;height:100%;object-fit:contain}
+.czAvatar img.in,.czIconWrap img.in{animation:czIn .18s ease-out}
+@keyframes czIn{from{opacity:0}to{opacity:1}}
+.czBlank{display:block;width:70%;height:70%;margin:15%;border-radius:50%;background:color-mix(in srgb,var(--txt) 9%,transparent)}
 #mechip{cursor:pointer}
-.czMenu .czAvatar{flex:none;border-radius:50%;background:var(--panel)}
+.czMenu .czAvatar{flex:none}
 .czBadge{background:#e8402a;color:#fff;border-radius:999px;font-size:11px;padding:1px 7px}
 .cz .czTop{display:flex;gap:10px;align-items:stretch}
 .czStage{position:relative;flex:1;height:min(300px,38vh);border-radius:18px;border:2.5px solid var(--line);background:radial-gradient(circle at 50% 35%,color-mix(in srgb,var(--fc) 35%,#fff),color-mix(in srgb,var(--fc) 55%,#1e1a24));overflow:hidden;touch-action:none}
@@ -344,12 +349,12 @@ h4{margin:14px 0 8px;font-size:15px;color:var(--mute);font-weight:600}
 .czItem{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px 8px;border-radius:14px;border:2px solid color-mix(in srgb,var(--txt) 15%,transparent);background:var(--panel2);box-shadow:inset 0 -4px 0 var(--rc,transparent);font-size:12px;line-height:1.15;min-height:96px}
 .czItem b{font-weight:600}
 .czItem.on{border-color:var(--fc);outline:3px solid var(--fc);outline-offset:-1px}
-.czItem.locked .czIcon{filter:grayscale(.85) opacity(.55)}
+.czItem.locked .czIconWrap img{filter:grayscale(.85) opacity(.55)}
 .czItem.fresh::after{content:'NEW';position:absolute;top:4px;left:4px;background:#e8402a;color:#fff;font-size:9px;font-weight:700;border-radius:6px;padding:1px 4px}
 .czLock{position:absolute;top:4px;right:6px;font-size:13px}
 .czNone{display:grid;place-items:center;width:56px;height:56px;font-size:30px;color:var(--mute)}
 .czIcon{display:block;object-fit:contain;border-radius:10px}
-.czIconWrap{position:relative;display:block}.czIconWrap i{position:absolute;right:0;bottom:2px;width:14px;height:14px;border-radius:50%;border:2px solid var(--line)}
+.czIconWrap{position:relative;display:block;flex:none}.czIconWrap .czVarDot{position:absolute;right:0;bottom:2px;width:14px;height:14px;border-radius:50%;border:2px solid var(--line)}
 .czSw{display:flex;flex-wrap:wrap;gap:8px}
 .czSw button,.czVars button{width:40px;height:40px;border-radius:50%;border:3px solid var(--line)}
 .czSw button.on,.czVars button.on{outline:3px solid #ffd84a;outline-offset:2px}
@@ -357,10 +362,9 @@ h4{margin:14px 0 8px;font-size:15px;color:var(--mute);font-weight:600}
 .czVars button{border-width:5px}
 .czDet{margin-top:10px}
 .czCh.done{opacity:.7}
-.czCh .czIcon,.czFind .czIcon{flex:none}
+.czReveal .czIconWrap{filter:drop-shadow(0 0 14px #ffd84a)}
 .czFind{border-color:#ffd84a;background:color-mix(in srgb,#ffd84a 18%,var(--panel2))}
 .czReveal{display:grid;place-items:center;margin:6px auto;animation:czPop .5s ease-out}
-.czReveal .czIcon{width:120px;height:120px;filter:drop-shadow(0 0 14px #ffd84a)}
 @keyframes czPop{0%{transform:scale(.3) rotate(-12deg);opacity:0}70%{transform:scale(1.12)}}
 #boot{position:fixed;inset:0;z-index:100;display:grid;place-items:center;text-align:center;color:#fff;background:radial-gradient(circle at 50% 0%,#3a2a6a,#120c1e 70%);padding:24px}
 #boot p{opacity:.85}
@@ -473,12 +477,12 @@ input,textarea,select,[contenteditable],.selectable,.diag{-webkit-user-select:te
 <div id="modal" class="hidden"><div class="box" id="modalBox"></div></div>
 <div id="reveal" class="hidden"></div>
 
-<script>window.EPIC_BUILD = '20261225.0255';</script>
-<script src="js/data.js?v=20261225.0255"></script>
-<script src="js/holidays-data.js?v=20261225.0255"></script>
-<script src="js/patch-notes.js?v=20261225.0255"></script>
-<script src="js/uni-pics.js?v=20261225.0255"></script>
-<script src="js/art.js?v=20261225.0255"></script>
-<script type="module" src="js/game.js?v=20261225.0255"></script>
+<script>window.EPIC_BUILD = '20261225.0259';</script>
+<script src="js/data.js?v=20261225.0259"></script>
+<script src="js/holidays-data.js?v=20261225.0259"></script>
+<script src="js/patch-notes.js?v=20261225.0259"></script>
+<script src="js/uni-pics.js?v=20261225.0259"></script>
+<script src="js/art.js?v=20261225.0259"></script>
+<script type="module" src="js/game.js?v=20261225.0259"></script>
 </body>
 </html>

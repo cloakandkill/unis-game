@@ -17,7 +17,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { MODEL_MANIFEST } from './model-manifest.js?v=20261225.0255';
+import { MODEL_MANIFEST } from './model-manifest.js?v=20261225.0259';
 
 /* Hand-made files that override the generated ones: { player: "models/my-player.glb", chest_gloom: "models/coffin.glb" } */
 export const MODEL_FILES = {};
@@ -95,8 +95,8 @@ function uniRamp() {
   }
   URAMP = new THREE.DataTexture(d, n, 1, THREE.RGBAFormat); URAMP.minFilter = URAMP.magFilter = THREE.LinearFilter; URAMP.colorSpace = THREE.SRGBColorSpace; URAMP.needsUpdate = true; URAMP.userData.keep = true; return URAMP;
 }
-const UNI_VERT_HEAD = 'attribute vec4 aC2; attribute vec3 aSurf; varying vec4 vC2; varying vec3 vSurf; varying vec3 vRest; varying vec3 vRestN;\n';
-const UNI_FRAG_HEAD = `varying vec4 vC2; varying vec3 vSurf; varying vec3 vRest; varying vec3 vRestN;
+const UNI_VERT_HEAD = 'attribute vec4 aC2; attribute vec3 aSurf; varying vec4 vC2; varying vec3 vSurf; varying vec3 vRest; varying vec3 vRestN; varying vec3 uUp;\n';
+const UNI_FRAG_HEAD = `varying vec3 uUp; varying vec4 vC2; varying vec3 vSurf; varying vec3 vRest; varying vec3 vRestN;
 float uH(vec2 p) { p = fract(p * vec2(123.34, 345.45)); p += dot(p, p + 34.345); return fract(p.x * p.y); }
 float uN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(uH(i), uH(i + vec2(1., 0.)), f.x), mix(uH(i + vec2(0., 1.)), uH(i + vec2(1., 1.)), f.x), f.y); }
 /* the surface laid flat, seen from its strongest side: x across, y down the body */
@@ -113,7 +113,15 @@ float uDetail(float m) {
   if (m > 7.5 && m < 8.5) { vec2 g = floor(p * 7.); return (uH(g) - .5) * .2; }                                                                                      // pixels
   if (m > 8.5 && m < 9.5) return (sin(p.x * 70.) * sin(p.y * 70.)) * .035;                                                                                           // cloth
   if (m > 9.5 && m < 10.5) return (uN(p * 9.) - .5) * .16;                                                                                                           // leaf
-  if (m > 10.5) return (uN(vec2(p.x * 9., p.y * 22.)) - .5) * .12;                                                                                                   // bone and horn
+  if (m > 10.5 && m < 11.5) return (uN(vec2(p.x * 9., p.y * 22.)) - .5) * .12;                                                                                       // bone and horn
+  if (m > 11.5 && m < 12.5) {                                                                                                                                        // the explorer's hair: strands running down from the crown
+    vec3 h = vRest - vec3(0., 2., 0.); float r = length(h.xz), a = atan(h.x, h.z), u = r > .95 ? h.x * 3.2 + h.z * 2.4 : a * max(r, .25) * 3.6; u += uN(vec2(u * 1.4, h.y * 1.6)) * .55;
+    float s = uN(vec2(u * 7., h.y * .9)), t = uN(vec2(u * 17., h.y * 1.4 + 5.)); return (s - .5) * .2 + smoothstep(.6, .85, t) * -.1 + smoothstep(.32, .1, t) * .08; }
+  if (m > 12.5 && m < 13.5) return (uN(vRest.xz * 60. + vRest.y * 47.) - .5) * .24;                                                                                  // stubble
+  if (m > 13.5 && m < 14.5) { float a = uN(vRest.xy * 21. + vRest.z * 15.), b = uN(vRest.zy * 21. - vRest.x * 15. + 4.); return (a * b - .27) * .62; }                              // tight coils
+  if (m > 14.5 && m < 15.5) return 0.;                                                                                                                               // skin
+  if (m > 15.5 && m < 16.5) { float a = uN(p * 24.); return smoothstep(.62, .8, a) * -.09 + (uN(p * 4.) - .5) * .1; }                                                // leather
+  if (m > 16.5) { vec2 g = p * vec2(17., 21.); g.y += abs(fract(g.x) - .5) * 1.1; vec2 f = abs(fract(g) - .5); return smoothstep(.36, .5, max(f.x, f.y)) * -.13; }      // knitting
   return 0.;
 }
 `;
@@ -126,22 +134,27 @@ export function uniMat() {
   m.extensions = { derivatives: true };
   m.onBeforeCompile = (sh) => {
     if (UPLAIN) { sh.vertexShader = 'attribute vec4 aC2; attribute vec3 aSurf;\n' + sh.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\n if (aSurf.x < 0.) vColor = aC2.rgb;'); return; }
-    sh.vertexShader = UNI_VERT_HEAD + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vC2 = aC2; vSurf = aSurf; vRest = position; vRestN = normal;');
+    sh.vertexShader = UNI_VERT_HEAD + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vC2 = aC2; vSurf = aSurf; vRest = position; vRestN = normal; uUp = normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz);');
     sh.fragmentShader = UNI_FRAG_HEAD + sh.fragmentShader
       .replace('#include <color_fragment>', `float uw = max(fwidth(vSurf.x) * .8, .0005), uk = smoothstep(-uw, uw, vSurf.x), uM = uk > .5 ? vSurf.z : vC2.a;
  vec3 uC = mix(vC2.rgb, vColor, uk); uC *= 1. + uDetail(floor(uM + .5)) * ${f(L.detail)}; diffuseColor.rgb *= uC;`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
- float uAO = smoothstep(0., 1., vSurf.y); vec3 uCr = mix(vec3(${L.crease.map(f).join(',')}), vec3(1.), uAO); reflectedLight.directDiffuse *= uCr; reflectedLight.indirectDiffuse *= uCr;`)
+ float uAO = smoothstep(0., 1., vSurf.y); vec3 uCr = mix(vec3(${L.crease.map(f).join(',')}), vec3(1.), uAO); if (uM > 14.5 && uM < 15.5) uCr = mix(vec3(.72, .5, .46), vec3(1.), uAO);   // skin: creases stay warm
+ reflectedLight.directDiffuse *= uCr; reflectedLight.indirectDiffuse *= uCr;
+ if (uM > 14.5 && uM < 15.5) { float uL = dot(reflectedLight.directDiffuse, vec3(.33)) / max(.02, dot(diffuseColor.rgb, vec3(.33))); reflectedLight.directDiffuse *= mix(vec3(1.22, .94, .86), vec3(1.), smoothstep(.12, .42, uL)); }   // and its shadows glow a little`)
       .replace('#include <opaque_fragment>', `{ vec3 uV = normalize(vViewPosition); float uF = 1. - clamp(dot(normal, uV), 0., 1.);
  float uR = smoothstep(.55, .95, uF) * (.45 + .55 * smoothstep(-.3, .6, normal.y)) * uAO; outgoingLight += (diffuseColor.rgb * .75 + .12) * uR * ${f(L.rim)};
  vec3 uHv = normalize(uV + normalize(vec3(-.35, .8, .5))); float uS = pow(clamp(dot(normal, uHv), 0., 1.), 60.);
- float uG = (uM > 6.5 && uM < 7.5) ? 1. : (uM > 5.5 && uM < 6.5) ? .8 : (uM > 1.5 && uM < 2.5) ? .22 : (uM > 7.5 && uM < 8.5) ? .3 : uM > 10.5 ? .25 : 0.;
+ float uG = (uM > 6.5 && uM < 7.5) ? 1. : (uM > 5.5 && uM < 6.5) ? .8 : (uM > 1.5 && uM < 2.5) ? .22 : (uM > 7.5 && uM < 8.5) ? .3 : (uM > 10.5 && uM < 11.5) ? .25 : (uM > 15.5 && uM < 16.5) ? .3 : 0.;
  outgoingLight += smoothstep(.35, .6, uS) * uG * .75;
  if (uM > 5.5 && uM < 6.5) outgoingLight *= .82 + .4 * smoothstep(.1, .9, uN(vec2(normal.y * 4. + normal.x * 2., 3.)));
- if (uM > 6.5 && uM < 7.5) outgoingLight += diffuseColor.rgb * uF * uF * .5; }
+ if (uM > 6.5 && uM < 7.5) outgoingLight += diffuseColor.rgb * uF * uF * .5;
+ if (uM > 11.5 && uM < 12.5) {                                    // a band of light round the hair
+  vec3 uT = normalize(uUp - normal * dot(uUp, normal) + 1e-4), uHh = normalize(uV + normalize(uUp * 1.15 + uV * .55)); float uTH = dot(uT, uHh) + uDetail(12.) * .55, uB = pow(sqrt(max(0., 1. - uTH * uTH)), 26.);
+  outgoingLight += (diffuseColor.rgb * 1.1 + .018) * smoothstep(.45, .8, uB) * clamp(dot(normal, uV) * 1.6 - .25, 0., 1.) * uAO * .42; } }
  #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => (UPLAIN ? 'uni-plain' : 'uni-look-1');
+  m.customProgramCacheKey = () => (UPLAIN ? 'uni-plain' : 'uni-look-2');
   UMAT = m; return m;
 }
 /* the thin outline of a sculpted Uni: ink tinted with the colour it runs along */
@@ -480,11 +493,19 @@ function gltfLoader() {
   return LOADER || (LOADER = Promise.all([import('three/addons/loaders/GLTFLoader.js'), import('three/addons/utils/SkeletonUtils.js'), import('three/addons/libs/meshopt_decoder.module.js').catch(() => null)])
     .then(([g, su, mo]) => { const loader = new g.GLTFLoader(); if (mo?.MeshoptDecoder) loader.setMeshoptDecoder(mo.MeshoptDecoder); return { loader, clone: su.clone }; }));
 }
+/* the explorer's files store positions as whole numbers (unis_q = the size of a step): back to real sizes once, on loading */
+function wholeNumbers(root) {
+  root.traverse((o) => {
+    const q = o.userData.unis_q, P = q && o.geometry?.attributes.position; if (!P || P.isDone) return;
+    const n = P.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = P.getX(i) * q; a[i * 3 + 1] = P.getY(i) * q; a[i * 3 + 2] = P.getZ(i) * q; }
+    const p = new THREE.BufferAttribute(a, 3); p.isDone = true; o.geometry.setAttribute('position', p); o.geometry.boundingBox = o.geometry.boundingSphere = null;
+  });
+}
 export function fetchGLTF(url) {
   let e = GLTF.get(url);
   if (!e) {
     e = { p: null, gltf: null, failed: false };
-    e.p = gltfLoader().then(({ loader, clone }) => loader.loadAsync(url).then((g) => { keepAll(g.scene); e.gltf = g; e.clone = clone; return e; }))
+    e.p = gltfLoader().then(({ loader, clone }) => loader.loadAsync(url).then((g) => { wholeNumbers(g.scene); keepAll(g.scene); e.gltf = g; e.clone = clone; return e; }))
       .catch((err) => { e.failed = true; console.warn('[models] could not load', url, err?.message || err); throw err; });
     e.p.catch(() => {});
     GLTF.set(url, e);
@@ -502,11 +523,22 @@ export function preloadModels(keys) { return Promise.allSettled(keys.map((k) => 
 export async function loadModelFile(url) { const e = await fetchGLTF(url).p; const r = e.clone(e.gltf.scene); r.userData.animations = e.gltf.animations; return r; }
 
 const RECOLOURED = new Map();      // url|mesh|palette -> BufferGeometry with our colours
+const KEEP_RECOLOURED = 420;       // trying on lots of colours would fill the phone's memory: the oldest are freed (and simply made again when needed)
+function remember(key, g) {
+  RECOLOURED.set(key, g);
+  if (RECOLOURED.size > KEEP_RECOLOURED) { const [k, old] = RECOLOURED.entries().next().value; RECOLOURED.delete(k); for (const m of old.userData.made || []) m.dispose(); old.dispose(); }
+  return g;
+}
+function recall(key) { const g = RECOLOURED.get(key); if (g) { RECOLOURED.delete(key); RECOLOURED.set(key, g); } return g; }
+/* only the colours this file uses: a new hair colour leaves the boots as they are */
+function paletteKey(slots, colours) { const used = new Set(); for (const [src] of slots) for (const k of src.replace(/:[\d.]+$/, '').split('>')) used.add(k); return [...used].map((k) => colours[k] || '').join(); }
 function paletteColours(slots, colours) {
   const one = (src, fb) => src[0] === '#' ? (colours[src] || src) : (colours[src] || fb || '#ff00ff');
   return slots.map(([src, shade, fb]) => {
     const mixd = /^(.+)>(.+):([\d.]+)$/.exec(src);   // 'body_c>accent:0.4' = 40% of the way from one colour to the other
-    const base = mixd ? mixHex(one(mixd[1], fb), one(mixd[2], fb), +mixd[3]) : one(src, fb); return new THREE.Color(shade ? shadeHex(base, shade) : base);
+    const base = mixd ? mixHex(one(mixd[1], fb), one(mixd[2], fb), +mixd[3]) : one(src, fb);
+    if (shade > 0 && /^(hair|tip|eyes)/.test(src)) { const c = new THREE.Color(base), k = 1 + shade * 3.4; return c.setRGB(Math.min(1, c.r * k + shade * .02), Math.min(1, c.g * k + shade * .02), Math.min(1, c.b * k + shade * .02)); }   // lighter hair and eyes keep their colour (mixing in white would turn dark hair grey)
+    return new THREE.Color(shade ? shadeHex(base, shade) : base);
   });
 }
 export function recolour(url, mesh, colours, tag) {
@@ -514,16 +546,15 @@ export function recolour(url, mesh, colours, tag) {
   if (surf && slots) return recolourSurf(url, mesh, surf, slots, colours, tag);
   if (!slotAttr || !slots) return g;
   if (typeof slots === 'string') { try { slots = JSON.parse(slots); } catch (e) { return g; } }
-  const key = url + '|' + mesh.name + '|' + tag;
-  if (RECOLOURED.has(key)) return RECOLOURED.get(key);
+  const key = url + '|' + mesh.name + '|' + tag, had = recall(key); if (had) return had;
   const pal = paletteColours(slots, colours), n = slotAttr.count, a = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) { const c = pal[Math.round(slotAttr.getX(i))] || pal[0]; a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; }
-  const ng = g.clone(); ng.setAttribute('color', new THREE.BufferAttribute(a, 3)); ng.userData.keep = true; RECOLOURED.set(key, ng); return ng;
+  const ng = g.clone(); ng.setAttribute('color', new THREE.BufferAttribute(a, 3)); ng.userData.keep = true; return remember(key, ng);
 }
 /* sculpted Unis: _surf = (colour slot, second slot, distance to the border, light), slot = [source, shade, fallback, surface feel] */
 function recolourSurf(url, mesh, surf, slots, colours, tag) {
   if (typeof slots === 'string') { try { slots = JSON.parse(slots); } catch (e) { return mesh.geometry; } }
-  const key = url + '|' + mesh.name + '|' + tag; if (RECOLOURED.has(key)) return RECOLOURED.get(key);
+  const key = url + '|' + mesh.name + '|' + (mesh.userData.unis_q ? paletteKey(slots, colours) : tag), had = recall(key); if (had) return had;
   const pal = paletteColours(slots, colours), n = surf.count, a = new Float32Array(n * 3), b = new Float32Array(n * 4), c = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) {
     const A = surf.getX(i), B = surf.getY(i), p = pal[A] || pal[0], q = pal[B] || p;
@@ -531,7 +562,7 @@ function recolourSurf(url, mesh, surf, slots, colours, tag) {
     c[i * 3] = (surf.getZ(i) - 127.5) / 127.5 * .16; c[i * 3 + 1] = surf.getW(i) / 255; c[i * 3 + 2] = slots[A]?.[3] || 0;
   }
   const g = mesh.geometry.clone(); g.deleteAttribute('_surf'); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.setAttribute('aC2', new THREE.BufferAttribute(b, 4)); g.setAttribute('aSurf', new THREE.BufferAttribute(c, 3));
-  g.userData.keep = true; g.userData.sculpted = true; RECOLOURED.set(key, g); return g;
+  g.userData.keep = true; g.userData.sculpted = true; return remember(key, g);
 }
 /* clone a loaded file into a ready-to-use toon model with a mixer */
 function instantiate(url, e, colours, tag, hueShift) {
@@ -647,8 +678,20 @@ export function playerModel(colour, look) {
 }
 /* (re)dress an explorer model in place, e.g. after the outfit changes */
 export function dressPlayer(holder, colour, look, T = TRAINER && TRAINER.prepare(colour, look)) {
-  holder.userData.trainer = { colour, look };
-  return withFile(holder, 'player', null, T ? T.colours : { faction: colour }, T ? T.tag : colour, 0, T && T.dress);
+  const ud = holder.userData, url = modelFile('player', null); ud.trainer = { colour, look }; if (!url) return holder;
+  const turn = ud.dressing = (ud.dressing || 0) + 1, files = [url, ...(T?.files || [])], missing = files.filter((f) => { const e = fetchGLTF(f); return !e.gltf && !e.failed; });
+  const put = () => {
+    const e = fetchGLTF(url); if (ud.dressing !== turn || !e.gltf) return;
+    const was = ud.gl, clip = was?.current, at = clip ? was.actions[clip].time : 0, gl = instantiate(url, e, T ? T.colours : { faction: colour }, T ? T.tag : colour, 0), old = [...holder.children];
+    if (T?.dress) T.dress(holder, gl); holder.clear(); old.forEach(disposeTree); holder.add(gl.root); ud.fromFile = true; ud.gl = gl;
+    const want = ud.wantAnim; ud.wantAnim = null; if (!(want && playOn(gl, want[0], want[1] || {}))) playOn(gl, clip && !was.onceDone ? clip : 'Idle'); if (was) { gl.actions[gl.current].time = at % gl.actions[gl.current].getClip().duration; LIVE.delete(was); } gl.mixer.update(0);
+  };
+  if (!missing.length) { put(); return holder; }
+  // something still has to download: an explorer who is already standing there keeps the old look until it's all here, a new one waits a moment
+  const kids = ud.gl ? [] : [...holder.children], all = Promise.allSettled(missing.map((f) => fetchGLTF(f).p)); kids.forEach((k) => { k.visible = false; });
+  const late = setTimeout(() => { if (ud.dressing !== turn) return; if (fetchGLTF(url).gltf) put(); else if (!ud.gl) kids.forEach((k) => { k.visible = true; }); }, ud.gl ? 5000 : 1600);
+  all.then(() => { clearTimeout(late); if (fetchGLTF(url).gltf) put(); else if (ud.dressing === turn) kids.forEach((k) => { k.visible = true; }); });
+  return holder;
 }
 /* a land chest: glTF (with an Open clip) when available */
 export function chestModel(landId, L, tag = landId) {   // tag: a different colour set of the same chest (event chests, js/events.js)

@@ -45,12 +45,13 @@ export function shells(m) {
 }
 
 let problems = 0, looks = 0, count = 0; const say = (kind, who, text) => { if (kind === 'PROBLEM') problems++; else looks++; console.log(`${kind.padEnd(8)} ${who.padEnd(20)} ${text}`); };
-const HEX = /^#[0-9a-f]{6}$/i, OWN = /^(skin|hair|eyes|faction|(hair|hat|face|top|bottoms|shoes|back|neck)\.(main|trim|detail)|body|trim|glow)$/, LOOK = new Set(['eye', ...UNIS.flatMap((u) => Object.keys(u.look || {}))]), KNOWN = { test: (s) => OWN.test(s) || LOOK.has(s) };
+const HEX = /^#[0-9a-f]{6}$/i, OWN = /^(skin|hair|eyes|faction|tip|(hair|hat|face|top|bottoms|shoes|back|neck|marks|beard)\.(main|trim|detail)|body|trim|glow)$/, LOOK = new Set(['eye', ...UNIS.flatMap((u) => Object.keys(u.look || {}))]), KNOWN = { test: (s) => OWN.test(s) || LOOK.has(s) };
 const UNI = Object.fromEntries(UNIS.map((u) => [u.id, u])), some = (o) => Object.fromEntries(Object.entries(o || {}).filter(([, v]) => v !== undefined));
 const colourOf = (u) => u && { normal: { ...u.look, eye: u.look.eye || '#1e1a24' }, shiny: { ...u.look, eye: u.look.eye || '#1e1a24', ...some(u.shiny) } };   // the same colours the game uses (uniModel in js/models.js)
 async function model(who, file, uni) {
   const f = path.isAbsolute(file) ? file : at(file.split('?')[0]); if (!fs.existsSync(f)) return say('PROBLEM', who, 'the file is missing: ' + file.split('?')[0]); count++;
-  const g = await load(f); g.scene.updateMatrixWorld(true); let area = 0, inside = 0, shade = 0, low = 9, high = -9; const where = [];
+  const g = await load(f); g.scene.updateMatrixWorld(true); g.scene.traverse((o) => { const q = o.userData.unis_q; if (o.isMesh && q) { const P = o.geometry.attributes.position, a = new Float32Array(P.count * 3); for (let i = 0; i < P.count; i++) { a[i * 3] = P.getX(i) * q; a[i * 3 + 1] = P.getY(i) * q; a[i * 3 + 2] = P.getZ(i) * q; } o.geometry.setAttribute('position', new THREE.BufferAttribute(a, 3)); } });   /* whole-number positions back to real sizes */
+  let area = 0, inside = 0, shade = 0, low = 9, high = -9; const where = [];
   g.scene.traverse((o) => {
     if (!o.isMesh) return; const u = o.userData, see = u.unis_sheer, geo = o.geometry; let slots = u.unis_slots; if (typeof slots === 'string') slots = JSON.parse(slots);
     const sl = geo.attributes._slot, su = geo.attributes._surf;
@@ -68,20 +69,21 @@ async function model(who, file, uni) {
 
 /* ------------------------------------------------ outfits: the data and how pieces layer */
 const PART = OUTFITS.parts, inPlayer = Object.keys(PART).filter((p) => PART[p].base);
-async function part(id) {
-  const p = PART[id]; let box = null; if (!p.base) { const e = OUTFIT_MANIFEST[id]; if (!e) return say('PROBLEM', id, 'has no model yet: python3 tools/blender/make_outfits.py --only ' + id); hash(id, e.file); box = await model(id, e.file); if (!box) return; }
+async function part(id) {   // a part with no file on purpose (bare: true, the bald head) is fine
+  const p = PART[id]; let box = null; if (!p.base) { const e = OUTFIT_MANIFEST[id]; if (!e && p.bare) return; if (!e) return say('PROBLEM', id, 'has no model yet: python3 tools/blender/make_outfits.py --only ' + id); if (!e.file) return; hash(id, e.file); box = await model(id, e.file); if (!box) return; }
   const c = p.covers || {}; if (!box) return;
   if (p.slot === 'top' && c.above === undefined) say('look', id, `add covers: { above: ${(box.low + .05).toFixed(2)} } so trousers never poke through`);
   if (p.slot === 'shoes' && box.high > LIMITS.bootTop && c.below === undefined) say('look', id, `boots this tall need covers: { below: ${(box.high - .02).toFixed(2)} } to hold the trousers`);
-  if (p.slot === 'hat' && !['cap', 'keep', 'hide'].includes(p.hair)) say('PROBLEM', id, 'say what the hair does under it: hair: "cap", "keep" or "hide"');
+  if (p.slot === 'hat' && !['cap', 'hood', 'keep', 'hide'].includes(p.hair)) say('PROBLEM', id, 'say what the hair does under it: hair: "cap", "hood", "keep" or "hide"');
 }
 function items() {
   const seen = new Set(); for (const it of OUTFITS.items) {
     if (seen.has(it.id)) say('PROBLEM', it.id, 'two pieces share this id'); seen.add(it.id);
     if (!PART[it.part]) say('PROBLEM', it.id, `there is no shape called "${it.part}"`); else if (PART[it.part].slot !== it.slot) say('PROBLEM', it.id, `is a ${it.slot}, but its shape is a ${PART[it.part].slot}`);
     for (const set of [it.colours || {}, ...(it.variants || [])]) for (const [k, v] of Object.entries(set)) if (k !== 'name' && v !== 'faction' && !HEX.test(v)) say('PROBLEM', it.id, `${k} is not a colour: ${v}`);
-    if (!it.colours && !it.variants && it.slot !== 'hair') say('PROBLEM', it.id, 'has no colours');
-    if (!OUTFIT_ICONS.includes(it.id)) say('look', it.id, 'has no picture yet: python3 tools/blender/make_outfits.py --icons-only --only ' + it.id);
+    const free = OUTFITS.slots.find((x) => x.id === it.slot)?.free;
+    if (!it.colours && !it.variants && it.slot !== 'hair' && !free) say('PROBLEM', it.id, 'has no colours');
+    if ((!free || it.slot === 'beard') && !OUTFIT_ICONS.includes(it.id)) say('look', it.id, 'has no ready-made picture (the game takes one itself, which is slower): node tools/explorer/icons.mjs ' + it.id);
   }
 }
 function hash(who, file) { const [f, v] = file.split('?v='); if (v && fs.existsSync(at(f)) && !who.startsWith('chest_') && !/\/classic\//.test(f) && crypto.createHash('md5').update(fs.readFileSync(at(f))).digest('hex').slice(0, 6) !== v) say('look', who, 'the file changed but its address did not, so phones may keep the old one: run its generator again'); }
@@ -93,4 +95,4 @@ else {
   for (const u of UNIS) if (!MODEL_MANIFEST[u.id]) say('PROBLEM', u.id, 'has no model yet: python3 tools/unis/make_unis.py --only ' + u.id);
   for (const [k, e] of Object.entries(MODEL_MANIFEST)) if (k !== 'player') await model(k, e.file, !k.startsWith('chest_'));
 }
-console.log(problems || looks ? `\n${count} models checked: ${problems} problem${problems === 1 ? '' : 's'}, ${looks} to look at` : `${count} models checked: all fine (${inPlayer.length} more parts are inside player.glb)`); process.exit(problems ? 1 : 0);
+console.log(problems || looks ? `\n${count} models checked: ${problems} problem${problems === 1 ? '' : 's'}, ${looks} to look at` : `${count} models checked: all fine (${inPlayer.length} more parts are inside models/explorer/base.glb)`); process.exit(problems ? 1 : 0);

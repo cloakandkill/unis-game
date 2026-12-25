@@ -1,0 +1,1 @@
+{ "name": "epic-explorer-tools", "private": true, "description": "pictures of explorers and outfit pieces without a browser, see icons.mjs", "dependencies": { "@napi-rs/canvas": "^0.1.60", "gl": "9.0.0-rc.10", "meshoptimizer": "^1.3.0", "three": "0.164.1" } }
