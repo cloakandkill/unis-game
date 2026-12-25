@@ -33,6 +33,7 @@ export const REWARDS = {
   /* 2. ---------- red marks and the bar with Claim all ---------- */
   marks: { menu: true, max: 99 },   // menu: the number on the Menu button. The Faction button's mark: mapButton.mark in js/factions-data.js
   bar: { one: "1 reward to claim", many: "{n} rewards to claim", all: "Claim all", claim: "Claim", claimed: "Claimed" },
+  secret: "A surprise inside",       // shown instead of the items for rewards that are wrapped (your buddy's gift)
   menu: { name: "{n} to claim", title: "Rewards to claim", empty: "Nothing to claim right now. Finish quests, missions and event tasks to fill this up." },
 
   /* 3. ---------- the reward splash ---------- */
@@ -68,6 +69,8 @@ export const REWARDS = {
     guards:     { icon: "🛡", short: "guard duty", one: "Your guard brought something", many: "{n} rewards from your guards", count: ["guard duty", "guard duties"], earlier: "Guard duty on earlier days", auto: false },
     events:     { icon: "🎉", short: "events", one: "Event task done",         many: "{n} event tasks done",        count: ["event task", "event tasks"],               earlier: "Tasks from past events", auto: false },
     line:       { icon: "🎟️", short: "line prizes", one: "A prize from today's line", many: "{n} prizes from today's line", count: ["line prize", "line prizes"], earlier: "Prizes from earlier lines", auto: false },   // Line Mode, js/line-data.js
+    buddy:      { icon: "🎁", short: "buddy gifts", one: "Your buddy found a gift",  many: "{n} gifts from your buddy",  count: ["buddy gift", "buddy gifts"],               earlier: "Buddy gifts from earlier days", auto: false },
+    bond:       { icon: "💗", short: "bond levels", one: "You and your buddy grew closer", many: "{n} new bond levels", count: ["bond level", "bond levels"],               earlier: "Earlier bond levels", auto: false },
     challenges: { icon: "👕", short: "outfits", one: "Outfit challenge done",   many: "{n} outfit challenges done",  count: ["outfit challenge", "outfit challenges"],   earlier: "Earlier challenges", auto: false },
   },
 };

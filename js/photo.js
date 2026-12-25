@@ -14,9 +14,9 @@
    Touch: tap a Uni to pick it, drag to move it on the floor, pinch to resize, twist two fingers to turn.
    The buttons do the same for one finger: Turn, Bigger, Smaller, Pose, Remove. */
 import * as THREE from 'three';
-import { Gfx } from './scenes.js?v=20261225.0459';
-import { uniModel, playerModel, playAnim, blobShadow } from './models.js?v=20261225.0459';
-import { sizeOf } from './mythic.js?v=20261225.0459';
+import { Gfx } from './scenes.js?v=20261225.0501';
+import { uniModel, playerModel, playAnim, blobShadow } from './models.js?v=20261225.0501';
+import { sizeOf } from './mythic.js?v=20261225.0501';
 
 let X = null;   // { S(), species, party(), toast(), show(view), colour(), land(), lands, sfx(), nameOf(u), stat(name) }
 const P = () => (typeof PHOTO !== 'undefined' ? PHOTO : {});
@@ -41,7 +41,7 @@ function build() {
   const el = document.createElement('div'); el.id = 'photo'; el.className = 'hidden';
   el.innerHTML = `<video id="phVid" playsinline muted></video><div id="phHost"></div><div id="phFlash"></div>
     <div class="phTop"><button class="btn" id="phClose">✕</button><div id="phHint">${HINT}</div><button class="btn hidden" id="phAR" title="AR+: stand them on the real floor">AR+</button><button class="btn" id="phFlip" title="Switch camera">⟲</button></div>
-    <div class="phSide"><button class="btn" data-act="turn">↻ Turn</button><button class="btn" data-act="big">＋ Bigger</button><button class="btn" data-act="small">－ Smaller</button><button class="btn" data-act="pose">Pose</button><button class="btn" data-act="remove">Remove</button>
+    <div class="phSide"><button class="btn" data-act="turn">↻ Turn</button><button class="btn" data-act="big">＋ Bigger</button><button class="btn" data-act="small">－ Smaller</button><button class="btn hidden" data-act="pet">♥ Pet</button><button class="btn" data-act="pose">Pose</button><button class="btn" data-act="remove">Remove</button>
       <button class="btn hidden" id="phFind">⌖ Find floor</button>
       <label class="phFloor hidden" id="phFloor"><span>Floor</span><input type="range" id="phFloorIn" min="0" max="100" aria-label="How far below the phone the floor is"></label></div>
     <div class="phBottom"><button id="phShot" aria-label="Take the photo"></button><div id="phChips"></div></div>
@@ -261,7 +261,7 @@ function remove(item) {
   st.scene.remove(item.root); st.items = st.items.filter((i) => i !== item);
   if (st.sel === item) select(st.items[st.items.length - 1] || null);
 }
-function select(item) { st.sel = item; st.ring.visible = !!item; }
+function select(item) { st.sel = item; st.ring.visible = !!item; $p('[data-act=pet]')?.classList.toggle('hidden', !(item?.u && X.isBuddy?.(item.u))); }   // Pet: only for your buddy (js/buddy.js)
 
 /* ---------- moving them ---------- */
 function act(a) {
@@ -270,6 +270,7 @@ function act(a) {
   if (a === 'big') it.scale = Math.min(P().maxScale ?? 3, it.scale * 1.2);
   if (a === 'small') it.scale = Math.max(P().minScale ?? .35, it.scale / 1.2);
   if (a === 'pose') { it.pose = (it.pose + 1) % POSES.length; if (!playAnim(it.model, POSES[it.pose])) note('This one only has its standing pose.', 1400); }
+  if (a === 'pet' && it.u) { playAnim(it.model, 'Happy', { once: true }); X.sfx?.('heart'); note(X.pet(it.u), 1800); }
   if (a === 'remove') { remove(it); chips(); }
 }
 function screenRect() { return st.mode === 'xr' ? { left: 0, top: 0, width: innerWidth, height: innerHeight } : $p('#phHost').getBoundingClientRect(); }

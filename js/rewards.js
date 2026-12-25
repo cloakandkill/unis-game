@@ -21,7 +21,7 @@
      p  the period it belongs to (a day, a week, an event), or '' for one that is never bundled
      a  1 when the notification has shown it     n  how many are in a bundle
    ===================================================================== */
-import { REWARDS as D } from './rewards-data.js?v=20261225.0459';
+import { REWARDS as D } from './rewards-data.js?v=20261225.0501';
 
 let X = null;   // from game.js: { S(), save(), toast(), openSheet(), closeSheet(), sfx(name), idle(), outfits: { item, grant, wear, iconHtml, rarity } }
 const SRC = {};
@@ -50,7 +50,7 @@ export function add(e, s = S()) {
   const c = C(s), kind = D.sources[e.src]; if (!s || !kind) return false;
   if (c.got.includes(e.id) || c.list.some((x) => x.id === e.id)) return false;
   const row = { id: e.id, src: e.src, p: String(e.p || ''), title: e.title || '', items: cleanItems(e.items) };
-  for (const k of ['points', 'fac', 'rank']) if (e[k]) row[k] = e[k];
+  for (const k of ['points', 'fac', 'rank', 'secret']) if (e[k]) row[k] = e[k];
   if (e.outfits?.length) row.outfits = e.outfits;
   if (kind.auto) { const t = pay(s, [row]); remember(c, [row]); X?.sfx?.('item'); X?.toast?.(`${row.title || kind.one}! ${textOf(t)}`, 3400); return true; }
   c.list.push(row); marks(); return true;
@@ -104,7 +104,7 @@ export const itemsText = (items) => Object.entries(items || {}).filter(([k]) => 
 function textOf(t) { const l = [Object.values(t.points).map((n) => `${n} faction points`), itemsText(t.items), t.outfits.map((id) => X.outfits.item(id)?.name)].flat().filter(Boolean); return l.length ? `You got ${l.join(', ')}.` : ''; }
 const and = (l) => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}`);
 const shorts = (kinds) => { const t = and(kinds.map((k) => D.sources[k].short)); return t[0].toUpperCase() + t.slice(1); };   // "Quests, missions and ranks"
-const rewardLine = (e) => [e.points && `${e.points} points`, (e.outfits || []).map((id) => X?.outfits?.item?.(id)?.name), itemsText(e.items)].flat().filter(Boolean).join(', ');
+const rewardLine = (e) => e.secret ? D.secret : [e.points && `${e.points} points`, (e.outfits || []).map((id) => X?.outfits?.item?.(id)?.name), itemsText(e.items)].flat().filter(Boolean).join(', ');
 
 /* =============================== pieces for menus =============================== */
 /* where a menu's code is: open() shows it, redraw() draws it again if it's on screen, live(p) says if period p is still running,

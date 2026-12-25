@@ -25,9 +25,9 @@
    Save fields (all optional): u.caughtLand, u.fav, u.starter.
    Its imports need no browser to load, so node tools can import the pure parts.
    ===================================================================== */
-import * as TM from './team.js?v=20261225.0459';   // the team strip, swapping and undo (UNIBOX.team in data.js)
-import * as FN from './finder.js?v=20261225.0459';   // the search, sort and filter bar, and picking a Uni for a trade (UNIBOX.finder in data.js)
-import * as TL from './tier-look.js?v=20261225.0459';   // the Mythical card and the Legendary tint (TIER_LOOK in data.js)
+import * as TM from './team.js?v=20261225.0501';   // the team strip, swapping and undo (UNIBOX.team in data.js)
+import * as FN from './finder.js?v=20261225.0501';   // the search, sort and filter bar, and picking a Uni for a trade (UNIBOX.finder in data.js)
+import * as TL from './tier-look.js?v=20261225.0501';   // the Mythical card and the Legendary tint (TIER_LOOK in data.js)
 const DEF = { power: { scale: 0.1, bulk: 0.5, offence: 0.4, agility: 0.15, stab: 1.25, minMove: 20, rarity: {} }, turnOrder: { announceOrder: true, showFirst: true },
   pageSize: 60, longPressMs: 500, defaultSort: 'recent', sorts: [{ id: 'recent', label: 'Recent', dir: 'desc' }, { id: 'power', label: 'Power', dir: 'desc' }, { id: 'level', label: 'Level', dir: 'desc' }, { id: 'name', label: 'Name', dir: 'asc' }, { id: 'species', label: 'Species', dir: 'asc' }, { id: 'type', label: 'Type', dir: 'asc' }, { id: 'rarity', label: 'Rarity', dir: 'desc' }, { id: 'land', label: 'Land', dir: 'asc' }],
   release: { item: 'coin_ancient', byRarity: {}, shinyMultiplier: 1 }, evolvePrompt: { afterBattle: true, settleMs: 0 } };
@@ -316,7 +316,7 @@ async function act(u, what) {
   else if (what === 'release') {
     const why = canRelease(u); if (why) { X.toast(why); return false; }
     const rw = releaseReward(u), rwText = rw ? ` You'll get ${rw.n} ${ITEMS[rw.item].name}${rw.n > 1 ? 's' : ''}.` : '';
-    const ok = await X.modal(`Release ${X.nameOf(u)}?`, `It will go back to its land for good.${rwText}`, [{ label: 'Release', value: 1, cls: 'danger' }, { label: 'Keep', value: 0 }]);
+    const ok = await X.modal(`Release ${X.nameOf(u)}?`, `It will go back to its land for good.${rwText}${X.bondNote?.(u) || ''}`, [{ label: 'Release', value: 1, cls: 'danger' }, { label: 'Keep', value: 0 }]);
     if (!ok || canRelease(u) || !S.unis.includes(u)) return false;
     S.unis = S.unis.filter((x) => x !== u); S.party = S.party.filter((x) => x !== u.uid);
     if (rw) S.items[rw.item] = (S.items[rw.item] || 0) + rw.n;
@@ -384,6 +384,7 @@ export function showUni(u, back = LAST_BACK) {
     <div class="bar xp"><i style="width:${Math.min(100, (u.xp || 0) / xpNeed * 100)}%"></i></div><div class="sub">${u.lvl >= 100 ? 'Max level' : `${u.xp || 0} / ${xpNeed} XP to level ${u.lvl + 1}`}</div>
     <div class="ubStats"><div>HP<b>${Math.max(0, u.hp)}/${st.hp}</b><i style="width:${pct(st.hp, max)}%"></i></div><div>Attack<b>${st.atk}</b><i style="width:${pct(st.atk, max)}%"></i></div><div>Defence<b>${st.def}</b><i style="width:${pct(st.def, max)}%"></i></div><div>Agility<b>${st.spd}</b><i style="width:${pct(st.spd, max)}%"></i></div></div>
     <div class="ubMeta">Higher Agility moves first in battle.</div>
+    ${X.bondHtml?.(u) || ''}
     <h4>Moves</h4><div class="ubMoves">${u.moves.map(moveHtml).join('')}</div>
     ${evoHtml(u)}
     <p class="note">${esc(sp.dex)}</p>
@@ -402,7 +403,7 @@ export function showUni(u, back = LAST_BACK) {
   const on = (id, f) => { const el = body.querySelector('#' + id); if (el) el.onclick = f; };
   const again = () => showUni(u, back);
   on('setNick', () => { u.nick = body.querySelector('#nick').value.trim().slice(0, 14); X.save(); again(); });
-  on('mkBuddy', async () => { await act(u, 'buddy'); again(); });
+  X.wireBond?.(body); on('mkBuddy', async () => { await act(u, 'buddy'); again(); });
   on('favMe', async () => { await act(u, 'fav'); again(); });
   on('photoMe', () => { X.closeSheet(); X.photo(u); });   // AR photo mode with this Uni in the shot (js/photo.js)
   on('toBox', async () => { await act(u, 'out'); again(); });

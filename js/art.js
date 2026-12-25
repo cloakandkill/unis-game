@@ -458,6 +458,7 @@ const ART = (() => {
   };
   const baseItem = ART.item;
   ART.item = function item(it, size = 40) {
+    if (it && it.svg) return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="${size}" height="${size}">${it.svg}</svg>`;   // an item with its own drawing (the treats in js/buddy-data.js)
     if (it && it.icon === 'incubator') return ART.incubator(it.colour, size);
     if (it && it.icon === 'egg') return ART.egg(it.colour, it.spots || ART.shade(it.colour, -0.3), size * .9);
     return baseItem(it, size);

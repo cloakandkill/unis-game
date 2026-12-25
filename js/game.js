@@ -6,44 +6,45 @@
    battle · catching · team/bag/dex sheets · friends & trading · boot
    ===================================================================== */
 import * as THREE from 'three';
-import * as AMU from './amulets.js?v=20261225.0459';   // amulets that call Unis of a kind (AMULETS in data.js)
-import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261225.0459';
-import { connect } from './net.js?v=20261225.0459';
-import { tickAnims } from './models.js?v=20261225.0459';
-import { FIREBASE, DEV } from './config.js?v=20261225.0459';
-import { DEV_TOOLS } from './dev-tools.js?v=20261225.0459';
-import * as DIAG from './diag.js?v=20261225.0459';
-import * as PERM from './perms.js?v=20261225.0459';
-import { resolveLandmarks } from './landmarks.js?v=20261225.0459';
-import * as OUT from './outfits.js?v=20261225.0459';
-import * as LEAD from './leaders.js?v=20261225.0459';   // land leaders (LEADERS in data.js)
-import * as AU from './audio.js?v=20261225.0459';   // music, Uni cries and sound effects, made in code (SOUND in data.js)
-import * as TU from './tutorial.js?v=20261225.0459';   // the short tutorial for new players (TUTORIAL in data.js)
-import * as PH from './photo.js?v=20261225.0459';   // AR photo mode (PHOTO in data.js)
-import * as NW from './news.js?v=20261225.0459';   // News: patch notes and the "What's new" pop-up after an update (js/patch-notes.js)
-import * as QU from './quests.js?v=20261225.0459';   // daily quests (QUESTS in data.js)
-import * as STA from './status.js?v=20261225.0459';   // battle status effects: burn, poison, sleep, paralysis, freeze (STATUS in data.js)
-import * as PL from './places.js?v=20261225.0459';   // healing springs and boss platforms on the real map (REAL_PLACES in data.js)
-import * as RAID from './raids.js?v=20261225.0459';   // ritual bosses (RAIDS in data.js)
-import { WM } from './worldmap.js?v=20261225.0459';
-import { paintParkMap, themeOf } from './themes.js?v=20261225.0459';
-import * as EV from './events.js?v=20261225.0459';
-import * as EVO from './evolve.js?v=20261225.0459';
-import * as UB from './unibox.js?v=20261225.0459';
-import * as TM from './team.js?v=20261225.0459';
-import * as DEX from './unidex.js?v=20261225.0459';
-import * as SOC from './social.js?v=20261225.0459';
-import * as AUTH from './auth.js?v=20261225.0459';
-import * as MY from './mythic.js?v=20261225.0459';
-import { boxHtml, infoLine, tapBoxes, shrinkBoxes } from './battle-boxes.js?v=20261225.0459';   // the battle's info boxes
-import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261225.0459';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
-import * as FAC from './factions.js?v=20261225.0459';   // faction points, missions, ranks, best faction and leaderboards (js/factions-data.js)
-import * as TK from './takeovers.js?v=20261225.0459';   // faction takeovers: battle for landmarks and fly your faction's flag (js/takeovers-data.js)
-import * as COINS from './coin-menu.js?v=20261225.0459';   // the catch screen's coin button and coin list (drawing only; the odds come from catchChance below)
-import * as RM from './rarity-mark.js?v=20261225.0459';   // the rarity badge on items (ITEMS[id].rarity, RARITY in data.js)
-import { fitLandName, watchHud } from './hud.js?v=20261225.0459';   // the map screen's buttons: positions and colours (TUNING.hud in data.js)
-import * as LM from './line.js?v=20261225.0459';   // Line Mode: minigames for ride lines and the Unis that wait there (js/line-data.js)
-import * as RW from './rewards.js?v=20261225.0459';   // rewards you claim: the notification, Claim all and the reward splash (js/rewards-data.js)
+import * as AMU from './amulets.js?v=20261225.0501';   // amulets that call Unis of a kind (AMULETS in data.js)
+import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261225.0501';
+import { connect } from './net.js?v=20261225.0501';
+import { tickAnims } from './models.js?v=20261225.0501';
+import { FIREBASE, DEV } from './config.js?v=20261225.0501';
+import { DEV_TOOLS } from './dev-tools.js?v=20261225.0501';
+import * as DIAG from './diag.js?v=20261225.0501';
+import * as PERM from './perms.js?v=20261225.0501';
+import { resolveLandmarks } from './landmarks.js?v=20261225.0501';
+import * as OUT from './outfits.js?v=20261225.0501';
+import * as LEAD from './leaders.js?v=20261225.0501';   // land leaders (LEADERS in data.js)
+import * as AU from './audio.js?v=20261225.0501';   // music, Uni cries and sound effects, made in code (SOUND in data.js)
+import * as TU from './tutorial.js?v=20261225.0501';   // the short tutorial for new players (TUTORIAL in data.js)
+import * as PH from './photo.js?v=20261225.0501';   // AR photo mode (PHOTO in data.js)
+import * as NW from './news.js?v=20261225.0501';   // News: patch notes and the "What's new" pop-up after an update (js/patch-notes.js)
+import * as QU from './quests.js?v=20261225.0501';   // daily quests (QUESTS in data.js)
+import * as STA from './status.js?v=20261225.0501';   // battle status effects: burn, poison, sleep, paralysis, freeze (STATUS in data.js)
+import * as PL from './places.js?v=20261225.0501';   // healing springs and boss platforms on the real map (REAL_PLACES in data.js)
+import * as RAID from './raids.js?v=20261225.0501';   // ritual bosses (RAIDS in data.js)
+import { WM } from './worldmap.js?v=20261225.0501';
+import { paintParkMap, themeOf } from './themes.js?v=20261225.0501';
+import * as EV from './events.js?v=20261225.0501';
+import * as EVO from './evolve.js?v=20261225.0501';
+import * as UB from './unibox.js?v=20261225.0501';
+import * as TM from './team.js?v=20261225.0501';
+import * as DEX from './unidex.js?v=20261225.0501';
+import * as SOC from './social.js?v=20261225.0501';
+import * as AUTH from './auth.js?v=20261225.0501';
+import * as MY from './mythic.js?v=20261225.0501';
+import { boxHtml, infoLine, tapBoxes, shrinkBoxes } from './battle-boxes.js?v=20261225.0501';   // the battle's info boxes
+import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261225.0501';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
+import * as FAC from './factions.js?v=20261225.0501';   // faction points, missions, ranks, best faction and leaderboards (js/factions-data.js)
+import * as TK from './takeovers.js?v=20261225.0501';   // faction takeovers: battle for landmarks and fly your faction's flag (js/takeovers-data.js)
+import * as COINS from './coin-menu.js?v=20261225.0501';   // the catch screen's coin button and coin list (drawing only; the odds come from catchChance below)
+import * as RM from './rarity-mark.js?v=20261225.0501';   // the rarity badge on items (ITEMS[id].rarity, RARITY in data.js)
+import { fitLandName, watchHud } from './hud.js?v=20261225.0501';   // the map screen's buttons: positions and colours (TUNING.hud in data.js)
+import * as LM from './line.js?v=20261225.0501';   // Line Mode: minigames for ride lines and the Unis that wait there (js/line-data.js)
+import * as BB from './buddy.js?v=20261225.0501';   // buddy bond: feed, pet and play with your buddy (js/buddy-data.js)
+import * as RW from './rewards.js?v=20261225.0501';   // rewards you claim: the notification, Claim all and the reward splash (js/rewards-data.js)
 {
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -101,7 +102,7 @@ function queued(show) { const p = modalChain.then(() => new Promise(show)); moda
 /* nothing is on screen over the map: no sheet, modal or card, and none of the full-screen layers
    other modules add (evolution, sign-in, onboarding, a friend battle) */
 const uiIdle = () => ['#sheet', '#modal', '#reveal'].every((sel) => $(sel).classList.contains('hidden'))
-  && !document.getElementById('evoFx') && !RW.showing() && !LM.isOpen() && !document.getElementById('authScreen') && $('#onboard').classList.contains('hidden') && !SOC.busy();
+  && !document.getElementById('evoFx') && !BB.isOpen() && !RW.showing() && !LM.isOpen() && !document.getElementById('authScreen') && $('#onboard').classList.contains('hidden') && !SOC.busy();
 function modal(title, text, buttons, extraHtml = '') {
   return queued((res) => {
     const box = $('#modalBox');
@@ -123,6 +124,7 @@ function uniSvg(u, back = false) { const k = u.sid + (u.shiny ? '*' : '') + (bac
 const imgCache = new Map();
 function svgImg(key, svg) { if (!imgCache.has(key)) { const im = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); imgCache.set(key, im); } return imgCache.get(key); }
 function uniImg(sid, shiny) { const url = ART.picUrl(SPECIES[sid], shiny), k = 'p' + url; if (url) { if (!imgCache.has(k)) { const im = new Image(); im.onerror = () => ART.noPic(im); im.src = url; imgCache.set(k, im); } return imgCache.get(k); } return svgImg('u' + sid + (shiny ? '*' : ''), ART.uni(SPECIES[sid], { shiny, noMarker: true })); }
+const uniUrl = (sid, shiny) => ART.picUrl(SPECIES[sid], shiny) || 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(ART.uni(SPECIES[sid], { shiny, noMarker: true }));   // a Uni's picture as an address for <img>
 const rarityTag = (sp) => `<span class="rar" data-r="${sp.rarity}" style="color:${RARITY[sp.rarity].colour}">${RARITY[sp.rarity].label}</span>`;
 const typesOf = (u) => u.types || SPECIES[u.sid].types;   // a Uni's own types (bred Unis can differ from their species)
 const typeTags = (sp) => (sp.sid ? typesOf(sp) : sp.types).map((t) => `<span class="tag" style="background:${TYPES[t].colour}">${TYPES[t].label}</span>`).join(' ');
@@ -210,7 +212,7 @@ function repair(s) {
   if (!s.unis.some((u) => u.uid === s.buddy)) s.buddy = s.party[0];
   for (const k of Object.keys(s.items || {})) if (!ITEMS[k]) delete s.items[k];
   s.trades = s.trades || []; s.shinies = s.shinies || {};
-  LM.repair(s); RW.repair(s); AMU.repair(s); repairEggs(s); OUT.repairOutfit(s); EV.repair(s); EVO.repair(s); UB.repair(s, SPECIES);
+  LM.repair(s); RW.repair(s); AMU.repair(s); BB.repair(s); repairEggs(s); OUT.repairOutfit(s); EV.repair(s); EVO.repair(s); UB.repair(s, SPECIES);
   return s;
 }
 
@@ -225,7 +227,7 @@ function initGfx() {
   VIEWS.world = new WorldView(o); VIEWS.battle = new BattleView(o); VIEWS.catch = new CatchView(o);
   WM.attach(VIEWS.world, WM.hooks);   // the real-world map (js/worldmap.js)
 }
-function show(view) { VIEW = view; if (view !== 'map') pauseAuto(); updateLocHelp(); if (!GFX_OK) return; ({ photo: () => PH.attach(), map: () => VIEWS.world.attach(mapHost), battle: () => VIEWS.battle.attach($('#bTop')), catch: () => VIEWS.catch.attach($('#catch')) })[view](); }
+function show(view) { VIEW = view; if (view !== 'map') pauseAuto(); updateLocHelp(); if (!GFX_OK) return; ({ photo: () => PH.attach(), buddy: () => BB.attach(), map: () => VIEWS.world.attach(mapHost), battle: () => VIEWS.battle.attach($('#bTop')), catch: () => VIEWS.catch.attach($('#catch')) })[view](); }
 
 /* ---------- where am I? ----------
    Lands are ovals (LANDS[id].area); portal paths join the hub to each
@@ -365,6 +367,7 @@ function onTap(x0, y0) {
     if (hit.obj.flag) { TK.openCard(hit.obj); return; }   // a landmark with a faction's flag (js/takeovers.js)
     if (hit.obj.platform) { RAID.openCard(hit.obj); return; }   // a ritual platform (js/raids.js)
     if (hit.obj.heal) { healAtSpring(hit.obj); return; }   // a healing spring on the real map (js/places.js)
+    if (hit.obj.buddy) { BB.open(); return; }   // your buddy (js/buddy.js)
     if (hit.obj.friend) { SOC.openFriend(hit.obj.fid); return; }   // a nearby friend (js/social.js)
     const o = hit.obj, kind = G.wild.includes(o) ? 'wild' : G.chests.includes(o) ? 'chest' : null; if (!kind) return;
     const d = dist(G.px, G.py, o.x, o.y);
@@ -592,6 +595,7 @@ function frame(now) {
     else if (VIEW === 'battle') VIEWS.battle.frame(dt);
     else if (VIEW === 'catch') VIEWS.catch.frame(dt);
     else if (VIEW === 'photo') PH.frame(dt);
+    else if (VIEW === 'buddy') BB.frame(dt, raw);
     if (!Gfx.xrOn || VIEW === 'catch' || VIEW === 'photo') Gfx.draw();   // AR+ draws the catch screen or AR photo   // while an AR+ session is closing, don't paint the battle into the camera view
   }
   devFrame(raw);
@@ -599,7 +603,7 @@ function frame(now) {
 }
 function worldState() {
   const b = byUid(S.buddy);
-  return { clash: AUTO.on || AUTO.back ? clashState() : null, friends: friendsOnMap(), leaders: G.real ? [] : LEAD.mapSpots(), raids: G.real ? RAID.decorate(PL.raids()) : RAID.mapSpots(), heals: G.real ? PL.heals() : [], flags: TK.mapSpots(), px: G.px, py: G.py, dir: G.dir, moving: G.moving, bx: G.bx, by: G.by, buddy: b ? { sid: b.sid, shiny: b.shiny } : null, wild: G.wild, chests: G.chests, dest: G.route && !G.goal ? G.dest : null, colour: LANDS[S.faction].colour, reach: TUNING.reach, amulet: AMU.auraColour() };
+  return { clash: AUTO.on || AUTO.back ? clashState() : null, friends: friendsOnMap(), leaders: G.real ? [] : LEAD.mapSpots(), raids: G.real ? RAID.decorate(PL.raids()) : RAID.mapSpots(), heals: G.real ? PL.heals() : [], flags: TK.mapSpots(), px: G.px, py: G.py, dir: G.dir, moving: G.moving, bx: G.bx, by: G.by, buddy: b ? { sid: b.sid, shiny: b.shiny, ...BB.mapLook(b) } : null, wild: G.wild, chests: G.chests, dest: G.route && !G.goal ? G.dest : null, colour: LANDS[S.faction].colour, reach: TUNING.reach, amulet: AMU.auraColour() };
 }
 function update(dt) {
   G.t += dt;
@@ -769,7 +773,7 @@ function regen(dt) {
   if (!TUNING.regenPerMinute || G.busy) return;
   for (const u of partyUnis()) {
     const max = stats(u).hp; if (u.hp <= 0 || u.hp >= max) { REGEN.delete(u.uid); continue; }
-    const acc = (REGEN.get(u.uid) || 0) + max * TUNING.regenPerMinute * dt / 60, whole = Math.floor(acc);
+    const acc = (REGEN.get(u.uid) || 0) + max * TUNING.regenPerMinute * BB.restSpeed(u) * dt / 60, whole = Math.floor(acc);
     REGEN.set(u.uid, acc - whole); if (whole) u.hp = Math.min(max, u.hp + whole);
   }
 }
@@ -971,7 +975,7 @@ async function openChest(c) {
   for (const [id, mn, mx] of P.always) got[id] = (got[id] || 0) + randi(mn, mx);
   const rolls = randi(P.rolls[0], P.rolls[1]);
   for (let i = 0; i < rolls; i++) { const [id, , mn, mx] = pickWeighted(P.loot, (r) => r[1]); got[id] = (got[id] || 0) + randi(mn, mx); }
-  EV.afterChest(c, got); AMU.chestFind(c.land, got);   // now and then an amulet
+  EV.afterChest(c, got); AMU.chestFind(c.land, got); BB.chestFind(c.land, got);   // now and then an amulet, and treats for your buddy
   for (const [id, n] of Object.entries(got)) S.items[id] = (S.items[id] || 0) + n;
   const egg = chestEgg(c.land);   // rare wild egg
   const gift = EV.giftPiece(c);   // a holiday gift may hold one of its outfit pieces
@@ -1189,15 +1193,16 @@ async function doMove(side, mId) {
   await say(`${side === 'foe' ? (B.boss ? B.boss.L.name + "'s " : 'The wild ') : ''}${nameOf(A)} used ${mv.name}!`);
   if (Math.random() * 100 >= mv.acc) { AU.sfx('miss'); await say('It missed!'); return; }
   if (mv.power > 0) {
-    if (GFX_OK) await VIEWS.battle.lunge(side); else await sleep(180);
+    let held = ''; if (GFX_OK) await VIEWS.battle.lunge(side); else await sleep(180);
     const as = stats(A), ds = stats(D), L = A.lvl;
     const atk = as.atk * STAGE(aSt.atk), def = ds.def * STAGE(dSt.def);
     const stab = typesOf(A).includes(mv.type) ? 1.25 : 1, eff = effOf(mv.type, D), crit = Math.random() < 1 / 16 ? 1.5 : 1;
     let dmg = Math.max(1, Math.round(damageOf(L, mv.power, atk, def, stab, eff, crit, rand(.85, 1)) * STA.damageMult(A)));   // a burn weakens its hits
     if (B.raid && side === 'foe') dmg = Math.max(1, Math.round(dmg * (RAIDS.bossDamage ?? .6)));   // the boss fights the whole group at once
     if (B.raid && side === 'me') { RAID.hit(B.raid.g, dmg, ds.hp); raidSync(); }   // your hit goes on the shared HP bar
-    else D.hp = Math.max(0, D.hp - dmg); updateBoxes(); AU.sfx(crit > 1 ? 'crit' : eff > 1 ? 'hitSuper' : eff < 1 ? 'hitWeak' : 'hit'); if (GFX_OK) await VIEWS.battle.hit(other, tc); else await sleep(380);
-    if (crit > 1) await say('A critical hit!');
+    else { if (side === 'foe' && !B.raid && !B.boss && D.hp > 1 && dmg >= D.hp && (held = BB.hangOn(D))) D.hp = 1; else D.hp = Math.max(0, D.hp - dmg); }   // held: a buddy that's your best friend hangs on once a day, in wild battles only
+    updateBoxes(); AU.sfx(crit > 1 ? 'crit' : eff > 1 ? 'hitSuper' : eff < 1 ? 'hitWeak' : 'hit'); if (GFX_OK) await VIEWS.battle.hit(other, tc); else await sleep(380);
+    if (crit > 1) await say('A critical hit!'); if (held) { if (GFX_OK) VIEWS.battle.buff(other, '#ff5a8a'); AU.sfx('heart'); await say(held); }
     if (eff > 1) await say("It's super effective!"); else if (eff < 1) await say("It's not very effective...");
     { const thaw = STA.onHit(D, mv); if (thaw && D.hp > 0) { updateBoxes(); await say(STA.fill(thaw, who(D, other))); } }
     if (mv.effect?.drain && !(B.raid && side === 'foe')) { const h = Math.max(1, Math.floor(dmg * mv.effect.drain)); A.hp = Math.min(stats(A).hp, A.hp + h); updateBoxes(); await say(`${nameOf(A)} drained some energy!`); }
@@ -1637,8 +1642,8 @@ function useItemOn(k, u) {
 }
 function itemRow(k, battle) {
   const it = ITEMS[k], n = S.items[k] || 0;
-  const can = battle ? ['heal', 'revive', 'escape', 'catch'].includes(it.kind) : ['heal', 'revive', 'teach', 'xp', 'lure', 'incubator', 'evolve', 'amulet'].includes(it.kind) && (it.kind !== 'amulet' || AMU.on());
-  return `<div class="row">${ART.item(it, 42)}<div class="info"><div class="name">${esc(it.name)} <span class="sub">× ${n}</span> ${RM.itemMark(k)}</div>${it.kind === 'amulet' ? AMU.bagLine(k) : ''}${it.kind === 'catch' ? `<div class="sub"><b>${esc(coinGood(k))}</b></div>` : ''}<div class="sub">${esc(it.desc)}</div></div>${can && n > 0 ? `<button class="btn" data-use="${k}">Use</button>` : ''}</div>`;
+  const can = battle ? ['heal', 'revive', 'escape', 'catch'].includes(it.kind) : ['heal', 'revive', 'teach', 'xp', 'lure', 'incubator', 'evolve', 'amulet', 'treat'].includes(it.kind) && (it.kind !== 'amulet' || AMU.on());
+  return `<div class="row">${ART.item(it, 42)}<div class="info"><div class="name">${esc(it.name)} <span class="sub">× ${n}</span> ${RM.itemMark(k)}</div>${it.kind === 'amulet' ? AMU.bagLine(k) : ''}${it.kind === 'catch' ? `<div class="sub"><b>${esc(coinGood(k))}</b></div>` : ''}<div class="sub">${esc(it.desc)}</div></div>${can && n > 0 ? `<button class="btn" data-use="${k}">${it.kind === 'treat' ? 'Feed' : 'Use'}</button>` : ''}</div>`;
 }
 function pickUni(title, ok) {
   return new Promise((res) => {
@@ -1651,6 +1656,7 @@ function pickUni(title, ok) {
 }
 async function useFromBag(k) {
   const it = ITEMS[k];
+  if (it.kind === 'treat') return BB.feedFromBag(k);
   if (it.kind === 'incubator') return showEggs();
   if (it.kind === 'evolve') return EVO.useItem(k);
   if (it.kind === 'amulet') { if (await AMU.use(k)) closeSheet(); return; }
@@ -1684,7 +1690,7 @@ const showUnibox = () => UB.showUnibox();
 const showUni = (u, back) => UB.showUni(u, back);
 function showBag() {
   const keys = Object.keys(ITEMS).filter((k) => S.items[k] > 0);
-  const groups = [['Coins', ['catch']], ['Healing', ['heal', 'revive']], ['Scrolls', ['teach']], ['Evolution', ['evolve']], ['Amulets', ['amulet']], ['Other', ['xp', 'lure', 'escape', 'berry', 'incubator']]];
+  const groups = [['Coins', ['catch']], ['Healing', ['heal', 'revive']], ['Scrolls', ['teach']], ['Evolution', ['evolve']], ['Amulets', ['amulet']], ['Treats', ['treat']], ['Other', ['xp', 'lure', 'escape', 'berry', 'incubator']]];
   const body = openSheet('Bag', groups.map(([t, kinds]) => { const ks = RM.sortByRarity(keys.filter((k) => kinds.includes(ITEMS[k].kind))); return ks.length ? `<h4>${t}</h4>${ks.map((k) => itemRow(k, false)).join('')}` : ''; }).join('') || '<p class="note">Your bag is empty. Open chests on the map to fill it.</p>');
   body.querySelectorAll('[data-use]').forEach((b) => b.onclick = () => useFromBag(b.dataset.use));
   if (AMU.on()) { const b = document.createElement('button'); b.className = 'btn'; b.id = 'goAmulets'; b.style.cssText = 'display:block;margin:12px auto 0'; b.textContent = 'All amulets'; b.onclick = () => AMU.open(); body.append(b); }
@@ -1726,7 +1732,7 @@ function showMenu() {
     <div class="sub">Caught ${S.stats.caught} · Shinies ${S.stats.shinies} · Battles ${S.stats.battles} · Chests ${S.stats.chests}</div></div>
     ${NW.menuRow()}
     <div class="btns"><button class="btn" id="goSettings">⚙ Settings</button></div>
-    <h4>Today</h4>${QU.menuRow()}${LM.menuRow()}${typeof PHOTO !== 'undefined' && PHOTO.on !== false && GFX_OK ? `<div class="row" id="goPhoto" style="cursor:pointer"><div class="info"><div class="name">📷 AR photo</div><div class="sub">Pose your team in the real world and save or share the picture</div></div></div>` : ''}
+    <h4>Today</h4>${QU.menuRow()}${BB.menuRow()}${LM.menuRow()}${typeof PHOTO !== 'undefined' && PHOTO.on !== false && GFX_OK ? `<div class="row" id="goPhoto" style="cursor:pointer"><div class="info"><div class="name">📷 AR photo</div><div class="sub">Pose your team in the real world and save or share the picture</div></div></div>` : ''}
     ${FAC.menuRow()}
     <h4>Explorer</h4>${OUT.menuRow()}
     ${TK.menuRow()}
@@ -1740,7 +1746,7 @@ function showMenu() {
     <h4>About</h4><p class="note">All Unis, moves, items, lands, chests, rarities and shiny odds live in js/data.js, with notes at the top on how to add more.</p>
     <p class="note" id="ver" style="user-select:none">EPIC web build ${esc(window.EPIC_BUILD || 'dev')}</p>
     <div class="btns" style="margin-top:12px"><button class="btn danger" id="reset">Start a new game</button></div>`);
-  body.querySelector('#goSettings').onclick = showSettings; NW.wireMenu(body); QU.wireMenu(body); LM.wireMenu(body); FAC.wireMenu(body); TK.wire(body); body.querySelector('#goPhoto')?.addEventListener('click', () => { closeSheet(); openPhoto(); });
+  body.querySelector('#goSettings').onclick = showSettings; NW.wireMenu(body); QU.wireMenu(body); BB.wireMenu(body); LM.wireMenu(body); FAC.wireMenu(body); TK.wire(body); body.querySelector('#goPhoto')?.addEventListener('click', () => { closeSheet(); openPhoto(); });
   body.querySelector('#goEggs').onclick = showEggs; body.querySelector('#goLook').onclick = () => OUT.openCustomize(); body.querySelector('#goEvents').onclick = () => EV.openEvents();
   AUTH.wireMenu(body);
   body.querySelector('#mGps')?.addEventListener('click', () => { setLocClosed(false); startGps(); closeSheet(); });
@@ -2066,7 +2072,7 @@ function showOnboard() {
 
 /* =============================== start =============================== */
 async function startGame() {
-  UB.init({ bindLine: (el) => DEX.bindLine(el), photo: (u) => openPhoto(u), S: () => S, SPECIES, TUNING, EVO, save, toast, modal, openSheet, closeSheet, stats, typesOf, nameOf, nameHtml, typeTags, rarityTag, uniSvg, byUid, repair, startBreed, showTeam, card, unisRow, eggsButton, showEggs: () => showEggs(), teamBusy: () => !!B || !!G.hatching || SOC.busy(),
+  UB.init({ bondHtml: (u) => BB.uniBlock(u), wireBond: (b) => BB.wireUni(b), bondNote: (u) => BB.releaseNote(u), bindLine: (el) => DEX.bindLine(el), photo: (u) => openPhoto(u), S: () => S, SPECIES, TUNING, EVO, save, toast, modal, openSheet, closeSheet, stats, typesOf, nameOf, nameHtml, typeTags, rarityTag, uniSvg, byUid, repair, startBreed, showTeam, card, unisRow, eggsButton, showEggs: () => showEggs(), teamBusy: () => !!B || !!G.hatching || SOC.busy(),
     setSheetCancel: (cb) => { G.sheetCancel = cb; }, setSheetRefresh: (f) => { G.sheetRefresh = f; } });
   repair(S);
   G.px = S.pos?.[0] ?? PARK.start[0]; G.py = S.pos?.[1] ?? PARK.start[1];
@@ -2078,7 +2084,12 @@ async function startGame() {
   TU.init({ S: () => S, save, view: () => VIEW, B: () => B, idle: () => uiIdle() && !G.hatching, ensureTut, tapMode, nameOf: (sid) => SPECIES[sid]?.name || sid,
     foeFrac: () => (B ? B.foe.hp / stats(B.foe).hp : 1), give: (items) => { for (const [k, v] of Object.entries(items)) S.items[k] = (S.items[k] || 0) + v; }, sfx: (n) => AU.sfx(n) });
   TU.repair(S);
-  PH.init({ S: () => S, save, toast, show, species: SPECIES, party: () => partyUnis(), nameOf, colour: () => LANDS[S.faction].colour, land: () => G.land || S.faction, lands: LANDS, sfx: (n) => AU.sfx(n) });
+  PH.init({ S: () => S, save, toast, show, species: SPECIES, party: () => partyUnis(), nameOf, colour: () => LANDS[S.faction].colour, land: () => G.land || S.faction, lands: LANDS, sfx: (n) => AU.sfx(n), isBuddy: (u) => BB.on() && BB.isBuddy(u), pet: (u) => BB.petInPhoto(u) });
+  BB.init({ S: () => S, SPECIES, save, toast, modal, openSheet, closeSheet, sfx: (n) => AU.sfx(n), cry: (sid) => AU.cry(sid), nameOf, stats, typesOf, byUid, gfx: GFX_OK, lands: LANDS, land: () => G.land || S.faction,
+    resolve: (items) => AMU.resolve(items), thumb: uniUrl, show, photo: (u) => openPhoto(u), mapFree: () => !TU.active(),
+    free: () => { if (TU.active()) { toast('Finish the short tour first.', 1800); return false; } if (B || G.busy || G.hatching || VIEW !== 'map' || SOC.busy()) { toast('Finish what you are doing first.', 1600); return false; } return true; },
+    burst: (n) => { if (GFX_OK && VIEW === 'map') VIEWS.world.burstAt(G.bx, G.by, '#ff7ab8', 8 + n * 5); },
+    pickBuddy: (title, then) => pickUni(title, (u) => u.uid !== S.buddy).then(then), setBuddy: (u) => { S.buddy = u.uid; save(); toast(`${nameOf(u)} is now your buddy`); } });
   G.newsFrom = G.newsFrom || Date.now();
   NW.init({ S: () => S, save, toast, openSheet, card, esc, idle: () => !B && !G.busy && !G.hatching && VIEW === 'map' && uiIdle() && !TU.active() && !$('#boot'),
     ready: () => dbReady || G.offlineSave || Date.now() - G.newsFrom > 12000 });   // the online save (which knows what this player has read) comes first, if it's quick
@@ -2135,7 +2146,7 @@ async function startGame() {
    Friends, requests, search, chat, gifts, nearby, friendship levels, trades at any
    distance and friend battles live in js/social.js and js/pvp.js (docs/SOCIAL.md).
    This is the only place they get things from the game. */
-const tradeSnap = (u) => EVO.pack({ sid: u.sid, types: u.types || null, lvl: u.lvl, xp: u.xp, moves: u.moves, shiny: !!u.shiny, nick: u.nick || '', ot: u.ot || S.name, uid: u.uid, caughtLand: u.caughtLand || SPECIES[u.sid].land });   // 10 keys, 11 for a classic (firestore.rules allows 12)
+const tradeSnap = (u) => EVO.pack({ sid: u.sid, types: u.types || null, lvl: u.lvl, xp: u.xp, moves: u.moves, shiny: !!u.shiny, nick: u.nick || '', ot: u.ot || S.name, uid: u.uid, caughtLand: u.caughtLand || SPECIES[u.sid].land, ...BB.pack(u) });   // 10 keys, 1 more for a classic and 1 more for buddy hearts (firestore.rules allows 12: no room for another)
 SOC.init({ factionSticker: (s) => FAC.stickerOpen(s), onTrade: () => { if (AUTO.on) { AUTO.trade = true; pauseAuto(); } }, S: () => S, save, toast, modal, openSheet, closeSheet, setSheetCancel: (cb) => { G.sheetCancel = cb; }, pickForTrade: UB.pickForTrade,
   fromSnap, tradeSnap, adopt, repair, showReveal, nameOf, stats, typesOf, cleanTypes, power: UB.power,
   giveXP: (u, amt) => giveXP(u, amt, async (t) => toast(t)).then(() => save()),
@@ -2150,7 +2161,7 @@ function fromSnap(t) {
   const u = makeUni(t.sid, clamp(Math.round(+t.lvl || 1), 1, 100), t.shiny === true);
   u.xp = clamp(Math.round(+t.xp || 0), 0, TUNING.xpCurve(u.lvl) - 1);
   const mv = (Array.isArray(t.moves) ? t.moves : []).filter((m) => MOVES[m]).slice(0, 4); if (mv.length) u.moves = mv;
-  u.nick = String(t.nick || '').slice(0, 14); u.ot = String(t.ot || '').slice(0, 14); u.traded = true; u.caughtLand = LANDS[t.caughtLand] ? t.caughtLand : SPECIES[t.sid].land; const ty = cleanTypes(t.types, t.sid); if (ty) u.types = ty; return u;
+  u.nick = String(t.nick || '').slice(0, 14); u.ot = String(t.ot || '').slice(0, 14); u.traded = true; u.caughtLand = LANDS[t.caughtLand] ? t.caughtLand : SPECIES[t.sid].land; const ty = cleanTypes(t.types, t.sid); if (ty) u.types = ty; return BB.unpack(u, t);
 }
 
 /* =============================== boot =============================== */
@@ -2592,7 +2603,7 @@ function musicTick() {
 function boot() {
   window.__epicBooted = true;
   document.addEventListener('pointerdown', () => AU.unlock(), { passive: true });   // phones only allow sound after a tap
-  setInterval(musicTick, 700); setInterval(() => { if (S) TU.tick(); }, 500); setInterval(() => { if (S) QU.tick(); }, 2000); setInterval(() => { if (S) FAC.tick(); }, 2000); setInterval(() => { if (S) RW.tick(); }, 500); setInterval(() => { if (S) NW.tick(); }, 500); setInterval(() => { if (S) LM.tick(); }, 500);
+  setInterval(musicTick, 700); setInterval(() => { if (S) TU.tick(); }, 500); setInterval(() => { if (S) QU.tick(); }, 2000); setInterval(() => { if (S) BB.tick(); }, 1500); setInterval(() => { if (S) FAC.tick(); }, 2000); setInterval(() => { if (S) RW.tick(); }, 500); setInterval(() => { if (S) NW.tick(); }, 500); setInterval(() => { if (S) LM.tick(); }, 500);
   initGfx(); watchHud();   // keeps the map's top and bottom pieces from overlapping
   S = loadLocal();
   if (S) { $('#boot')?.remove(); startGame(); }

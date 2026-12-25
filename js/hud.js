@@ -48,8 +48,9 @@ export function layoutHud() {
   let b = appH - (nav.getBoundingClientRect().top - top0);
   const lift = (el) => { if (!vis(el)) return; set(el, 'bottom', `${Math.round(b + 6)}px`); b += el.getBoundingClientRect().height + 6; };
   lift($('#permCard')); lift($('#locHelp')); lift($('#hint'));
-  for (const el of [$('#autoBtn'), $('#lineBtn')]) if (vis(el)) set(el, 'bottom', `${Math.round(b + 6)}px`);   // the ⚔ button (right) and the Line button (left) sit above whatever is at the bottom
-  if (vis($('#amuBtn'))) set($('#amuBtn'), 'bottom', `${Math.round(b + 6 + (vis($('#lineBtn')) ? $('#lineBtn').offsetHeight + (H.buttonGap ?? 12) : 0))}px`);   // the amulet button goes above the Line button
+  // the ⚔ button (right) sits above whatever is at the bottom; on the left your buddy, then the Line button, then the amulet
+  if (vis($('#autoBtn'))) set($('#autoBtn'), 'bottom', `${Math.round(b + 6)}px`);
+  let left = b + 6; for (const el of [$('#budBtn'), $('#lineBtn'), $('#amuBtn')]) if (vis(el)) { set(el, 'bottom', `${Math.round(left)}px`); left += el.offsetHeight + (H.buttonGap ?? 12); }
   placeDock(appH, b + 6, y, gps, comp, vis, bottomOf);
 }
 /* the faction button (with the leaderboards under it): above the round button on its side. No room there
@@ -60,7 +61,7 @@ function placeDock(appH, base, barsBottom, gps, comp, vis, bottomOf) {
   const H = TUNING.hud || {}, gap = H.gap ?? 6, set = (k, v) => { if (d.dataset[k] !== v) d.dataset[k] = v; };
   if (d.dataset.compact !== '1') dockFull = d.offsetHeight; else dockFull = dockFull || d.offsetHeight + 50;
   const half = ($('#facBtn')?.offsetHeight || 58) + 5, bars = vis($('#updBar')) || vis($('#healGuide'));
-  const room = { right: [vis(gps) ? bottomOf(gps) : Math.max(barsBottom, bottomOf($('#hud .right'))), [$('#autoBtn')]], left: [Math.max(bars ? barsBottom : bottomOf($('#mechip')), vis(comp) ? bottomOf(comp) : 0), [$('#lineBtn'), $('#amuBtn')]] };
+  const room = { right: [vis(gps) ? bottomOf(gps) : Math.max(barsBottom, bottomOf($('#hud .right'))), [$('#autoBtn')]], left: [Math.max(bars ? barsBottom : bottomOf($('#mechip')), vis(comp) ? bottomOf(comp) : 0), [$('#budBtn'), $('#lineBtn'), $('#amuBtn')]] };
   const first = H.factionSide === 'left' ? 'left' : 'right', other = first === 'left' ? 'right' : 'left'; let spot = null;
   for (const small of [false, true]) for (const side of [first, other]) {
     if (spot) break; const [top, under] = room[side], bottom = base + under.reduce((n, el) => n + (vis(el) ? el.offsetHeight + (H.buttonGap ?? 12) : 0), 0);
@@ -79,7 +80,7 @@ export function paintHud() {
 }
 export function watchHud() {
   paintHud(); let queued = false; const go = () => { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; layoutHud(); }); };
-  const ids = ['#hud', '#updBar', '#healGuide', '#syncGps', '#permCard', '#locHelp', '#hint', '#nav', '#autoBtn', '#lineBtn', '#amuBtn', '#facDock'];
+  const ids = ['#hud', '#updBar', '#healGuide', '#syncGps', '#permCard', '#locHelp', '#hint', '#nav', '#autoBtn', '#lineBtn', '#amuBtn', '#budBtn', '#facDock'];
   if (typeof ResizeObserver !== 'undefined') { const ro = new ResizeObserver(go); for (const id of ids) if ($(id)) ro.observe($(id)); }
   if (typeof MutationObserver !== 'undefined') { const mo = new MutationObserver(go); for (const id of ids) if ($(id)) mo.observe($(id), { attributes: true, attributeFilter: ['class'], childList: true, subtree: id === '#hud' }); const c = document.querySelector('.thCompass'); if (c) mo.observe(c, { attributes: true, attributeFilter: ['style'] }); }
   document.fonts?.ready?.then(() => { fitLandName(true); go(); });   // measure again once the game's own lettering has loaded

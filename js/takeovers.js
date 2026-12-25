@@ -21,10 +21,10 @@
    Before the rules are published every read is refused: state is 'rules',
    nothing shows on the map and the menus say "opens soon".
    ===================================================================== */
-import { TAKEOVERS as D } from './takeovers-data.js?v=20261225.0459';
-import * as FAC from './factions.js?v=20261225.0459';
-import * as RW from './rewards.js?v=20261225.0459';
-import * as LEAD from './leaders.js?v=20261225.0459';
+import { TAKEOVERS as D } from './takeovers-data.js?v=20261225.0501';
+import * as FAC from './factions.js?v=20261225.0501';
+import * as RW from './rewards.js?v=20261225.0501';
+import * as LEAD from './leaders.js?v=20261225.0501';
 
 const H = 36e5, MIN = 6e4, IDS = ['gloom', 'dragon', 'arcane', 'pixel', 'hub'];
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
