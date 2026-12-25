@@ -234,6 +234,37 @@ The shapes are in `tools/blender/make_outfits.py` under "CLASSIC MONSTERS"; samp
    pick it up and the model shows it with no code changes.
 3. Optional: a drawn fallback icon for the slot in `iconHtml()` in `js/outfits.js`.
 
+## Drawn player icons
+
+The little cartoon portraits (name chip, menu, friends, chat, trades,
+leaderboards, saved looks) are all drawn from one file: **`js/player-icons.js`**.
+See every drawing in `players.html` (pick a kind, a size, light or dark;
+`players.html?show=hair&with=hat_wizard` puts a hat on all of them).
+
+**Add the drawing for a new hairstyle**
+
+1. Open `js/player-icons.js` and find `export const HAIR`.
+2. Copy the line of the closest hairstyle and give it your part's id:
+
+   ```js
+   hair_wave: { back: ['h:M12 28c-2 12-2 22 0 30h40c2-8 2-18 0-30z'],      // behind the head (long hair, buns)
+                front: ['h:M14 30c0-12 8-19 18-19s18 7 18 19z'],            // on the head
+                up: 2 },                                                    // crowns and ears sit 2 higher on it
+   ```
+3. Each line is `"<color><kind>:<shape>"`. `h` is the hair color, `m` `r` `d` the
+   piece's main, trim and detail color, `k` ink. A plain shape gets the ink
+   outline by itself; the other kinds (dots, curls, ropes for locs and braids,
+   thin lines) are explained at the top of the file.
+4. The shape is an SVG path on a 64 x 64 picture: the head goes from 14 to 50
+   across and 13 to 47 down. You can draw it in any program that saves SVG.
+5. Look at it in `players.html?show=hair`, also with `&with=hat_wizard` and
+   `&with=hat_furhood`: hats cut the hair by themselves.
+
+Hats are in `HATS`, glasses and masks in `WEAR`, and so on, written the same way.
+Colors and variants are never drawn: they come from `js/data.js`. A hairstyle or
+hat without a drawing shows a simple shape in its own colors, never an empty
+circle, and `node tools/check_models.mjs` lists it.
+
 ## Skin tones, hair and eye colours
 
 `OUTFITS.skinTones`, `OUTFITS.hairColours`, `OUTFITS.eyeColours` are the

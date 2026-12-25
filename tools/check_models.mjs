@@ -68,6 +68,7 @@ async function model(who, file, uni) {
 }
 
 /* ------------------------------------------------ outfits: the data and how pieces layer */
+const DRAWN = await import('data:text/javascript;base64,' + fs.readFileSync(at('js/player-icons.js')).toString('base64')), BOOKS = { hair: DRAWN.HAIR, hat: DRAWN.HATS, face: DRAWN.WEAR, neck: DRAWN.NECKS, mouth: DRAWN.MOUTHS, marks: DRAWN.MARKS, beard: DRAWN.BEARDS };
 const PART = OUTFITS.parts, inPlayer = Object.keys(PART).filter((p) => PART[p].base);
 async function part(id) {   // a part with no file on purpose (bare: true, the bald head) is fine
   const p = PART[id]; let box = null; if (!p.base) { const e = OUTFIT_MANIFEST[id]; if (!e && p.bare) return; if (!e) return say('PROBLEM', id, 'has no model yet: python3 tools/blender/make_outfits.py --only ' + id); if (!e.file) return; hash(id, e.file); box = await model(id, e.file); if (!box) return; }
@@ -77,6 +78,7 @@ async function part(id) {   // a part with no file on purpose (bare: true, the b
   if (p.slot === 'hat' && !['cap', 'hood', 'keep', 'hide'].includes(p.hair)) say('PROBLEM', id, 'say what the hair does under it: hair: "cap", "hood", "keep" or "hide"');
 }
 function items() {
+  for (const [id, p] of Object.entries(PART)) if (BOOKS[p.slot] && !BOOKS[p.slot][id]) say('look', id, 'has no drawing for the 2D player icons yet: js/player-icons.js (docs/OUTFITS.md, "Drawn player icons")');
   const seen = new Set(); for (const it of OUTFITS.items) {
     if (seen.has(it.id)) say('PROBLEM', it.id, 'two pieces share this id'); seen.add(it.id);
     if (!PART[it.part]) say('PROBLEM', it.id, `there is no shape called "${it.part}"`); else if (PART[it.part].slot !== it.slot) say('PROBLEM', it.id, `is a ${it.slot}, but its shape is a ${PART[it.part].slot}`);

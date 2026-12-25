@@ -14,9 +14,9 @@
    game.js calls: init(ctx), start(db, uid), publish(), open(tab),
    onGps(lat, lon), chestGift(land), busy(), stop()
    ===================================================================== */
-import * as OUT from './outfits.js?v=20261225.0314';
-import * as PVP from './pvp.js?v=20261225.0314';
-import * as EVO from './evolve.js?v=20261225.0314';   // the classic first form in trades and player cards
+import * as OUT from './outfits.js?v=20261225.0322';
+import * as PVP from './pvp.js?v=20261225.0322';
+import * as EVO from './evolve.js?v=20261225.0322';   // the classic first form in trades and player cards
 
 const D = typeof SOCIAL !== 'undefined' ? SOCIAL : null;
 const $ = (s, el = document) => el.querySelector(s);
@@ -122,7 +122,7 @@ const nameOf = (id) => card(id)?.name || (F.cardAt[id] ? 'A player' : '...');
 const landOf = (p) => (p && LANDS[p.faction]) || null;
 function portrait(id, size = 56, p = card(id)) {
   const col = landOf(p)?.colour || '#9aa4ad';
-  return `<span class="socPort" style="--pc:${col}">${p ? OUT.avatarSvg(p.look, col, size) : `<svg viewBox="0 0 64 64" width="${size}" height="${size}"><circle cx="32" cy="32" r="30" fill="${col}" opacity=".3"/></svg>`}${onlineOf(p) === 'on' ? '<i class="socOn"></i>' : ''}</span>`;
+  return `<span class="socPort" style="--pc:${col}">${OUT.avatarSvg(p ? p.look || {} : null, col, size)}${onlineOf(p) === 'on' ? '<i class="socOn"></i>' : ''}</span>`;
 }
 const seenMs = (p) => (p?.seen ? (p.seen < 1e10 ? p.seen * 600000 + 300000 : p.seen) : 0);   // cards store 10-minute blocks
 function onlineOf(p) { if (!p?.seen) return 'off'; return Date.now() - seenMs(p) < (D.onlineMinutes || 15) * 60000 ? 'on' : 'off'; }
@@ -918,7 +918,7 @@ function injectCss() {
 .socIcon{position:relative;width:44px;min-height:44px!important;padding:0!important;display:grid;place-items:center;font-size:20px}
 .socIcon svg{width:24px;height:24px}.socIcon .socNum{position:absolute;top:-7px;right:-7px}
 .socPort{position:relative;display:inline-block;flex:none;line-height:0;border-radius:50%;box-shadow:0 0 0 2.5px var(--line),0 0 0 5px var(--pc,#999)}
-.socPort svg{border-radius:50%;background:color-mix(in srgb,var(--pc,#999) 30%,var(--panel))}
+
 .socOn{position:absolute;right:0;bottom:0;width:14px;height:14px;border-radius:50%;background:#3fc85a;border:2.5px solid var(--panel)}
 .socFac{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;color:#fff;vertical-align:middle;text-shadow:0 1px 0 rgba(0,0,0,.3)}
 .socHearts{display:inline-flex;gap:1px;vertical-align:-2px;color:var(--mute)}

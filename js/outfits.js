@@ -13,14 +13,15 @@
    game.js only calls: init, repairOutfit, check, chestFind, chestFindRow,
    visit, publicLook, avatarSvg, openCustomize, devUnlockAll, menuRow.
    ===================================================================== */
-import * as HOL from './holidays.js?v=20261225.0314';   // holiday pieces: how to get them (docs/HOLIDAYS.md)
-import * as EVO from './evolve.js?v=20261225.0314';
-import * as RW from './rewards.js?v=20261225.0314';   // a finished challenge waits there until the player claims it (docs/REWARDS.md)
+import * as HOL from './holidays.js?v=20261225.0322';   // holiday pieces: how to get them (docs/HOLIDAYS.md)
+import * as EVO from './evolve.js?v=20261225.0322';
+import * as RW from './rewards.js?v=20261225.0322';   // a finished challenge waits there until the player claims it (docs/REWARDS.md)
 import * as THREE from 'three';
-import * as ROOM from './customize.js?v=20261225.0314';               // the screen where players dress up
-import * as PIC from './portraits.js?v=20261225.0314';
-import * as WEAR from './wear.js?v=20261225.0314';           // fits the pieces to each other and to the body
-import { playerModel, dressPlayer, blobShadow, disposeTree } from './models.js?v=20261225.0314';
+import * as ROOM from './customize.js?v=20261225.0322';               // the screen where players dress up
+import * as PIC from './portraits.js?v=20261225.0322';
+import { drawPlayer, unknownPlayer } from './player-icons.js?v=20261225.0322';
+import * as WEAR from './wear.js?v=20261225.0322';           // fits the pieces to each other and to the body
+import { playerModel, dressPlayer, blobShadow, disposeTree } from './models.js?v=20261225.0322';
 
 
 const D = typeof OUTFITS !== 'undefined' ? OUTFITS : { slots: [], items: [], parts: {}, skinTones: [], hairColours: [], eyeColours: [], defaultLook: {} };
@@ -218,9 +219,17 @@ export const wear = (id) => equip(id);   // the faction screen's Wear buttons
 function setLook(patch) { const s = S(); if (!s) return; Object.assign(s.look, patch); s.look = sanitizeLook(s.look, (id) => ownedIn(s, id)); X?.save?.(); redressSelf(); }
 
 /* =============================== 2D art =============================== */
-/* the picture of a piece and the round portrait of an explorer (js/portraits.js) */
+/* the picture of a piece (js/portraits.js) */
 export const iconHtml = (it, variant = 0, size = 64) => it ? PIC.icon(it, variant, size) : '';
-export const avatarSvg = (look, faction, size) => PIC.face(look, faction, size);
+/* the drawn 2D icon of a player (js/player-icons.js), kept while the look stays the same */
+const DRAWN = new Map();
+export function avatarSvg(look, faction = '#3d8ef0', size = 56) {
+  if (!look) return unknownPlayer(faction, size);
+  const L = cleanLook(look), key = JSON.stringify([L, faction, size]); let s = DRAWN.get(key); if (s) return s;
+  const part = (slot) => ITEM[L[slot]]?.part, hat = D.parts[part('hat')];
+  s = drawPlayer({ look: L, colours: lookColours(L, faction), part, hatHair: hat ? hat.hair || 'cap' : 'none', sits: !!hat?.sits, faction, size });
+  if (DRAWN.size > 150) DRAWN.clear(); DRAWN.set(key, s); return s;
+}
 function refreshChip() {
   const el = typeof document !== 'undefined' && document.getElementById('medot'); if (!el || !S()) return; el.classList.add('czDot');
   el.innerHTML = avatarSvg(myLook(), X?.faction?.(), 30) + '<span class="czEdit" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19l1-5L16 4l4 4L10 18z"/></svg></span>'; newDot();

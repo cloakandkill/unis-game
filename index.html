@@ -323,14 +323,14 @@ h4{margin:14px 0 8px;font-size:15px;color:var(--mute);font-weight:600}
 .hatch.burst::after{animation:eggflash .7s ease-out forwards}
 @keyframes eggflash{0%{opacity:0}30%{opacity:.85}100%{opacity:0}}
 
-/* ---------- explorer pictures and portraits (js/portraits.js). The Customize screen has its own styles in js/customize.js ---------- */
+/* ---------- player icons (js/player-icons.js) and pictures of pieces (js/portraits.js). The Customize screen has its own styles in js/customize.js ---------- */
 .chip .dot.czDot{position:relative;background:var(--fc);padding:0}
 .czEdit{position:absolute;right:-6px;bottom:-5px;width:17px;height:17px;border-radius:50%;background:#ffd84a;border:1.5px solid #1e1a24;color:#1e1a24;display:grid;place-items:center}.czEdit svg{width:10px!important;height:10px!important}
 .czDot[data-new]::after{content:'';position:absolute;right:-4px;top:-4px;width:11px;height:11px;border-radius:50%;background:#d8321c;border:2px solid var(--mb-fill,#fffaf0)}
 .chip .dot.czDot .czAvatar{width:100%!important;height:100%!important}
-.czAvatar{display:inline-block;background:radial-gradient(circle at 50% 30%,color-mix(in srgb,var(--ac,#9ab) 22%,#fff),color-mix(in srgb,var(--ac,#9ab) 62%,#fff));overflow:hidden;border-radius:50%;line-height:0;vertical-align:middle}
-.czAvatar img,.czIconWrap img{display:block;width:100%;height:100%;object-fit:contain}
-.czAvatar img.in,.czIconWrap img.in{animation:czIn .18s ease-out}
+.czAvatar{display:inline-block;overflow:visible;line-height:0;vertical-align:middle}
+.czIconWrap img{display:block;width:100%;height:100%;object-fit:contain}
+.czIconWrap img.in{animation:czIn .18s ease-out}
 @keyframes czIn{from{opacity:0}to{opacity:1}}
 .czIconWrap .czL{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:contain}
 .czBlank{display:block;width:70%;height:70%;margin:15%;border-radius:50%;background:color-mix(in srgb,var(--txt) 9%,transparent)}
@@ -453,12 +453,12 @@ input,textarea,select,[contenteditable],.selectable,.diag{-webkit-user-select:te
 <div id="modal" class="hidden"><div class="box" id="modalBox"></div></div>
 <div id="reveal" class="hidden"></div>
 
-<script>window.EPIC_BUILD = '20261225.0314';</script>
-<script src="js/data.js?v=20261225.0314"></script>
-<script src="js/holidays-data.js?v=20261225.0314"></script>
-<script src="js/patch-notes.js?v=20261225.0314"></script>
-<script src="js/uni-pics.js?v=20261225.0314"></script>
-<script src="js/art.js?v=20261225.0314"></script>
-<script type="module" src="js/game.js?v=20261225.0314"></script>
+<script>window.EPIC_BUILD = '20261225.0322';</script>
+<script src="js/data.js?v=20261225.0322"></script>
+<script src="js/holidays-data.js?v=20261225.0322"></script>
+<script src="js/patch-notes.js?v=20261225.0322"></script>
+<script src="js/uni-pics.js?v=20261225.0322"></script>
+<script src="js/art.js?v=20261225.0322"></script>
+<script type="module" src="js/game.js?v=20261225.0322"></script>
 </body>
 </html>

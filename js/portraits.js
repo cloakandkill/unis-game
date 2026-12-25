@@ -1,16 +1,14 @@
 /* =====================================================================
-   EPIC — LITTLE PICTURES OF EXPLORERS AND OUTFIT PIECES     (guide: docs/OUTFITS.md, "Pictures")
-     · face(look, faction, size)   the round portrait: name chip, menu, friends, leaderboards
+   EPIC — LITTLE PICTURES OF OUTFIT PIECES                   (guide: docs/OUTFITS.md, "Pictures")
      · icon(item, variant, size)   the picture of one piece: wardrobe, chests, rewards, events
-   Both give a bit of HTML straight away. Portraits are photographed from the real 3D explorer, a moment
-   after they come on screen, so they always match what someone wears and new pieces need no drawing.
+   The drawn 2D icons of players are in js/player-icons.js.
    Pieces have a ready-made picture in models/outfit/icons (made by tools/explorer/icons.mjs); a piece
    without one is photographed here too. Hairstyles and beards are tinted in your own colours.
    ===================================================================== */
 import * as THREE from 'three';
-import { fetchGLTF, modelFile, playerModel, disposeTree } from './models.js?v=20261225.0314';
-import { alone } from './wear.js?v=20261225.0314';
-import { OUTFIT_ICONS, ICONS_V } from './outfit-manifest.js?v=20261225.0314';
+import { fetchGLTF, modelFile, playerModel, disposeTree } from './models.js?v=20261225.0322';
+import { alone } from './wear.js?v=20261225.0322';
+import { OUTFIT_ICONS, ICONS_V } from './outfit-manifest.js?v=20261225.0322';
 
 /* ---------- settings ----------
    shots: how each kind of picture is framed. turn: how far the explorer is turned (0 = straight at you).
@@ -139,16 +137,6 @@ async function work() {
 function fill(k) { document.querySelectorAll(`[data-pic="${k}"]`).forEach((el) => { el.removeAttribute('data-pic'); el.innerHTML = `<img src="${DONE.get(k)}" alt="" class="in">`; }); }
 
 /* =============================== what the game asks for =============================== */
-const worn = (look) => { const v = {}; for (const s of O.data.slots) { const id = look[s.id]; if (id && look.var?.[id]) v[id] = look.var[id]; } return v; };
-export function face(look, faction = '#3d8ef0', size = 56) {
-  const L = O.clean(look), part = (s) => O.items[L[s]]?.part || '', hat = part('hat'), top = O.colours(O.items[L.top], L.var[L.top] || 0).main, coat = top === 'faction' || !top ? faction : top;
-  const key = 'face' + JSON.stringify([faction, L.skin, L.hairColour, L.hairTip, L.eyes, O.data.slots.filter((s) => !['bottoms', 'shoes'].includes(s.id)).map((s) => L[s.id]), worn(L)]);
-  // a simple drawing until the photo is ready
-  const hc = L.hairColour, ink = 'stroke="#1e1a24" stroke-width="2.4"', H = O.items[L.hat] ? O.colours(O.items[L.hat], L.var[L.hat] || 0).main || '#888' : '';
-  const long = /long|braid|loc|bob|wav|hime|coil|shag|half|tail/.test(part('hair')), bald = /bald/.test(part('hair'));
-  const svg = `<svg viewBox="0 0 64 64" width="100%" height="100%" aria-hidden="true"><path d="M8 64c0-13 10-18 24-18s24 5 24 18z" fill="${esc(coat)}" ${ink}/>${long ? `<path d="M11 28c0 14 1 22 5 26h32c4-4 5-12 5-26z" fill="${hc}" ${ink}/>` : ''}<ellipse cx="32" cy="32" rx="20" ry="18" fill="${L.skin}" ${ink}/><ellipse cx="25" cy="35" rx="2.8" ry="4" fill="#1e1a24"/><ellipse cx="39" cy="35" rx="2.8" ry="4" fill="#1e1a24"/><path d="M29 43q3 2.4 6 0" fill="none" stroke="#7a3a3a" stroke-width="1.8" stroke-linecap="round"/>${bald ? '' : `<path d="M12 31c0-13 9-20 20-20s20 7 20 20c-6-5-12-6-20-6s-14 1-20 6z" fill="${hc}" ${ink}/>`}${hat ? `<path d="M11 25c0-12 9-18 21-18s21 6 21 18z" fill="${H === 'faction' ? faction : esc(H)}" ${ink}/>` : ''}</svg>`;
-  return picture(key, 'czAvatar', size, svg, { look: L, colour: faction }, `;--ac:${esc(faction)}`);
-}
 export function icon(it, variant = 0, size = 64) {
   const slot = it.slot, face = !!O.data.slots.find((s) => s.id === slot)?.free, tinted = LAYERED[slot], mine = O.mine(), fc = O.faction(), blank = '<i class="czBlank"></i>';
   if (tinted && HAVE.has(it.id)) { const L = { skin: mine.skin, hairColour: mine.hairColour }; return picture('tint' + it.id + L.skin + L.hairColour, 'czIconWrap', size, plainHair(it.id, slot, L), { make: () => layered(it.id, slot, L) }); }

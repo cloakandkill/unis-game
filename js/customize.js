@@ -6,9 +6,9 @@
    everything this screen needs in setup(). Preview it without the game: customize.html
    ===================================================================== */
 import * as THREE from 'three';
-import { CUSTOMIZE as C } from './customize-data.js?v=20261225.0314';
-import { FACTIONS } from './factions-data.js?v=20261225.0314';
-import { playerModel, dressPlayer, blobShadow, disposeTree, playAnim } from './models.js?v=20261225.0314';
+import { CUSTOMIZE as C } from './customize-data.js?v=20261225.0322';
+import { FACTIONS } from './factions-data.js?v=20261225.0322';
+import { playerModel, dressPlayer, blobShadow, disposeTree, playAnim } from './models.js?v=20261225.0322';
 
 let A = null;                                                            // from outfits.js, see the end of that file
 export function setup(api) { A = api; }
@@ -27,13 +27,13 @@ export function open(where) {
   if (at) { UI.tab = at[0].id; UI.part[at[0].id] = at[1].id; } if (it) { UI.sel = it.id; if (!A.owns(it.id)) UI.try[it.slot] = { id: it.id, v: 0 }; }
   const fc = A.faction(), body = A.openSheet(C.title, `<div class="czRoom" id="czRoom" style="--fc:${fc}">
     <section class="czStage" id="czStage" aria-label="Your explorer. Drag to turn.">
-      ${emblem()}<div class="czHead"><b>${esc(C.title)}</b><span id="czCount"></span></div>
+      ${emblem()}<div class="czHead"><i id="czIcon" title="Your player icon"></i><b>${esc(C.title)}</b><span id="czCount"></span></div>
       <div class="czTools">${tool('dice', 'Surprise me')}${tool('undo', 'Undo')}${tool('turn', 'Turn around')}${tool('save', 'Save this look')}</div>
       <div class="czTry" id="czTry" hidden></div>
     </section>
     <div class="czWork"><nav class="czTabs" role="tablist" id="czTabs"></nav><div class="czParts" id="czParts"></div><div class="czList" id="czList"></div><div class="czBar" id="czBar" hidden></div></div></div>`);
   body.querySelectorAll('[data-tool]').forEach((b) => b.onclick = () => TOOL[b.dataset.tool]());
-  stage($('czStage'), fc); draw();
+  $('czIcon').innerHTML = A.avatar(look(), fc, 46); stage($('czStage'), fc); draw();
 }
 const emblem = () => { const e = FACTIONS.lands?.[A.S().faction]?.emblem; return e ? `<svg class="czEmb" viewBox="0 0 64 64" aria-hidden="true"><g stroke="#1e1a24" stroke-width="2" stroke-linejoin="round">${e}</g></svg>` : ''; };
 const tool = (n, label) => `<button type="button" data-tool="${n}" title="${label}" aria-label="${label}">${ico(n)}</button>`;
@@ -208,7 +208,7 @@ function stage(host, colour) {
 }
 let moved = 0;
 function preview(cheer) {
-  const host = $('czStage'); if (!host) return; if (host.dataset.flat) { host.querySelector('.czFlat').innerHTML = A.avatar(look(), A.faction(), 190); return; }
+  const host = $('czStage'); if (!host) return; $('czIcon').innerHTML = A.avatar(look(), A.faction(), 46); if (host.dataset.flat) { host.querySelector('.czFlat').innerHTML = A.avatar(look(), A.faction(), 190); return; }
   if (!PV?.model) return; dressPlayer(PV.model, PV.colour, look());
   const still = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches, clip = cheer === 'all' ? 'Cheer' : ['top', 'bottoms', 'shoes'].includes(cheer) ? 'Twirl' : null;
   if (clip && C.react && !still && performance.now() - moved > 1500) { moved = performance.now(); setTimeout(() => PV?.model && playAnim(PV.model, clip, { once: true }), 60); }
@@ -229,7 +229,7 @@ export const CSS = `
 .czStage{position:relative;flex:0 0 41%;min-height:170px;overflow:hidden;touch-action:none;cursor:grab;border-bottom:3px solid var(--line);color:#1e1a24;
   background:radial-gradient(ellipse 62% 74% at 50% 46%,#fffdf5 0,color-mix(in srgb,var(--fc) 24%,#fff6e4) 55%,color-mix(in srgb,var(--fc) 62%,#fff) 100%)}
 .czStage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}.czEmb{position:absolute;left:50%;top:46%;width:min(74%,300px);transform:translate(-50%,-50%);opacity:.13}.czFlat{position:relative;height:100%;display:grid;place-items:center}
-.czHead{position:absolute;left:14px;top:11px;display:flex;flex-direction:column;line-height:1.15;pointer-events:none}.czHead b{font-size:21px}.czHead span{font-size:13px;font-weight:600;opacity:.75}
+.czHead{position:absolute;left:12px;top:10px;display:grid;grid-template-columns:auto auto;column-gap:9px;align-content:center;line-height:1.15;pointer-events:none}.czHead i{grid-row:1/3;line-height:0}.czHead b{align-self:end}.czHead b{font-size:21px}.czHead span{font-size:13px;font-weight:600;opacity:.75}
 .czTools{position:absolute;left:10px;bottom:10px;display:flex;flex-direction:column;gap:7px}.czTools button{width:42px;height:42px;border-radius:50%;border:2.5px solid #1e1a24;background:#fffaf0;box-shadow:0 2px 0 #1e1a24;display:grid;place-items:center;padding:0;color:#1e1a24}.czTools button:active{transform:translateY(2px);box-shadow:none}
 .czTry{position:absolute;right:10px;bottom:10px;max-width:calc(100% - 78px);display:flex;align-items:center;gap:8px;background:#fffaf0;border:2.5px solid #1e1a24;border-radius:999px;padding:3px 4px 3px 12px;font-weight:600;font-size:13.5px}.czTry[hidden]{display:none}.czTry span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.czTry button{flex:none;border:0;border-radius:999px;background:#1e1a24;color:#fff;min-height:34px;padding:0 12px;font-weight:600}
 .czWork{flex:1;min-height:0;display:flex;flex-direction:column}
