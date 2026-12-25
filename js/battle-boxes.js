@@ -31,6 +31,7 @@ export const TYPE_MARKS = {
   beast: 'M4 4.200a1.500 1.900 0 1 1 0 3.800 1.500 1.900 0 0 1 0-3.800zM12 4.200a1.500 1.900 0 1 1 0 3.800 1.500 1.900 0 0 1 0-3.800zM6.500 1.500a1.500 1.900 0 1 1 0 3.800 1.500 1.900 0 0 1 0-3.800zM9.500 1.500a1.500 1.900 0 1 1 0 3.800 1.500 1.900 0 0 1 0-3.800zM8 7.500c2.400 0 4.300 2.300 4.300 4.200 0 2.200-2 2.300-4.300 2.300s-4.300-.1-4.300-2.300c0-1.900 1.900-4.200 4.300-4.200z',
 };
 
+const BOLT = '<svg viewBox="0 0 10 14" aria-hidden="true"><path d="M6.200 0 .8 8h3.300L3 14l6.200-8.600H5.600z" fill="#d9480f"/></svg>';   // drawn, because the emoji is yellow too
 const B = BATTLE_BOXES, num = (n) => Number(n).toLocaleString('en-US');
 export function typeMark(t) {
   const T = TYPES[t] || { label: t, colour: '#888' }, p = TYPE_MARKS[t], line = p?.[0] === '~';
@@ -40,7 +41,7 @@ export function typeMark(t) {
 export function boxHtml({ name, lvl, types = [], rarity, power, hp, max, chip = '', xp, extra = '', mine }) {
   const pct = Math.max(0, Math.min(100, hp / max * 100)), col = pct > 50 ? '#3fc85a' : pct > 20 ? '#f0b400' : '#e8402a', R = rarity && RARITY[rarity];
   return `<div class="nm">${R && B.rarityGem ? `<i class="gem" role="img" aria-label="${R.label}" title="${R.label}" data-r="${rarity}" style="background:${R.colour}"></i>` : ''}<span class="n">${name}</span>${B.typeMarks ? types.map(typeMark).join('') : ''}<span class="lv">Lv${lvl}</span></div>
-    <div class="hpl">${power && B.power ? `<b class="pow" title="Uni Power" aria-label="Uni Power ${num(power)}">⚡${num(power)}</b>` : ''}${chip}<div class="bar"><i style="width:${pct}%;background:${col}"></i>${mine && B.hpNumbers ? `<span class="hpn">${Math.max(0, hp)}/${max}</span>` : ''}</div></div>${mine && B.xpLine && xp != null ? `<div class="xpl"><i style="width:${Math.max(0, Math.min(100, xp))}%"></i></div>` : ''}${extra}`;
+    <div class="hpl">${power && B.power ? `<b class="pow" title="Uni Power" aria-label="Uni Power ${num(power)}">${BOLT}${num(power)}</b>` : ''}${chip}<div class="bar"><i style="width:${pct}%;background:${col}"></i>${mine && B.hpNumbers ? `<span class="hpn">${Math.max(0, hp)}/${max}</span>` : ''}</div></div>${mine && B.xpLine && xp != null ? `<div class="xpl"><i style="width:${Math.max(0, Math.min(100, xp))}%"></i></div>` : ''}${extra}`;
 }
 /* the small line in the text bar. foe: { types, rarity }, first: 'me', 'foe' or '' (nobody knows yet) */
 export function infoLine(foe, first = '') {
