@@ -14,10 +14,10 @@
    Phones without 3D get the Uni's picture, moved the same way, without the two ball games.
    ===================================================================== */
 import * as THREE from 'three';
-import { Gfx } from './scenes.js?v=20261225.0510';
-import { uniModel, playAnim, blobShadow, disposeTree, toonMat, glowSprite } from './models.js?v=20261225.0510';
-import { SceneBackdrop, SceneLight } from './battle-scenes.js?v=20261225.0510';
-import { sizeOf, aura as mythicAura } from './mythic.js?v=20261225.0510';
+import { Gfx } from './scenes.js?v=20261225.0511';
+import { uniModel, playAnim, blobShadow, disposeTree, toonMat, glowSprite } from './models.js?v=20261225.0511';
+import { SceneBackdrop, SceneLight } from './battle-scenes.js?v=20261225.0511';
+import { sizeOf, aura as mythicAura } from './mythic.js?v=20261225.0511';
 
 let X = null, D = null;   // from js/buddy.js
 let R = null;             // the open room
@@ -219,7 +219,7 @@ export function frame(dt, raw = dt) {
   if (R.headB) bend(R.headB, (R.lookPitch * f + P.hp) * (R.hasHead ? 1 : .5), R.lookYaw * f + P.hy * (R.hasHead ? 1 : .5), P.hr * (R.hasHead ? 1 : .5) + Math.sin(R.t * 5) * .09 * R.love);
   for (const e of R.eyesB || []) bend(e, 0, 0, 0, Math.max(.08, R.eyes));
   const happy = Math.max(R.love, R.moves.length ? .55 : 0); (R.tailB || []).forEach((t, i) => bend(t, 0, Math.sin(R.t * (happy > .3 ? 11 : 3) - i * .7) * (.07 + happy * .3), 0)); (R.earB || []).forEach((t, i) => bend(t, 0, 0, Math.sin(R.t * 18 + i * 2) * .22 * (R.part === 'ears' ? R.love : 0) + (/L$/.test(t.b.name) ? -1 : 1) * -.16 * R.love)); if (R.part === 'wings') (R.wingB || []).forEach((t) => bend(t, 0, 0, (/L$/.test(t.b.name) ? 1 : -1) * Math.sin(R.t * 16) * .2 * R.love));
-  w.shadow.position.set(w.root.position.x, .02, w.root.position.z); w.shadow.material.opacity = 1 / (1 + (P.y + ly) * 1.6); if (R.parcel) { const p = R.parcel; p.rotation.y = Math.sin(R.t * 1.4) * .25; const j = Math.max(0, Math.sin(R.t * 3.1)); p.position.y = j * j * .12; p.scale.set(1 + j * .03, 1 - j * .04, 1 + j * .03); }
+  w.shadow.position.set(w.root.position.x, .02, w.root.position.z); w.shadow.material.opacity = 1 / (1 + (P.y + ly) * 1.6); if (R.parcel) { const p = R.parcel; p.rotation.y = Math.sin(R.t * 1.4) * .25; const j = Math.max(0, Math.sin(R.t * 3.1)); p.position.y = j * j * .12; p.scale.set(1 + j * .03, 1 - j * .04, 1 + j * .03); if (p.visible && !R.still && R.t > (R.wink || 0)) { R.wink = R.t + 1.1; bits('stars', 2, toXY(p.position.clone().add(v3(0, .5, 0)))); } }
   if (X.S() && R.u.shiny && !R.still && R.t > (R.glint || 1)) { R.glint = R.t + rnd(1.2, 2.6); bits('stars', 1, toXY(w.root.position.clone().add(v3(rnd(-.5, .5) * R.wide * .7, rnd(.3, .95) * R.h, .4)))); }
   w.back.frame(dt, raw); w.light.check(); if (!w.light.real) w.shadow.visible = true;
 }
@@ -313,9 +313,9 @@ function endGame(quit) {
 }
 function stepGame(dt) { if (R.game.id === 'ball') stepBall(dt); else stepBubbles(dt); }
 /* jump to a place (x to the side, y up to its middle), call hit() at the top */
-function leap(x, y, s, hit) { R.moves = []; R.leap = { t: 0, s, x0: R.pos.x, x, y: clamp(y, .15, (R.roof || 1) + .3), hit }; R.goal.set(x, 0, 0); }
+function leap(x, y, s, hit) { R.moves = []; R.leap = { t: 0, s, x0: R.pos.x, x, y: clamp(y, .15, R.roof || 1), hit }; R.goal.set(x, 0, 0); }
 /* how far to the side it can stand and still be seen */
-const side = () => Math.max(.3, half(D.room.distance) * .96 - (R.wide || 2) * .36);
+const side = () => Math.max(.3, half(D.room.distance) * .94 - (R.wide || 2) * .44);
 const half = (z) => Math.tan(V.cam.fov / 2 * Math.PI / 180) * V.cam.aspect * z;
 
 /* ---- catch ---- */
@@ -348,7 +348,7 @@ let BUB = null;
 function bubbleTex() { if (BUB) return BUB; const t = (gold) => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 20, 64, 64, 60); g.addColorStop(0, gold ? 'rgba(255,220,90,.35)' : 'rgba(255,255,255,.06)'); g.addColorStop(.75, gold ? 'rgba(255,205,60,.5)' : 'rgba(170,220,255,.3)'); g.addColorStop(.93, gold ? 'rgba(255,240,170,.98)' : 'rgba(255,190,240,.92)'); g.addColorStop(1, 'rgba(255,255,255,.9)'); x.fillStyle = g; x.beginPath(); x.arc(64, 64, 60, 0, TAU); x.fill(); x.lineWidth = 4; x.strokeStyle = 'rgba(30,26,36,.55)'; x.stroke(); x.fillStyle = 'rgba(255,255,255,.95)'; x.beginPath(); x.ellipse(42, 38, 15, 9, -.7, 0, TAU); x.fill(); x.beginPath(); x.arc(88, 90, 5, 0, TAU); x.fill(); const r = new THREE.CanvasTexture(c); r.colorSpace = THREE.SRGBColorSpace; r.userData.keep = true; return r; }; BUB = [t(false), t(true)]; return BUB; }
 function stepBubbles(dt) {
   const g = R.game, G = D.games.bubbles; g.left -= dt; g.next -= dt; const T = q('#bdT'), s = String(Math.max(0, Math.ceil(g.left))); if (T && T.textContent !== s) T.textContent = s;
-  if (g.next <= 0 && g.left > 1.2) { g.next = G.every * rnd(.7, 1.3); const gold = ++g.made % G.goldEvery === 0, z = -D.room.distance + rnd(.2, .7), o = new THREE.Sprite(new THREE.SpriteMaterial({ map: bubbleTex()[gold ? 1 : 0], transparent: true, depthWrite: false })), r = rnd(.5, .72) * (gold ? .85 : 1); o.scale.set(r, r, 1); o.position.set(rnd(-1, 1) * half(-z) * .8, -.2, z); o.renderOrder = 8; V.props.add(o); g.bubbles.push({ o, gold, v: rnd(.55, .95) * (gold ? 1.35 : 1), x: o.position.x, a: rnd(0, 6), r }); }
+  if (g.next <= 0 && g.left > 1.2) { g.next = G.every * rnd(.7, 1.3); const gold = ++g.made % G.goldEvery === 0, z = -D.room.distance + rnd(.2, .7), o = new THREE.Sprite(new THREE.SpriteMaterial({ map: bubbleTex()[gold ? 1 : 0], transparent: true, depthWrite: false, depthTest: false })), r = rnd(.5, .72) * (gold ? .85 : 1); o.scale.set(r, r, 1); o.position.set(rnd(-1, 1) * half(-z) * .8, -.2, z); o.renderOrder = 8; V.props.add(o); g.bubbles.push({ o, gold, v: rnd(.55, .95) * (gold ? 1.35 : 1), x: o.position.x, a: rnd(0, 6), r }); }
   for (const b of g.bubbles.slice()) { if (!b.hit) { b.o.position.y += b.v * dt; b.o.position.x = b.x + Math.sin(R.t * 1.6 + b.a) * .12; const w = 1 + Math.sin(R.t * 5 + b.a) * .05; b.o.scale.set(b.r * w, b.r / w, 1); if (b.o.position.y > 4.4) drop(b); } }
   if (!R.leap && g.queue.length) { const b = g.queue.shift(); leap(clamp(b.o.position.x, -side(), side()), b.o.position.y - R.h * .7, .4, () => pop(b)); }
   if (g.left <= 0 && !g.queue.length && !R.leap) endGame();
@@ -363,7 +363,7 @@ function gift3d() {
   const p = R.parcel = new THREE.Group(), add = (geo, c, y, ink = .035) => { const m = piece(p, geo, c, ink); m.position.y = y; return m; };
   add(new THREE.BoxGeometry(.5, .38, .5), '#ff7ab8', .19); add(new THREE.BoxGeometry(.57, .12, .57), '#ff9acb', .43); add(new THREE.BoxGeometry(.11, .39, .515), '#ffe14a', .19, 0); add(new THREE.BoxGeometry(.515, .39, .11), '#ffe14a', .19, 0); add(new THREE.BoxGeometry(.11, .13, .585), '#ffe14a', .43, 0); add(new THREE.BoxGeometry(.585, .13, .11), '#ffe14a', .43, 0);
   for (const s of [-1, 1]) { const t = add(new THREE.SphereGeometry(.12, 14, 10), '#ffe14a', .56); t.position.x = s * .12; t.scale.set(1.15, .75, .5); t.rotation.z = s * .55; } add(new THREE.SphereGeometry(.055, 10, 8), '#ffd02a', .54);
-  const gl = glowSprite('#ffe14a', 1.7); gl.position.y = .3; gl.material.opacity = .45; p.add(gl); const z = .9; p.position.set(-Math.min(half(D.room.distance - z) * .64, 1.15), 0, -D.room.distance + z); V.props.add(p);
+  const z = .9; p.position.set(-Math.min(half(D.room.distance - z) * .64, 1.15), 0, -D.room.distance + z); V.props.add(p);
 }
 function hitParcel(x, y) { if (!R.parcel) return false; const h = q('#bdHost').getBoundingClientRect(), p = toXY(R.parcel.position.clone().add(v3(0, .3, 0))); return Math.hypot(p.x + h.left - x, p.y + h.top - y) < 52; }
 function openGift() { const g = X.giftReady(); if (!g || R.game || R.eat || R.opening) return; R.opening = 1; if (R.parcel) bits('stars', 14, toXY(R.parcel.position.clone().add(v3(0, .4, 0)))); X.sfx('pop'); play(D.reactions.opened); const me = R; setTimeout(() => { if (R === me) R.opening = 0; X.RW.claim([g.id]); redraw(); }, R.still ? 60 : 520); }
