@@ -19,9 +19,9 @@
    Everything a battle needs from data.js: UNIS, MOVES, TYPE_CHART, ITEMS
    (scrolls), SOCIAL.battle.
    ===================================================================== */
-import { boxHtml, infoLine } from './battle-boxes.js?v=20261225.0028';
-import { sceneCss } from './battle-scenes-data.js?v=20261225.0028';   // the scenery behind a friend battle
-import * as STA from './status.js?v=20261225.0028';   // burn, poison, sleep, paralysis, freeze (pure; every roll comes from the shared seed)
+import { boxHtml, infoLine } from './battle-boxes.js?v=20261225.0030';
+import { sceneCss } from './battle-scenes-data.js?v=20261225.0030';   // the scenery behind a friend battle
+import * as STA from './status.js?v=20261225.0030';   // burn, poison, sleep, paralysis, freeze (pure; every roll comes from the shared seed)
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -610,7 +610,7 @@ function injectCss() {
 #pvTimer:empty{display:none}#pvTimer.low{background:#e8402a;color:#fff}
 #pvMin{min-height:32px;padding:2px 10px;font-size:13px}
 #pvFoeSpr{right:8%;top:16%;width:min(34%,180px);aspect-ratio:1;max-height:calc(84% - 150px)}   /* stays above your info box on a short screen */
-#pvMeSpr{left:6%;bottom:22%;width:min(40%,210px);aspect-ratio:1}
+#pvMeSpr{left:6%;bottom:22%;width:min(40%,210px);aspect-ratio:1;max-height:calc(78% - 114px)}   /* stays below the opponent's box on a short screen */
 #pvFoeBox{left:3%;top:max(14%,48px)}#pvMeBox{right:3%;bottom:calc(max(20%,68px) + 6px)}
 .pvDots{display:flex;gap:4px;margin-top:3px}.pvDot{width:10px;height:10px;border-radius:50%;background:#e8402a;border:2px solid #0c0a10}.pvDot.out{background:#6a6070}.pvDot.on{outline:2px solid #ffd84a}
 #pvText{position:absolute;left:0;right:0;bottom:0;background:#2a2238;color:#fff;border-top:4px solid #0c0a10;padding:6px 14px 20px;min-height:20%;font-size:17px;font-weight:500;line-height:1.3;display:flex;align-items:center;z-index:2}
