@@ -77,8 +77,36 @@ The base stats are about 108-122 each. Legendaries are 66-92 and final-form lege
   - An owned mythical can't breed (`breedBlock`).
   - Mythicals have no `evo` and no `EVOLUTIONS` line. The registration code removes `evo` even if someone adds one.
 - **Trading and friend battles** work like any other Uni. They are not blocked.
-- **Unidex.** Each land's Mythical sits at the end of that land, under "Don't evolve". They don't count toward a land's "catch them all" goal. The rarity label "Mythical" shows as a shimmering rainbow everywhere (`.rar[data-r="mythical"]`).
+- **Unidex.** Each land's Mythical has its own card at the end of that land, and the Mythicals button at the top jumps from one to the next (below, "How they look in menus"). They don't count toward a land's "catch them all" goal. The rarity label "Mythical" shows as a shimmering rainbow everywhere (`.rar[data-r="mythical"]`).
 - **Rewards.** Beating or catching one gives ×6 XP (`RARITY.mythical.xp`).
+
+## How they look in menus
+
+A Mythical gets a dark, glowing card with a shimmering rainbow frame, stars and a ring of light in its own `aura` colours:
+on its Unidex card, its Unidex page, its Unibox tile and its stats page. Code: `js/tier-look.js`. Settings: `TIER_LOOK` in `js/data.js`.
+
+**See every state:** open `mythicals.html` on the site (or locally with any web server). Pick the screen, the state (caught, not met, seen, shiny),
+the Mythical and light or dark mode. It uses the game's own code, so it always matches.
+
+| State | Card |
+|---|---|
+| Not met | a black shape with a white glow, "???" and `mystery` text; the glow uses the `unknown` colours, so its own stay a surprise |
+| Seen | its name, with the picture nearly grey |
+| Caught | full colour, in its own `aura` colours, with how many you've had |
+| Shiny | a step above: rainbow card, gold frame and glow, more stars, faster shimmer (`shiny` settings) |
+
+| You want | Change in `TIER_LOOK.mythical` |
+|---|---|
+| other frame or card colours | `foil`, `card`; for shinies `shiny.foil`, `shiny.card` |
+| one Mythical's glow | its `aura` in `MYTHICALS` (the map glow follows it too) |
+| other words for one you haven't met | `mystery` (`{land}` becomes the land's name) |
+| no movement | `motion: false` (it already stands still on phones set to reduce motion) |
+| no button at the top of the Unidex | delete `plural` |
+
+**Give another tier a look:** add a row with the tier's `RARITY` name. `style: "tint"` is a soft colour behind the picture (Legendaries have it,
+once you've met them). `style: "foil"` is the full card. A new Mythical needs nothing: it gets its card by itself.
+
+Their icons are twice as large as the others, so they stay sharp on the card. `look.mjs --icons` does that by itself.
 
 ## Dev tools
 

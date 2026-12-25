@@ -33,7 +33,7 @@ It also updates `js/uni-pics.js`, the list the game reads. A form without an ico
 ## Change the drawing style of all icons
 
 `LOOK` at the top of `tools/unis/icon2d.py`: shadow size and tint, light direction, line thickness, outline colour and width,
-and the sticker edge (`sticker: 0` turns it off). Then redo all icons.
+the sticker edge (`sticker: 0` turns it off), and `gap`: see-through gaps, such as between a wing and a tail, smaller than this are filled white. Then redo all icons.
 
 ## Shiny colours
 

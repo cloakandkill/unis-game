@@ -42,6 +42,7 @@ const PATCH_NOTES = [];
 const patchNote = (n) => { PATCH_NOTES.push(n); };
 
 /* ---------- NEWEST NOTES GO HERE (one line each, newest at the top) ---------- */
+patchNote({ id: "mythical_cards", day: "2026-12-24", kind: "better", title: "Mythicals shine again", text: "Each Mythical has its own glowing card in the Unidex, even before you meet it, and a new Mythicals button takes you there. They shine in the Unibox and on their pages too, and shiny ones most of all." });
 patchNote({ id: "tidy_unis", day: "2026-12-24", kind: "fix", title: "Tidier Unis", text: "Scarves, collars, helmets, veils and curls now fit about 300 Uni forms properly, clouds and lanterns no longer sink into the ground, chests lost their black bands, and the Unidex pictures match." });
 patchNote({ id: "whole_land_name", day: "2026-12-24", kind: "fix", title: "Full land names", text: "The name of the land you're in always shows in full at the top of the map, even on small phones with a long explorer name." });
 patchNote({ id: "neat_layers", day: "2026-12-24", kind: "fix", title: "Outfits fit together", text: "Trousers stay under coats and in boots, hair stays under hats, and wings, banners and packs lean clear of hoods. Glasses, goggles and masks have proper straps, and the fur hood has its ears on top." });

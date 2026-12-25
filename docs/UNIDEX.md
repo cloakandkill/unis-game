@@ -3,10 +3,12 @@
 Every form of every Uni has its own entry: 770 of them. Code: `js/unidex.js`. Settings: `UNIDEX` in `js/data.js`.
 
 - **Sets:** the Unis are grouped in sets, each under its title with its own count. Now there is one: **Epic Universe Series 1**.
-- **Order:** set by set, then land by land (`LAND_ORDER`), one row per evolution line, first form to final form. The land's Unis that don't evolve
-  (its Mythical, leader Uni and group boss) come last. The number is the place in this order, so it moves when you add a Uni.
+- **Order:** set by set, then land by land (`LAND_ORDER`), one row per evolution line, first form to final form. The land's Unis that don't
+  evolve come last: its Mythical on a card of its own, then its leader Uni and group boss. The number is the place in this order, so it moves when you add a Uni.
 - **An entry is** caught (in colour, with how many you've had), seen (grey, with its name) or not met (a dark shape and ???).
   Tapping one you haven't met says how to get it. A row with every form gets a gold frame.
+- **Mythicals** have a glowing card in every state, and a button at the top that jumps from one to the next. Legendaries have a soft gold tint.
+  Settings: `TIER_LOOK` in `js/data.js`; guide: docs/MYTHICALS.md, "How they look in menus"; preview: `mythicals.html`.
 - **Tap an entry** for its page: dex text, types, where it lives, shiny colours and its evolution chain. Tap another form in the chain to open that one.
 - **The same chain** is on a Uni's stats page (`EVO.lineHtml`).
 

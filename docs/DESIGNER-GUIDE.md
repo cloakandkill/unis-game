@@ -18,6 +18,7 @@ Most changes are edits to **`js/data.js`**. It's a plain list of tables; each ha
 | Does evolving count as a new Uni, or as a catch? | `UNI_COUNTS` (docs/UNIDEX.md) |
 | Patch notes: Menu > News and the "What's new" pop-up | `js/patch-notes.js` (docs/NEWS.md) |
 | Sets of Unis in the Unidex: titles, order, adding one | `UNIDEX.sets` (docs/UNIDEX.md, "Sets of Unis") |
+| How Mythicals and Legendaries look in the Unidex, Unibox and on their pages | `TIER_LOOK` (docs/MYTHICALS.md, "How they look in menus"; preview page `mythicals.html`) |
 | Unidex: numbers and words | `UNIDEX` (docs/UNIDEX.md) |
 | Names of every form | `EVOLUTIONS.classic.names`, `EVOLUTIONS.lines`, then `node tools/check_names.mjs` |
 | Unibox: sort buttons and their first direction, Unis per page, hold time | `UNIBOX.sorts`, `pageSize`, `longPressMs`, `defaultSort` |

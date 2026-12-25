@@ -22,7 +22,7 @@ async function run(o) {
   const $ = (i) => document.getElementById(i), esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), imp = (f) => import(new URL(`js/${f}.js?v=${o.v}`, document.baseURI).href);
   const SPECIES = Object.fromEntries(ALL_UNIS.map((u) => [u.id, u])), my = MYTHICALS.map((m) => m.id), S = { unis: [], party: [], dex: {}, seen: {}, shinies: {}, caught: {}, items: {}, faction: 'gloom', name: 'Preview' };
   let n = 0; const add = (sid, lvl, shiny) => { S.unis.push({ uid: 'u' + ++n, sid, lvl, xp: 40, hp: 99, shiny: !!shiny, nick: '', moves: (SPECIES[sid].learnset || []).slice(0, 4).map((m) => m[1]), caughtAt: 1766600000000 + n, caughtLand: SPECIES[sid].land }); S.dex[sid] = (S.dex[sid] || 0) + 1; S.caught[sid] = S.dex[sid]; S.seen[sid] = 1; if (shiny) S.shinies[sid] = 1; };
-  for (const [s, l] of [['vamplet', 12], ['vamplet_1', 24], ['howlpup_0', 6], ['howlpup', 17], ['grimdusk', 30], ['grimdusk_1', 38], ['emberwing_0', 9], ['hootome', 21]]) if (SPECIES[s]) add(s, l);
+  for (const [s, l] of [['vamplet', 12], ['vamplet_1', 24], ['howlpup_0', 6], ['howlpup', 17], ['grimlord', 30], ['grimlord_1', 38], ['nocturna', 33], ['emberwing_0', 9], ['hootome', 21]]) if (SPECIES[s]) add(s, l);
   const kinds = { mixed: ['got', 'shiny', 'seen', 'un', 'got'], got: ['got'], un: ['un'], seen: ['seen'], shiny: ['shiny'] }[o.state] || ['got'];
   my.forEach((id, i) => { const k = kinds[i % kinds.length]; if (k === 'seen') S.seen[id] = 1; if (k === 'got' || k === 'shiny') { add(id, 40 + i, k === 'shiny'); if (i === 0) S.dex[id] = 2; } });
   if ((o.view === 'stats') && !S.unis.some((u) => u.sid === o.id)) add(o.id, 44, o.state === 'shiny'); if (o.view === 'entry') { S.seen[o.id] = 1; }
