@@ -13,7 +13,7 @@
    camera moves near things more than far ones.
    ===================================================================== */
 import * as THREE from 'three';
-import { BATTLE_SCENES, SCENE_SETTINGS as SET, SCENE_VIEWS } from './battle-scenes-data.js?v=20261225.0400';
+import { BATTLE_SCENES, SCENE_SETTINGS as SET, SCENE_VIEWS } from './battle-scenes-data.js?v=20261225.0402';
 
 const rgb = (h) => { const c = new THREE.Color(h); c.convertLinearToSRGB(); return new THREE.Vector3(c.r, c.g, c.b); };   // the shader works in plain screen colours
 const isObj = (o) => o && typeof o === 'object' && !Array.isArray(o);

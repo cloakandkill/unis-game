@@ -34,8 +34,8 @@ const CSS = `
 .tmSlot.free{border-style:dashed;border-color:color-mix(in srgb,var(--txt) 35%,transparent);font-size:22px;color:var(--mute);min-height:60px}
 .tmSlot.new{animation:tmIn .45s ease-out}@keyframes tmIn{0%{transform:scale(.6)}60%{transform:scale(1.12)}100%{transform:none}}
 .tmHp{display:block;height:4px;margin:3px 3px 0;border-radius:3px;overflow:hidden;background:color-mix(in srgb,var(--txt) 20%,transparent)}.tmHp i{display:block;height:100%;border-radius:3px}
-.tmBar{display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px;min-height:32px;margin-top:6px;font-size:13.5px;font-weight:600;line-height:1.2}.tmBar .x{padding:2px 0;width:34px}.tmBar span{flex:1 1 110px;min-width:0;overflow-wrap:anywhere}
-.tmBar button{min-height:34px;padding:2px 11px;border-radius:999px;border:2px solid var(--line);background:var(--panel2);color:var(--txt);font-size:13px;font-weight:700}.tmBar .undo{background:#ffd84a;color:#1e1a24}
+.tmBar{display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px;min-height:32px;margin-top:6px;font-size:13.5px;font-weight:600;line-height:1.2}.tmBar .x{padding:2px 0;width:34px}.tmBar span{flex:1 1 84px;min-width:0;overflow-wrap:anywhere}
+.tmBar button{min-height:34px;padding:2px 9px;border-radius:999px;border:2px solid var(--line);background:var(--panel2);color:var(--txt);font-size:13px;font-weight:700}.tmBar .undo{background:#ffd84a;color:#1e1a24}
 .ubCard .pk{display:none}.ubGrid.pick .pk{display:block}.ubCard .pk .tag{font-size:9.5px;padding:0 5px}.ubGrid.pick .pips{display:none}.ubGrid.pick .ubCard{border-color:#ffb300}
 .tmRow{display:flex;gap:6px;align-items:stretch;margin-bottom:8px}.tmRow>.row{flex:1;min-width:0;margin:0}.tmRow>.btn{flex:none;padding:4px 11px;font-size:14px;line-height:1.1}.tmRow small{display:block;margin-bottom:3px;font-size:11px;color:light-dark(var(--fc),var(--mute))}
 .tmNote{padding:6px 10px;margin:0 0 8px;border-radius:12px;background:var(--panel2)}

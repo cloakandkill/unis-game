@@ -13,10 +13,10 @@
    game.js calls: init(ctx), show(); anything drawn by EVO.lineHtml becomes
    tappable with bindLine(element).
    ===================================================================== */
-import * as EVO from './evolve.js?v=20261225.0400';
-import * as HOL from './holidays.js?v=20261225.0400';
-import * as UB from './unibox.js?v=20261225.0400';
-import * as TL from './tier-look.js?v=20261225.0400';   // the Mythical card and the Legendary tint (TIER_LOOK in data.js)
+import * as EVO from './evolve.js?v=20261225.0402';
+import * as HOL from './holidays.js?v=20261225.0402';
+import * as UB from './unibox.js?v=20261225.0402';
+import * as TL from './tier-look.js?v=20261225.0402';   // the Mythical card and the Legendary tint (TIER_LOOK in data.js)
 
 const D = typeof UNIDEX !== 'undefined' ? UNIDEX : {};
 let X = null;
