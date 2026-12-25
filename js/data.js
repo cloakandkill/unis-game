@@ -1309,6 +1309,8 @@ if (EGGS.incubatorChestWeight > 0) for (const L of Object.values(LANDS)) if (L.c
                    from models/outfit/<part>.glb. Hats say what happens to
                    the hair under them: hair "cap" (trimmed under the hat),
                    "keep" (all hair shows) or "hide" (no hair).
+                   covers / hairLies / floats: how it layers over other
+                   pieces, see "Layers" in docs/OUTFITS.md.
    OUTFITS.items   what the player owns and wears:
      id        unique id (saved in the player's save, so don't rename)
      name      shown in the game
@@ -1392,34 +1394,34 @@ const OUTFITS = {
     face_glasses:  { slot: "face" }, face_shades: { slot: "face" }, face_starshades: { slot: "face" },
     face_pixelshades: { slot: "face" }, face_monocle: { slot: "face" }, face_eyepatch: { slot: "face" },
     face_stickers: { slot: "face" },
-    top_jacket:    { slot: "top", base: true }, top_hoodie: { slot: "top" }, top_tee: { slot: "top" },
-    top_sweater:   { slot: "top" }, top_puffer: { slot: "top" }, top_robe: { slot: "top" },
-    top_tunic:     { slot: "top" }, top_tailcoat: { slot: "top" }, top_toga: { slot: "top" },
-    top_pixeltee:  { slot: "top" },
+    top_jacket:    { slot: "top", covers: { above: .79 }, base: true }, top_hoodie: { slot: "top", covers: { above: .78 } }, top_tee: { slot: "top", covers: { above: .8 } },
+    top_sweater:   { slot: "top", covers: { above: .8 } }, top_puffer: { slot: "top", covers: { above: .8 } }, top_robe: { slot: "top", covers: { above: .36 } },
+    top_tunic:     { slot: "top", covers: { above: .54 } }, top_tailcoat: { slot: "top", covers: { above: .84 } }, top_toga: { slot: "top", covers: { above: .63 } },
+    top_pixeltee:  { slot: "top", covers: { above: .8 } },
     bottoms_trousers: { slot: "bottoms", base: true }, bottoms_shorts: { slot: "bottoms" },
     bottoms_skirt: { slot: "bottoms" }, bottoms_stripes: { slot: "bottoms" }, bottoms_furpants: { slot: "bottoms" },
-    shoes_boots:   { slot: "shoes", base: true }, shoes_sneakers: { slot: "shoes" }, shoes_sandals: { slot: "shoes" },
-    shoes_furboots:{ slot: "shoes" }, shoes_pointy: { slot: "shoes" }, shoes_pixel: { slot: "shoes" },
-    back_pack:     { slot: "back", base: true }, back_cape: { slot: "back" }, back_featherwings: { slot: "back" },
+    shoes_boots:   { slot: "shoes", covers: { below: .36 }, base: true }, shoes_sneakers: { slot: "shoes" }, shoes_sandals: { slot: "shoes" },
+    shoes_furboots:{ slot: "shoes", covers: { below: .42 } }, shoes_pointy: { slot: "shoes" }, shoes_pixel: { slot: "shoes" },
+    back_pack:     { slot: "back", base: true }, back_cape: { slot: "back", hairLies: .56 }, back_featherwings: { slot: "back" },
     back_dragonwings: { slot: "back" }, back_batwings: { slot: "back" }, back_shield: { slot: "back" },
     back_jetpack:  { slot: "back" }, back_broom: { slot: "back" },
     neck_scarf:    { slot: "neck", base: true }, neck_bowtie: { slot: "neck" }, neck_amulet: { slot: "neck" },
     neck_furcollar:{ slot: "neck" },
     // land sets (Dec 24): new shapes, built by tools/blender/make_outfits.py like the rest
     hat_startiara: { slot: "hat", hair: "keep" }, hat_dragonhood: { slot: "hat", hair: "hide" },
-    neck_highcollar: { slot: "neck" },
-    back_orbit: { slot: "back" }, back_lantern: { slot: "back" }, back_pixelsword: { slot: "back" }, back_spellbook: { slot: "back" },
+    neck_highcollar: { slot: "neck", covers: { hair: 1.74 } },
+    back_orbit: { slot: "back", floats: true }, back_lantern: { slot: "back" }, back_pixelsword: { slot: "back" }, back_spellbook: { slot: "back", floats: true },
     // classic monsters (Dec 24, Dark Universe)
-    back_highcape: { slot: "back" }, hat_widebrim: { slot: "hat", hair: "cap" }, top_longcoat: { slot: "top" }, back_crossbow: { slot: "back" },
-    top_patchcoat: { slot: "top" }, face_stitches: { slot: "face" }, top_gown: { slot: "top" }, hat_veil: { slot: "hat", hair: "keep" },
-    face_operamask: { slot: "face" }, back_operacloak: { slot: "back" }, top_labcoat: { slot: "top" }, face_goggles: { slot: "face" }, back_sparkjar: { slot: "back" },
-    hat_wolfears: { slot: "hat", hair: "keep" }, face_wolfmuzzle: { slot: "face" }, top_tornshirt: { slot: "top" }, back_wolftail: { slot: "back" }, shoes_wolfpaws: { slot: "shoes" },
+    back_highcape: { slot: "back", covers: { hair: 1.74 } }, hat_widebrim: { slot: "hat", hair: "cap" }, top_longcoat: { slot: "top", covers: { above: .36 } }, back_crossbow: { slot: "back" },
+    top_patchcoat: { slot: "top", covers: { above: .33 } }, face_stitches: { slot: "face" }, top_gown: { slot: "top", covers: { above: .34 } }, hat_veil: { slot: "hat", hair: "keep" },
+    face_operamask: { slot: "face" }, back_operacloak: { slot: "back", hairLies: .56 }, top_labcoat: { slot: "top", covers: { above: .38 } }, face_goggles: { slot: "face" }, back_sparkjar: { slot: "back" },
+    hat_wolfears: { slot: "hat", hair: "keep" }, face_wolfmuzzle: { slot: "face" }, top_tornshirt: { slot: "top", covers: { above: .84 } }, back_wolftail: { slot: "back" }, shoes_wolfpaws: { slot: "shoes" },
     // faction pieces (Dec 24): docs/FACTIONS.md
-    neck_facmedal: { slot: "neck" }, top_varsity: { slot: "top" }, back_facbanner: { slot: "back" }, neck_batmedal: { slot: "neck" }, back_batbanner: { slot: "back" },
+    neck_facmedal: { slot: "neck" }, top_varsity: { slot: "top", covers: { above: .8 } }, back_facbanner: { slot: "back" }, neck_batmedal: { slot: "neck" }, back_batbanner: { slot: "back" },
     hat_candlecrown: { slot: "hat", hair: "keep" }, back_coffinpack: { slot: "back" }, hat_cauldron: { slot: "hat", hair: "cap" }, back_wandquiver: { slot: "back" },
-    hat_dragonet: { slot: "hat", hair: "keep" }, back_eggsling: { slot: "back" }, hat_joystick: { slot: "hat", hair: "cap" }, back_arcade: { slot: "back" },
-    hat_armillary: { slot: "hat", hair: "keep" }, back_portal: { slot: "back" },
-    hat_swampcrown: { slot: "hat", hair: "hide" }, face_gills: { slot: "face" }, top_mossy: { slot: "top" }, shoes_webbed: { slot: "shoes" },
+    hat_dragonet: { slot: "hat", hair: "keep", covers: { above: 2.62 } }, back_eggsling: { slot: "back" }, hat_joystick: { slot: "hat", hair: "cap" }, back_arcade: { slot: "back" },
+    hat_armillary: { slot: "hat", hair: "keep", covers: { above: 2.6 } }, back_portal: { slot: "back", floats: true },
+    hat_swampcrown: { slot: "hat", hair: "hide" }, face_gills: { slot: "face" }, top_mossy: { slot: "top", covers: { above: .62 } }, shoes_webbed: { slot: "shoes" },
   },
 
   items: [

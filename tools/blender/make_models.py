@@ -184,30 +184,29 @@ def face_outward(verts, faces):
     """turn every closed shell so its faces look outward (signed volume, so curved tubes, straps and
     rings come out right too). An inside-out shell shows only its ink outline in the game: a solid
     black shape. Runs on every model just before it is written; tools/check_models.mjs checks the files."""
-    seen = {}; weld = [seen.setdefault((round(v[0], 5), round(v[1], 5), round(v[2], 5)), i) for i, v in enumerate(verts)]
-    faces = _outward(verts, faces, range(len(verts)))      # shells that share vertices
-    return _outward(verts, faces, weld)                    # shells cut along a colour border (doubled vertices)
-
-def _outward(verts, faces, w):
-    par = list(range(len(verts)))
-    def find(a):
-        while par[a] != a: par[a] = par[par[a]]; a = par[a]
-        return a
-    for f in faces:
-        r = find(w[f[0]])
-        for i in f[1:]: par[find(w[i])] = r
-    shells = {}
-    for k, f in enumerate(faces): shells.setdefault(find(w[f[0]]), []).append(k)
-    out = list(faces)
-    for ks in shells.values():
-        edges = {}; vol = 0.0; ref = verts[faces[ks[0]][0]]
-        for k in ks:
-            f = faces[k]
-            for i in range(len(f)):
-                a, b = w[f[i]], w[f[(i + 1) % len(f)]]; e = (min(a, b), max(a, b)); edges[e] = edges.get(e, 0) + 1
-            for i in range(1, len(f) - 1): vol += (verts[f[0]] - ref).dot((verts[f[i]] - ref).cross(verts[f[i + 1]] - ref))
-        if vol < 0 and sum(1 for n in edges.values() if n == 1) < .15 * len(edges):   # open sheets keep the side they were drawn with
-            for k in ks: out[k] = tuple(reversed(faces[k]))
+    seen = {}; w = [seen.setdefault((round(v[0], 5), round(v[1], 5), round(v[2], 5)), i) for i, v in enumerate(verts)]   # colour borders have doubled vertices: join them
+    edges = {}
+    for k, f in enumerate(faces):
+        for i in range(len(f)):
+            a, b = w[f[i]], w[f[(i + 1) % len(f)]]
+            if a != b: edges.setdefault((min(a, b), max(a, b)), []).append((k, a < b))
+    near = [[] for _ in faces]                       # neighbours over an edge, and whether they agree which side is out
+    for e in edges.values():
+        if len(e) == 2: (k, d), (l, g) = e; near[k].append((l, d != g)); near[l].append((k, d != g))
+    out, side = list(faces), [0] * len(faces)
+    for start in range(len(faces)):
+        if side[start]: continue
+        side[start] = 1; shell = [start]
+        for k in shell:
+            for l, agree in near[k]:
+                if not side[l]: side[l] = side[k] if agree else -side[k]; shell.append(l)
+        vol = 0.0; ref = verts[faces[start][0]]; rim = 0; n = 0
+        for k in shell:
+            f = faces[k]; n += len(f); rim += len(f) - len(near[k])
+            for i in range(1, len(f) - 1): vol += side[k] * (verts[f[0]] - ref).dot((verts[f[i]] - ref).cross(verts[f[i + 1]] - ref))
+        turn = vol < 0 if rim < .1 * n else sum(side[k] for k in shell) < 0   # an open sheet keeps the side most of it was drawn with
+        for k in shell:
+            if (side[k] < 0) != turn: out[k] = tuple(reversed(faces[k]))
     return out
 
 def catmull(points, samples):
@@ -334,6 +333,12 @@ def pillow(poly, thick=0.06, step=0.08, soft=None, bulge=1.0):
         a, b, c = (V((vo[k][0], vo[k][1])) for k in f)
         ccw = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)
         ff = tuple(f) if ccw > 0 else tuple(reversed(f))
+        if all(front[k] == back[k] for k in ff):       # a sharp corner: its own little bump, or front and back would be the same face
+            m = (a + b + c) / 3; z = thick * bulge * min(1.0, dist(V((m.x, m.y))) / soft) ** .5
+            for ring, h in ((ff, z), (tuple(reversed(ff)), -z)):
+                k = len(verts); verts.append(V((m.x, m.y, h)))
+                for i in range(3): faces.append((front[ring[i]], front[ring[(i + 1) % 3]], k))
+            continue
         faces.append(tuple(front[k] for k in ff))
         faces.append(tuple(back[k] for k in reversed(ff)))
     return verts, faces

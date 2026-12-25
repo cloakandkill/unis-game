@@ -39,13 +39,13 @@ const HOLIDAY_LOOT = [["coin_gilded", 22, 1, 3], ["coin_ancient", 20, 3, 5], ["s
 const HOLIDAY_PARTS = {
   hat_krampus: { slot: "hat", hair: "hide" }, hat_yulehelm: { slot: "hat", hair: "cap" }, hat_treehat: { slot: "hat", hair: "cap" },
   hat_santa: { slot: "hat", hair: "cap" }, hat_auroracrown: { slot: "hat", hair: "keep" },
-  top_yulecoat: { slot: "top" }, top_yulesweater: { slot: "top" },
-  hat_party: { slot: "hat", hair: "keep" }, hat_lion: { slot: "hat", hair: "hide" }, hat_rabbit: { slot: "hat", hair: "keep" }, hat_heartband: { slot: "hat", hair: "keep" },
-  hat_buckle: { slot: "hat", hair: "cap" }, hat_eggshell: { slot: "hat", hair: "cap" }, hat_flowercrown: { slot: "hat", hair: "keep" }, hat_mushroom: { slot: "hat", hair: "cap" },
+  top_yulecoat: { slot: "top", covers: { above: .41 } }, top_yulesweater: { slot: "top", covers: { above: .8 } },
+  hat_party: { slot: "hat", hair: "keep", covers: { above: 2.55 } }, hat_lion: { slot: "hat", hair: "hide" }, hat_rabbit: { slot: "hat", hair: "keep" }, hat_heartband: { slot: "hat", hair: "keep" },
+  hat_buckle: { slot: "hat", hair: "cap" }, hat_eggshell: { slot: "hat", hair: "cap" }, hat_flowercrown: { slot: "hat", hair: "keep" }, hat_mushroom: { slot: "hat", hair: "keep", covers: { above: 2.4 } },
   hat_straw: { slot: "hat", hair: "cap" }, hat_liberty: { slot: "hat", hair: "keep" }, hat_pumpkin: { slot: "hat", hair: "hide" },
-  top_island: { slot: "top" },
-  back_rocket: { slot: "back" }, back_fireworks: { slot: "back" }, back_lanterns: { slot: "back" }, back_heartwings: { slot: "back" }, back_rainbow: { slot: "back" }, back_basket: { slot: "back" },
-  back_butterflywings: { slot: "back" }, back_globe: { slot: "back" }, back_surfboard: { slot: "back" }, back_crescent: { slot: "back" }, back_turkeytail: { slot: "back" }, back_cornucopia: { slot: "back" },
+  top_island: { slot: "top", covers: { above: .72 } },
+  back_rocket: { slot: "back" }, back_fireworks: { slot: "back", floats: true }, back_lanterns: { slot: "back" }, back_heartwings: { slot: "back" }, back_rainbow: { slot: "back", floats: true }, back_basket: { slot: "back" },
+  back_butterflywings: { slot: "back" }, back_globe: { slot: "back" }, back_surfboard: { slot: "back" }, back_crescent: { slot: "back", floats: true }, back_turkeytail: { slot: "back" }, back_cornucopia: { slot: "back" },
   back_giftsack: { slot: "back" }, back_yulelog: { slot: "back" }, back_snowglobe: { slot: "back" }, back_giftbox: { slot: "back" }, back_snowwings: { slot: "back" },
 };
 

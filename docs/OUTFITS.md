@@ -124,6 +124,29 @@ all owned its chests stop rolling for them.
 New parts appear in the game automatically: the generator writes
 `models/outfit/<part>.glb` and lists it in `js/outfit-manifest.js`.
 
+## Layers: how pieces fit over each other
+
+Any hat goes with any hair, any coat with any trousers. The game keeps them from poking through each other;
+a new part only needs a few words on its line in `OUTFITS.parts` (`js/data.js`, or `HOLIDAY_PARTS` in
+`js/holidays-data.js`). Leave a word out and nothing special happens.
+
+| On the part | Means | Example |
+|---|---|---|
+| `covers: { above: .79 }` on a **top** or cape | from this height up it hides the trousers or skirt. Use the height of its hem | `top_jacket`, long coats about `.36` |
+| `covers: { below: .36 }` on **shoes** | trousers are tucked in below this height: the top edge of the boot | `shoes_boots` |
+| `covers: { above: 2.4 }` on a **hat** | curls, spikes and buns that reach higher are left out. Hats with `hair: "cap"` already use 2.2 | `hat_party`, `hat_mushroom` |
+| `covers: { hair: 1.74 }` on a **high collar** | long hair below this height is inside the collar and left out. Under a hood the collar itself folds away | `neck_highcollar` |
+| `hairLies: .56` on a flat **cape** | long hair falls over it, this far back | `back_cape` |
+| `floats: true` on a **back** piece | it isn't held by anything (a portal, a rainbow), so behind a big hat all of it moves back. Other back pieces lean back from the hips up | `back_portal` |
+
+Heights are in the model's own units: feet 0, belt about .8, shoulders 1.5, middle of the head 2, top of the head 2.6.
+How far a hat sticks out behind the head is measured by the generator (`reach` in `js/outfit-manifest.js`), so there is
+nothing to fill in. The fine tuning (how far cloth is pulled in, how close hair lies, how far a banner may lean) is in
+one line each at the top of the layers part of `js/outfits.js`: `TUCK`, `CAP_ABOVE`, `LONG_HAIR`, `BEHIND_HAT`, `UNDER_HOOD`.
+
+Straps, cords and glasses arms: use `strap(P, points, thickness, colour)` in `make_outfits.py`. It follows the head, so
+the band never sinks into the skin.
+
 ## Land sets (themed full sets)
 
 Each land has a six-piece set, listed in `OUTFITS.sets` and marked on its items with `set: "<id>"`. The Customize screen shows "✨ Part of the Starfarer set (Celestial Park): 3 of 6" on each piece.

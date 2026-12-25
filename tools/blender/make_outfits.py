@@ -211,11 +211,11 @@ def build_body(P):
     # bare arms + hands, bare legs (clothes cover them)
     for s in (1, -1):
         arm = 'arm.L' if s > 0 else 'arm.R'
-        av, af = sweep(arm_path(s), lambda t: .088 - .01 * t, n=8, samples=6); P.add(av, af, skin, arm)
+        av, af = sweep(catmull(arm_path(s), 21)[1:], lambda t: (.088 - .01 * t) * (.45 + .55 * smooth01(t / .22)), n=8, samples=8, cap_round=False); P.add(av, af, skin, arm)   # thin where it starts: a thick round end came out of the sleeve at the shoulder
         hv, hf2 = blob((s * .61, .9, .05), (.11, .115, .11)); P.add(hv, hf2, skin, arm)
         tv, tf = sweep([V((s * .56, .94, .1)), V((s * .55, .9, .15))], .04, n=6, samples=3); P.add(tv, tf, skin, arm)   # thumb
         leg = 'leg.L' if s > 0 else 'leg.R'
-        lv, lf = sweep(leg_path(s, .82, .14), .1, n=8, samples=5); P.add(lv, lf, skin, leg)
+        lv, lf = sweep(leg_path(s, .82, .14), .1, n=8, samples=5, cap_round=False); P.add(lv, lf, skin, leg)
 
 # ======================================================================
 # HAIR  (P.capped = trimmed for a hat: nothing above HAT_LINE, no tall bits)
@@ -292,7 +292,7 @@ def hair_ponytail(P):
     P.add(pv, pf, P.C('hair'), 'head')
 
 def hair_buzz(P):
-    hair_cap(P, hairline(.85, 1.45, 1.95), vol=.016, top=.01)
+    hair_cap(P, hairline(.85, 1.45, 1.95), vol=.026, top=.01)
 
 def hair_curly(P):
     base = hairline(1.05, 1.62, 2.0)
@@ -464,8 +464,9 @@ def hat_furhood(P):
     rim = [head_pt(opening(ph), ph, .12, R) for ph in [TAU * i / 20 for i in range(20)]]
     rv, rf = sweep(rim, lambda t: .1 + .025 * math.sin(t * TAU * 7), n=8, samples=40, closed=True); P.add(rv, rf, P.C('trim'), 'head')
     v, f = lathe([(1.45, .62), (1.62, .58), (1.82, .48)], 20, .85, cz=-.12); P.add(v, f, P.C('main', -.08), 'spine')
-    for s in (1, -1):   # little ears on the hood
-        v, f = blob(head_pt(.7, side(s, .1, math.pi - .1), .1, R), (.1, .14, .07), 3); P.add(v, f, P.C('detail'), 'head')
+    for s in (1, -1):   # little round ears on top of the hood (the pole of R is the back of the head, so these use plain up)
+        q = head_pt(.62, side(s, 0, math.pi), .16); v, f = blob(q, (.15, .15, .08), 4); P.add(v, f, P.C('main'), 'head')
+        v, f = blob(q + V((0, .01, .05)), (.09, .095, .05), 3); P.add(v, f, P.C('detail'), 'head')
 
 def hat_headphones(P):
     band = [V((math.sin(a) * .76, 2.02 + math.cos(a) * .72, .0)) for a in [-1.45 + 2.9 * i / 10 for i in range(11)]]
@@ -496,6 +497,14 @@ def hat_batears(P):
 def eye_spot(P, s, fwd=.07):
     p, n = P.hs.hit(V((s * .25, -.04, 1))); return p + n * fwd, n
 
+def strap(P, pts, r, slot, off=None, n=5, samples=40):
+    """a band, cord or glasses arm that follows the head: wherever the curve through pts would sink into
+    the skin it is lifted to `off` above it, so it never breaks up into dashes"""
+    off = r * .6 if off is None else off; out = []
+    for q in catmull(pts, samples):
+        d = q - HC; k = math.sqrt(sum((d[i] / (HS[i] + off)) ** 2 for i in range(3))); out.append(HC + d / k if k < 1 else q)
+    v, f = sweep(out, r, n=n, samples=samples); P.add(v, f, slot, 'head')
+
 def frames(P, shape_pts, slot, fwd=.07, tube=.022, lens=None, lens_slot=None, glow_lens=False):
     for s in (1, -1):
         p, n = eye_spot(P, s, fwd)
@@ -509,7 +518,7 @@ def frames(P, shape_pts, slot, fwd=.07, tube=.022, lens=None, lens_slot=None, gl
     v, f = sweep([a - V((.13, -.02, 0)), V((0, a.y + .04, a.z + .02)), b + V((.13, .02, 0))], tube * .8, n=5, samples=8); P.add(v, f, slot, 'head')
     for s in (1, -1):
         p, _ = eye_spot(P, s, fwd)
-        v, f = sweep([p + V((s * .15, .02, -.02)), V((s * .64, p.y + .03, .15)), V((s * .64, p.y - .02, -.06))], tube * .7, n=5, samples=8); P.add(v, f, slot, 'head')
+        strap(P, [p + V((s * .13, .02, -.03)), V((s * .56, p.y + .035, .34)), V((s * .64, p.y + .03, .1)), V((s * .64, p.y - .02, -.08))], tube * .75, slot, samples=16)
 
 def face_glasses(P):
     frames(P, [(math.cos(a) * .13, math.sin(a) * .12) for a in [TAU * i / 14 for i in range(14)]], P.C('main'))
@@ -537,7 +546,7 @@ def face_pixelshades(P):
     for cx in (-4, 3):
         v, f = blob((cx * px, y, z + .02), (px * .3, px * .3, .015), 1, p=6.0); P.add(v, f, P.C('detail'), 'head', smooth=False)
     for s in (1, -1):
-        v, f = sweep([V((s * .3, y + .055, z - .05)), V((s * .64, y + .05, .1)), V((s * .63, y + .02, -.08))], .016, n=5, samples=8); P.add(v, f, P.C('main'), 'head')
+        strap(P, [V((s * .29, y + .055, z - .02)), V((s * .5, y + .055, .43)), V((s * .65, y + .05, .1)), V((s * .64, y + .02, -.08))], .02, P.C('main'), samples=16)
 
 def face_monocle(P):
     p, n = eye_spot(P, -1, .07)
@@ -554,8 +563,8 @@ def face_eyepatch(P):
     M = at(frame_from(V((0, 1, 0)), n), p)
     pv, pf = pillow([(math.cos(a) * .17, math.sin(a) * .14 - (.03 if math.sin(a) < 0 else 0)) for a in [TAU * i / 18 for i in range(18)]], .025, .05)
     P.add(xform(pv, M), pf, P.C('main'), 'head')
-    strap = [head_pt(th, ph, .025) for th, ph in [(1.35, 1.35), (1.1, .5), (.95, 0), (.9, -.8), (1.2, -1.6), (1.5, -2.3), (1.65, -2.9), (1.7, 2.8), (1.68, 2.2)]]
-    sv, sf = sweep(strap, .022, n=5, samples=24, flat=.5); P.add(sv, sf, P.C('trim'), 'head')
+    # one cord all the way round: from the patch up over the brow on the other side, round the back and home below the ear
+    strap(P, [head_pt(th, ph, .025) for th, ph in [(1.5, 1.2), (1.13, 1.6), (.98, 2.3), (1.0, 3.0), (1.2, 3.9), (1.5, 4.7), (1.68, 5.5), (1.72, 6.3), (1.68, 6.9), (1.6, 7.4)]], .022, P.C('trim'), samples=60)
 
 def face_stickers(P):
     hs = P.hs
@@ -866,7 +875,7 @@ def back_cape(P):
     outline = [(-.34, 0), (.34, 0), (.5, -.7), (.36, -1.02), (.18, -.96), (0, -1.05), (-.18, -.96), (-.36, -1.02), (-.5, -.7)]
     v, f = pillow(outline, .025, .08)
     v = bend_x(v, .38)
-    P.add_split(v, f, lambda c: P.C('trim') if c.y < -.9 else P.C('main'), 'back', M=TRS((0, 1.56, -.44), (.16, math.pi, 0)))
+    P.add_split(v, f, lambda c: P.C('trim') if c.y < -.9 else P.C('main'), 'back', M=TRS((0, 1.56, -.45), (.05, math.pi, 0)))
     v, f = ring(1.54, .3, .28, .045, flat=1.2); P.add(v, f, P.C('main', -.15), 'spine')
     for s in (1, -1):
         b, bf = blob((s * .13, 1.5, .27), (.06, .06, .035), 3); P.add(b, bf, P.C('detail'), 'spine', glow=s > 0)
@@ -1109,9 +1118,9 @@ def hat_dragonhood(P):
 def neck_facmedal(P, bat=False):
     """a medal on a wide striped ribbon, with a star in the faction's colour (or the Monsters' bat)"""
     for s in (1, -1):
-        path = [V((s * .3, 1.56, -.08)), V((s * .31, 1.48, .2)), V((s * .19, 1.3, .4)), V((s * .045, 1.12, .45))]
+        path = [V((0, 1.5, -.33)), V((s * .23, 1.52, -.24)), V((s * .31, 1.53, -.02)), V((s * .31, 1.48, .2)), V((s * .19, 1.3, .4)), V((s * .045, 1.12, .45))]   # all the way round the neck
         for w, sl, dz in ((.062, 'main', 0), (.026, 'trim', .012)):
-            v, f = sweep([q + V((0, 0, dz)) for q in path], w, n=8, samples=14, flat=.4); P.add(v, f, P.C(sl), 'spine')
+            v, f = sweep([q + V((0, 0, dz if q.z > 0 else -dz)) for q in path], w, n=8, samples=20, flat=.4); P.add(v, f, P.C(sl), 'spine')
     M = TRS((0, 1.0, .46), (math.pi / 2 - .12, 0, 0))
     v, f = lathe([(-.03, .15), (0, .17), (.03, .15), (.035, 0)], 24, 1.0); P.add(xform(v, M), f, P.C('trim'), 'spine')
     v, f = ring(.028, .145, .145, .02, n=5, samples=26); P.add(xform(v, M), f, P.C('trim', .25), 'spine')
@@ -1388,7 +1397,7 @@ def back_highcape(P):
 
 def hat_widebrim(P):
     """the monster hunter: a wide-brimmed hat with a curled edge, a band and a buckle"""
-    tilt = piv((-.12, 0, .1), (0, 2.3, 0))
+    tilt = piv((-.12, 0, .1), (0, 2.3, 0)) @ TRS((0, 0, 0), s=(1.05, 1, 1.11))   # wide enough for the whole head
     bv, bf = lathe([(2.2, .62), (2.21, 1.05), (2.25, 1.22), (2.32, 1.28), (2.27, 1.3), (2.22, 1.24), (2.18, 1.05), (2.17, .62)], 30, .9, cz=-.02)
     P.add(bv, bf, P.C('main', -.08), 'head', M=tilt)
     v, f = lathe([(2.2, .6), (2.45, .6), (2.7, .55), (2.86, .42), (2.9, 0)], 22, .9, cz=-.02, wobble=lambda a, y: 1 - .06 * max(0, math.cos(a)) * smooth01((y - 2.7) / .2))
@@ -1561,15 +1570,21 @@ def _face_shell(P, inside, slot_of, x0=-.66, x1=.66, y0=-.36, y1=.62, nx=44, ny=
     """a thin shell that hugs the face: grid in direction space (x, y, 1) projected on the head.
     inside(x, y) -> keep this cell; slot_of(x, y) -> its colour slot"""
     hs = P.hs; grid = {}
-    def pt(i, j, o):
-        x = lerp(x0, x1, i / nx); y = lerp(y0, y1, j / ny)
-        p, n = hs.hit(V((x, y, 1)))
-        return p + n * o
+    cx = lambda i: lerp(x0, x1, i / nx)
+    cy = lambda j: lerp(y0, y1, j / ny)
+    keep = {(i, j) for i in range(nx) for j in range(ny) if inside(cx(i + .5), cy(j + .5))}
+    # the cells make stairs along every edge and colour border: slide those corners onto a smooth line
+    cell = {k: slot_of(cx(k[0] + .5), cy(k[1] + .5)) for k in keep}; line = {}
+    for i in range(nx + 1):
+        for j in range(ny + 1):
+            for q, c1, c2 in (((i + 1, j), (i, j - 1), (i, j)), ((i, j + 1), (i - 1, j), (i, j))):
+                if cell.get(c1) != cell.get(c2): line.setdefault((i, j), []).append(q); line.setdefault(q, []).append((i, j))
+    at2 = {(i, j): (cx(i), cy(j)) for i in range(nx + 1) for j in range(ny + 1)}
+    for _ in range(3):
+        at2.update({k: tuple(.4 * at2[k][d] + .3 * (at2[q[0]][d] + at2[q[1]][d]) for d in (0, 1)) for k, q in line.items() if len(q) == 2})
     for side, o in ((0, off), (1, off + th)):
-        for i in range(nx + 1):
-            for j in range(ny + 1): grid[(side, i, j)] = pt(i, j, o)
-    keep = {(i, j) for i in range(nx) for j in range(ny)
-            if inside(lerp(x0, x1, (i + .5) / nx), lerp(y0, y1, (j + .5) / ny))}
+        for k, (x, y) in at2.items():
+            p, n = hs.hit(V((x, y, 1))); grid[(side,) + k] = p + n * o
     groups = {}
     for (i, j) in keep:
         sl = slot_of(lerp(x0, x1, (i + .5) / nx), lerp(y0, y1, (j + .5) / ny))
@@ -1602,8 +1617,7 @@ def face_operamask(P):
         a = k / 13 * 4.6; r = .14 * (1 - k / 16)
         p, n = hs.hit(V((-.48 + math.cos(a) * r, .3 + math.sin(a) * r, 1))); curl.append(p + n * .065)
     v, f = sweep(curl, lambda t: .018 * (1 - t * .5), n=5, samples=28); P.add(v, f, P.C('trim'), 'head')
-    band = [head_pt(1.42, ph, .05) for ph in [math.pi / 2 + 1.45 + (TAU - 2.9) * i / 16 for i in range(17)]]
-    v, f = sweep(band, .02, n=5, samples=34, flat=.5); P.add(v, f, P.C('main', -.15), 'head')
+    strap(P, [head_pt(1.42, ph, .05) for ph in [math.pi / 2 + .42 + (TAU - .84) * i / 18 for i in range(19)]], .02, P.C('main', -.15), samples=46)
 
 def back_operacloak(P):
     """the phantom: a long opera cloak worn round the shoulders and open at the front, black outside
@@ -1736,8 +1750,7 @@ def face_goggles(P):
     gv, gf = pillow([(math.cos(a) * .058, math.sin(a) * .058) for a in [TAU * i / 14 for i in range(14)]], .006, .04)
     P.add(xform(gv, M), gf, P.C('detail', .4), 'head', glow='sheer')
     # leather strap round the head
-    band = [head_pt(1.5, ph, .05) for ph in [math.pi / 2 + 1.0 + (TAU - 2.0) * i / 16 for i in range(17)]]
-    v, f = sweep(band, .028, n=5, samples=34, flat=.45); P.add(v, f, P.C('trim'), 'head')
+    strap(P, [head_pt(1.55, ph, .05) for ph in [math.pi / 2 + .4 + (TAU - .8) * i / 20 for i in range(21)]], .03, P.C('trim'), samples=50)
 
 def back_sparkjar(P):
     """the lab assistant: a glass jar of crackling light strapped to the back, with brass caps"""
@@ -2075,15 +2088,16 @@ def top_yulesweater(P):
 
 def back_giftsack(P):
     """a bulging sack slung on the back, presents poking out of the top"""
+    lean = lambda v: [V((q.x, q.y, q.z - .5 * max(0, q.y - 1.15))) for q in v]      # the neck of the sack leans back, clear of the head and any hood
     v, f = lathe([(.62, 0), (.64, .22), (.78, .36), (1.02, .41), (1.3, .34), (1.5, .24), (1.58, .23), (1.68, .32), (1.66, .27), (1.56, .19)], 24, .84, cz=-.62, cap1=False,
-                 wobble=lambda a, y: 1 + .05 * math.cos(a * 5 + 1) * (1 if y < 1.3 else 1.6)); P.add(v, f, P.C('main'), 'back')
-    v, f = ring(1.53, .25, .21, .032, cz=-.62, n=6, samples=22); P.add(v, f, P.C('detail'), 'back')
+                 wobble=lambda a, y: 1 + .05 * math.cos(a * 5 + 1) * (1 if y < 1.3 else 1.6)); P.add(lean(v), f, P.C('main'), 'back')
+    v, f = ring(1.53, .25, .21, .032, cz=-.62, n=6, samples=22); P.add(lean(v), f, P.C('detail'), 'back')
     for sg in (1, -1):
-        v, f = sweep([V((.02 * sg, 1.52, -.85)), V((.07 * sg, 1.38, -.94)), V((.09 * sg, 1.26, -.96))], .02, n=5, samples=8); P.add(v, f, P.C('detail'), 'back')
-        v, f = blob((.09 * sg, 1.23, -.96), (.04, .05, .04), 3); P.add(v, f, P.C('detail'), 'back')
-    _present(P, V((-.12, 1.78, -.58)), (.14, .13, .13), P.C('trim'), P.C('detail'), rot=(.2, .5, .25))
-    _present(P, V((.15, 1.76, -.66)), (.11, .17, .11), P.C('#3a8f5a'), P.C('#fff4d8'), rot=(-.15, -.3, -.2))
-    v, f = sweep([V((.02, 1.6, -.76)), V((.02, 1.95, -.82)), V((.04, 2.08, -.9)), V((.06, 2.0, -.99))], .035, n=7, samples=16); P.add_split(v, f, lambda c: P.C('#e8283a') if int(c.y * 14 - c.z * 8) % 2 else P.C('#ffffff'), 'back')
+        v, f = sweep([V((.02 * sg, 1.52, -.85)), V((.07 * sg, 1.38, -.94)), V((.09 * sg, 1.26, -.96))], .02, n=5, samples=8); P.add(lean(v), f, P.C('detail'), 'back')
+        v, f = blob((.09 * sg, 1.23, -.99), (.04, .05, .04), 3); P.add(v, f, P.C('detail'), 'back')
+    _present(P, V((-.12, 1.78, -.9)), (.14, .13, .13), P.C('trim'), P.C('detail'), rot=(.2, .5, .25))
+    _present(P, V((.15, 1.76, -.96)), (.11, .17, .11), P.C('#3a8f5a'), P.C('#fff4d8'), rot=(-.15, -.3, -.2))
+    v, f = sweep([V((.02, 1.6, -.76)), V((.02, 1.95, -.82)), V((.04, 2.08, -.9)), V((.06, 2.0, -.99))], .035, n=7, samples=16); P.add_split(lean(v), f, lambda c: P.C('#e8283a') if int(c.y * 14 - c.z * 8) % 2 else P.C('#ffffff'), 'back')
     # a patch
     v, f = pillow([(-.1, -.09), (.1, -.1), (.09, .1), (-.09, .09)], .015, .04); P.add(xform(v, TRS((.16, .98, -.985), (0, math.pi - .28, .1))), f, P.C('trim', -.1), 'back')
     _straps(P, P.C('detail', -.1))
@@ -2246,7 +2260,7 @@ def hat_eggshell(P):
 
 def hat_flowercrown(P):
     """a ring of leaves and flowers"""
-    M = piv((-.1, 0, 0), (0, 2.5, 0)); v, f = ring(2.46, .62, .6, .035, cz=-.03, n=6, samples=34); P.add(v, f, P.C('detail', -.15), 'head', M=M)
+    M = Matrix.Translation(V((0, -.1, 0))) @ piv((-.1, 0, 0), (0, 2.5, 0)); v, f = ring(2.46, .62, .6, .035, cz=-.03, n=6, samples=34); P.add(v, f, P.C('detail', -.15), 'head', M=M)
     for i in range(26):
         a = TAU * i / 26; d = V((math.cos(a), 0, math.sin(a))); c = V((0, 2.46, -.03)) + d * .62
         v, f = blob((0, .1, 0), (.045, .11, .02), 3); P.add(xform(v, M @ at(frame_from(d * .8 + V((0, .5 if i % 2 else -.35, 0)) + V((-d.z, 0, d.x)) * .7, d), c)), f, P.C('detail', .1 * (i % 2)), 'head')
@@ -2612,13 +2626,34 @@ def write_base(data, out_path=None):
     _, _, clips = export_file(out_path, pieces, pal, {'kind': 'player', 'height': 2.65, 'parts': [n for n, _ in pieces]})
     return {'file': versioned(out_path), 'anims': clips, 'tris': t, 'kb': round(os.path.getsize(out_path) / 1024)}
 
+def hat_reach(pieces):
+    """how far a hat, hood or brim sticks out behind the head: [[height, how far back, half width], ...] every .1,
+    only where it passes the head itself. js/outfits.js moves banners, wings and packs back by this (see
+    BEHIND_HAT there), so nothing on the back runs through a hood. See-through cloth is left out."""
+    bins = {}
+    for _, P in pieces:
+        for kind in ('solid', 'glow'):
+            vs, fs = (P.m.acc.get(kind) or ([], []))[:2]
+            for f in fs:
+                for a, b in zip(f, tuple(f[1:]) + (f[0],)):
+                    p, q = vs[a], vs[b]; n = max(1, int((p - q).length / .05))
+                    for k in range(n):
+                        c = p + (q - p) * (k / n)
+                        if c.z > -.1 or not 1.3 < c.y < 3.6: continue
+                        r = bins.setdefault(round(c.y * 10), [0, 0]); r[0] = max(r[0], -c.z); r[1] = max(r[1], abs(c.x))
+    return [[k / 10, round(r, 2), round(w, 2)] for k, (r, w) in sorted(bins.items()) if r > (.66 if k >= 18 else .45)]
+
 def write_piece(data, pid):
     O = data['outfits']; part = O['parts'][pid]; fbp, fb0 = fallbacks(data)
     pal = Palette({})
     pieces = pieces_for(pid, part, pal, fbp.get(pid, fb0))
     path = os.path.join(PIECE_DIR, pid + '.glb')
     export_file(path, pieces, pal, {'kind': 'outfit', 'part': pid, 'slot': part['slot']}, anims=False)
-    return {'file': versioned(path), 'tris': tris(pieces), 'kb': round(os.path.getsize(path) / 1024)}
+    info = {'file': versioned(path), 'tris': tris(pieces), 'kb': round(os.path.getsize(path) / 1024)}
+    if part['slot'] == 'hat':
+        reach = hat_reach(pieces)
+        if reach: info['reach'] = reach
+    return info
 
 # ======================================================================
 # previews (render a whole look) and item icons
@@ -2834,11 +2869,12 @@ def versioned(path):
 
 def write_manifest(entries):
     lines = ['/* GENERATED by tools/blender/make_outfits.py — do not edit by hand.',
-             '   outfit part id -> .glb file (base parts live inside models/player.glb). */',
+             '   outfit part id -> .glb file (base parts live inside models/player.glb).',
+             '   reach: how far a hat sticks out behind the head, [height, how far back, half width]. */',
              'export const OUTFIT_MANIFEST = {']
     for k in sorted(entries):
         e = entries[k]
-        lines.append('  %s: { file: %s, tris: %d, kb: %d },' % (json.dumps(k), json.dumps(e['file']), e['tris'], e['kb']))
+        lines.append('  %s: { file: %s, tris: %d, kb: %d%s },' % (json.dumps(k), json.dumps(e['file']), e['tris'], e['kb'], ', reach: ' + json.dumps(e['reach'], separators=(',', ':')) if e.get('reach') else ''))
     lines.append('};')
     lines.append('export const OUTFIT_ICONS = %s;' % json.dumps(sorted(i[:-4] for i in os.listdir(ICON_DIR) if i.endswith('.png')) if os.path.isdir(ICON_DIR) else []))
     with open(MANIFEST, 'w') as f: f.write('\n'.join(lines) + '\n')

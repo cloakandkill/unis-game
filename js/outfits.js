@@ -13,11 +13,11 @@
    game.js only calls: init, repairOutfit, check, chestFind, chestFindRow,
    visit, publicLook, avatarSvg, openCustomize, devUnlockAll, menuRow.
    ===================================================================== */
-import * as HOL from './holidays.js?v=20261225.0057';   // holiday pieces: how to get them (docs/HOLIDAYS.md)
-import * as EVO from './evolve.js?v=20261225.0057';
+import * as HOL from './holidays.js?v=20261225.0116';   // holiday pieces: how to get them (docs/HOLIDAYS.md)
+import * as EVO from './evolve.js?v=20261225.0116';
 import * as THREE from 'three';
-import { setTrainerHooks, playerModel, dressPlayer, fetchGLTF, recolour, toonMat, outlineMat, blobShadow, disposeTree } from './models.js?v=20261225.0057';
-import { OUTFIT_MANIFEST, OUTFIT_ICONS } from './outfit-manifest.js?v=20261225.0057';
+import { setTrainerHooks, playerModel, dressPlayer, fetchGLTF, recolour, toonMat, outlineMat, blobShadow, disposeTree } from './models.js?v=20261225.0116';
+import { OUTFIT_MANIFEST, OUTFIT_ICONS } from './outfit-manifest.js?v=20261225.0116';
 
 const D = typeof OUTFITS !== 'undefined' ? OUTFITS : { slots: [], items: [], parts: {}, skinTones: [], hairColours: [], eyeColours: [], defaultLook: {} };
 const CH = typeof CHALLENGES !== 'undefined' ? CHALLENGES : [];
@@ -124,7 +124,100 @@ function prepare(colour, look) {
 }
 setTrainerHooks({ prepare });
 
+/* ---------- layers: a coat hides the trousers under it ----------
+   `covers` on a part (OUTFITS.parts in data.js) says which heights it hides: { above: .78 } on a jacket,
+   { below: .38 } on a boot. The trousers or skirt worn with it are pulled in a little there and left out
+   further inside, so they never poke through, standing or walking. */
+const TUCK = { pull: .07, boot: .025, soft: .03, drop: .06, whole: .03 };   // how far cloth is pulled in under a coat and in a boot, over what height that starts, how far inside it is left out, and how far a skirt may peep out below before a longer coat hides all of it
+const UNDER_HOOD = 1.52;                           // a high collar is left out above this height when a hood is worn
+const TUCKED = new Map();                          // geometry -> { "above|below": tucked copy }
+function coverOf(look) {
+  let above = Infinity, below = -Infinity;
+  for (const sl of ['top', 'shoes', 'back']) { const c = D.parts[ITEM[look[sl]]?.part]?.covers; if (!c) continue; if (c.above !== undefined) above = Math.min(above, c.above); if (c.below !== undefined) below = Math.max(below, c.below); }
+  return above < Infinity || below > -Infinity ? { above, below } : null;
+}
+function tucked(g, cover) {
+  const key = cover.above + '|' + cover.below; let by = TUCKED.get(g); if (!by) TUCKED.set(g, by = {}); if (by[key]) return by[key];
+  const P = g.attributes.position, N = g.attributes.normal, n = P.count, pos = new Float32Array(n * 3), gone = new Uint8Array(n);
+  let low = Infinity; for (let i = 0; i < n; i++) low = Math.min(low, P.getY(i)); const none = low > cover.above - TUCK.whole;
+  for (let i = 0; i < n; i++) {
+    const y = P.getY(i), d = Math.max(y - cover.above, cover.below - y), k = Math.max(0, Math.min(1, d / TUCK.soft)) * (y > cover.above ? TUCK.pull : TUCK.boot); gone[i] = none || d > TUCK.drop ? 1 : 0;
+    pos[i * 3] = P.getX(i) - N.getX(i) * k; pos[i * 3 + 1] = y - N.getY(i) * k; pos[i * 3 + 2] = P.getZ(i) - N.getZ(i) * k;
+  }
+  const src = g.index ? g.index.array : Uint32Array.from({ length: n }, (_, i) => i), idx = [];
+  for (let i = 0; i < src.length; i += 3) if (!gone[src[i]] && !gone[src[i + 1]] && !gone[src[i + 2]]) idx.push(src[i], src[i + 1], src[i + 2]);
+  const t = new THREE.BufferGeometry(); for (const [k, a] of Object.entries(g.attributes)) t.setAttribute(k, a);
+  t.setAttribute('position', new THREE.BufferAttribute(pos, 3)); t.setIndex(idx); t.userData.keep = true; return (by[key] = t);
+}
+
+/* a hat and tall hair: curls, spikes, tufts and buns that would stick through the hat are left out.
+   `covers: { above: 2.55 }` on a hat says from which height; hats that cap the hair use CAP_ABOVE. */
+const CAP_ABOVE = 2.2;
+const hairTop = (look) => { const p = D.parts[ITEM[look.hat]?.part]; return !p ? Infinity : p.covers?.above ?? (hairMode(look) === 'cap' ? CAP_ABOVE : Infinity); };
+function lowHair(g, above) {
+  const key = 'hair' + above; let by = TUCKED.get(g); if (!by) TUCKED.set(g, by = {}); if (by[key]) return by[key];
+  const P = g.attributes.position, n = P.count, src = g.index ? g.index.array : Uint32Array.from({ length: n }, (_, i) => i), at = new Map(), par = new Int32Array(n);
+  for (let i = 0; i < n; i++) { const k = `${Math.round(P.getX(i) * 5e3)},${Math.round(P.getY(i) * 5e3)},${Math.round(P.getZ(i) * 5e3)}`; if (!at.has(k)) at.set(k, i); par[i] = at.get(k); }
+  const find = (a) => { while (par[a] !== a) a = par[a] = par[par[a]]; return a; }, top = {}, size = {};
+  for (let i = 0; i < src.length; i += 3) { const a = find(src[i]); par[find(src[i + 1])] = a; par[find(src[i + 2])] = find(src[i]); }
+  for (let i = 0; i < src.length; i++) { const r = find(src[i]); top[r] = Math.max(top[r] ?? -9, P.getY(src[i])); size[r] = (size[r] || 0) + 1; }
+  const main = +Object.keys(size).sort((a, b) => size[b] - size[a])[0], idx = [];   // the hair itself always stays
+  for (let i = 0; i < src.length; i += 3) { const r = find(src[i]); if (r === main || top[r] <= above) idx.push(src[i], src[i + 1], src[i + 2]); }
+  const t = new THREE.BufferGeometry(); for (const [k, a] of Object.entries(g.attributes)) t.setAttribute(k, a);
+  t.setIndex(idx); t.userData.keep = true; return (by[key] = t);
+}
+
+/* long hair and something on the back: below the head the hair lies closer to the back, so a pack, wings
+   or a sword sit over it. A part can change that: `covers: { hair: 1.62 }` (a high collar: hair below that
+   height is inside it and left out), `hairLies: .56` (a flat cape: the hair falls over it, this far back). */
+const LONG_HAIR = { from: 2.05, lift: .065, back: .45 };   // below `from` hair stays `lift` off the head, and `back` from the middle of the body further down
+function flatHair(g, cut, back) {
+  const key = `flat${cut}|${back}`; let by = TUCKED.get(g); if (!by) TUCKED.set(g, by = {}); if (by[key]) return by[key];
+  const P = g.attributes.position, n = P.count, pos = new Float32Array(n * 3), gone = new Uint8Array(n), idx = []; let moved = 0;
+  for (let i = 0; i < n; i++) {
+    let x = P.getX(i), z = P.getZ(i); const y = P.getY(i), h = Math.sqrt(Math.max(0, 1 - ((y - 2) / .6) ** 2)), far = Math.max(.6 * h + LONG_HAIR.lift, back);   // the head is .64 x .6 x .6 around y = 2
+    if (y < LONG_HAIR.from && z < -far) { z = -far; moved++; }
+    if (cut && y < LONG_HAIR.from) { const w = Math.max(.64 * h + LONG_HAIR.lift, .3); if (Math.abs(x) > w && z < .25) { x = Math.sign(x) * w; moved++; } if (y < cut && z < .25) { gone[i] = 1; moved++; } }
+    pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z;
+  }
+  if (!moved) return (by[key] = g);
+  const src = g.index ? g.index.array : Uint32Array.from({ length: n }, (_, i) => i); for (let i = 0; i < src.length; i += 3) if (!gone[src[i]] && !gone[src[i + 1]] && !gone[src[i + 2]]) idx.push(src[i], src[i + 1], src[i + 2]);
+  const t = new THREE.BufferGeometry(); for (const [k, a] of Object.entries(g.attributes)) t.setAttribute(k, a);
+  t.setAttribute('position', new THREE.BufferAttribute(pos, 3)); t.setIndex(idx); t.userData.keep = true; return (by[key] = t);
+}
+
+/* a hood or a wide brim and something on the back: the generator measures how far each hat sticks out behind
+   the head (`reach` in outfit-manifest.js) and a banner pole, wings or a quiver lean back until they are clear
+   of it. `floats: true` on a part (a portal, a planet, fireworks) moves the whole thing back instead. */
+const BEHIND_HAT = { gap: .04, lean: .42, float: .7, from: .7, to: 1.5, straps: -.42 };   // space left behind the hat; the furthest a piece may lean and a floating one may move (one that needs more stays where it is: a pole through a very wide brim looks better than a bent one); between which heights it leans; anything nearer the body than `straps` stays put
+function behindHat(list, hat, part) {                            // list: the geometries of one back piece -> their versions behind this hat
+  const reach = OUTFIT_MANIFEST[hat]?.reach, d = D.parts[part]; if (!reach || !d || d.hairLies || d.covers) return list;   // a cape goes under the hood
+  const key = 'hat:' + hat, known = list.map((g) => TUCKED.get(g)?.[key]); if (known.every(Boolean)) return known;
+  const rows = new Map(reach.map(([y, r, w]) => [Math.round(y * 10), [r, w]])), floats = d.floats, at = (y) => floats ? 1 : Math.max(.01, Math.min(1, (y - BEHIND_HAT.from) / (BEHIND_HAT.to - BEHIND_HAT.from))); let push = 0;
+  for (const g of list) {
+    const P = g.attributes.position, ix = g.index ? g.index.array : Uint32Array.from({ length: P.count }, (_, i) => i);
+    for (let i = 0; i < ix.length; i++) {                         // walk every edge in small steps, so a long pole can't slip past a thin brim
+      const a = ix[i], b = ix[i % 3 === 2 ? i - 2 : i + 1], x = P.getX(a), y = P.getY(a), z = P.getZ(a), X = P.getX(b) - x, Y = P.getY(b) - y, Z = P.getZ(b) - z, n = Math.max(1, Math.ceil(Math.hypot(X, Y, Z) / .08));
+      for (let k = 0; k < n; k++) { const t = k / n, zz = z + Z * t; if (zz > BEHIND_HAT.straps) continue; const r = rows.get(Math.round((y + Y * t) * 10)); if (!r) continue; const e = 1 - ((x + X * t) / r[1]) ** 2; if (e > 0) push = Math.max(push, (zz + r[0] * Math.sqrt(e) + BEHIND_HAT.gap) / at(y + Y * t)); }
+    }
+  }
+  if (push > BEHIND_HAT[floats ? 'float' : 'lean']) push = 0;
+  return list.map((g) => {
+    let t = g; if (push > .01) {
+      const P = g.attributes.position, pos = Float32Array.from({ length: P.count * 3 }, (_, i) => P.array[i]); if (P.isInterleavedBufferAttribute || P.normalized) for (let i = 0; i < P.count; i++) { pos[i * 3] = P.getX(i); pos[i * 3 + 1] = P.getY(i); pos[i * 3 + 2] = P.getZ(i); }
+      for (let i = 0; i < P.count; i++) { const k = at(pos[i * 3 + 1]); pos[i * 3 + 2] -= push * k * Math.max(0, Math.min(1, (BEHIND_HAT.straps + .06 - pos[i * 3 + 2]) / .06)); }
+      t = new THREE.BufferGeometry(); for (const [k, a] of Object.entries(g.attributes)) t.setAttribute(k, a); t.setAttribute('position', new THREE.BufferAttribute(pos, 3)); t.setIndex(g.index); t.userData.keep = true;
+    }
+    let by = TUCKED.get(g); if (!by) TUCKED.set(g, by = {}); return (by[key] = t);
+  });
+}
+
 function dressGl(holder, gl, look, colours, tag) {
+  const hair = 'p_' + (ITEM[look.hair]?.part || ''), high = hairTop(look), onBack = D.parts[ITEM[look.back]?.part], cut = Math.max(onBack?.covers?.hair || 0, D.parts[ITEM[look.neck]?.part]?.covers?.hair || 0), lies = onBack ? onBack.hairLies || LONG_HAIR.back : cut ? LONG_HAIR.back : 0;
+  const pack = 'p_' + (ITEM[look.back]?.part || ''), hatPart = ITEM[look.hat]?.part;
+  const folded = hairMode(look) === 'hide' ? ['back', 'neck'].map((sl) => ITEM[look[sl]]?.part).filter((p) => D.parts[p]?.covers?.hair).map((p) => 'p_' + p) : [];   // a high collar folds away under a hood
+  const fit = (name, g, all = [g]) => { if (folded.includes(name)) return tucked(g, { above: UNDER_HOOD, below: -Infinity }); if (name === pack) return behindHat(all, hatPart, pack.slice(2))[all.indexOf(g)]; if (name === under) return cover ? tucked(g, cover) : g; if (!name.startsWith(hair)) return g; if (high < Infinity) g = lowHair(g, high); return lies ? flatHair(g, cut, lies) : g; };   // the shape of a piece in this outfit
+  const cover = coverOf(look), under = 'p_' + (ITEM[look.bottoms]?.part || '');   // the trousers or skirt under the coat and in the boots
   const want = wantedMeshes(look), byGeo = new Map(), have = new Set();
   let body = null;
   gl.root.traverse((o) => { if (o.isMesh) { if (!byGeo.has(o.geometry)) byGeo.set(o.geometry, []); byGeo.get(o.geometry).push(o); } });
@@ -132,6 +225,7 @@ function dressGl(holder, gl, look, colours, tag) {
     const named = list.find((o) => o.name.startsWith('p_')); if (!named) continue;
     const on = want.has(named.name); if (on) have.add(named.name.replace(/__[gs]$/, ''));
     list.forEach((o) => { o.visible = on; });
+    if (on) { const t = fit(named.name.replace(/__[gs]$/, ''), named.geometry); if (t !== named.geometry) list.forEach((o) => { o.geometry = t; }); }
     if (named.name === 'p_body') body = named;
   }
   if (!body) return;
@@ -142,17 +236,18 @@ function dressGl(holder, gl, look, colours, tag) {
     if (names.some((n) => have.has(n))) continue;
     const url = OUTFIT_MANIFEST[part]?.file; if (!url) continue;
     const e = fetchGLTF(url);
-    const put = () => { if (holder.userData.gl === gl) attachPiece(url, e, names, body, bones, colours, tag); };
+    const put = () => { if (holder.userData.gl === gl) attachPiece(url, e, names, body, bones, colours, tag, fit); };
     if (e.gltf) put(); else e.p.then(put).catch(() => {});
   }
 }
 const SHEER_OPACITY = 0.62;   // see-through cloth and glass (veil, goggle lenses, spark jar): 0 = invisible, 1 = solid
-function attachPiece(url, e, names, body, bones, colours, tag) {
+function attachPiece(url, e, names, body, bones, colours, tag, fit) {
+  const all = []; e.gltf.scene.traverse((src) => { if (src.isSkinnedMesh && names.includes(src.name)) all.push(recolour(url, src, colours, tag)); });
   e.gltf.scene.traverse((src) => {
     if (!src.isSkinnedMesh || !names.includes(src.name)) return;
     const sk = src.skeleton, mapped = sk.bones.map((b) => bones[b.name]);
     if (mapped.some((b) => !b)) return console.warn('[outfits] rig mismatch in', url);
-    const skel = new THREE.Skeleton(mapped, sk.boneInverses), geo = recolour(url, src, colours, tag);
+    const skel = new THREE.Skeleton(mapped, sk.boneInverses), full = recolour(url, src, colours, tag), geo = fit(src.name.replace(/__[gs]$/, ''), full, all);
     const glow = !!src.userData.unis_glow, sheer = !!src.userData.unis_sheer;
     const m = new THREE.SkinnedMesh(geo, glow ? new THREE.MeshBasicMaterial({ vertexColors: true }) : toonMat({ vertexColors: true }));
     if (sheer) { Object.assign(m.material, { transparent: true, opacity: SHEER_OPACITY, depthWrite: false, side: THREE.DoubleSide }); m.renderOrder = 2; }   // a veil, glass: no outline
