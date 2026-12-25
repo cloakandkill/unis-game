@@ -8,13 +8,13 @@
    Map units (2000 x 2000) become 3D units at 1/10 scale.
    ===================================================================== */
 import * as THREE from 'three';
-import { SceneBackdrop, SceneLight, preloadScene, sceneQuality } from './battle-scenes.js?v=20261225.0001';   // the scenery behind battles and catches
-import { SCENE_SETTINGS } from './battle-scenes-data.js?v=20261225.0001';
-import { sizeOf, aura as mythicAura } from './mythic.js?v=20261225.0001';   // per-species / per-tier model size (RARITY[tier].scale) and the mythical glow
-import { uniModel, playerModel, chestModel, playAnim, hasAnims, buildCoin, blobShadow, glowSprite, sparkTexture, ringMesh, textSprite, buildScenery, mixHex, shadeHex, disposeTree, toonMat, plainUnis } from './models.js?v=20261225.0001';
-import { leaderFigure, ritualPlatform } from './leader-figures.js?v=20261225.0001';
-import { buildLandmarks } from './landmarks.js?v=20261225.0001';
-import { applySceneTheme, themeFrame, attachOverlay, labelStyle, fogMul, disableThemeShaders } from './themes.js?v=20261225.0001';
+import { SceneBackdrop, SceneLight, preloadScene, sceneQuality } from './battle-scenes.js?v=20261225.0007';   // the scenery behind battles and catches
+import { SCENE_SETTINGS } from './battle-scenes-data.js?v=20261225.0007';
+import { sizeOf, aura as mythicAura } from './mythic.js?v=20261225.0007';   // per-species / per-tier model size (RARITY[tier].scale) and the mythical glow
+import { uniModel, playerModel, chestModel, playAnim, hasAnims, buildCoin, blobShadow, glowSprite, sparkTexture, ringMesh, textSprite, buildScenery, mixHex, shadeHex, disposeTree, toonMat, plainUnis } from './models.js?v=20261225.0007';
+import { leaderFigure, ritualPlatform } from './leader-figures.js?v=20261225.0007';
+import { buildLandmarks } from './landmarks.js?v=20261225.0007';
+import { applySceneTheme, themeFrame, attachOverlay, labelStyle, fogMul, disableThemeShaders } from './themes.js?v=20261225.0007';
 
 const K = 0.1;   // map units -> 3D units
 
@@ -557,11 +557,14 @@ export class BattleView {
     const free = B.me[1] - F.gap, h0 = bk.onScreen(f.home, 0);   // the opponent's feet should be above your info box: move the view up as far as the picture allows, then let it step back
     bk.shiftGoal = V.moveUp === false ? 0 : clamp((h0.y - free / h) * 2 * bk.ty, 0, bk.shiftMax()); if (snap) { bk.shift = bk.shiftGoal; bk.place(0); }
     const a = this.measure(f); if (!a) return; const p0 = bk.onScreen(f.home), px = (far) => h / (2 * bk.ty * far), room = [B.foe[2] + 6, w - 6], tall = free - F.top;
-    const s0 = f.size, size = Math.sqrt((a.hi - a.lo) * (a.top - a.bottom)) * s0, big = clamp((size - F.small) / (F.big - F.small), 0, 1), hang = Math.max(0, a.bottom);   // hang: how high a floating one hovers; it keeps that height instead of rising out of view
-    const wide = (a.hi - a.lo) * s0, high = (a.top - hang) * s0, put = (y) => { const g = bk.ground(p0.x, y), u = px(g.far), k = Math.min(mix(F.fill, big) * tall / (size * u), (mix(F.height, big) * tall - hang * s0 * u) / (high * u), (room[1] - room[0]) * (1 + F.behindBox) / (wide * u)); return { u, k: Math.min(k, F.maxScale * g.far / p0.far) }; };
+    const s0 = f.size * (f.size < 1.3 ? F.size || 1 : 1), wide = (a.hi - a.lo) * s0, high = a.top * s0, box = B.foe;
+    const put = (y) => {   // the size at that spot: its own, or as big as still fits
+      const u = px(bk.ground(p0.x, y).far), k = Math.min(Math.max(1, (F.smallest || 0) / (Math.sqrt(wide * (a.top - a.bottom) * s0) * u)), F.tallest * tall / (high * u), F.widest * w / (wide * u)); if (y * h - high * u * k > box[3]) return { u, k };
+      return { u, k: Math.min(k, Math.max((y * h - box[3]) / (high * u), (room[1] - room[0]) / (1 - F.behindBox) / (wide * u))) };   // as tall as its info box: it needs the room beside the box, or stays below it
+    };
     let y = Math.min(p0.y * h, free), at = put(y / h); y = Math.min(y, free + Math.min(0, a.bottom) * s0 * at.k * at.u); y = Math.max(y, bk.onScreen(f.home.clone().addScaledVector(bk.fwd, F.back)).y * h); at = put(y / h);
-    const half = [a.lo * s0 * at.k * at.u, a.hi * s0 * at.k * at.u], fx = Math.min(Math.max(p0.x * w, room[0] - half[0]), room[1] - half[1]);
-    this.goal(f, bk.ground(fx / w, y / h).at, s0 * at.k, -hang * (1 - 1 / at.k), snap);
+    const half = [a.lo * s0 * at.k * at.u, a.hi * s0 * at.k * at.u], from = y - high * at.k * at.u > box[3] ? w * .38 : room[0], fx = Math.min(Math.max(p0.x * w, from - half[0]), room[1] - half[1]);
+    this.goal(f, bk.ground(fx / w, y / h).at, s0 * at.k, 0, snap);
     const b = this.measure(m); if (!b) return; const q0 = bk.onScreen(m.home), s1 = m.size, feet = q0.y * h + Math.max(0, B.text[1] - 6 - q0.y * h) * E.feet, u0 = px(q0.far);
     const left = -E.left * w, right = fx + half[0] + (half[1] - half[0]) * E.overlap, k = clamp(Math.min((feet - B.foe[3]) / (1 - E.behindBox) / (b.top * s1 * u0), (right - left) / ((b.hi - b.lo) * s1 * u0)), E.minScale, 1), lo = b.lo * s1 * u0 * k, hi = b.hi * s1 * u0 * k;
     const g = bk.ground(Math.min(Math.max(q0.x * w, left - lo), right - hi) / w, feet / h); this.goal(m, g.at, s1 * k * g.far / q0.far, 0, snap);

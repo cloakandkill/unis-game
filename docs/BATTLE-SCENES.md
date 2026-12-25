@@ -37,24 +37,42 @@ Everything you'd usually change is in **`js/battle-scenes-data.js`**. Edit it on
 
 ## How the Unis are framed in a battle
 
-There is no list of Unis or sizes to keep up. When a battle starts, the game measures each Uni's own model and the info boxes on that phone's screen, then:
+The info boxes are slim and sit in two corners, so the Unis have the middle of the screen to themselves. Opponents keep their own size: a small one looks small next to a big one.
 
-1. moves the whole view up a little, so your info box covers neither Uni's feet,
-2. stands the opponent in the free space right of its info box and above yours, and sizes it to fill most of that space. Small ones are enlarged a lot, big ones a little or made smaller, so a big Uni still looks bigger than a small one,
-3. stands your Uni on the left, below the opponent's box, and makes it smaller only if it wouldn't fit or would cover the opponent.
+There is no list of Unis to keep up. When a battle starts, the game measures each Uni's own model and the info boxes on that phone's screen, then:
 
-It measures again when a box grows (a status label), after a swap and when the phone is turned. A new Uni needs nothing extra. A Uni's own `scale` (js/data.js) still counts: it decides whether the Uni is treated as small or big.
+1. stands the opponent on the picture's far circle at its own size. If a box would reach its feet, the whole view moves up a little first,
+2. makes it smaller only if it is too tall or too wide for the screen, and a little bigger only if it would be tiny on a small phone (`smallest`),
+3. stands your Uni on the left and makes it smaller only if it wouldn't fit or would cover the opponent.
+
+It measures again when a box grows, after a swap and when the phone is turned. A new Uni needs nothing extra. A Uni's own `scale` (js/data.js) still counts.
 
 | I want... | Change in `SCENE_VIEWS.battle` |
 |---|---|
-| Small opponents bigger | first number of `foeFit.fill` (0.7 = 70% of the free height) and of `foeFit.height` |
-| Big opponents bigger | the second number of each |
-| More difference between small and big | move the two `fill` numbers further apart |
+| All opponents bigger or smaller | `foeFit.size` (1.22 now) |
+| Tiny opponents bigger on small phones | `foeFit.smallest` (pixels) |
+| Very big opponents smaller | `foeFit.tallest`, `foeFit.widest` |
 | Your own Uni bigger | `meFit.behindBox` (more of its head may go behind the box) or `meFit.overlap` (it may cover more of the opponent) |
 | Your own Uni lower on the screen | `meFit.feet` nearer to 1 |
-| The view to stay where it was painted | `moveUp: false` (the opponent then steps back instead) |
 
-Friend battles show flat pictures of the Unis; their size is `#pvFoeSpr` and `#pvMeSpr` in `js/pvp.js`.
+### The info boxes
+
+Settings and drawing: `js/battle-boxes.js`. Wild, leader, boss and friend battles all use it.
+
+| Where | What it shows |
+|---|---|
+| Opponent's box | a gem in the rarity's colour, name, type marks, level, status, HP bar |
+| Your box | name, type marks, level, status, HP bar with numbers, thin XP line |
+| Small line in the text bar | the opponent's rarity, Uni Power and types in words; your Uni Power; who moves first |
+
+- Turn parts on or off in `BATTLE_BOXES` (for example `hpNumbers: false`, or `infoLine: false` for no small line).
+- A new type needs a mark: add one line to `TYPE_MARKS` (an SVG path on a 16 x 16 grid). Without one it shows the type's first letter.
+- Sizes, colours and corners: "Battle info boxes" in `index.html` (`.ibox`, `#foeBox`, `#meBox`, `.bInfo`); friend battles place theirs in `js/pvp.js`. The game measures the boxes, so the Unis move out of the way by themselves.
+- A long name ends in "..." before it pushes the level out of the box.
+
+### See a change without playing
+
+Open **`battle.html`** on the website: pick the opponent, your Uni, the scene, the kind of battle and a status. `battle.html?w=375&h=553` shows it at a small iPhone's size.
 
 ## Use your own painting
 

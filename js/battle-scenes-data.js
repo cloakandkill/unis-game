@@ -42,14 +42,16 @@ export const SCENE_SETTINGS = {
    places and sizes both Unis to fit. There is no list of Unis to keep up: new ones just work.
    `meTurn` / `foeTurn` = which way they face (degrees; 0 = towards you, 180 = away).
 
-   foeFit = the opponent. It stands in the free space right of its info box and above yours.
-     small, big   a Uni this size or smaller counts as small, this size or bigger as big (units; most Unis are 1.5 to 3.5)
-     fill         how much of the free height a small and a big one fill (width and height taken together)
-     height       the tallest a small and a big one may get, as a share of the free height
+   foeFit = the opponent. It stands on the picture's far circle at its own size, clear of both info boxes.
+     size         how big opponents are drawn (1 = as big as your own Uni would be at that distance). It is the same
+                  for every Uni, so a small one stays small next to a big one
+                  (models with a `scale` of 1.3 or more, like Mythicals, are big enough and skip this)
+     smallest     on a small phone everything is smaller: no opponent is drawn smaller than about this many pixels
+     tallest      a very big one is drawn smaller if it would fill more than this share of the free height ...
+     widest       ... or this share of the screen's width
      gap, top     pixels left free under its feet (above your info box) and over its head
-     behindBox    how much wider than the free space it may be; the rest (a wing tip) goes behind its info box
+     behindBox    how much of its width may go behind its own info box (a wing tip)
      back         how far back it may step when the boxes leave little room (units)
-     maxScale     the most any Uni is enlarged
    meFit = your own Uni. It is only ever made smaller, never bigger.
      overlap      how much of the opponent's width it may cover
      left         how far past the left edge it may reach (share of the screen's width)
@@ -63,8 +65,8 @@ export const SCENE_SETTINGS = {
    `show` is how much of the picture's height a phone shows (degrees); smaller = closer. */
 export const SCENE_VIEWS = {
   battle: { pos: [-2.8, 2.05, 11.6], look: [0.35, 0.8, -1.2], fov: 46, aspect: 1.6, show: 36, showMax: 45, foe: [2.95, 0, -4.85], me: [-1.72, 0, 2.75], meTurn: 160, foeTurn: -14, moveUp: true,
-    foeFit: { small: 1.4, big: 4.2, fill: [0.7, 1.1], height: [0.86, 1], gap: 10, top: 10, behindBox: 0.3, back: 5, maxScale: 3.2 },
-    meFit: { overlap: 0.16, left: 0.03, feet: 0.7, behindBox: 0.05, minScale: 0.5 } },
+    foeFit: { size: 1.22, smallest: 56, tallest: 1, widest: 0.6, gap: 8, top: 8, behindBox: 0.25, back: 5 },
+    meFit: { overlap: 0.16, left: 0.03, feet: 0.35, behindBox: 0.05, minScale: 0.5 } },
   catch: { pos: [0, 1.5, 0], look: [0, 1, -7], fov: 57, aspect: 1.25, show: 55, showMax: 57 },
 };
 

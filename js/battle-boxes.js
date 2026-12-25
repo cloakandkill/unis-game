@@ -1,0 +1,49 @@
+/* =====================================================================
+   EPIC — BATTLE INFO BOXES
+   The two slim boxes in every battle (name, type marks, level, HP) and the
+   small line at the bottom of the text bar (rarity, Uni Power, who moves
+   first, types in words). Used by wild, leader and boss battles (game.js)
+   and friend battles (pvp.js). Preview: battle.html
+   Looks: "Battle info boxes" in index.html. Guide: docs/BATTLE-SCENES.md
+   ===================================================================== */
+
+/* ---------- edit here ---------- */
+export const BATTLE_BOXES = {
+  rarityGem: true,      // a small gem in the rarity's colour before the opponent's name
+  typeMarks: true,      // small round type marks beside the level
+  hpNumbers: true,      // your own HP in numbers beside the bar
+  xpLine: true,         // the thin XP line in your box
+  infoLine: { types: true, rarity: true, power: true, first: true, firstText: 'moves first' },   // the small line in the text bar; false = no line
+};
+/* One drawing per type, on a 16 x 16 grid (an SVG path). A type that isn't listed shows its first letter.
+   A path that starts with "~" is drawn as lines instead of a filled shape. */
+export const TYPE_MARKS = {
+  shadow: 'M10.6 2a6.2 6.2 0 1 0 3.2 9.6A5.2 5.2 0 0 1 10.600 2z',
+  fire: 'M8.600 1c.4 3 3.900 4.200 3.900 8.300a4.500 4.500 0 0 1-9 0c0-1.900.9-3 1.900-4 .2 1.100.6 1.700 1.300 2C6.500 5 7 2.800 8.600 1z',
+  water: 'M8 1.200c2.300 3.200 4.500 5.500 4.500 8.400a4.500 4.500 0 0 1-9 0C3.500 6.700 5.700 4.400 8 1.200z',
+  nature: 'M13.800 2.200C7 1.700 2.700 4.500 3.200 10l-1.700 3.400 1.500.8 1.600-2.700c5.700.9 9.200-3 9.200-9.300z',
+  wind: '~M1.800 6h7.400a2.100 2.100 0 1 0-2.100-2.100M1.800 9.400h10.300a2.100 2.100 0 1 1-2.100 2.100',
+  earth: 'M1 13.300 5.800 4l2.700 4.500L10.200 6 15 13.300z',
+  arcane: 'M8 .8l1.900 5.300 5.300 1.900-5.300 1.900L8 15.200 6.100 9.900.8 8l5.300-1.900z',
+  pixel: 'M2.500 2.500h5v5h5.500v6h-5.500v-6h-5z',
+  divine: 'M8 .8l1.500 3.200 3.500-1.300-1.300 3.500L15.200 8l-3.500 1.700 1.300 3.500-3.500-1.300L8 15.200l-1.500-3.300L3 13.200l1.300-3.500L.8 8l3.500-1.800L3 2.700l3.500 1.300z',
+  beast: 'M4 4.200a1.500 1.900 0 1 1 0 3.800 1.500 1.900 0 0 1 0-3.800zM12 4.200a1.500 1.900 0 1 1 0 3.800 1.500 1.900 0 0 1 0-3.800zM6.500 1.500a1.500 1.900 0 1 1 0 3.800 1.500 1.900 0 0 1 0-3.800zM9.500 1.500a1.500 1.900 0 1 1 0 3.800 1.500 1.900 0 0 1 0-3.800zM8 7.500c2.400 0 4.300 2.300 4.300 4.200 0 2.200-2 2.300-4.300 2.300s-4.300-.1-4.300-2.300c0-1.900 1.900-4.200 4.300-4.200z',
+};
+
+const B = BATTLE_BOXES, num = (n) => Number(n).toLocaleString('en-US');
+export function typeMark(t) {
+  const T = TYPES[t] || { label: t, colour: '#888' }, p = TYPE_MARKS[t], line = p?.[0] === '~';
+  return `<i class="tMark" role="img" aria-label="${T.label}" title="${T.label}" style="background:${T.colour}">${p ? `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${line ? p.slice(1) : p}" ${line ? 'fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"' : 'fill="#fff"'}/></svg>` : T.label[0]}</i>`;
+}
+/* one box. name: ready-made html. rarity, xp (0 to 100), chip (status) and extra (friend battle dots) are optional */
+export function boxHtml({ name, lvl, types = [], rarity, hp, max, chip = '', xp, extra = '', mine }) {
+  const pct = Math.max(0, Math.min(100, hp / max * 100)), col = pct > 50 ? '#3fc85a' : pct > 20 ? '#f0b400' : '#e8402a', R = rarity && RARITY[rarity];
+  return `<div class="nm">${R && B.rarityGem ? `<i class="gem" role="img" aria-label="${R.label}" title="${R.label}" data-r="${rarity}" style="background:${R.colour}"></i>` : ''}<span class="n">${name}</span>${B.typeMarks ? types.map(typeMark).join('') : ''}<span class="lv">Lv${lvl}</span></div>
+    <div class="hpl">${chip}<div class="bar"><i style="width:${pct}%;background:${col}"></i></div>${mine && B.hpNumbers ? `<span class="hpn">${Math.max(0, hp)}/${max}</span>` : ''}</div>${mine && B.xpLine && xp != null ? `<div class="xpl"><i style="width:${Math.max(0, Math.min(100, xp))}%"></i></div>` : ''}${extra}`;
+}
+/* the small line in the text bar. foe, me: { types, rarity, power, first } */
+export function infoLine(foe, me) {
+  const I = B.infoLine; if (!I) return ''; const R = foe.rarity && RARITY[foe.rarity], first = (s) => s.first && I.first ? ` <b class="first">${I.firstText}</b>` : '', pw = (s) => I.power && s.power ? `<b>⚡${num(s.power)}</b>` : '';
+  const a = [I.rarity && R ? `<span class="rar" data-r="${foe.rarity}" style="color:${R.colour}">${R.label}</span>` : '', pw(foe), I.types && foe.types ? foe.types.map((t) => TYPES[t]?.label || t).join(' ') : ''].filter(Boolean).join(' · ');
+  return `<span>${a.replace(pw(foe), pw(foe) + first(foe))}</span><span>${pw(me) || first(me) ? 'You ' : ''}${pw(me)}${first(me)}</span>`;
+}

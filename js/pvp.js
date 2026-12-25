@@ -19,8 +19,9 @@
    Everything a battle needs from data.js: UNIS, MOVES, TYPE_CHART, ITEMS
    (scrolls), SOCIAL.battle.
    ===================================================================== */
-import { sceneCss } from './battle-scenes-data.js?v=20261225.0001';   // the scenery behind a friend battle
-import * as STA from './status.js?v=20261225.0001';   // burn, poison, sleep, paralysis, freeze (pure; every roll comes from the shared seed)
+import { boxHtml, infoLine } from './battle-boxes.js?v=20261225.0007';
+import { sceneCss } from './battle-scenes-data.js?v=20261225.0007';   // the scenery behind a friend battle
+import * as STA from './status.js?v=20261225.0007';   // burn, poison, sleep, paralysis, freeze (pure; every roll comes from the shared seed)
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -447,7 +448,7 @@ function build() {
   el = document.createElement('div'); el.id = 'pvp'; el.className = 'hidden';
   el.innerHTML = `<div class="screen" id="pvTop"><div class="pvBar"><span id="pvVs"></span><span id="pvTimer"></span><button class="btn" id="pvMin" aria-label="Hide the battle">Hide</button></div>
     <div class="bsprite" id="pvFoeSpr"></div><div class="bsprite" id="pvMeSpr"></div>
-    <div class="ibox" id="pvFoeBox"></div><div class="ibox" id="pvMeBox"></div><div id="pvText"></div></div>
+    <div class="ibox" id="pvFoeBox"></div><div class="ibox" id="pvMeBox"></div><div id="pvText"></div><div class="bInfo" id="pvInfo"></div></div>
     <div class="screen" id="pvBot"></div>`;
   document.body.appendChild(el);
   $('#pvMin', el).onclick = () => { P.min = true; el.classList.add('hidden'); updateChip(); };
@@ -484,16 +485,16 @@ function viewState(id) {
   return l.view;
 }
 const uName = (u) => u.nick || SPECIES()[u.sid]?.name || '?';
-function infoBox(u, mine, sd) {
-  const pct = Math.max(0, Math.min(100, (u.hp / u.max) * 100)), col = pct > 50 ? '#3fc85a' : pct > 20 ? '#f0b400' : '#e8402a';
+const uPower = (u) => H?.X?.power ? H.X.power(u) : 0;   // Uni Power (view only: never part of the battle maths)
+function infoBox(u, mine, sd) {   // js/battle-boxes.js
   const dots = sd.team.map((x, i) => `<i class="pvDot ${x.hp > 0 ? '' : 'out'} ${i === sd.act ? 'on' : ''}"></i>`).join('');
-  const pw = H?.X?.power ? H.X.power(u) : 0;   // Uni Power (view only: never part of the battle maths)
-  return `<div class="nm">${esc(uName(u))}${u.shiny ? ART.shinyBadge(14) : ''}<span>Lv${u.lvl}</span></div>${typeChips(R().typesOf(u))}${STA.chip(u)}${pw ? `<div style="font-size:12px;font-weight:800;color:#c27a00">⚡${pw.toLocaleString('en-US')} Power</div>` : ''}<div class="hpl">HP<div class="bar"><i style="width:${pct}%;background:${col}"></i></div></div>${mine ? `<div class="hpn">${u.hp} / ${u.max}</div>` : ''}<div class="pvDots">${dots}</div>`;
+  return boxHtml({ name: esc(uName(u)) + (u.shiny ? ART.shinyBadge(14) : ''), lvl: u.lvl, types: R().typesOf(u), chip: STA.chip(u), hp: u.hp, max: u.max, mine, extra: `<div class="pvDots">${dots}</div>` });
 }
 function drawSides(id, vs) {
   const d = docOf(id), s = mySide(d), f = other(s);
   const me = cur(vs, s), foe = cur(vs, f);
   $('#pvFoeBox', el).innerHTML = infoBox(foe, false, vs[f]); $('#pvMeBox', el).innerHTML = infoBox(me, true, vs[s]);
+  $('#pvInfo', el).innerHTML = infoLine({ types: R().typesOf(foe), power: uPower(foe) }, { power: uPower(me) });
   const fk = foe.sid + foe.shiny + vs[f].act, mk = me.sid + me.shiny + vs[s].act;
   if ($('#pvFoeSpr', el).dataset.k !== fk) { $('#pvFoeSpr', el).dataset.k = fk; $('#pvFoeSpr', el).innerHTML = ART.uni(SPECIES()[foe.sid], { shiny: foe.shiny }); }
   if ($('#pvMeSpr', el).dataset.k !== mk) { $('#pvMeSpr', el).dataset.k = mk; $('#pvMeSpr', el).innerHTML = ART.uni(SPECIES()[me.sid], { shiny: me.shiny, back: true }); }
@@ -608,12 +609,12 @@ function injectCss() {
 #pvTimer{margin-left:auto;background:#fffaf0;color:#1e1a24;border:2.5px solid #0c0a10;border-radius:10px;padding:2px 8px;font-weight:700;font-size:13px;font-variant-numeric:tabular-nums}
 #pvTimer:empty{display:none}#pvTimer.low{background:#e8402a;color:#fff}
 #pvMin{min-height:32px;padding:2px 10px;font-size:13px}
-#pvFoeSpr{right:2%;top:46px;height:calc(78% - 172px);min-height:90px;max-width:45%;aspect-ratio:1}   /* as big as fits between the top bar and your info box */
+#pvFoeSpr{right:8%;top:16%;width:min(34%,180px);aspect-ratio:1;max-height:calc(84% - 150px)}   /* stays above your info box on a short screen */
 #pvMeSpr{left:6%;bottom:22%;width:min(40%,210px);aspect-ratio:1}
-#pvFoeBox{left:3%;top:16%}#pvMeBox{right:3%;bottom:22%}
-#pvMeBox .hpn{font-size:12px;text-align:right;font-weight:600}
+#pvFoeBox{left:3%;top:max(14%,48px)}#pvMeBox{right:3%;bottom:calc(max(20%,68px) + 6px)}
 .pvDots{display:flex;gap:4px;margin-top:3px}.pvDot{width:10px;height:10px;border-radius:50%;background:#e8402a;border:2px solid #0c0a10}.pvDot.out{background:#6a6070}.pvDot.on{outline:2px solid #ffd84a}
-#pvText{position:absolute;left:0;right:0;bottom:0;background:#2a2238;color:#fff;border-top:4px solid #0c0a10;padding:10px 14px;min-height:20%;font-size:17px;font-weight:500;display:flex;align-items:center;z-index:2}
+#pvText{position:absolute;left:0;right:0;bottom:0;background:#2a2238;color:#fff;border-top:4px solid #0c0a10;padding:6px 14px 20px;min-height:20%;font-size:17px;font-weight:500;line-height:1.3;display:flex;align-items:center;z-index:2}
+@media (max-height:720px){#pvText{font-size:15px;line-height:1.25}}
 #pvText:after{content:'';position:absolute;right:12px;bottom:8px;border:7px solid transparent;border-top-color:#ffd84a;opacity:var(--more,0)}
 #pvBot{flex:1;background:repeating-linear-gradient(45deg,#2f2742 0 10px,#2a2238 10px 20px);display:grid;padding:10px;gap:10px;color:#fff}
 .pvWait,.pvEnd{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;font-weight:600}

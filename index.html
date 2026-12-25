@@ -137,16 +137,22 @@ h4{margin:14px 0 8px;font-size:15px;color:var(--mute);font-weight:600}
 .bsprite svg{width:100%;height:100%}
 #foeSpr{right:10%;top:7%;width:min(36%,190px);aspect-ratio:1}
 #meSpr{left:6%;bottom:21%;width:min(42%,220px);aspect-ratio:1}
-.ibox{position:absolute;background:#fffaf0;color:#1e1a24;border:3px solid #0c0a10;border-radius:12px 4px 12px 4px;padding:6px 10px;min-width:44%;max-width:60%;box-shadow:3px 3px 0 rgba(0,0,0,.35)}
-.ibox .nm{display:flex;align-items:center;gap:4px;font-weight:700;font-size:15px;min-width:0}.ibox .nm>*:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-.ibox .nm span:last-child{margin-left:auto;font-size:13px}
-.ibox .hpl{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700}
+/* Battle info boxes (js/battle-boxes.js; preview: battle.html). Kept slim, so the Unis have the room. */
+.ibox{position:absolute;background:#fffaf0;color:#1e1a24;border:3px solid #0c0a10;border-radius:11px 4px 11px 4px;padding:2px 8px 5px;min-width:46%;max-width:58%;line-height:1.3;box-shadow:2px 2px 0 rgba(0,0,0,.35)}
+.ibox .nm{display:flex;align-items:center;gap:3px;font-weight:700;font-size:15px;min-width:0}.ibox .nm .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;margin-right:auto;padding-right:4px}
+.ibox .nm .lv{font-size:13px;flex:none;margin-left:2px}
+.ibox .gem{flex:none;width:9px;height:9px;transform:rotate(45deg);border:1.5px solid #0c0a10;border-radius:2px;margin:0 4px 0 2px}
+.tMark{flex:none;width:16px;height:16px;border-radius:50%;display:inline-grid;place-items:center;color:#fff;font:700 10px/1 sans-serif}.tMark svg{width:11px;height:11px;display:block}
+.ibox .hpl{display:flex;align-items:center;gap:5px;font-size:11px;font-weight:700;line-height:1.2}
 .ibox .bar{flex:1;height:9px;margin:0;border:2px solid #0c0a10;background:#3a3040}
-#foeBox{left:3%;top:6%}
-#meBox{right:3%;bottom:22%}
-@media (max-height:720px){.ibox{padding:3px 8px;line-height:1.2}}   /* short screens: slimmer boxes leave the opponent more room */
-#meBox .hpn{font-size:12px;text-align:right;font-weight:600}
-#bText{position:absolute;left:0;right:0;bottom:0;background:#2a2238;color:#fff;border-top:4px solid #0c0a10;padding:10px 14px;min-height:20%;font-size:17px;font-weight:500;display:flex;align-items:center}
+.ibox .hpn{flex:none;font-size:11px;font-variant-numeric:tabular-nums}.ibox .stChip{flex:none;margin:0;line-height:13px}
+.ibox .xpl{height:3px;border-radius:2px;background:#ddd2c0;margin-top:3px;overflow:hidden}.ibox .xpl i{display:block;height:100%;background:#3d8ef0}
+.bInfo{position:absolute;left:14px;right:32px;bottom:4px;z-index:3;display:flex;justify-content:space-between;gap:10px;font-size:11px;line-height:1.3;font-weight:600;color:#cfc6e6;white-space:nowrap;pointer-events:none}
+.bInfo span:first-child{overflow:hidden;text-overflow:ellipsis}.bInfo .rar{font-size:inherit}.bInfo b{color:#ffd84a}.bInfo b.first{color:#9be8a8;font-weight:600}
+#foeBox{left:2.5%;top:10px}
+#meBox{right:2.5%;bottom:calc(max(20%,68px) + 6px)}
+#bText{position:absolute;left:0;right:0;bottom:0;background:#2a2238;color:#fff;border-top:4px solid #0c0a10;padding:6px 14px 20px;min-height:20%;font-size:17px;font-weight:500;line-height:1.3;display:flex;align-items:center}
+@media (max-height:720px){#bText{font-size:15px;line-height:1.25}}
 #bText:after{content:'';position:absolute;right:12px;bottom:8px;border:7px solid transparent;border-top-color:#ffd84a;opacity:var(--more,0)}
 #bBot{flex:1;background:repeating-linear-gradient(45deg,#2f2742 0 10px,#2a2238 10px 20px);display:grid;padding:10px;gap:10px}
 .bmenu{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(56px,1fr);gap:10px;height:100%}
@@ -161,7 +167,6 @@ h4{margin:14px 0 8px;font-size:15px;color:var(--mute);font-weight:600}
 .bb.mv small{font-size:11px;font-weight:600;opacity:.9;line-height:1.25}
 .bb.mv small.dmg{font-size:12px;font-weight:800;opacity:1}   /* rough damage line on move buttons */
 .btypes{display:inline-flex;gap:3px;flex-wrap:wrap;vertical-align:middle}.btypes .tag{font-size:10px;padding:0 6px;line-height:15px;text-shadow:none}
-#foeBox .btypes,#meBox .btypes,#pvFoeBox .btypes,#pvMeBox .btypes{display:flex;margin:1px 0 2px}
 /* News (js/news.js): notes in Menu > News, and the "What's new" pop-up. The pop-up is as tall as the screen you can
    really see (--vh), its top (with the ×) and its buttons never scroll away; only the notes between them scroll. */
 .nwNote{border:2px solid color-mix(in srgb,var(--txt) 15%,transparent);background:var(--panel2);border-radius:14px;padding:8px 10px;margin-bottom:8px;text-align:left;overflow-wrap:anywhere}
@@ -406,6 +411,7 @@ input,textarea,select,[contenteditable],.selectable,.diag{-webkit-user-select:te
     <div class="ibox" id="foeBox"></div>
     <div class="ibox" id="meBox"></div>
     <div id="bText"></div>
+    <div class="bInfo" id="bInfo"></div>
   </div>
   <div class="screen" id="bBot"></div>
 </div>
@@ -436,12 +442,12 @@ input,textarea,select,[contenteditable],.selectable,.diag{-webkit-user-select:te
 <div id="modal" class="hidden"><div class="box" id="modalBox"></div></div>
 <div id="reveal" class="hidden"></div>
 
-<script>window.EPIC_BUILD = '20261225.0001';</script>
-<script src="js/data.js?v=20261225.0001"></script>
-<script src="js/holidays-data.js?v=20261225.0001"></script>
-<script src="js/patch-notes.js?v=20261225.0001"></script>
-<script src="js/uni-pics.js?v=20261225.0001"></script>
-<script src="js/art.js?v=20261225.0001"></script>
-<script type="module" src="js/game.js?v=20261225.0001"></script>
+<script>window.EPIC_BUILD = '20261225.0007';</script>
+<script src="js/data.js?v=20261225.0007"></script>
+<script src="js/holidays-data.js?v=20261225.0007"></script>
+<script src="js/patch-notes.js?v=20261225.0007"></script>
+<script src="js/uni-pics.js?v=20261225.0007"></script>
+<script src="js/art.js?v=20261225.0007"></script>
+<script type="module" src="js/game.js?v=20261225.0007"></script>
 </body>
 </html>

@@ -192,10 +192,7 @@ const CSS = `
 .ubMoves div{border-radius:12px;padding:6px 8px;color:#fff;font-weight:700;text-align:left;border:2px solid var(--line)}
 .ubMoves small{display:block;font-weight:500;font-size:11px;opacity:.95}
 .ubMeta{font-size:13px;color:var(--mute);margin:4px 0}
-.ubEvo .need.ok{color:#2e9e4a}.ubEvo .need.no{color:#c0503a}.ubEvo ul{list-style:none;padding:0;margin:6px 0;text-align:left;font-size:14px}.ubEvo li{margin:3px 0}
-.ibox .ubPow{font-size:12px;margin-left:4px}
-.ibox .ubFirst{display:inline-block;font-size:10px;font-weight:800;background:#ffd84a;color:#1e1a24;border:1.5px solid #0c0a10;border-radius:6px;padding:0 4px;margin-left:4px}
-.ibox .ubRow{display:flex;align-items:center;font-size:11px;font-weight:700;gap:2px;margin:1px 0}`;
+.ubEvo .need.ok{color:#2e9e4a}.ubEvo .need.no{color:#c0503a}.ubEvo ul{list-style:none;padding:0;margin:6px 0;text-align:left;font-size:14px}.ubEvo li{margin:3px 0}`;
 function ensureCss() { if (typeof document === 'undefined' || document.getElementById('ubCss')) return; const st = document.createElement('style'); st.id = 'ubCss'; st.textContent = CSS; document.head.appendChild(st); }
 
 /* =============================== the Unibox list =============================== */
@@ -424,7 +421,7 @@ export function showUni(u, back = LAST_BACK) {
 
 /* =============================== battle bits =============================== */
 /* the Power + "moves first" line in a battle info box */
-export function battleLine(u, first) { return `<div class="ubRow">${powerHtml(u)}${first && cfg('turnOrder')?.showFirst !== false ? '<span class="ubFirst" title="Higher Agility: moves first">FIRST</span>' : ''}</div>`; }
+export const turnMark = () => cfg('turnOrder')?.showFirst !== false;   // js/battle-boxes.js draws it
 export const announce = () => cfg('turnOrder')?.announceOrder !== false;
 
 /* =============================== after a battle =============================== */
