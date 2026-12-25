@@ -6,38 +6,38 @@
    battle · catching · team/bag/dex sheets · friends & trading · boot
    ===================================================================== */
 import * as THREE from 'three';
-import * as AMU from './amulets.js?v=20261225.0030';   // amulets that call Unis of a kind (AMULETS in data.js)
-import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261225.0030';
-import { connect } from './net.js?v=20261225.0030';
-import { tickAnims } from './models.js?v=20261225.0030';
-import { FIREBASE, DEV } from './config.js?v=20261225.0030';
-import { DEV_TOOLS } from './dev-tools.js?v=20261225.0030';
-import * as DIAG from './diag.js?v=20261225.0030';
-import * as PERM from './perms.js?v=20261225.0030';
-import { resolveLandmarks } from './landmarks.js?v=20261225.0030';
-import * as OUT from './outfits.js?v=20261225.0030';
-import * as LEAD from './leaders.js?v=20261225.0030';   // land leaders (LEADERS in data.js)
-import * as AU from './audio.js?v=20261225.0030';   // music, Uni cries and sound effects, made in code (SOUND in data.js)
-import * as TU from './tutorial.js?v=20261225.0030';   // the short tutorial for new players (TUTORIAL in data.js)
-import * as PH from './photo.js?v=20261225.0030';   // AR photo mode (PHOTO in data.js)
-import * as NW from './news.js?v=20261225.0030';   // News: patch notes and the "What's new" pop-up after an update (js/patch-notes.js)
-import * as QU from './quests.js?v=20261225.0030';   // daily quests (QUESTS in data.js)
-import * as STA from './status.js?v=20261225.0030';   // battle status effects: burn, poison, sleep, paralysis, freeze (STATUS in data.js)
-import * as PL from './places.js?v=20261225.0030';   // healing springs and boss platforms on the real map (REAL_PLACES in data.js)
-import * as RAID from './raids.js?v=20261225.0030';   // ritual bosses (RAIDS in data.js)
-import { WM } from './worldmap.js?v=20261225.0030';
-import { paintParkMap, themeOf } from './themes.js?v=20261225.0030';
-import * as EV from './events.js?v=20261225.0030';
-import * as EVO from './evolve.js?v=20261225.0030';
-import * as UB from './unibox.js?v=20261225.0030';
-import * as DEX from './unidex.js?v=20261225.0030';
-import * as SOC from './social.js?v=20261225.0030';
-import * as AUTH from './auth.js?v=20261225.0030';
-import * as MY from './mythic.js?v=20261225.0030';
-import { boxHtml, infoLine } from './battle-boxes.js?v=20261225.0030';   // the battle's info boxes
-import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261225.0030';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
-import * as FAC from './factions.js?v=20261225.0030';   // faction points, missions, ranks, best faction and leaderboards (js/factions-data.js)
-import * as COINS from './coin-menu.js?v=20261225.0030';   // the catch screen's coin button and coin list (drawing only; the odds come from catchChance below)
+import * as AMU from './amulets.js?v=20261225.0037';   // amulets that call Unis of a kind (AMULETS in data.js)
+import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261225.0037';
+import { connect } from './net.js?v=20261225.0037';
+import { tickAnims } from './models.js?v=20261225.0037';
+import { FIREBASE, DEV } from './config.js?v=20261225.0037';
+import { DEV_TOOLS } from './dev-tools.js?v=20261225.0037';
+import * as DIAG from './diag.js?v=20261225.0037';
+import * as PERM from './perms.js?v=20261225.0037';
+import { resolveLandmarks } from './landmarks.js?v=20261225.0037';
+import * as OUT from './outfits.js?v=20261225.0037';
+import * as LEAD from './leaders.js?v=20261225.0037';   // land leaders (LEADERS in data.js)
+import * as AU from './audio.js?v=20261225.0037';   // music, Uni cries and sound effects, made in code (SOUND in data.js)
+import * as TU from './tutorial.js?v=20261225.0037';   // the short tutorial for new players (TUTORIAL in data.js)
+import * as PH from './photo.js?v=20261225.0037';   // AR photo mode (PHOTO in data.js)
+import * as NW from './news.js?v=20261225.0037';   // News: patch notes and the "What's new" pop-up after an update (js/patch-notes.js)
+import * as QU from './quests.js?v=20261225.0037';   // daily quests (QUESTS in data.js)
+import * as STA from './status.js?v=20261225.0037';   // battle status effects: burn, poison, sleep, paralysis, freeze (STATUS in data.js)
+import * as PL from './places.js?v=20261225.0037';   // healing springs and boss platforms on the real map (REAL_PLACES in data.js)
+import * as RAID from './raids.js?v=20261225.0037';   // ritual bosses (RAIDS in data.js)
+import { WM } from './worldmap.js?v=20261225.0037';
+import { paintParkMap, themeOf } from './themes.js?v=20261225.0037';
+import * as EV from './events.js?v=20261225.0037';
+import * as EVO from './evolve.js?v=20261225.0037';
+import * as UB from './unibox.js?v=20261225.0037';
+import * as DEX from './unidex.js?v=20261225.0037';
+import * as SOC from './social.js?v=20261225.0037';
+import * as AUTH from './auth.js?v=20261225.0037';
+import * as MY from './mythic.js?v=20261225.0037';
+import { boxHtml, infoLine } from './battle-boxes.js?v=20261225.0037';   // the battle's info boxes
+import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261225.0037';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
+import * as FAC from './factions.js?v=20261225.0037';   // faction points, missions, ranks, best faction and leaderboards (js/factions-data.js)
+import * as COINS from './coin-menu.js?v=20261225.0037';   // the catch screen's coin button and coin list (drawing only; the odds come from catchChance below)
 {
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -584,7 +584,7 @@ function frame(now) {
     else if (VIEW === 'battle') VIEWS.battle.frame(dt);
     else if (VIEW === 'catch') VIEWS.catch.frame(dt);
     else if (VIEW === 'photo') PH.frame(dt);
-    if (!Gfx.xrOn || VIEW === 'catch') Gfx.draw();   // while an AR+ session is closing, don't paint the battle into the camera view
+    if (!Gfx.xrOn || VIEW === 'catch' || VIEW === 'photo') Gfx.draw();   // AR+ draws the catch screen or AR photo   // while an AR+ session is closing, don't paint the battle into the camera view
   }
   devFrame(raw);
   if (!GFX_OK) requestAnimationFrame(frame);

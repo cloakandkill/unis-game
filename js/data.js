@@ -3445,6 +3445,27 @@ const PHOTO = {
   watermark: true, watermarkText: "EPIC",   // the small line in the corner with the Unis' names
   quality: 0.92,         // JPEG quality of the saved picture (0 to 1)
   shareText: "My Unis in EPIC",
+  // AR+ (WebXR, Chrome on Android): the phone finds the real floor and the Unis stand on it, at real size (metres)
+  ar: {
+    on: true,              // false: never use AR+ for photos (the normal camera with tilt sensors instead)
+    autoStart: true,       // open the photo mode straight in AR+ on phones that can do it (the AR+ button switches)
+    settleTime: 0.6,       // seconds the phone must see the floor steadily before the Unis appear on it
+    giveUpAfter: 8,        // seconds of looking before they're stood where the floor probably is (⌖ Find floor looks again)
+    guessHeight: 1.3,      // that guess: this many metres below the phone
+    distance: 1.6,         // how far in front of you they appear (metres)
+    spread: 0.45,          // how far apart several Unis stand (times the spots used in the normal camera)
+    farthest: 6,           // how far away they can be dragged (metres)
+    scale: 1,              // size in AR+ compared with the normal camera (1 = the same numbers, read as metres)
+    cameraAccess: true,    // ask the phone for the AR camera picture, so the photo is taken in AR+ itself
+    cameraImageUpright: false,   // set true if AR+ photos come out upside down on some phone
+    settleMs: 250,         // phones that don't share the AR camera picture: wait this long for the normal camera before the shot
+  },
+  // normal camera (iPhone, phones without AR+): the tilt sensors keep the floor level as you tilt and turn the phone
+  tilt: {
+    on: true,              // false: a fixed camera, as before
+    slider: true,          // show the Floor slider (how far below the phone the floor is)
+    minHeight: 0.3, maxHeight: 2.2,   // the slider's range in metres; it starts at cameraHeight
+  },
 };
 
 /* ===================== TUTORIAL (new players only) =====================

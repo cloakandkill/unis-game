@@ -42,6 +42,7 @@ const PATCH_NOTES = [];
 const patchNote = (n) => { PATCH_NOTES.push(n); };
 
 /* ---------- NEWEST NOTES GO HERE (one line each, newest at the top) ---------- */
+patchNote({ id: "photo_floor", day: "2026-12-25", kind: "better", title: "AR photos on the real floor", text: "On Android phones with AR, your Unis now stand on the real floor and stay put as you move. On other phones, tilt to look around and use the Floor slider so their feet touch the ground." });
 patchNote({ id: "slim_battle_boxes", day: "2026-12-24", kind: "better", title: "Slimmer battle boxes", text: "The info boxes are much smaller and stay out of the way, so you can see every opponent, small ones too. Each box shows Uni Power in a yellow tag, and the small line under the text has rarity, types and who moves first." });
 patchNote({ id: "holiday_year", day: "2026-12-24", kind: "new", title: "A whole year of holidays", text: "Ten more holiday events are on the way, each with five event-only Unis and new outfits. See the dates in Menu > Events. First up: the Countdown Carnival on December 31." });
 patchNote({ id: "monster_bat", day: "2026-12-24", kind: "better", title: "A bat for the Monsters", text: "The Monster faction has a new icon: a bat. It's on the Monster medal and champion banner too." });
