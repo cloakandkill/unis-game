@@ -54,6 +54,9 @@ Add a line to `missions.daily.pool` or `missions.weekly.pool`. Everyone in a fac
 
 `n` is [lowest, highest], `step` allows halves, `only` limits it to some factions, `weight` makes it come up more or less. `count`, `points` and `reward` are at the top of each group.
 
+A finished mission's points count at once. Its items wait until the player taps **Claim** (My faction tab), and so do rank rewards
+(Rewards tab) and best faction prizes (Best faction tab). Unclaimed rewards never expire. How it works and how to change it: docs/REWARDS.md.
+
 ## The best faction
 
 A faction's score is its players' points for that day or week, but the best player counts 100%, the second 40%, the third 20%, the fourth and fifth 10% (`best.weights`). So:

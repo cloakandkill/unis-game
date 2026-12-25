@@ -7,9 +7,11 @@ end of `js/data.js`; the code is `js/quests.js`.
 ## For players
 
 - **Menu > Today > Daily quests** shows the three quests with progress bars.
-- A quest is done the moment its count is reached; its reward goes straight to the bag with a message.
+- A quest is done the moment its count is reached. A notification says so, and its reward waits in this menu
+  until the player taps **Claim** (or **Claim all**). Unclaimed rewards never expire. See docs/REWARDS.md.
 - Finish all three in a day and the streak goes up by one, with that day's streak reward
-  (day 3 and day 5 give the new status move scrolls, day 7 a bigger bundle). Miss a day and it starts again.
+  to claim (day 3 and day 5 give the new status move scrolls, day 7 a bigger bundle). Miss a day and it starts again.
+  The streak counts the day the quests were finished, even if they're claimed later.
 - One unfinished quest a day can be swapped for another.
 - New quests arrive at midnight on the phone's own clock.
 
@@ -45,7 +47,7 @@ Add a line to `QUESTS.pool`:
 - `types` picks one type for `{type}` (and `caughtType:{type}`).
 - `easy: true` lets it be the first quest of the day (`firstAlwaysEasy`).
 - `weight` makes it come up more (2) or less (0.5) often. `on: false` turns it off without deleting it.
-- `reward` is item ids from `ITEMS` and how many.
+- `reward` is item ids from `ITEMS` and how many. The quest is claimable by itself; nothing else to set up.
 
 Keep quests doable outside the park. A quest about a leader or the carousel would be impossible at home.
 

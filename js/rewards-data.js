@@ -55,16 +55,17 @@ export const REWARDS = {
   /* 4. ---------- the kinds of reward ----------
        one, many   what the notification and the splash call them ({n} = how many)
        icon        an emoji for lists and the notification
+       short       one word for it, when several kinds are listed together
        earlier     the name of the bundle that keeps unclaimed rewards from past days or events
        auto        true: no claiming, it's paid straight away with a short message
      A new kind: add a line here, then follow "Add a new kind of reward" in docs/REWARDS.md. */
   sources: {
-    quests:     { icon: "📜", one: "Daily quest done",        many: "{n} daily quests done",       count: ["daily quest", "daily quests"],             earlier: "Daily quests from earlier days", auto: false },
-    streak:     { icon: "🔥", one: "Quest streak reward",     many: "{n} quest streak rewards",    count: ["streak reward", "streak rewards"],         earlier: "Streak rewards from earlier days", auto: false },
-    missions:   { icon: "🚩", one: "Faction mission done",    many: "{n} faction missions done",   count: ["faction mission", "faction missions"],     earlier: "Missions from earlier days", auto: false },
-    ranks:      { icon: "⭐", one: "New faction rank",        many: "{n} new faction ranks",       count: ["faction rank", "faction ranks"],           earlier: "Earlier ranks", auto: false },
-    best:       { icon: "👑", one: "Best faction prize",      many: "{n} best faction prizes",     count: ["best faction prize", "best faction prizes"], earlier: "Prizes from earlier days", auto: false },
-    events:     { icon: "🎉", one: "Event task done",         many: "{n} event tasks done",        count: ["event task", "event tasks"],               earlier: "Tasks from past events", auto: false },
-    challenges: { icon: "👕", one: "Outfit challenge done",   many: "{n} outfit challenges done",  count: ["outfit challenge", "outfit challenges"],   earlier: "Earlier challenges", auto: false },
+    quests:     { icon: "📜", short: "quests", one: "Daily quest done",        many: "{n} daily quests done",       count: ["daily quest", "daily quests"],             earlier: "Daily quests from earlier days", auto: false },
+    streak:     { icon: "🔥", short: "streak", one: "Quest streak reward",     many: "{n} quest streak rewards",    count: ["streak reward", "streak rewards"],         earlier: "Streak rewards from earlier days", auto: false },
+    missions:   { icon: "🚩", short: "missions", one: "Faction mission done",    many: "{n} faction missions done",   count: ["faction mission", "faction missions"],     earlier: "Missions from earlier days", auto: false },
+    ranks:      { icon: "⭐", short: "ranks", one: "New faction rank",        many: "{n} new faction ranks",       count: ["faction rank", "faction ranks"],           earlier: "Earlier ranks", auto: false },
+    best:       { icon: "👑", short: "prizes", one: "Best faction prize",      many: "{n} best faction prizes",     count: ["best faction prize", "best faction prizes"], earlier: "Prizes from earlier days", auto: false },
+    events:     { icon: "🎉", short: "events", one: "Event task done",         many: "{n} event tasks done",        count: ["event task", "event tasks"],               earlier: "Tasks from past events", auto: false },
+    challenges: { icon: "👕", short: "outfits", one: "Outfit challenge done",   many: "{n} outfit challenges done",  count: ["outfit challenge", "outfit challenges"],   earlier: "Earlier challenges", auto: false },
   },
 };

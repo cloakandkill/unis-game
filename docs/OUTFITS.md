@@ -96,8 +96,9 @@ Add a line to `CHALLENGES`, then point one or more items at it with
 | `finalForms` | Unis raised to a final form |
 
 Challenges are checked every time the game saves, so progress made before a
-challenge existed counts straight away. A challenge with no reward item still
-shows (and toasts when done).
+challenge existed counts straight away. The player claims the pieces of a finished
+challenge in Customize > Challenges (docs/REWARDS.md). A challenge with no reward
+item still shows (and toasts when done).
 
 ## Chest finds — data only
 

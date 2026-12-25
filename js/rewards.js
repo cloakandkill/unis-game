@@ -21,7 +21,7 @@
      p  the period it belongs to (a day, a week, an event), or '' for one that is never bundled
      a  1 when the notification has shown it     n  how many are in a bundle
    ===================================================================== */
-import { REWARDS as D } from './rewards-data.js?v=20261225.0246';
+import { REWARDS as D } from './rewards-data.js?v=20261225.0252';
 
 let X = null;   // from game.js: { S(), save(), toast(), openSheet(), closeSheet(), sfx(name), idle(), outfits: { item, grant, wear, iconHtml, rarity } }
 const SRC = {};
@@ -103,6 +103,7 @@ const plural = (it, n) => (n > 1 && !/(s|dust|Ambrosia)$/.test(it.name) ? it.nam
 export const itemsText = (items) => Object.entries(items || {}).filter(([k]) => I()[k]).map(([k, n]) => `${n} ${plural(I()[k], n)}`).join(', ');
 function textOf(t) { const l = [Object.values(t.points).map((n) => `${n} faction points`), itemsText(t.items), t.outfits.map((id) => X.outfits.item(id)?.name)].flat().filter(Boolean); return l.length ? `You got ${l.join(', ')}.` : ''; }
 const and = (l) => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}`);
+const shorts = (kinds) => { const t = and(kinds.map((k) => D.sources[k].short)); return t[0].toUpperCase() + t.slice(1); };   // "Quests, missions and ranks"
 const rewardLine = (e) => [e.points && `${e.points} points`, (e.outfits || []).map((id) => X?.outfits?.item?.(id)?.name), itemsText(e.items)].flat().filter(Boolean).join(', ');
 
 /* =============================== pieces for menus =============================== */
@@ -114,7 +115,7 @@ export const button = (id, label = D.bar.claim) => `<button type="button" class=
 export function bar(srcs) {
   injectCss(); const n = count(srcs); if (!n) return '';
   const kinds = [...new Set(list(srcs).map((e) => e.src))];
-  return `<div class="rwBar"><span class="rwGift">🎁</span><div><b>${esc(fill(n > 1 ? D.bar.many : D.bar.one, { n }))}</b>${!srcs || srcs.length > 1 ? `<small>${esc(kinds.map((k) => D.sources[k].count[1]).join(', '))}</small>` : ''}</div><button type="button" class="btn gold" data-claim-all="${esc((srcs || []).join(','))}">${esc(n > 1 ? D.bar.all : D.bar.claim)}</button></div>`;
+  return `<div class="rwBar"><span class="rwGift">🎁</span><div><b>${esc(fill(n > 1 ? D.bar.many : D.bar.one, { n }))}</b>${!srcs || srcs.length > 1 ? `<small>${esc(shorts(kinds))}</small>` : ''}</div><button type="button" class="btn gold" data-claim-all="${esc((srcs || []).join(','))}">${esc(n > 1 ? D.bar.all : D.bar.claim)}</button></div>`;
 }
 /* waiting rewards of one kind as plain rows. only(entry): leave some out (ones the menu draws itself) */
 export function rows(src, only = () => true) {
@@ -147,9 +148,9 @@ export function marks() {
 const AL = { el: null, until: 0, quiet: 0, n: 0, remind: false };
 function alertText(fresh) {
   const n = fresh.reduce((a, e) => a + (e.n || 1), 0), kinds = [...new Set(fresh.map((e) => e.src))], k = D.sources[kinds[0]], A = D.alert;
-  if (AL.remind) return { n, icon: '🎁', title: fill(n > 1 ? A.remindMany : A.remindOne, { n }), sub: and(kinds.map((x) => D.sources[x].count[1])) };
+  if (AL.remind) return { n, icon: '🎁', title: fill(n > 1 ? A.remindMany : A.remindOne, { n }), sub: shorts(kinds) };
   if (n === 1) return { n, icon: k.icon, title: k.one, sub: fresh[0].title };
-  return kinds.length === 1 ? { n, icon: k.icon, title: fill(k.many, { n }), sub: fill(A.many, { n: count() }) } : { n, icon: '🎁', title: fill(A.many, { n }), sub: and(kinds.map((x) => D.sources[x].count[1])) };
+  return kinds.length === 1 ? { n, icon: k.icon, title: fill(k.many, { n }), sub: fill(A.many, { n: count() }) } : { n, icon: '🎁', title: fill(A.many, { n }), sub: shorts(kinds) };
 }
 function hideAlert() { if (AL.el) { AL.el.remove(); AL.el = null; } AL.quiet = 0; }
 export function alertHtml(t) {
@@ -191,16 +192,16 @@ function splash(t) {
   const P = D.splash, still = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const cells = [], put = (kind, html) => cells.push({ kind, html });
   for (const e of t.rows) if (e.rank) put('rank', `<div class="rwBig">${SRC.ranks?.extra?.(e) || `<b>${esc(e.title)}</b>`}</div>`);
-  for (const id of t.outfits) { const it = X.outfits.item(id), r = X.outfits.rarity(it); put('outfit', `<div class="rwFit" style="--rc:${r.colour}">${X.outfits.iconHtml(it, 0, 92)}<b>${esc(it.name)}</b><small style="color:${r.colour}">${esc(r.label)}</small><button type="button" class="btn" data-wear="${esc(id)}">${esc(P.wear)}</button></div>`); }
+  for (const id of t.outfits) { const it = X.outfits.item(id), r = X.outfits.rarity(it); put('outfit', `<div class="rwFit" style="--rc:${r.colour}">${X.outfits.iconHtml(it, 0, 64)}<div><b>${esc(it.name)}</b><small>${esc(r.label)} outfit piece</small></div><button type="button" class="btn" data-wear="${esc(id)}">${esc(P.wear)}</button></div>`); }
   for (const [f, n] of Object.entries(t.points)) put('points', `<div class="rwPts">${SRC.missions?.emblem?.(f) || ''}<div><b>${esc(fill(P.points, { n }))}</b><small>${esc(fill(P.pointsNote, { name: SRC.missions?.factionName?.(f) || 'your faction' }))}</small></div></div>`);
-  const its = Object.entries(t.items); its.forEach(([k, n]) => put('item', `<div class="rwItem">${typeof ART !== 'undefined' && ART.item ? ART.item(I()[k], 54) : ''}<b>× ${n}</b><small>${esc(plural(I()[k], n))}</small></div>`));
+  const its = Object.entries(t.items); its.forEach(([k, n]) => put('item', `<div class="rwItem">${typeof ART !== 'undefined' && ART.item ? ART.item(I()[k], 46) : ''}<b>× ${n}</b><small>${esc(plural(I()[k], n))}</small></div>`));
   if (!cells.length) put('rank', `<div class="rwBig"><b>${esc(t.rows.map((e) => e.title).join(', '))}</b></div>`);
   const from = and(Object.entries(t.from).map(([k, n]) => `${n} ${D.sources[k].count[n > 1 ? 1 : 0]}`)), one = t.rows.length === 1 && !t.rows[0].n;
   const step = Math.min(P.popMs, P.maxMs / cells.length), el = document.createElement('div'); el.id = 'rwSplash'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', P.title);
   const group = (kind, cls) => { const l = cells.filter((c) => c.kind === kind); return l.length ? `<div class="${cls}">${l.map((c) => `<div class="rwPop" data-k="${kind}">${c.html}</div>`).join('')}</div>` : ''; };
   el.innerHTML = `<div class="rwRays"></div>${still ? '' : `<div class="rwConf" aria-hidden="true">${Array.from({ length: P.confetti || 0 }, (_, i) => `<i style="left:${(i * 37 + 9) % 100}%;background:${P.colours[i % P.colours.length]};animation-delay:${(i * 83) % 900}ms;animation-duration:${1900 + (i * 131) % 1300}ms"></i>`).join('')}</div>`}
     <div class="rwIn"><h2>${esc(one ? P.titleOne : P.title)}</h2><p class="rwFrom">${esc(one ? t.rows[0].title : `${P.from} ${from}`)}</p>
-      <div class="rwList">${group('rank', 'rwCol')}${group('outfit', 'rwGrid')}${group('points', 'rwCol')}${group('item', 'rwGrid')}</div>
+      <div class="rwList">${group('rank', 'rwCol')}${group('outfit', 'rwCol')}${group('points', 'rwCol')}${group('item', 'rwGrid')}</div>
       <button type="button" class="btn gold rwDone wait">${esc(P.skip)}</button></div>`;
   document.body.appendChild(el);
   const pops = [...el.querySelectorAll('.rwPop')], btn = el.querySelector('.rwDone'); let i = 0, timer = null, ready = false, openAt = Date.now();
@@ -238,7 +239,7 @@ function injectCss() {
   const st = document.createElement('style'); st.id = 'rwCss';
   st.textContent = `
 .rwBar{display:flex;align-items:center;gap:10px;padding:10px 12px;margin:0 0 12px;border-radius:16px;border:2.5px solid var(--line);background:linear-gradient(135deg,#fff0b0,#ffd84a);color:#1e1a24;box-shadow:0 3px 0 var(--line)}
-.rwBar>div{flex:1;min-width:0;line-height:1.2}.rwBar small{display:block;font-size:12px;opacity:.8}.rwGift{font-size:24px;line-height:1}.rwBar .btn{flex:none;background:#1e1a24;color:#fff;border-color:#1e1a24;box-shadow:none;min-height:44px}
+.rwBar>div{flex:1;min-width:0;line-height:1.2}.rwBar b{font-size:15.5px}.rwBar small{display:block;font-size:12px;opacity:.8}.rwGift{font-size:24px;line-height:1}.rwBar .btn{flex:none;background:#1e1a24;color:#fff;border-color:#1e1a24;box-shadow:none;min-height:44px}
 .rwBtn{flex:none;min-height:44px;padding:6px 16px;animation:rwPulse 1.6s ease-in-out infinite}@keyframes rwPulse{50%{box-shadow:0 3px 0 var(--line),0 0 0 4px rgba(255,216,74,.45)}}
 .rwIco{font-size:26px;width:36px;text-align:center;flex:none}.rwTag{display:inline-block;padding:0 9px;border-radius:999px;background:#e0341e;color:#fff;font-size:12px;font-weight:700;line-height:20px;white-space:nowrap}
 #nMenu{position:relative}.rwMark{position:absolute;top:-8px;right:-5px;min-width:22px;height:22px;padding:0 5px;border-radius:999px;background:#e0341e;color:#fff;border:2px solid #fff;font:700 11.5px/18px 'Fredoka',system-ui,sans-serif;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.5)}
@@ -250,14 +251,14 @@ function injectCss() {
 .rwRays{position:absolute;left:50%;top:38%;width:180vmax;height:180vmax;margin:-90vmax 0 0 -90vmax;background:repeating-conic-gradient(rgba(255,226,122,.16) 0 9deg,transparent 9deg 24deg);-webkit-mask:radial-gradient(circle,#000 5%,transparent 46%);mask:radial-gradient(circle,#000 5%,transparent 46%);animation:rwSpin 40s linear infinite}@keyframes rwSpin{to{transform:rotate(1turn)}}
 .rwConf i{position:absolute;top:-20px;width:9px;height:15px;border-radius:2px;animation:rwFall 2.4s linear 1 both}@keyframes rwFall{to{transform:translateY(108vh) rotate(620deg);opacity:.7}}
 .rwIn{position:relative;width:100%;max-width:440px;max-height:calc(var(--vh,1vh)*100 - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 28px);display:flex;flex-direction:column;align-items:center;text-align:center}
-.rwIn h2{margin:0;font-size:36px;line-height:1.1;color:#ffe27a;text-shadow:0 3px 0 #1e1a24,0 0 24px rgba(255,216,74,.6);animation:pop .3s}.rwFrom{margin:4px 0 12px;font-size:15px;line-height:1.3;flex:none}
-.rwList{width:100%;overflow-y:auto;padding:4px 4px 10px;display:grid;gap:12px;min-height:0}.rwCol{display:grid;gap:10px}.rwGrid{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.rwIn h2{margin:0;font-size:36px;line-height:1.1;color:#ffe27a;text-shadow:0 3px 0 #1e1a24,0 0 24px rgba(255,216,74,.6);animation:pop .3s}.rwFrom{margin:4px 0 10px;font-size:15px;line-height:1.3;flex:none}
+.rwList{width:100%;overflow-y:auto;scrollbar-width:none;padding:4px 4px 10px;display:grid;gap:10px;min-height:0}.rwCol{display:grid;gap:10px}.rwGrid{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
 .rwPop{opacity:0;transform:scale(.4)}.rwPop.on{opacity:1;transform:none;transition:transform .28s cubic-bezier(.2,1.7,.5,1),opacity .12s}
 .rwItem,.rwFit,.rwPts,.rwBig{background:var(--panel);color:var(--txt);border:2.5px solid #1e1a24;border-radius:16px;box-shadow:0 4px 0 #1e1a24}
-.rwItem{width:96px;height:100%;padding:8px 5px;display:flex;flex-direction:column;align-items:center}.rwItem b{font-size:19px;line-height:1.1}.rwItem small{font-size:12px;line-height:1.15;color:var(--mute)}.rwGrid .rwPop{display:block}
-.rwFit{width:142px;height:100%;padding:10px 8px;display:flex;flex-direction:column;align-items:center;border-color:var(--rc)}.rwFit b{line-height:1.15;font-size:15px}.rwFit small{font-size:12px;font-weight:700}.rwFit .btn{min-height:44px;margin-top:auto;padding:4px 14px}
-.rwPts{display:flex;align-items:center;gap:12px;padding:9px 14px;text-align:left;justify-content:center}.rwPts b{font-size:20px;display:block;line-height:1.15}.rwPts small{font-size:13px;color:var(--mute)}
-.rwBig{padding:14px}.rwBig ul{text-align:left;margin:8px 0 0;padding-left:20px;font-size:14px}.rwBig h3{margin:6px 0 0;font-size:21px}
+.rwItem{width:92px;height:100%;padding:6px 4px;display:flex;flex-direction:column;align-items:center}.rwItem b{font-size:19px;line-height:1.1}.rwItem small{font-size:12px;line-height:1.15;color:var(--mute)}.rwGrid .rwPop{display:block}
+.rwFit{display:flex;align-items:center;gap:10px;padding:6px 10px;text-align:left;border-color:var(--rc)}.rwFit>div{flex:1;min-width:0}.rwFit b{display:block;line-height:1.15;font-size:16px}.rwFit small{font-size:12px;color:var(--mute)}.rwFit .btn{flex:none;min-height:44px;padding:4px 12px;font-size:15px}
+.rwPts{display:flex;align-items:center;gap:14px;padding:7px 14px;text-align:left}.rwPts b{font-size:20px;display:block;line-height:1.15}.rwPts small{font-size:13px;color:var(--mute)}
+.rwBig{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;align-items:center;text-align:left;padding:9px 14px}.rwBig>.facEmb{grid-row:1/9}.rwBig h3{margin:0;font-size:20px;line-height:1.15}.rwBig ul{margin:2px 0 0;padding-left:18px;font-size:13px;line-height:1.3}.rwBig>b{grid-column:1/-1;text-align:center}
 .rwDone{margin-top:12px;min-width:190px;min-height:50px;flex:none;font-size:18px}.rwDone.wait{background:rgba(255,255,255,.14);color:#fff;border-color:transparent;box-shadow:none;font-size:15px}
 @media (prefers-reduced-motion:reduce){.rwRays,.rwBtn,#rwAlert,.rwIn h2{animation:none}.rwPop{opacity:1;transform:none}}`;
   document.head.appendChild(st);

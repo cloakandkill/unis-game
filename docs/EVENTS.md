@@ -116,8 +116,8 @@ Without an event nothing changes.
 ### Event tasks
 
 `tasks: [{ id, desc, stat, goal, reward }]` count only while that event runs
-(each new run of the event starts again at 0). Rewards are items, given
-straight away with a toast. `stat`:
+(each new run of the event starts again at 0). Rewards are items the
+player claims in the Events sheet, also after the event is over (docs/REWARDS.md). `stat`:
 
 `caught` · `wins` · `chests` · `km` · `shinies` · `hatched` · `battles` ·
 `evChests` (this event's special chests opened) · `caughtLand:<land>` ·

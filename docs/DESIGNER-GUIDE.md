@@ -191,6 +191,11 @@ A round ⚔ button sits on the map's bottom right, above any card at the bottom.
 ## Daily quests
 - Three a day, rewards and a streak, anywhere. Quests and rewards: `QUESTS` at the end of `js/data.js`; code: `js/quests.js`; guide: `docs/DAILY-QUESTS.md`. Players find them in Menu > Today.
 
+## Rewards you claim (notification, Claim all, reward splash)
+- Finished quests, missions, ranks, best faction prizes, event tasks and outfit challenges wait until the player claims them. Words, icons, timing, colours and sounds: `js/rewards-data.js`. Full guide, with how to make something new claimable: `docs/REWARDS.md`.
+- **Preview: open `rewards.html`** next to the game: the notification, the menus and the splash, light and dark, on three phone sizes, with working buttons.
+- To pay one kind straight away again, set `auto: true` on its line in `sources`.
+
 ## Coins in the catch screen
 - **Coin button** (bottom right): the coin's colour, short name, how many you have, and one mark: ✓ your best coin for this Uni, = a commoner coin does just as well (save this one), ↑ a better coin is in your bag. No mark when you only have one kind.
 - **Coin list** (tap the button): one row per coin, best chance first. Each row shows what the coin is good at as a symbol (a land coin shows that land's faction emblem, the same picture as the Faction pages, so it changes when the emblem does; other coins show 1 to 3 stars), the coin and count, and its chance for this Uni as a bar. The best row has a green edge and a ✓. Tap a row to hold that coin.

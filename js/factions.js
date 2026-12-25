@@ -24,11 +24,11 @@
    totals; the best faction and the boards are worked out from those docs
    on each phone, so no server code is needed.
    ===================================================================== */
-import { FACTIONS as D } from './factions-data.js?v=20261225.0246';
-import * as OUT from './outfits.js?v=20261225.0246';
-import * as EVO from './evolve.js?v=20261225.0246';
-import * as EV from './events.js?v=20261225.0246';
-import * as RW from './rewards.js?v=20261225.0246';   // finished missions, ranks and prizes wait there until the player claims them (docs/REWARDS.md)
+import { FACTIONS as D } from './factions-data.js?v=20261225.0252';
+import * as OUT from './outfits.js?v=20261225.0252';
+import * as EVO from './evolve.js?v=20261225.0252';
+import * as EV from './events.js?v=20261225.0252';
+import * as RW from './rewards.js?v=20261225.0252';   // finished missions, ranks and prizes wait there until the player claims them (docs/REWARDS.md)
 
 const DAY = 864e5, K10 = 1e4, K100 = 1e5;
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -500,7 +500,7 @@ let started = false;
 export function init(ctx) {
   X = ctx; repaired = null; if (S()) repairOnce(S());
   RW.source('missions', { open: openFor, live: liveMission, redraw: () => { redraw(); dock(); }, emblem: (f) => emblem(f, 44), factionName: (f) => L(f).faction });
-  RW.source('ranks', { open: openFor, extra: (e) => { const [fac, r] = e.rank, l = perkLines(fac, r); return `${emblem(fac, 78)}<h3>${esc(`Rank ${r}: ${rankName(fac, r)}`)}</h3>${l.length ? `<ul>${l.map((t) => `<li>${t}</li>`).join('')}</ul>` : ''}`; } });
+  RW.source('ranks', { open: openFor, extra: (e) => { const [fac, r] = e.rank, l = perkLines(fac, r); return `${emblem(fac, 56)}<h3>${esc(`Rank ${r}: ${rankName(fac, r)}`)}</h3>${l.length ? `<ul>${l.map((t) => `<li>${t}</li>`).join('')}</ul>` : ''}`; } });
   RW.source('best', { open: openFor, live: (p) => p === 'd' + (dayNo() - 1) || p === 'w' + (weekNo() - 1) });
   if (started) return; started = true;
   document.addEventListener('visibilitychange', () => { if (document.hidden) send(true); });

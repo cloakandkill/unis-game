@@ -9,7 +9,7 @@
    picks the next quest from the same list.
 
    Save: S.quests = { day, list: [{ id, stat, n, base, done, label }], swaps, streak, lastDay, best, total } */
-import * as RW from './rewards.js?v=20261225.0246';
+import * as RW from './rewards.js?v=20261225.0252';
 let X = null;   // { S(), save(), toast(), openSheet(), closeSheet(), stat(name), items(), sfx(name) }
 const Q = () => (typeof QUESTS !== 'undefined' ? QUESTS : { on: false });
 const pad = (n) => String(n).padStart(2, '0');
@@ -77,10 +77,7 @@ export function streakReward(n) {
 }
 const idOf = (day, it) => `quest|${day}|${it.id}`;
 const MINE = ['quests', 'streak'];   // the kinds of reward claimed in this menu (js/rewards-data.js)
-function rewardText(items) {
-  const names = Object.entries(items || {}).map(([k, v]) => `${v} ${typeof ITEMS !== 'undefined' && ITEMS[k] ? ITEMS[k].name : k}`);
-  return names.length ? `You got ${names.join(', ')}.` : '';
-}
+const rewardText = (items) => RW.itemsText(items);
 export function counts() { const q = X?.S()?.quests; return q?.list?.length ? { done: q.list.filter((i) => i.done).length, of: q.list.length, streak: q.streak || 0 } : null; }
 
 /* the Daily quests sheet (Menu) */
@@ -99,12 +96,12 @@ export function open() {
     const id = idOf(q.day, it), wait = RW.waiting(id);
     return `<div class="row"${wait ? ' style="border-color:#ffd84a"' : ''}><div class="info"><div class="name">${it.done && !wait ? '✅ ' : ''}${it.label}</div>
       <div style="height:8px;border-radius:4px;background:rgba(127,127,127,.25);margin:6px 0"><div style="height:8px;border-radius:4px;width:${pct}%;background:${it.done ? '#3ec46d' : '#e8c35a'}"></div></div>
-      <div class="sub">${shown} / ${it.n}. Reward: ${rewardText(it.reward).replace('You got ', '').replace(/\.$/, '')}</div>
+      <div class="sub">${shown} / ${it.n}. Reward: ${rewardText(it.reward)}</div>
       ${!it.done && swapsLeft ? `<button class="btn" data-swap="${i}" style="margin-top:6px">Swap this quest</button>` : ''}</div>${wait ? RW.button(id) : ''}</div>`;
   }).join('');
   const body = X.openSheet('Daily quests', `<div id="quRoot"></div>${RW.bar(MINE)}${RW.rows('streak')}${rows}${RW.rows('quests', (e) => e.p !== q.day)}
     <h4>Streak</h4><p class="note">Finish all three quests in a day to keep your streak. It counts even if you claim them later. ${q.streak ? `You're on ${q.streak} day${q.streak > 1 ? 's' : ''} (best ${q.best}).` : 'Start one today!'}
-    ${q.lastDay === today() ? 'Today is done: new quests tomorrow.' : `Today's streak reward: ${rewardText(next.items).replace('You got ', '').replace(/\.$/, '')}.`}</p>
+    ${q.lastDay === today() ? 'Today is done: new quests tomorrow.' : `Today's streak reward: ${rewardText(next.items)}.`}</p>
     <p class="note">${swapsLeft ? `You can swap ${swapsLeft} quest${swapsLeft > 1 ? 's' : ''} today.` : 'No swaps left today.'} New quests arrive at ${(Q().resetHour || 0) === 0 ? 'midnight' : `${Q().resetHour}:00`}.</p>`);
   body.querySelectorAll('[data-swap]').forEach((b) => b.addEventListener('click', () => swap(+b.dataset.swap)));
 }

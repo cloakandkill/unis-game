@@ -46,7 +46,7 @@ Find it in `HOLIDAYS` by name.
 | The gift | `chest`: `name`, `body`, `trim`, `glow` colours, `rolls`, and `loot`: `HOLIDAY_LOOT` (shared by most events, one list to edit) or its own rows `[item, weight, min, max]` |
 | What falls on the map | `particles`: `kind` "fall", "rise" or "drift", `colour`, `count` (up to 240), `size`, and `soft: true` for round flakes |
 | Boosts | `effects`, the same as a land event: `catch`, `xp`, `shiny`, `coinMult` ... |
-| A task | `tasks`: `desc`, `stat`, `goal`, and a `reward` of items and/or an `outfit` |
+| A task | `tasks`: `desc`, `stat`, `goal`, and a `reward` of items and/or an `outfit`, which the player claims (docs/REWARDS.md) |
 
 Never change a holiday's `id`: saves use it. A holiday starts and ends at midnight in `HOLIDAY_SETTINGS.timeZone` (Epic's own time), at the same moment for every player. To turn one off, give it dates you like better or delete its entry from `HOLIDAYS`, but keep its Unis and outfits in the file so nobody loses theirs. `HOLIDAY_SETTINGS.on: false` turns all of them off.
 
