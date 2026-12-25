@@ -28,7 +28,7 @@ const CSS = `
 .tlFoil::before{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.34) 50%,transparent 60%);transform:translateX(-110%)}
 .tlFoil::after{content:"";position:absolute;z-index:-1;inset:0;background:${FEW} 0 0/96px;opacity:.75}
 .tlFoil.tlShiny::after{background-image:${MANY};opacity:1}
-.tlFoil.tlShiny{border-width:3.5px;background:radial-gradient(60% 70% at var(--gx,50%) 42%,color-mix(in srgb,var(--ta) 45%,transparent),transparent 75%) padding-box,linear-gradient(115deg,rgba(255,90,170,.5),rgba(255,190,70,.45) 22%,rgba(110,255,180,.4) 42%,rgba(90,190,255,.5) 62%,rgba(190,120,255,.5) 82%,rgba(255,90,170,.5)) padding-box,linear-gradient(165deg,var(--c1),var(--c2)) padding-box,linear-gradient(120deg,var(--tf)) border-box;
+.tlFoil.tlShiny{border-width:3.5px;background:radial-gradient(60% 70% at var(--gx,50%) 42%,color-mix(in srgb,var(--ta) 45%,transparent),transparent 75%) padding-box,linear-gradient(115deg,rgba(255,60,160,.72),rgba(255,160,40,.62) 20%,rgba(40,220,150,.55) 40%,rgba(40,160,255,.68) 60%,rgba(170,80,255,.72) 80%,rgba(255,60,160,.72)) padding-box,linear-gradient(165deg,var(--c1),var(--c2)) padding-box,linear-gradient(120deg,var(--tf)) border-box;
  box-shadow:0 0 0 1.5px #1e1a24,0 0 0 3.5px #ffe27a,0 0 20px 3px color-mix(in srgb,#ffe27a 75%,transparent)}
 .tlPic{position:relative;display:block}
 .tlPic::before{content:"";position:absolute;z-index:-1;left:50%;top:50%;width:84%;aspect-ratio:1;margin:-42% 0 0 -42%;border-radius:50%;border:2.5px solid color-mix(in srgb,var(--tb) 80%,#fff);box-shadow:0 0 9px 1px var(--ta),inset 0 0 12px var(--ta);opacity:.85}

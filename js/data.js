@@ -2766,7 +2766,7 @@ const TIER_LOOK = {
     card: ["#34195c", "#120a2a"], foil: ["#ff4fd8", "#ffb84a", "#7fd8ff", "#b48cff", "#ff4fd8"],
     unknown: ["#a99bff", "#6fd0ff"],
     mystery: "Something ancient hides in {land}...",
-    shiny: { mark: "✧", card: ["#5a2a6e", "#14304a"], foil: ["#fff3b0", "#ff9ad8", "#fff3b0", "#8affe0", "#9ac8ff", "#fff3b0"] },
+    shiny: { mark: "✧", card: ["#5a1f86", "#123a78"], foil: ["#fff3b0", "#ff9ad8", "#fff3b0", "#8affe0", "#9ac8ff", "#fff3b0"] },
   },
   legendary: { style: "tint", colours: ["#f0a020", "#ffd84a"] },
 };

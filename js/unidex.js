@@ -38,7 +38,7 @@ const CSS = `
 .dxCell.un img{filter:brightness(0) opacity(.35)}.dxCell.un b{color:var(--mute)}
 .dxHero{--gx:24%;display:grid;grid-template-columns:minmax(96px,38%) 1fr;align-items:center;gap:8px;width:100%;padding:8px 10px;border-radius:18px;font-size:12.5px;line-height:1.3;text-align:left}
 .dxHero img{max-width:118px;margin:0 auto}.dxHero .no,.dxHero .ct{position:static;font-size:12px}.dxHero b{font-size:21px;line-height:1.15}.dxHero.un b{color:#fff;letter-spacing:3px}.dxHero small{display:block;font-size:12.5px;color:var(--mute)}
-.dxHero.un img{filter:brightness(0) drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 7px var(--ta))}.dxHero.seen img{filter:grayscale(.85) brightness(.9)}
+.dxHero.un img{filter:brightness(0) drop-shadow(0 0 1px #fff) drop-shadow(0 0 2px #fff) drop-shadow(0 0 9px var(--ta))}.dxHero.seen img{filter:grayscale(.85) brightness(.9)}
 .dxTop .tier{--gx:50%;min-height:40px;padding:3px 13px;border-radius:12px;font-size:12px;font-weight:700;line-height:1.15}.dxTop .tier small{color:#fff}`;
 function ensureCss() { if (document.getElementById('dexCss')) return; const st = document.createElement('style'); st.id = 'dexCss'; st.textContent = CSS; document.head.appendChild(st); }
 
