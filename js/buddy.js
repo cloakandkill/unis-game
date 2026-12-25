@@ -13,9 +13,9 @@
      today's counts  { n: hearts today, hello, feed, pet, play, photo: times done, km, wins: so far } ; forgotten when a new day starts
    Walking and wins are read from the counters the game keeps anyway (S.stats.km and wins), so nothing else has to report them.
    ===================================================================== */
-import * as RW from './rewards.js?v=20261225.0503';
-import * as ROOM from './buddy-room.js?v=20261225.0503';
-import { DEV_TOOLS } from './dev-tools.js?v=20261225.0503';
+import * as RW from './rewards.js?v=20261225.0505';
+import * as ROOM from './buddy-room.js?v=20261225.0505';
+import { DEV_TOOLS } from './dev-tools.js?v=20261225.0505';
 
 const D = typeof BUDDY !== 'undefined' ? BUDDY : { on: false, levels: [], care: {}, perks: {}, foods: {}, words: {} };
 let X = null;   // from game.js: { S(), SPECIES, save(), toast(), modal(), openSheet(), closeSheet(), sfx(), cry(), nameOf(), stats(), typesOf(), byUid(), pickUni(), resolve(), land(), thumb(), free(), show(view), photo(u) }

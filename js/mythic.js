@@ -12,8 +12,8 @@
      cur  : the one on the map right now (it comes back after a reload)
    ===================================================================== */
 import * as THREE from 'three';
-import { MODEL_MANIFEST } from './model-manifest.js?v=20261225.0503';
-import { UNI_LOOK, glowSprite, sparkTexture, ringMesh, textSprite } from './models.js?v=20261225.0503';
+import { MODEL_MANIFEST } from './model-manifest.js?v=20261225.0505';
+import { UNI_LOOK, glowSprite, sparkTexture, ringMesh, textSprite } from './models.js?v=20261225.0505';
 
 const M = () => (typeof MYTHIC !== 'undefined' ? MYTHIC : {});
 const LIST = () => (typeof MYTHICALS !== 'undefined' ? MYTHICALS : []);

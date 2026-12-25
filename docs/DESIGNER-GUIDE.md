@@ -37,6 +37,7 @@ Most changes are edits to **`js/data.js`**. It's a plain list of tables; each ha
 | Chest frequency, lifetime and spacing | `TUNING.maxChests`, `chestEvery`, `chestLife`, `chestSpacing`, `chestAlways`, `chestRolls` |
 | Amulets that call Unis of a land or type: which Unis, how long, how many, where they're found, pictures | `AMULETS` (docs/AMULETS.md) |
 | Line Mode: its games, stars, prizes, visitors, words | js/line-data.js (docs/LINE-MODE.md, preview page line.html) |
+| Buddy bond: hearts, levels and perks, treats and who likes them, daily gifts, games, tricks, reactions, words | `js/buddy-data.js` (docs/BUDDY.md, preview buddy.html) |
 | Coins after winning a battle | `TUNING.winCoins` |
 | Carousel free healing (any time, or only when all fainted; `reach` = how close you can tap it, 140 m; `walkOnto` = how close walking heals by itself, 60 m), resting away from the park, and the heal sign above it (height, size, colours, stars) | `TUNING.carousel` (and `TUNING.carousel.effect`) |
 | Where each land starts and ends ("Off the paths" outside them): the ovals in `LANDS[id].area`, the portal paths' `walkWidth` in `PORTALS`, and `TUNING.gpsMargin` (GPS drift allowance at land edges, 25 m) | js/data.js |

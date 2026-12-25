@@ -217,14 +217,14 @@ const BUDDY = {
 
   /* 9. ---------- words ---------- */
   words: {
-    title: "Buddy", feed: "Feed", play: "Play", friendship: "Friendship", done: "Done", open: "Open the gift", photo: "AR photo", close: "Back to the map",
+    title: "Buddy", feed: "Feed", play: "Play", friendship: "Friendship", done: "Done", open: "Open the gift", openShort: "Open", newLevel: "New!", photo: "AR photo", close: "Back to the map",
     menu: "Feed, pet and play with {name}", menuGift: "{name} has something for you", noBuddy: "Catch a Uni first, then it can be your buddy.",
     playWith: "Play with {name}", bondWith: "Your bond",
     toNext: "{have} / {need}", max: "{have} hearts",
     hello: ["{name} came running!", "{name} is so happy to see you!", "Hello, {name}!"],
     away: "{name} saved up {n} extra hearts for you!",
     first: "This is {name}. Rub it with your finger, or give it something to eat.",
-    hints: ["Rub {name} with your finger to pet it.", "{name} loves {taste} food.", "Every Uni has a favourite spot. Can you find it?", "Walking together gives hearts too."],
+    hints: ["Rub {name} with your finger to pet it.", "{name} loves {taste} food.", "Every Uni has a favourite spot. Can you find it?", "Walking together gives hearts too.", "Drag next to {name} to turn it around."],
     spotHint: "{name} loves {spot} being petted.",
     ate: ["Yum! {name} liked that.", "Munch, munch. All gone!"], loved: ["{name} loves it!", "That's {name}'s favourite!"],
     full: "{name} is full for today, and very happy about it.",
