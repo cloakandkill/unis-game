@@ -14,12 +14,12 @@
    game.js only calls: init, repair, the boost functions above,
    worldFrame, menuRow, openEvents, devHtml, devWire, diagRows.
    ===================================================================== */
-import * as HOL from './holidays.js?v=20261225.0513';   // holiday events (js/holidays-data.js, docs/HOLIDAYS.md)
-import * as OUT from './outfits.js?v=20261225.0513';
-import * as EVO from './evolve.js?v=20261225.0513';
-import * as RW from './rewards.js?v=20261225.0513';   // finished tasks wait there until the player claims them (docs/REWARDS.md)
+import * as HOL from './holidays.js?v=20261225.0514';   // holiday events (js/holidays-data.js, docs/HOLIDAYS.md)
+import * as OUT from './outfits.js?v=20261225.0514';
+import * as EVO from './evolve.js?v=20261225.0514';
+import * as RW from './rewards.js?v=20261225.0514';   // finished tasks wait there until the player claims them (docs/REWARDS.md)
 import * as THREE from 'three';
-import { glowSprite, sparkTexture, chestModel, disposeTree, ringMesh, toonMat, outlineMat } from './models.js?v=20261225.0513';
+import { glowSprite, sparkTexture, chestModel, disposeTree, ringMesh, toonMat, outlineMat } from './models.js?v=20261225.0514';
 
 const SET = Object.assign({ seed: 'epic-events-1', windowUTC: [12, 4], perDay: [3, 5], minGapMinutes: 20, stepMinutes: 5, enabled: true },
   typeof EVENT_SETTINGS !== 'undefined' ? EVENT_SETTINGS : {});

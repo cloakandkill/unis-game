@@ -14,10 +14,10 @@
    Phones without 3D get the Uni's picture, moved the same way, without the two ball games.
    ===================================================================== */
 import * as THREE from 'three';
-import { Gfx } from './scenes.js?v=20261225.0513';
-import { uniModel, playAnim, blobShadow, disposeTree, toonMat, glowSprite } from './models.js?v=20261225.0513';
-import { SceneBackdrop, SceneLight } from './battle-scenes.js?v=20261225.0513';
-import { sizeOf, aura as mythicAura } from './mythic.js?v=20261225.0513';
+import { Gfx } from './scenes.js?v=20261225.0514';
+import { uniModel, playAnim, blobShadow, disposeTree, toonMat, glowSprite } from './models.js?v=20261225.0514';
+import { SceneBackdrop, SceneLight } from './battle-scenes.js?v=20261225.0514';
+import { sizeOf, aura as mythicAura } from './mythic.js?v=20261225.0514';
 
 let X = null, D = null;   // from js/buddy.js
 let R = null;             // the open room
@@ -71,7 +71,7 @@ function measure() {
   const w = V, C = D.room; if (!R?.model) return; w.root.position.set(0, 0, 0); w.turn.rotation.set(0, 0, 0); w.turn.scale.set(1, 1, 1); w.mid.rotation.set(0, 0, 0); w.mid.position.set(0, 0, 0); w.fit.position.set(0, 0, 0); w.root.scale.setScalar(1); w.root.position.z = -C.distance;
   const o = w.back.outline(R.model, w.root.position) || { lo: -1, hi: 1, bottom: 0, top: 2.2 }, h = Math.max(.4, o.top - Math.min(0, o.bottom)), wide = Math.max(.4, 2 * Math.max(-o.lo, o.hi)), room = q('#bdHost').clientHeight || 400;
   const ty = Math.tan((w.cam.fov || 55) / 2 * Math.PI / 180), topSpace = 1 - 2 * Math.min(.3, 74 / room), high = 1.5 + C.distance * Math.tan(Math.atan(topSpace * ty) - Math.atan(.5 / 7));
-  const k = Math.min(clamp(h, C.height[0], C.height[1]) / h, C.widest * 2 * ty * w.cam.aspect * C.distance / wide, high / h); w.root.scale.setScalar(k); R.k = k; R.h = h * k; R.low = Math.max(0, o.bottom); R.wide = wide * k; R.roof = Math.max(.35, 1.5 + C.distance * Math.tan(Math.atan(ty) - Math.atan(.5 / 7)) - R.h * .92);   // roof: how high it can jump and still be seen
+  const k = Math.min(clamp(h, C.height[0], C.height[1]) / h, C.widest * 2 * ty * w.cam.aspect * C.distance / wide, high / h); w.root.scale.setScalar(k); R.k = k; R.h = h * k; R.low = Math.max(0, o.bottom); R.wide = wide * k; R.roof = Math.max(.35, 1.5 + (C.distance - Math.min(1.4, .3 + R.h * .4)) * Math.tan(Math.atan(ty) - Math.atan(.5 / 7)) - R.h * .92);   // roof: how high it can jump and still be seen
   const mid = h / 2; w.mid.position.y = mid; w.fit.position.y = -mid; R.mid = mid; w.shadow.scale.setScalar(clamp(wide * k * .36, .5, 1.3)); rig();
 }
 export function close(quiet) {
@@ -152,7 +152,7 @@ const centre = (e) => { e.b.updateWorldMatrix(true, false); return e.c.clone().a
 /* where food goes: under the eyes, at the front of the face */
 function mouth() {
   const e = R.head; if (!e) return v3(0, R.h * .6, V.root.position.z + 1); const p = e.c.clone(), l = R.eyesB || []; e.b.updateWorldMatrix(true, false); if (R.hasHead) p.y -= e.r.y * .3; p.z += e.r.z * .92;
-  if (l.length > 1) { const at = (x) => e.b.worldToLocal(x.b.getWorldPosition(v3())), a = at(l[0]), b = at(l[1]); p.y = (a.y + b.y) / 2 - a.distanceTo(b) * .58; p.x = (a.x + b.x) / 2; }
+  if (l.length > 1) { const at = (x) => e.b.worldToLocal(x.b.getWorldPosition(v3())), a = at(l[0]), b = at(l[1]); p.y = (a.y + b.y) / 2 - a.distanceTo(b) * .58 - Math.max(0, e.c.z + e.r.z - Math.max(a.z, b.z)) * .42; p.x = (a.x + b.x) / 2; }
   return p.applyMatrix4(e.b.matrixWorld);
 }
 /* the favourite spot: from the Uni's own id, so it's the same on every phone and after every visit. Once found it is saved as u.spot */
