@@ -57,13 +57,17 @@
    name     : what players see everywhere in the game (title screen, menus, News,
               prompts, share text, photo corner). Change it here.
    iconText : the word on the home screen icon (icons/icon.svg).
+   iconStyle: how the icon looks: "medallion", "plain", "blend", "portal",
+              "coin" or "creature"
+              (docs/GAME-NAME.md has a picture of each). After changing
+              iconText or iconStyle run  python3 tools/make_icons.py
    A few files can't read this setting (the home screen file, the page title,
    the notification words, the guides). After changing `name`, run
        node tools/rename_game.mjs
    and it copies the new name into them and lists anything it missed.
    Guide: docs/GAME-NAME.md. Never change storage keys, database paths or the
    web address when renaming: players would lose their saves. */
-const GAME = { name: "Uni-mons", iconText: "Uni" };
+const GAME = { name: "Uni-mons", iconText: "Uni", iconStyle: "medallion" };
 
 /* ---------- Rarity tiers ----------------------------------------------
    weight  : share of wild spawns that roll this tier. The game picks a

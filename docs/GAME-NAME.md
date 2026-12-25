@@ -34,11 +34,29 @@ the repo, or the web address. Players would lose their saves or sign-ins. The to
 
 ## The icon
 
-The icon is the word `GAME.iconText` ("Uni") in gold, in the game's own font (Fredoka), on the purple night.
+The icon (Jaden's pick, Dec 25) is the first EPIC icon, polished: the gold Ancient Coin with its spiral sigil on the
+starry purple night, and the word `GAME.iconText` ("Uni") big and gold under it, in the game's own font (Fredoka).
+Its notification mark is the coin's spiral.
 
-1. Change `iconText` in `js/data.js` (keep it short: 2 to 4 letters reads best at small sizes).
-2. Run `python3 tools/make_icons.py` (needs `pip install fonttools` and `rsvg-convert`).
+`GAME.iconStyle` in `js/data.js` picks the look. The styles, all drawn by `tools/make_icons.py`:
+
+| Style | Looks like |
+|---|---|
+| `medallion` | the gold spiral coin with the word under it (in use) |
+| `blend` | the coin with a portal U in the five lands' colours set into it, the rest of the word in its light |
+| `portal` | the portal U on its own, glowing inside |
+| `plain` | the word in gold on the purple night |
+| `coin` | the word stamped into a big gold coin |
+| `creature` | a round mint Uni with a gold horn and the word on its belly |
+
+To change it:
+
+1. Change `iconText` or `iconStyle` in `js/data.js` (keep the word short: 2 to 4 letters read best at small sizes).
+2. Run `python3 tools/make_icons.py` (needs `pip install fonttools pillow` and `rsvg-convert`).
+   `python3 tools/make_icons.py --style blend --out /tmp/try` tries a style without touching `icons/`;
+   `--compare --out /tmp/all.png` draws every style side by side.
 3. Look at `icons/preview.png`: every size side by side, in a square, a circle and an iPhone-style shape.
+4. Add a News line, then `node tools/stamp_build.mjs` and push as usual.
 
 The script writes every size the site uses:
 
@@ -51,8 +69,9 @@ The script writes every size the site uses:
 | `icons/badge-96.png` | The small white mark in Android's notification bar |
 | `icons/icon.svg`, `icons/icon-maskable.svg`, `icons/badge.svg` | The sources, if you'd rather edit them by hand |
 
-Colours, the font weight and how big the word is are at the top of `tools/make_icons.py` (`COLOURS`, `WEIGHT`, `SAFE`).
-`SAFE` keeps the word inside the circle that Android never cuts, so a round icon shows the whole word.
+Colours of every style are in `COLOURS` at the top of `tools/make_icons.py`, with the font weight (`WEIGHT`).
+Each style shrinks its maskable version so Android's round mask never cuts the coin or the word.
+Which notification mark a style uses (the spiral or the word) is `BADGES`.
 To use your own picture instead, save PNGs with the same names and sizes over these files.
 
 ## Phones that already have the game on the home screen
