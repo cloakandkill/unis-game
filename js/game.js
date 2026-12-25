@@ -6,40 +6,41 @@
    battle · catching · team/bag/dex sheets · friends & trading · boot
    ===================================================================== */
 import * as THREE from 'three';
-import * as AMU from './amulets.js?v=20261225.0254';   // amulets that call Unis of a kind (AMULETS in data.js)
-import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261225.0254';
-import { connect } from './net.js?v=20261225.0254';
-import { tickAnims } from './models.js?v=20261225.0254';
-import { FIREBASE, DEV } from './config.js?v=20261225.0254';
-import { DEV_TOOLS } from './dev-tools.js?v=20261225.0254';
-import * as DIAG from './diag.js?v=20261225.0254';
-import * as PERM from './perms.js?v=20261225.0254';
-import { resolveLandmarks } from './landmarks.js?v=20261225.0254';
-import * as OUT from './outfits.js?v=20261225.0254';
-import * as LEAD from './leaders.js?v=20261225.0254';   // land leaders (LEADERS in data.js)
-import * as AU from './audio.js?v=20261225.0254';   // music, Uni cries and sound effects, made in code (SOUND in data.js)
-import * as TU from './tutorial.js?v=20261225.0254';   // the short tutorial for new players (TUTORIAL in data.js)
-import * as PH from './photo.js?v=20261225.0254';   // AR photo mode (PHOTO in data.js)
-import * as NW from './news.js?v=20261225.0254';   // News: patch notes and the "What's new" pop-up after an update (js/patch-notes.js)
-import * as QU from './quests.js?v=20261225.0254';   // daily quests (QUESTS in data.js)
-import * as STA from './status.js?v=20261225.0254';   // battle status effects: burn, poison, sleep, paralysis, freeze (STATUS in data.js)
-import * as PL from './places.js?v=20261225.0254';   // healing springs and boss platforms on the real map (REAL_PLACES in data.js)
-import * as RAID from './raids.js?v=20261225.0254';   // ritual bosses (RAIDS in data.js)
-import { WM } from './worldmap.js?v=20261225.0254';
-import { paintParkMap, themeOf } from './themes.js?v=20261225.0254';
-import * as EV from './events.js?v=20261225.0254';
-import * as EVO from './evolve.js?v=20261225.0254';
-import * as UB from './unibox.js?v=20261225.0254';
-import * as DEX from './unidex.js?v=20261225.0254';
-import * as SOC from './social.js?v=20261225.0254';
-import * as AUTH from './auth.js?v=20261225.0254';
-import * as MY from './mythic.js?v=20261225.0254';
-import { boxHtml, infoLine, tapBoxes, shrinkBoxes } from './battle-boxes.js?v=20261225.0254';   // the battle's info boxes
-import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261225.0254';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
-import * as FAC from './factions.js?v=20261225.0254';   // faction points, missions, ranks, best faction and leaderboards (js/factions-data.js)
-import * as COINS from './coin-menu.js?v=20261225.0254';   // the catch screen's coin button and coin list (drawing only; the odds come from catchChance below)
-import { fitLandName, watchHud } from './hud.js?v=20261225.0254';   // the map screen's buttons: positions and colours (TUNING.hud in data.js)
-import * as RW from './rewards.js?v=20261225.0254';   // rewards you claim: the notification, Claim all and the reward splash (js/rewards-data.js)
+import * as AMU from './amulets.js?v=20261225.0255';   // amulets that call Unis of a kind (AMULETS in data.js)
+import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261225.0255';
+import { connect } from './net.js?v=20261225.0255';
+import { tickAnims } from './models.js?v=20261225.0255';
+import { FIREBASE, DEV } from './config.js?v=20261225.0255';
+import { DEV_TOOLS } from './dev-tools.js?v=20261225.0255';
+import * as DIAG from './diag.js?v=20261225.0255';
+import * as PERM from './perms.js?v=20261225.0255';
+import { resolveLandmarks } from './landmarks.js?v=20261225.0255';
+import * as OUT from './outfits.js?v=20261225.0255';
+import * as LEAD from './leaders.js?v=20261225.0255';   // land leaders (LEADERS in data.js)
+import * as AU from './audio.js?v=20261225.0255';   // music, Uni cries and sound effects, made in code (SOUND in data.js)
+import * as TU from './tutorial.js?v=20261225.0255';   // the short tutorial for new players (TUTORIAL in data.js)
+import * as PH from './photo.js?v=20261225.0255';   // AR photo mode (PHOTO in data.js)
+import * as NW from './news.js?v=20261225.0255';   // News: patch notes and the "What's new" pop-up after an update (js/patch-notes.js)
+import * as QU from './quests.js?v=20261225.0255';   // daily quests (QUESTS in data.js)
+import * as STA from './status.js?v=20261225.0255';   // battle status effects: burn, poison, sleep, paralysis, freeze (STATUS in data.js)
+import * as PL from './places.js?v=20261225.0255';   // healing springs and boss platforms on the real map (REAL_PLACES in data.js)
+import * as RAID from './raids.js?v=20261225.0255';   // ritual bosses (RAIDS in data.js)
+import { WM } from './worldmap.js?v=20261225.0255';
+import { paintParkMap, themeOf } from './themes.js?v=20261225.0255';
+import * as EV from './events.js?v=20261225.0255';
+import * as EVO from './evolve.js?v=20261225.0255';
+import * as UB from './unibox.js?v=20261225.0255';
+import * as DEX from './unidex.js?v=20261225.0255';
+import * as SOC from './social.js?v=20261225.0255';
+import * as AUTH from './auth.js?v=20261225.0255';
+import * as MY from './mythic.js?v=20261225.0255';
+import { boxHtml, infoLine, tapBoxes, shrinkBoxes } from './battle-boxes.js?v=20261225.0255';   // the battle's info boxes
+import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261225.0255';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
+import * as FAC from './factions.js?v=20261225.0255';   // faction points, missions, ranks, best faction and leaderboards (js/factions-data.js)
+import * as COINS from './coin-menu.js?v=20261225.0255';   // the catch screen's coin button and coin list (drawing only; the odds come from catchChance below)
+import * as RM from './rarity-mark.js?v=20261225.0255';   // the rarity badge on items (ITEMS[id].rarity, RARITY in data.js)
+import { fitLandName, watchHud } from './hud.js?v=20261225.0255';   // the map screen's buttons: positions and colours (TUNING.hud in data.js)
+import * as RW from './rewards.js?v=20261225.0255';   // rewards you claim: the notification, Claim all and the reward splash (js/rewards-data.js)
 {
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -972,7 +973,7 @@ async function openChest(c) {
   const gift = EV.giftPiece(c);   // a holiday gift may hold one of its outfit pieces
   const fit = OUT.chestFind(c.land);   // rare outfit piece (OUTFITS in data.js)
   S.stats.chests++; save(); EVO.onItems();
-  const list = Object.entries(got).map(([id, n]) => `<div class="row">${ART.item(ITEMS[id], 40)}<div class="info"><div class="name">${esc(ITEMS[id].name)} × ${n}</div></div></div>`).join('') + eggLootRow(egg) + OUT.chestFindRow(gift, 'In the gift') + OUT.chestFindRow(fit) + SOC.chestGift(c.land);
+  const list = Object.entries(got).map(([id, n]) => `<div class="row">${ART.item(ITEMS[id], 40)}<div class="info"><div class="name">${esc(ITEMS[id].name)} × ${n} ${RM.itemMark(id)}</div></div></div>`).join('') + eggLootRow(egg) + OUT.chestFindRow(gift, 'In the gift') + OUT.chestFindRow(fit) + SOC.chestGift(c.land);
   await modal(`You opened a ${P.name}!`, '', [{ label: 'Nice', value: 1, cls: 'primary' }], `<div style="margin:6px auto">${P.art}</div>${P.note}<div style="text-align:left">${list}</div>`);
   G.busy = false;
 }
@@ -1628,7 +1629,7 @@ function useItemOn(k, u) {
 function itemRow(k, battle) {
   const it = ITEMS[k], n = S.items[k] || 0;
   const can = battle ? ['heal', 'revive', 'escape', 'catch'].includes(it.kind) : ['heal', 'revive', 'teach', 'xp', 'lure', 'incubator', 'evolve', 'amulet'].includes(it.kind) && (it.kind !== 'amulet' || AMU.on());
-  return `<div class="row">${ART.item(it, 42)}<div class="info"><div class="name">${esc(it.name)} <span class="sub">× ${n}</span></div>${it.kind === 'amulet' ? AMU.bagLine(k) : ''}${it.kind === 'catch' ? `<div class="sub"><b>${esc(coinGood(k))}</b></div>` : ''}<div class="sub">${esc(it.desc)}</div></div>${can && n > 0 ? `<button class="btn" data-use="${k}">Use</button>` : ''}</div>`;
+  return `<div class="row">${ART.item(it, 42)}<div class="info"><div class="name">${esc(it.name)} <span class="sub">× ${n}</span> ${RM.itemMark(k)}</div>${it.kind === 'amulet' ? AMU.bagLine(k) : ''}${it.kind === 'catch' ? `<div class="sub"><b>${esc(coinGood(k))}</b></div>` : ''}<div class="sub">${esc(it.desc)}</div></div>${can && n > 0 ? `<button class="btn" data-use="${k}">Use</button>` : ''}</div>`;
 }
 function pickUni(title, ok) {
   return new Promise((res) => {
@@ -1682,7 +1683,7 @@ const showUni = (u, back) => UB.showUni(u, back);
 function showBag() {
   const keys = Object.keys(ITEMS).filter((k) => S.items[k] > 0);
   const groups = [['Coins', ['catch']], ['Healing', ['heal', 'revive']], ['Scrolls', ['teach']], ['Evolution', ['evolve']], ['Amulets', ['amulet']], ['Other', ['xp', 'lure', 'escape', 'berry', 'incubator']]];
-  const body = openSheet('Bag', groups.map(([t, kinds]) => { const ks = keys.filter((k) => kinds.includes(ITEMS[k].kind)); return ks.length ? `<h4>${t}</h4>${ks.map((k) => itemRow(k, false)).join('')}` : ''; }).join('') || '<p class="note">Your bag is empty. Open chests on the map to fill it.</p>');
+  const body = openSheet('Bag', groups.map(([t, kinds]) => { const ks = RM.sortByRarity(keys.filter((k) => kinds.includes(ITEMS[k].kind))); return ks.length ? `<h4>${t}</h4>${ks.map((k) => itemRow(k, false)).join('')}` : ''; }).join('') || '<p class="note">Your bag is empty. Open chests on the map to fill it.</p>');
   body.querySelectorAll('[data-use]').forEach((b) => b.onclick = () => useFromBag(b.dataset.use));
   if (AMU.on()) { const b = document.createElement('button'); b.className = 'btn'; b.id = 'goAmulets'; b.style.cssText = 'display:block;margin:12px auto 0'; b.textContent = 'All amulets'; b.onclick = () => AMU.open(); body.append(b); }
 }

@@ -10,12 +10,13 @@
                        the Bag and read out by screen readers; not on the catch screen.
      ITEMS[id].land    a land coin shows that land's faction emblem (the same
                        picture as the Faction pages: FACTIONS.lands[id].emblem in js/factions-data.js).
-     ITEMS[id].stars   1 to 3 stars for coins without a land (left out: from mult).
+     ITEMS[id].rarity  coins without a land show their rarity badge (the same as in the Bag).
      TUNING.coinMenu   tieWithin (coins this close to the best count as just as
                        good; the most common of them gets the tick), bars.
    Guide: docs/DESIGNER-GUIDE.md "Coins in the catch screen".
    ===================================================================== */
-import { FACTIONS } from './factions-data.js?v=20261225.0254';   // the land emblems (the same pictures the Faction pages draw), data only
+import { FACTIONS } from './factions-data.js?v=20261225.0255';   // the land emblems (the same pictures the Faction pages draw), data only
+import { itemMark } from './rarity-mark.js?v=20261225.0255';   // the same rarity badge as the Bag
 
 /* a land's faction emblem, small, from js/factions-data.js (lands[id].emblem), so it changes when the emblem does */
 function emblem(land, size = 24) {
@@ -34,12 +35,11 @@ export function coinGood(k) {
   return it.mult > 1 ? 'Stronger pull on any Uni' : 'Everyday coin';
 }
 
-/* what a coin is good at, as a symbol: a land coin shows that land's faction emblem, others 1 to 3 stars */
+/* what a coin is good at, as a symbol: a land coin shows that land's faction emblem, others their rarity badge */
 export function coinSymbol(k) {
   const it = ITEMS[k]; if (!it) return '';
   if (it.land) { const e = emblem(it.land, 24); if (e) return e; }
-  const n = it.stars ?? (it.mult >= 2.2 ? 3 : it.mult >= 1.3 ? 2 : 1);
-  return `<span class="cpStars" aria-hidden="true">${'★'.repeat(n)}</span>`;
+  return itemMark(k, { word: false });
 }
 
 /* rank = { list: [{ k, p, mult }], top, best, ties: Set } from the game (or the preview) */

@@ -68,11 +68,11 @@
    colour  : ring colour on the map and label colour in menus
    Roughly: 1 in 200 wild Unis is legendary, 1 in 40 epic, 1 in 11 rare. */
 const RARITY = {
-  common:    { label: "Common",    weight: 62,  catch: 0.36,  flee: 0.07, run: 0.90, lvlBump: 0, xp: 1.0, colour: "#9aa4ad" },
-  uncommon:  { label: "Uncommon",  weight: 26,  catch: 0.26,  flee: 0.10, run: 0.80, lvlBump: 0, xp: 1.2, colour: "#4fbf6a" },
-  rare:      { label: "Rare",      weight: 9,   catch: 0.17,  flee: 0.15, run: 0.70, lvlBump: 1, xp: 1.5, colour: "#3d8ef0" },
-  epic:      { label: "Epic",      weight: 2.5, catch: 0.09,  flee: 0.22, run: 0.55, lvlBump: 2, xp: 2.0, colour: "#a956f0" },
-  legendary: { label: "Legendary", weight: 0.5, catch: 0.045, flee: 0.30, run: 0.45, lvlBump: 3, xp: 3.0, colour: "#f0a020" },
+  common:    { label: "Common", symbol: "●",    weight: 62,  catch: 0.36,  flee: 0.07, run: 0.90, lvlBump: 0, xp: 1.0, colour: "#9aa4ad" },
+  uncommon:  { label: "Uncommon", symbol: "◆",  weight: 26,  catch: 0.26,  flee: 0.10, run: 0.80, lvlBump: 0, xp: 1.2, colour: "#4fbf6a" },
+  rare:      { label: "Rare", symbol: "★",      weight: 9,   catch: 0.17,  flee: 0.15, run: 0.70, lvlBump: 1, xp: 1.5, colour: "#3d8ef0" },
+  epic:      { label: "Epic", symbol: "✦",      weight: 2.5, catch: 0.09,  flee: 0.22, run: 0.55, lvlBump: 2, xp: 2.0, colour: "#a956f0" },
+  legendary: { label: "Legendary", symbol: "♛", weight: 0.5, catch: 0.045, flee: 0.30, run: 0.45, lvlBump: 3, xp: 3.0, colour: "#f0a020" },
 };
 
 /* ---------- Shiny Unis ------------------------------------------------
@@ -577,50 +577,52 @@ const STATUS_MOVES = {
    lure    : calls `amount` extra wild Unis around you
    escape  : guaranteed escape from a battle
    berry   : feed during a catch: catch chance x`mult`, flee chance x`flee`
+   rarity  : common | uncommon | rare | epic | legendary (RARITY above: its colour, symbol and word).
+             Shown in the Bag, the coin list and chests. Only a label: drop odds are set by the loot tables.
+             Missing = common. Evolution items and amulets set theirs in EVOLUTIONS.items and AMULETS.list.
    good    : (coins) what this coin is good at, in a few words. Shown in the Bag (the catch screen shows a
              symbol instead: the land's faction emblem for land coins, stars for the rest). Leave it out and
              the game writes one from mult and land.
-   stars   : (coins without a land) 1 to 3 stars in the catch screen's coin list; left out = from mult
    icon    : coin | potion | feather | scroll | dust | lantern | smoke |
              berry | food | cake  (drawn in art.js)                    */
 const ITEMS = {
-  coin_ancient: { name: "Ancient Coin",    kind: "catch", mult: 1.0, good: "Everyday coin: fine for common Unis and weak ones", icon: "coin", colour: "#c9a04a", desc: "An old gold coin with a spiral sigil. Throw it at a weakened Uni and it pulls them inside." },
-  coin_gilded:  { name: "Gilded Coin",     kind: "catch", mult: 1.6, good: "Stronger pull on any Uni", icon: "coin", colour: "#f0c94a", desc: "A brighter, stronger pull. Better for rare Unis." },
-  coin_summit:  { name: "Summit Coin",     kind: "catch", mult: 2.0, good: "Only for the leader or boss Uni you just beat", icon: "coin", colour: "#9ad8ff", bonusOnly: true, desc: "Given to you after beating a leader or a boss, only to catch its exclusive Uni. Unused ones fade away." },
-  coin_relic:   { name: "Relic Coin",      kind: "catch", mult: 2.6, good: "Strongest pull on any Uni", icon: "coin", colour: "#7fe0d0", desc: "A coin older than the park itself. Very strong pull." },
-  coin_moon:    { name: "Moonsilver Coin", kind: "catch", mult: 1.2, land: "gloom",  landBonus: 2.5, good: "Best on Dark Universe Unis", icon: "coin", colour: "#c8c8e0", desc: "Silver works best on creatures of the night." },
-  coin_scale:   { name: "Scale Coin",      kind: "catch", mult: 1.2, land: "dragon", landBonus: 2.5, good: "Best on Isle of Berk Unis", icon: "coin", colour: "#d5672b", desc: "Pressed from a shed dragon scale. Strong on dragons." },
-  coin_rune:    { name: "Rune Coin",       kind: "catch", mult: 1.2, land: "arcane", landBonus: 2.5, good: "Best on Wizarding World Unis", icon: "coin", colour: "#c24fc8", desc: "Etched with binding runes. Strong on magical beasts." },
-  coin_pixel:   { name: "Pixel Coin",      kind: "catch", mult: 1.2, land: "pixel",  landBonus: 2.5, good: "Best on Super Nintendo World Unis", icon: "coin", colour: "#f6b31b", desc: "Goes 'bling'. Strong on Pixel Peaks Unis." },
-  coin_sun:     { name: "Sun Coin",        kind: "catch", mult: 1.2, land: "hub",    landBonus: 2.5, good: "Best on Celestial Park Unis", icon: "coin", colour: "#ffde6b", desc: "Warm as morning. Strong on mythic Unis." },
+  coin_ancient: { name: "Ancient Coin",    kind: "catch", rarity: "common", mult: 1.0, good: "Everyday coin: fine for common Unis and weak ones", icon: "coin", colour: "#c9a04a", desc: "An old gold coin with a spiral sigil. Throw it at a weakened Uni and it pulls them inside." },
+  coin_gilded:  { name: "Gilded Coin",     kind: "catch", rarity: "uncommon", mult: 1.6, good: "Stronger pull on any Uni", icon: "coin", colour: "#f0c94a", desc: "A brighter, stronger pull. Better for rare Unis." },
+  coin_summit:  { name: "Summit Coin",     kind: "catch", rarity: "legendary", mult: 2.0, good: "Only for the leader or boss Uni you just beat", icon: "coin", colour: "#9ad8ff", bonusOnly: true, desc: "Given to you after beating a leader or a boss, only to catch its exclusive Uni. Unused ones fade away." },
+  coin_relic:   { name: "Relic Coin",      kind: "catch", rarity: "epic", mult: 2.6, good: "Strongest pull on any Uni", icon: "coin", colour: "#7fe0d0", desc: "A coin older than the park itself. Very strong pull." },
+  coin_moon:    { name: "Moonsilver Coin", kind: "catch", rarity: "uncommon", mult: 1.2, land: "gloom",  landBonus: 2.5, good: "Best on Dark Universe Unis", icon: "coin", colour: "#c8c8e0", desc: "Silver works best on creatures of the night." },
+  coin_scale:   { name: "Scale Coin",      kind: "catch", rarity: "uncommon", mult: 1.2, land: "dragon", landBonus: 2.5, good: "Best on Isle of Berk Unis", icon: "coin", colour: "#d5672b", desc: "Pressed from a shed dragon scale. Strong on dragons." },
+  coin_rune:    { name: "Rune Coin",       kind: "catch", rarity: "uncommon", mult: 1.2, land: "arcane", landBonus: 2.5, good: "Best on Wizarding World Unis", icon: "coin", colour: "#c24fc8", desc: "Etched with binding runes. Strong on magical beasts." },
+  coin_pixel:   { name: "Pixel Coin",      kind: "catch", rarity: "uncommon", mult: 1.2, land: "pixel",  landBonus: 2.5, good: "Best on Super Nintendo World Unis", icon: "coin", colour: "#f6b31b", desc: "Goes 'bling'. Strong on Pixel Peaks Unis." },
+  coin_sun:     { name: "Sun Coin",        kind: "catch", rarity: "uncommon", mult: 1.2, land: "hub",    landBonus: 2.5, good: "Best on Celestial Park Unis", icon: "coin", colour: "#ffde6b", desc: "Warm as morning. Strong on mythic Unis." },
 
-  tonic:        { name: "Mend Tonic",      kind: "heal", amount: 30,  icon: "potion", colour: "#ff6f7d", desc: "Restores 30 HP." },
-  elixir:       { name: "Grand Elixir",    kind: "heal", amount: 999, icon: "potion", colour: "#ffd84a", desc: "Fully restores HP." },
-  tea:          { name: "Nightshade Tea",  kind: "heal", amount: 55,  icon: "potion", colour: "#7b5bb0", desc: "A Nightfall brew. Restores 55 HP." },
-  fish:         { name: "Smoked Fish",     kind: "heal", amount: 55,  icon: "food",   colour: "#c98a4a", desc: "Dragons and Unis alike love it. Restores 55 HP." },
-  tart:         { name: "Starberry Tart",  kind: "heal", amount: 55,  icon: "cake",   colour: "#e37ad6", desc: "Fizzes on the tongue. Restores 55 HP." },
-  bouncyberry:  { name: "Bouncy Berry",    kind: "heal", amount: 55,  icon: "berry",  colour: "#ff4f6a", desc: "Boing! Restores 55 HP." },
-  ambrosia:     { name: "Ambrosia",        kind: "heal", amount: 999, icon: "cake",   colour: "#fff2b0", desc: "Food of the gods. Fully restores HP." },
-  feather:      { name: "Rally Feather",   kind: "revive", amount: 0.5, icon: "feather", colour: "#ff9a3c", desc: "Revives a fainted Uni with half HP." },
+  tonic:        { name: "Mend Tonic",      kind: "heal", rarity: "common", amount: 30,  icon: "potion", colour: "#ff6f7d", desc: "Restores 30 HP." },
+  elixir:       { name: "Grand Elixir",    kind: "heal", rarity: "rare", amount: 999, icon: "potion", colour: "#ffd84a", desc: "Fully restores HP." },
+  tea:          { name: "Nightshade Tea",  kind: "heal", rarity: "uncommon", amount: 55,  icon: "potion", colour: "#7b5bb0", desc: "A Nightfall brew. Restores 55 HP." },
+  fish:         { name: "Smoked Fish",     kind: "heal", rarity: "uncommon", amount: 55,  icon: "food",   colour: "#c98a4a", desc: "Dragons and Unis alike love it. Restores 55 HP." },
+  tart:         { name: "Starberry Tart",  kind: "heal", rarity: "uncommon", amount: 55,  icon: "cake",   colour: "#e37ad6", desc: "Fizzes on the tongue. Restores 55 HP." },
+  bouncyberry:  { name: "Bouncy Berry",    kind: "heal", rarity: "uncommon", amount: 55,  icon: "berry",  colour: "#ff4f6a", desc: "Boing! Restores 55 HP." },
+  ambrosia:     { name: "Ambrosia",        kind: "heal", rarity: "rare", amount: 999, icon: "cake",   colour: "#fff2b0", desc: "Food of the gods. Fully restores HP." },
+  feather:      { name: "Rally Feather",   kind: "revive", rarity: "uncommon", amount: 0.5, icon: "feather", colour: "#ff9a3c", desc: "Revives a fainted Uni with half HP." },
 
-  stardust:     { name: "Stardust",        kind: "xp", amount: 100, icon: "dust",    colour: "#bfe3ff", desc: "Gives a Uni 100 XP." },   // 60 -> 100: about half a level at level 10, a tenth at level 20
-  lure:         { name: "Lantern Lure",    kind: "lure", amount: 3, icon: "lantern", colour: "#ffb347", desc: "Calls 3 wild Unis from the land you're standing in." },
-  smoke:        { name: "Fog Bomb",        kind: "escape", icon: "smoke",  colour: "#9aa4ad", desc: "Escape any wild battle." },
-  berry:        { name: "Calm Berry",      kind: "berry", mult: 1.5, flee: 0.5, icon: "berry", colour: "#6fd06f", desc: "Feed it during a catch: easier to catch, less likely to flee." },
+  stardust:     { name: "Stardust",        kind: "xp", rarity: "uncommon", amount: 100, icon: "dust",    colour: "#bfe3ff", desc: "Gives a Uni 100 XP." },   // 60 -> 100: about half a level at level 10, a tenth at level 20
+  lure:         { name: "Lantern Lure",    kind: "lure", rarity: "uncommon", amount: 3, icon: "lantern", colour: "#ffb347", desc: "Calls 3 wild Unis from the land you're standing in." },
+  smoke:        { name: "Fog Bomb",        kind: "escape", rarity: "common", icon: "smoke",  colour: "#9aa4ad", desc: "Escape any wild battle." },
+  berry:        { name: "Calm Berry",      kind: "berry", rarity: "common", mult: 1.5, flee: 0.5, icon: "berry", colour: "#6fd06f", desc: "Feed it during a catch: easier to catch, less likely to flee." },
 
-  scroll_dread:    { name: "Scroll: Dread Pulse",  kind: "teach", move: "dreadpulse", icon: "scroll", colour: "#5b3a8c", desc: "Teaches Dread Pulse to a Shadow Uni." },
-  scroll_inferno:  { name: "Scroll: Inferno Roar", kind: "teach", move: "inferno",    icon: "scroll", colour: "#e8562a", desc: "Teaches Inferno Roar to a Fire Uni." },
-  scroll_lullaby:  { name: "Scroll: Lullaby",      kind: "teach", move: "lullaby",     icon: "scroll", colour: "#6a7ab0", desc: "Teaches Lullaby (puts the foe to sleep) to any Uni." },
-  scroll_spores:   { name: "Scroll: Toxic Spores", kind: "teach", move: "toxicspores", icon: "scroll", colour: "#9a4fd0", desc: "Teaches Toxic Spores (poisons the foe) to any Uni." },
-  scroll_cinder:   { name: "Scroll: Cinder Spit",  kind: "teach", move: "cinderspit",  icon: "scroll", colour: "#e8642a", desc: "Teaches Cinder Spit (burns the foe) to any Uni." },
-  scroll_static:   { name: "Scroll: Static Fuzz",  kind: "teach", move: "staticfuzz",  icon: "scroll", colour: "#d4b020", desc: "Teaches Static Fuzz (paralyses the foe) to any Uni." },
-  scroll_cyclone:  { name: "Scroll: Cyclone",      kind: "teach", move: "cyclone",    icon: "scroll", colour: "#7fc8c8", desc: "Teaches Cyclone to a Wind Uni." },
-  scroll_rune:     { name: "Scroll: Rune Storm",   kind: "teach", move: "runestorm",  icon: "scroll", colour: "#c24fc8", desc: "Teaches Rune Storm to an Arcane Uni." },
-  scroll_bloom:    { name: "Scroll: Bloom Burst",  kind: "teach", move: "bloomburst", icon: "scroll", colour: "#3fa34d", desc: "Teaches Bloom Burst to a Nature Uni." },
-  scroll_glitch:   { name: "Scroll: Mega Glitch",  kind: "teach", move: "megaglitch", icon: "scroll", colour: "#f0b400", desc: "Teaches Mega Glitch to a Pixel Uni." },
-  scroll_sunflare: { name: "Scroll: Sun Flare",    kind: "teach", move: "sunflare",   icon: "scroll", colour: "#e8c35a", desc: "Teaches Sun Flare to a Divine Uni." },
-  scroll_blessing: { name: "Scroll: Blessing",     kind: "teach", move: "blessing",   icon: "scroll", colour: "#fff2b0", desc: "Teaches Blessing to any Uni." },
-  scroll_fang:     { name: "Scroll: Fang Frenzy",  kind: "teach", move: "fangfrenzy", icon: "scroll", colour: "#a3826a", desc: "Teaches Fang Frenzy to any Uni." },
+  scroll_dread:    { name: "Scroll: Dread Pulse",  kind: "teach", rarity: "rare", move: "dreadpulse", icon: "scroll", colour: "#5b3a8c", desc: "Teaches Dread Pulse to a Shadow Uni." },
+  scroll_inferno:  { name: "Scroll: Inferno Roar", kind: "teach", rarity: "rare", move: "inferno",    icon: "scroll", colour: "#e8562a", desc: "Teaches Inferno Roar to a Fire Uni." },
+  scroll_lullaby:  { name: "Scroll: Lullaby",      kind: "teach", rarity: "rare", move: "lullaby",     icon: "scroll", colour: "#6a7ab0", desc: "Teaches Lullaby (puts the foe to sleep) to any Uni." },
+  scroll_spores:   { name: "Scroll: Toxic Spores", kind: "teach", rarity: "rare", move: "toxicspores", icon: "scroll", colour: "#9a4fd0", desc: "Teaches Toxic Spores (poisons the foe) to any Uni." },
+  scroll_cinder:   { name: "Scroll: Cinder Spit",  kind: "teach", rarity: "rare", move: "cinderspit",  icon: "scroll", colour: "#e8642a", desc: "Teaches Cinder Spit (burns the foe) to any Uni." },
+  scroll_static:   { name: "Scroll: Static Fuzz",  kind: "teach", rarity: "rare", move: "staticfuzz",  icon: "scroll", colour: "#d4b020", desc: "Teaches Static Fuzz (paralyses the foe) to any Uni." },
+  scroll_cyclone:  { name: "Scroll: Cyclone",      kind: "teach", rarity: "rare", move: "cyclone",    icon: "scroll", colour: "#7fc8c8", desc: "Teaches Cyclone to a Wind Uni." },
+  scroll_rune:     { name: "Scroll: Rune Storm",   kind: "teach", rarity: "rare", move: "runestorm",  icon: "scroll", colour: "#c24fc8", desc: "Teaches Rune Storm to an Arcane Uni." },
+  scroll_bloom:    { name: "Scroll: Bloom Burst",  kind: "teach", rarity: "rare", move: "bloomburst", icon: "scroll", colour: "#3fa34d", desc: "Teaches Bloom Burst to a Nature Uni." },
+  scroll_glitch:   { name: "Scroll: Mega Glitch",  kind: "teach", rarity: "rare", move: "megaglitch", icon: "scroll", colour: "#f0b400", desc: "Teaches Mega Glitch to a Pixel Uni." },
+  scroll_sunflare: { name: "Scroll: Sun Flare",    kind: "teach", rarity: "rare", move: "sunflare",   icon: "scroll", colour: "#e8c35a", desc: "Teaches Sun Flare to a Divine Uni." },
+  scroll_blessing: { name: "Scroll: Blessing",     kind: "teach", rarity: "rare", move: "blessing",   icon: "scroll", colour: "#fff2b0", desc: "Teaches Blessing to any Uni." },
+  scroll_fang:     { name: "Scroll: Fang Frenzy",  kind: "teach", rarity: "uncommon", move: "fangfrenzy", icon: "scroll", colour: "#a3826a", desc: "Teaches Fang Frenzy to any Uni." },
 };
 
 /* Items every new player starts with. 40 coins (was 15) carry a new player
@@ -1268,7 +1270,7 @@ const EGGS = {
   maxEggs: 9,               // eggs you can hold (incubating or not)
   maxIncubators: 4,         // the free one + spares in use at once
   incubatorItem: {          // the "spare incubator" item (added to ITEMS below)
-    id: "incubator", name: "Spare Incubator", kind: "incubator", icon: "incubator", colour: "#4fc0e8",
+    id: "incubator", name: "Spare Incubator", kind: "incubator", rarity: "rare", icon: "incubator", colour: "#4fc0e8",
     uses: 3,                // eggs it hatches before it breaks
     speed: 1,               // walking counts x this much for its egg (1.5 = hatches 50% faster)
     desc: "Holds one more egg while it hatches. Breaks after 3 eggs.",
@@ -2154,12 +2156,12 @@ const EVOLUTIONS = {
      land = whose chests hold it ("any" = every land); chestWeight is the
      loot-table weight (a land's table adds up to ~92, ~1.5 rolls a chest) */
   items: {
-    evo_moon:  { name: "Moonshard",    land: "gloom",  chestWeight: 2.5, icon: "stone", colour: "#b8c0ff", desc: "A sliver of the midnight moon. Some Dark Universe Unis need one to evolve." },
-    evo_ember: { name: "Dragon Ember", land: "dragon", chestWeight: 2.5, icon: "stone", colour: "#ff7a2a", desc: "Still warm from a dragon's hearth. Some Isle of Berk Unis need one to evolve." },
-    evo_rune:  { name: "Elder Rune",   land: "arcane", chestWeight: 2.5, icon: "stone", colour: "#d86af0", desc: "Carved before the castle was built. Some Wizarding World Unis need one to evolve." },
-    evo_chip:  { name: "Turbo Chip",   land: "pixel",  chestWeight: 2.5, icon: "stone", colour: "#3af0a0", desc: "Blinks like a high score. Some Super Nintendo World Unis need one to evolve." },
-    evo_star:  { name: "Star Prism",   land: "hub",    chestWeight: 2.5, icon: "stone", colour: "#ffe14a", desc: "Holds a little starlight. Some Celestial Park Unis need one to evolve." },
-    evo_relic: { name: "Apex Relic",   land: "any",    chestWeight: 0.5, icon: "relic", colour: "#7fe0d0", desc: "Very rare. The final form of every Epic and Legendary Uni needs one." },
+    evo_moon:  { name: "Moonshard", rarity: "rare",    land: "gloom",  chestWeight: 2.5, icon: "stone", colour: "#b8c0ff", desc: "A sliver of the midnight moon. Some Dark Universe Unis need one to evolve." },
+    evo_ember: { name: "Dragon Ember", rarity: "rare", land: "dragon", chestWeight: 2.5, icon: "stone", colour: "#ff7a2a", desc: "Still warm from a dragon's hearth. Some Isle of Berk Unis need one to evolve." },
+    evo_rune:  { name: "Elder Rune", rarity: "rare",   land: "arcane", chestWeight: 2.5, icon: "stone", colour: "#d86af0", desc: "Carved before the castle was built. Some Wizarding World Unis need one to evolve." },
+    evo_chip:  { name: "Turbo Chip", rarity: "rare",   land: "pixel",  chestWeight: 2.5, icon: "stone", colour: "#3af0a0", desc: "Blinks like a high score. Some Super Nintendo World Unis need one to evolve." },
+    evo_star:  { name: "Star Prism", rarity: "rare",   land: "hub",    chestWeight: 2.5, icon: "stone", colour: "#ffe14a", desc: "Holds a little starlight. Some Celestial Park Unis need one to evolve." },
+    evo_relic: { name: "Apex Relic", rarity: "legendary",   land: "any",    chestWeight: 0.5, icon: "relic", colour: "#7fe0d0", desc: "Very rare. The final form of every Epic and Legendary Uni needs one." },
   },
   /* the strongest move of each type, learned by final forms */
   ultimateMoves: {
@@ -2373,7 +2375,7 @@ function buildEvolutions(list, lines, classic) {
 
   /* items + chest loot */
   for (const [id, it] of Object.entries(E.items)) {
-    ITEMS[id] = { name: it.name, kind: "evolve", icon: it.icon || "stone", colour: it.colour, desc: it.desc };
+    ITEMS[id] = { name: it.name, kind: "evolve", rarity: it.rarity || "rare", icon: it.icon || "stone", colour: it.colour, desc: it.desc };
     for (const [lid, L] of Object.entries(LANDS)) if (L.chest && (it.land === "any" || it.land === lid) && it.chestWeight > 0 && !L.chest.loot.some((r) => r[0] === id)) L.chest.loot.push([id, it.chestWeight, 1, 1]);
   }
   /* ultimate moves */
@@ -3366,57 +3368,57 @@ const AMULETS = {
 
   list: [
     /* ----- one per land: everything that lives there ----- */
-    { id: "amu_gloom",  name: "Midnight Manor Amulet",  land: "gloom",  colour: "#9b7bd0", minutes: 45, attracts: { lands: ["gloom"] },
+    { id: "amu_gloom",  name: "Midnight Manor Amulet",  land: "gloom",  colour: "#9b7bd0", rarity: "epic", minutes: 45, attracts: { lands: ["gloom"] },
       art: { frame: "gothic", motif: "bat", metal: "#b9b4cf", gem: "#4a2f7a" }, from: { chest: { gloom: 3 }, any: 1 },
       desc: "Cold to the touch, even in July. The monsters of the Dark Universe take it for an invitation." },
-    { id: "amu_dragon", name: "Longship Amulet",        land: "dragon", colour: "#ff8a3a", minutes: 45, attracts: { lands: ["dragon"] },
+    { id: "amu_dragon", name: "Longship Amulet",        land: "dragon", colour: "#ff8a3a", rarity: "epic", minutes: 45, attracts: { lands: ["dragon"] },
       art: { frame: "norse", motif: "longship", metal: "#c98a4a", gem: "#2b6a9a" }, from: { chest: { dragon: 3 }, any: 1 },
       desc: "Cast from an old ship's nail. Hold it to the wind and the Unis of the Isle of Berk come to look." },
-    { id: "amu_arcane", name: "Open Spellbook Amulet",  land: "arcane", colour: "#e07af0", minutes: 45, attracts: { lands: ["arcane"] },
+    { id: "amu_arcane", name: "Open Spellbook Amulet",  land: "arcane", colour: "#e07af0", rarity: "epic", minutes: 45, attracts: { lands: ["arcane"] },
       art: { frame: "wizard", motif: "book", metal: "#e2c262", gem: "#5a2f8e" }, from: { chest: { arcane: 3 }, any: 1 },
       desc: "The tiny book inside turns its own pages. Unis of the Wizarding World lean in to read along." },
-    { id: "amu_pixel",  name: "Bonus Round Amulet",     land: "pixel",  colour: "#3ad0f6", minutes: 45, attracts: { lands: ["pixel"] },
+    { id: "amu_pixel",  name: "Bonus Round Amulet",     land: "pixel",  colour: "#3ad0f6", rarity: "epic", minutes: 45, attracts: { lands: ["pixel"] },
       art: { frame: "block", motif: "joystick", metal: "#f0b400", gem: "#1a6ad8" }, from: { chest: { pixel: 3 }, any: 1 },
       desc: "Press the button and somewhere a jingle plays. Unis of Super Nintendo World never miss a bonus round." },
-    { id: "amu_hub",    name: "Star Atlas Amulet",      land: "hub",    colour: "#ffe07a", minutes: 45, attracts: { lands: ["hub"] },
+    { id: "amu_hub",    name: "Star Atlas Amulet",      land: "hub",    colour: "#ffe07a", rarity: "epic", minutes: 45, attracts: { lands: ["hub"] },
       art: { frame: "sun", motif: "planet", metal: "#f0d27a", gem: "#1d2a6a" }, from: { chest: { hub: 3 }, any: 1 },
       desc: "A whole night sky on a chain. The gods and heroes of Celestial Park follow it home." },
 
     /* ----- one per type: that type from every land. Each is found in the land that suits it ----- */
-    { id: "amu_shadow", name: "Raven's Eye Amulet",     land: "gloom",  colour: "#8a5ae0", attracts: { types: ["shadow"] },
+    { id: "amu_shadow", name: "Raven's Eye Amulet",     land: "gloom",  colour: "#8a5ae0", rarity: "rare", attracts: { types: ["shadow"] },
       art: { frame: "gothic", motif: "eye", metal: "#8f8aa8", gem: "#2a1840" }, from: { chest: { gloom: 2 }, any: 1 },
       desc: "It only blinks when you're not looking. Shadow Unis blink back." },
-    { id: "amu_beast",  name: "Moonfang Amulet",        land: "gloom",  colour: "#c9a27a", attracts: { types: ["beast"] },
+    { id: "amu_beast",  name: "Moonfang Amulet",        land: "gloom",  colour: "#c9a27a", rarity: "rare", attracts: { types: ["beast"] },
       art: { frame: "gothic", motif: "paw", metal: "#c9a27a", gem: "#5a3a2a" }, from: { chest: { gloom: 2 }, any: 1 },
       desc: "Smells faintly of wet fur. One whiff and Beast Unis come bounding over." },
-    { id: "amu_fire",   name: "Emberheart Amulet",      land: "dragon", colour: "#ff6a2a", attracts: { types: ["fire"] },
+    { id: "amu_fire",   name: "Emberheart Amulet",      land: "dragon", colour: "#ff6a2a", rarity: "rare", attracts: { types: ["fire"] },
       art: { frame: "norse", motif: "flame", metal: "#d8a04a", gem: "#7a1f10" }, from: { chest: { dragon: 2 }, any: 1 },
       desc: "A coal that never went out. Fire Unis gather round it to get warm." },
-    { id: "amu_water",  name: "Tidecaller Amulet",      land: "dragon", colour: "#3aa0ff", attracts: { types: ["water"] },
+    { id: "amu_water",  name: "Tidecaller Amulet",      land: "dragon", colour: "#3aa0ff", rarity: "rare", attracts: { types: ["water"] },
       art: { frame: "norse", motif: "wave", metal: "#a8c4d0", gem: "#0f4a8a" }, from: { chest: { dragon: 2 }, any: 1 },
       desc: "Hold it to your ear and you hear the harbour. Water Unis hear it from much farther away." },
-    { id: "amu_arcana", name: "Runestar Amulet",        land: "arcane", colour: "#d86af0", attracts: { types: ["arcane"] },
+    { id: "amu_arcana", name: "Runestar Amulet",        land: "arcane", colour: "#d86af0", rarity: "rare", attracts: { types: ["arcane"] },
       art: { frame: "wizard", motif: "runestar", metal: "#d8c0f0", gem: "#7a1f9a" }, from: { chest: { arcane: 2 }, any: 1 },
       desc: "The star turns by itself when magic is near. With this on, magic is always near." },
-    { id: "amu_nature", name: "Greenwood Amulet",       land: "arcane", colour: "#5fd06a", attracts: { types: ["nature"] },
+    { id: "amu_nature", name: "Greenwood Amulet",       land: "arcane", colour: "#5fd06a", rarity: "rare", attracts: { types: ["nature"] },
       art: { frame: "wizard", motif: "leaf", metal: "#c8b070", gem: "#1f5a34" }, from: { chest: { arcane: 2 }, any: 1 },
       desc: "The sprout inside grows a new leaf every spring. Nature Unis come to help it along." },
-    { id: "amu_bits",   name: "Eight-Bit Amulet",       land: "pixel",  colour: "#ffd23a", attracts: { types: ["pixel"] },
+    { id: "amu_bits",   name: "Eight-Bit Amulet",       land: "pixel",  colour: "#ffd23a", rarity: "rare", attracts: { types: ["pixel"] },
       art: { frame: "block", motif: "pixelgem", metal: "#5a6ae0", gem: "#1e1a3a" }, from: { chest: { pixel: 2 }, any: 1 },
       desc: "Up close it's only squares. Pixel Unis think it's the most lifelike thing they've ever seen." },
-    { id: "amu_earth",  name: "Bedrock Amulet",         land: "pixel",  colour: "#c08a4a", attracts: { types: ["earth"] },
+    { id: "amu_earth",  name: "Bedrock Amulet",         land: "pixel",  colour: "#c08a4a", rarity: "rare", attracts: { types: ["earth"] },
       art: { frame: "block", motif: "mountain", metal: "#b08a5a", gem: "#5a4030" }, from: { chest: { pixel: 2 }, any: 1 },
       desc: "Heavier than it looks. Earth Unis feel it through the ground and come to see." },
-    { id: "amu_divine", name: "Daybreak Amulet",        land: "hub",    colour: "#ffd84a", attracts: { types: ["divine"] },
+    { id: "amu_divine", name: "Daybreak Amulet",        land: "hub",    colour: "#ffd84a", rarity: "rare", attracts: { types: ["divine"] },
       art: { frame: "sun", motif: "sunface", metal: "#ffd35a", gem: "#a85a10" }, from: { chest: { hub: 2 }, any: 1 },
       desc: "Always a little warm, as if it had just been in the sun. Divine Unis bow to it, politely." },
-    { id: "amu_wind",   name: "Zephyr Amulet",          land: "hub",    colour: "#7fe0d8", attracts: { types: ["wind"] },
+    { id: "amu_wind",   name: "Zephyr Amulet",          land: "hub",    colour: "#7fe0d8", rarity: "rare", attracts: { types: ["wind"] },
       art: { frame: "sun", motif: "wind", metal: "#d0e8e8", gem: "#1f6a78" }, from: { chest: { hub: 2 }, any: 1 },
       desc: "It hums when the breeze picks up. Wind Unis ride that hum all the way to you." },
   ],
 };
 /* amulets are items too: they live in the bag like everything else (kind "amulet") */
-for (const a of AMULETS.list) ITEMS[a.id] = { name: a.name, kind: "amulet", icon: "amulet", colour: a.colour, art: a.art, desc: a.desc };
+for (const a of AMULETS.list) ITEMS[a.id] = { name: a.name, kind: "amulet", rarity: a.rarity || "rare", icon: "amulet", colour: a.colour, art: a.art, desc: a.desc };
 SOUND.sfx.amulet = [{ instr: "celesta", note: 76, dur: 0.4, vol: 0.35 }, { at: 0.12, instr: "celesta", note: 83, dur: 0.4, vol: 0.35 }, { at: 0.24, instr: "bell", note: 88, dur: 0.9, vol: 0.35 }, { wave: "sine", from: 220, to: 880, dur: 0.9, vol: 0.12, attack: 0.3 }];
 SOUND.sfx.amuletEnd = [{ instr: "celesta", note: 83, dur: 0.3, vol: 0.25 }, { at: 0.15, instr: "celesta", note: 76, dur: 0.6, vol: 0.25 }];
 

@@ -196,11 +196,18 @@ A round ⚔ button sits on the map's bottom right, above any card at the bottom.
 - **Preview: open `rewards.html`** next to the game: the notification, the menus and the splash, light and dark, on three phone sizes, with working buttons.
 - To pay one kind straight away again, set `auto: true` on its line in `sources`.
 
+## Item rarity
+- Every item has a rarity, shown as a badge in its rarity's colour with a symbol and a word: ● Common, ◆ Uncommon, ★ Rare, ✦ Epic, ♛ Legendary. It shows in the Bag (each group sorted common first), in the catch screen's coin list (symbol only, for coins without a land) and in the list of what a chest gave you.
+- **Set an item's rarity:** `rarity: "rare"` on the item in `ITEMS` (js/data.js). Evolution items set it in `EVOLUTIONS.items`, amulets in `AMULETS.list`, the spare incubator in `EGGS.incubatorItem`. Missing means common.
+- **Colours, symbols and words** are the tiers in `RARITY` (`colour`, `symbol`, `label`), the same tiers the Unis use.
+- It's only a label: how often an item drops is set by the loot tables (chests, leaders, bosses, events), not by its rarity.
+- **Show it somewhere new:** `import * as RM from './rarity-mark.js'`, then `RM.itemMark(id)` for the badge, `RM.itemMark(id, { word: false })` for the symbol only, `RM.sortByRarity(ids)` to sort. Code: js/rarity-mark.js.
+
 ## Coins in the catch screen
 - **Coin button** (bottom right): the coin's colour, short name, how many you have, and one mark: ✓ your best coin for this Uni, = a commoner coin does just as well (save this one), ↑ a better coin is in your bag. No mark when you only have one kind.
-- **Coin list** (tap the button): one row per coin, best chance first. Each row shows what the coin is good at as a symbol (a land coin shows that land's faction emblem, the same picture as the Faction pages, so it changes when the emblem does; other coins show 1 to 3 stars), the coin and count, and its chance for this Uni as a bar. The best row has a green edge and a ✓. Tap a row to hold that coin.
+- **Coin list** (tap the button): one row per coin, best chance first. Each row shows what the coin is good at as a symbol (a land coin shows that land's faction emblem, the same picture as the Faction pages, so it changes when the emblem does; other coins show their rarity badge, the same one as in the Bag), the coin and count, and its chance for this Uni as a bar. The best row has a green edge and a ✓. Tap a row to hold that coin.
 - The chances come from the game's own catch math (`catchChance()` in js/game.js): land coins, the Uni's health, sleep or freeze, berries, events and holiday Unis all count.
-- **Words:** what a coin is good at, in words, is the `good` text on each coin in `ITEMS` (js/data.js). It shows in the Bag, and screen readers read it in the list. `stars` sets a coin's stars (otherwise from `mult`).
+- **Words:** what a coin is good at, in words, is the `good` text on each coin in `ITEMS` (js/data.js). It shows in the Bag, and screen readers read it in the list.
 - **Settings:** `TUNING.coinMenu.tieWithin` (0.01): coins this close to the best chance count as just as good, and the most common of them gets the ✓. `bars: false` shows Easy/Medium/Hard words instead of bars.
 - **Preview:** open `coins.html` on the website (for example `coins.html?land=gloom`) to see the button and list with the game's real code and styles, without a battle. Drawing code: js/coin-menu.js.
 

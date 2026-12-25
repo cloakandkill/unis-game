@@ -42,6 +42,7 @@ const PATCH_NOTES = [];
 const patchNote = (n) => { PATCH_NOTES.push(n); };
 
 /* ---------- NEWEST NOTES GO HERE (one line each, newest at the top) ---------- */
+patchNote({ id: "item_rarity", day: "2026-12-25", kind: "new", title: "Item rarities", text: "Every item in your Bag now shows how rare it is, from Common to Legendary, with its own colour and symbol. Chests show it too, and the Bag lists common items first." });
 patchNote({ id: "dex_tidy_rows", day: "2026-12-24", kind: "better", title: "A tidier Unidex", text: "Each land is now one clean list that ends with its Mythical. Leader Unis and group bosses share the row just above it." });
 patchNote({ id: "claim_rewards", day: "2026-12-24", kind: "new", title: "Claim your rewards", text: "Finished daily quests, faction missions, ranks, event tasks and outfit challenges now wait for you. A notification shows you where, and Claim all opens everything in one big reveal. Nothing expires." });
 patchNote({ id: "mythical_cards", day: "2026-12-24", kind: "better", title: "Mythicals shine again", text: "Each Mythical has its own glowing card in the Unidex, even before you meet it, and a new Mythicals button takes you there. They shine in the Unibox and on their pages too, and shiny ones most of all." });
