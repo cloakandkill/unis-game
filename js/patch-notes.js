@@ -2,6 +2,7 @@
    EPIC: PATCH NOTES (Menu > News, and the "What's new" pop-up after an update)
 
    TO ADD A NOTE: copy this line, paste it right under "NEWEST NOTES GO HERE", change the words:
+patchNote({ id: "friend_profiles", day: "2026-12-25", kind: "new", title: "Visit your friends' profiles", text: "Tap a friend in Social to see their explorer and buddy in 3D. Turn them, tap them to say hi, and see the buddy's hearts, your friendship and their stats." });
 
 patchNote({ id: "shorter_eggs", day: "2026-12-26", kind: "better", title: "Eggs hatch sooner", text: "Small eggs now hatch after half a kilometre of walking." });
 

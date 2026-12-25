@@ -8,7 +8,7 @@ Code: `js/auth.js` (sign-in), `js/social.js` (friends, search, chat, gifts, near
 
 - **Sign in** with Google, with an email and password (sign up, sign in, "Forgot password" sends a reset email), or **play as guest**. A guest can add Google or an email later from Menu > Account and keeps the same explorer. If that Google account or email already has a game, the game switches to it and asks which save to keep.
 - **Social** (the old Friends button) has five tabs:
-  - **Friends**: your card and friend code (Share button), the Nearby switch, gifts left to send, and your friends sorted by online / nearby / friendship. Each card shows the trainer portrait, hearts and level bar, last seen, the last message, unread count and any gift waiting. Tap a friend for their profile: stats, your battle record against them, friendship perks, and Chat / Battle / Trade / Send gift / Remove / Block.
+  - **Friends**: your card and friend code (Share button), the Nearby switch, gifts left to send, and your friends sorted by online / nearby / friendship. Each card shows the trainer portrait, hearts and level bar, last seen, the last message, unread count and any gift waiting. Tap a friend for their profile: their explorer and buddy in 3D, the buddy's level, power and hearts, your friendship, their stats, and Chat / Battle / Trade / Gift / Remove / Block ([PROFILES.md](PROFILES.md)).
   - **Requests**: people who asked to be your friend (Accept, Decline, Block) and the requests you sent (Cancel).
   - **Chats**: conversations, newest first, with unread counts. A chat has day separators, timestamps, original stickers, emotes, "Load earlier messages", and quick Battle / Trade / Gift buttons.
   - **Battle & Trade**: challenges for you, your challenges, the battle you're in, trade offers both ways, and the battle and trade history.
@@ -47,7 +47,7 @@ When both friends' squares are fresh and the same (or touching, `adjacentCounts`
 A nearby friend (both have Nearby on, squares the same or touching) also **stands on your map**, on the park map and on the real-world map: their explorer in their outfit, their buddy Uni beside them, a soft ring in their land's colour and `≈ Name` above them. The `≈` means the spot is approximate.
 
 - Only their square is known, so the game picks a **made-up spot inside their square** from their id and the square. It stays put while they stay in that square, and it is never closer to your own explorer than `mapGapMetres` (30 m); if you walk up to it, they glide aside.
-- **Tap them** to open their friend card in Social.
+- **Tap them** to open their profile in Social ([PROFILES.md](PROFILES.md)).
 - They disappear when their square expires (`ttlMinutes`), when either of you turns Nearby off, or when you unfriend or block them. The list is checked every `mapRefreshSeconds` (2 s).
 - Settings, all in `SOCIAL.nearby` in `js/data.js`: `showOnMap` (false hides them; the Nearby badge still works), `mapMax` (most friends drawn at once, 8; same-square friends first), `mapGapMetres`, `mapRefreshSeconds`.
 - Code: `nearbyFriends()` and `openFriend()` in `js/social.js`; `friendsOnMap()` in `js/game.js` picks the spots; the 3D figure is drawn in `WorldView.sync` (`js/scenes.js`, "nearby friends"). Their look comes from their public card and is cleaned (`OUT.cleanLook`) before it's drawn.

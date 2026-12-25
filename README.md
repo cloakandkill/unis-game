@@ -34,6 +34,7 @@ Nearly everything a designer would tune lives in **`js/data.js`**, with notes be
 | [docs/EGGS.md](docs/EGGS.md) | Breeding, egg sizes, incubators, walking |
 | [docs/EVOLUTIONS.md](docs/EVOLUTIONS.md) | Evolution lines, levels, items, time of day, the full table |
 | [docs/AMULETS.md](docs/AMULETS.md) | Amulets that call Unis of a land or type: adding one, how long and how strong, where they're found, their pictures, seasonal ones |
+| [docs/PROFILES.md](docs/PROFILES.md) | Friend profiles: what shows when you tap a friend, in which order, the 3D picture and the words (js/profile-data.js, preview: profile.html) |
 | [docs/BUDDY.md](docs/BUDDY.md) | Buddy bond: heart levels, perks, treats, gifts, tricks and how a buddy moves (js/buddy-data.js, preview: buddy.html) |
 | [docs/OUTFITS.md](docs/OUTFITS.md) | Adding clothes, accessories and challenges |
 | [docs/UNIDEX.md](docs/UNIDEX.md) | The Unidex: every form's entry, order and what counts as caught |

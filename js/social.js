@@ -14,10 +14,11 @@
    game.js calls: init(ctx), start(db, uid), publish(), open(tab),
    onGps(lat, lon), chestGift(land), busy(), stop()
    ===================================================================== */
-import * as OUT from './outfits.js?v=20261225.0603';
-import * as PVP from './pvp.js?v=20261225.0603';
-import { word as FNW } from './finder.js?v=20261225.0603';   // the words of the page where you pick a Uni to trade
-import * as EVO from './evolve.js?v=20261225.0603';   // the classic first form in trades and player cards
+import * as OUT from './outfits.js?v=20261225.0612';
+import * as PVP from './pvp.js?v=20261225.0612';
+import { word as FNW } from './finder.js?v=20261225.0612';   // the words of the page where you pick a Uni to trade
+import * as PF from './profile.js?v=20261225.0612';   // the page of a friend, with them and their buddy in 3D (docs/PROFILES.md)
+import * as EVO from './evolve.js?v=20261225.0612';   // the classic first form in trades and player cards
 
 const D = typeof SOCIAL !== 'undefined' ? SOCIAL : null;
 const $ = (s, el = document) => el.querySelector(s);
@@ -30,7 +31,7 @@ const SPECIES = () => SP || (SP = Object.fromEntries((typeof ALL_UNIS !== 'undef
 
 let X = null, DB = null, UID = null;
 const F = { tradeQ: [], tradePopping: false,
-  pairs: {}, pairsLive: false, cards: {}, cardAt: {}, cardLoading: new Set(),
+  pairs: {}, pairsLive: false, cards: {}, cardAt: {}, cardLoading: new Set(), boards: {},
   trades: {}, tradeSides: { from: {}, to: {} }, tradeLive: { from: false, to: false },
   battles: {}, blocks: [], subs: [], started: false, lastCard: '', lastCardAt: 0,
   pend: {}, pendTimer: null, chat: null, ui: { tab: 'friends', view: null }, search: { q: '', res: null, busy: false, err: '' },
@@ -92,7 +93,7 @@ export function publish(force = false) {
   const name = String(s.name || 'Explorer').slice(0, 14);
   const card = { name, nl: name.toLowerCase(), faction: String(s.faction).slice(0, 12), code: String(s.code || '').slice(0, 6), level: clamp(Math.max(1, ...s.unis.map((u) => u.lvl | 0)), 1, 100),
     caught: Math.max(0, s.stats?.caught | 0), dex: EVO.foundCount(s), pvp: Math.max(0, soc().pvpWins | 0),
-    buddy: b ? EVO.pack({ sid: b.sid, shiny: !!b.shiny, lvl: b.lvl }) : null, look: OUT.publicLook(), v: 2 };
+    buddy: PF.packBuddy(b, { power: b && X.power(b), rank: s.fac?.rank?.[s.faction] }), look: OUT.publicLook(), v: 2 };
   if (card.code.length !== 6) return;
   const key = JSON.stringify(card), due = Date.now() - F.lastCardAt > (D.heartbeatMinutes || 4) * 60000 - 5000;
   if (key === F.lastCard && !(force && due)) return;
@@ -120,7 +121,7 @@ async function loadCards(ids, force = false) {
 }
 const card = (id) => F.cards[id] || null;
 const nameOf = (id) => card(id)?.name || (F.cardAt[id] ? 'A player' : '...');
-const landOf = (p) => (p && LANDS[p.faction]) || null;
+const landOf = (p) => (p && Object.prototype.hasOwnProperty.call(LANDS, p.faction) && LANDS[p.faction]) || null;
 function portrait(id, size = 56, p = card(id)) {
   const col = landOf(p)?.colour || '#9aa4ad';
   return `<span class="socPort" style="--pc:${col}">${OUT.avatarSvg(p ? p.look || {} : null, col, size)}${onlineOf(p) === 'on' ? '<i class="socOn"></i>' : ''}</span>`;
@@ -689,6 +690,7 @@ export function refresh() { if (isOpen()) render(true); badge(); }
 /* whose guard or flag it is on a landmark (js/takeovers.js): the public card of any player, once it has been fetched */
 export const isFriend = (id) => friendsList().includes(id), playerCard = (id) => card(id);
 export async function loadPlayers(ids) { const need = ids.filter((id) => !card(id)); if (!need.length) return 0; await loadCards(need); return need.filter((id) => card(id)).length; }
+export const mapRests = () => PF.covers();   // a friend's 3D page is open: the map behind it doesn't need drawing (js/game.js)
 export const socialOpen = () => isOpen();   // auto battle waits while a trade is open here
 function setView(v, extra) { F.ui.view = v; F.ui.arg = extra; if (v !== 'chat') { closeChatListener(); F.chat = null; } render(); }
 function render(soft = false) {
@@ -702,7 +704,7 @@ function render(soft = false) {
   else if (F.ui.view === 'friend') h = friendPage(F.ui.arg);
   else h = { friends: friendsTab, requests: requestsTab, chats: chatsTab, play: playTab, find: findTab }[F.ui.tab]();
   root.innerHTML = `<div class="socTabs" role="tablist"></div><div id="socPane">${h}</div>`;
-  drawTabs(root); wire(root);
+  drawTabs(root); wire(root); if (F.ui.view === 'friend' && pairOf(F.ui.arg)) { PF.mount(root, friendView(F.ui.arg)); loadBoards(F.ui.arg); }
   if (F.ui.view === 'chat') { drawChat(true); }
   else if (body) body.scrollTop = sc;
   const title = $('#sheetTitle'); if (title) title.textContent = F.ui.view === 'chat' && F.chat ? `Chat · ${nameOf(F.chat.fid)}` : 'Social';
@@ -740,21 +742,21 @@ function friendsTab() {
     <h4>Friends (${fr.length})</h4>
     ${!F.pairsLive && !fr.length ? skeleton(3) : sorted.length ? sorted.map(friendRow).join('') : `<div class="socEmpty">${emptyArt()}<p><b>No friends yet</b></p><p class="note">Find people by their explorer name or friend code. You become friends when they accept.</p><button class="btn gold" data-goto="find">Find friends</button></div>`}`;
 }
-function friendPage(fid) {
-  const p = card(fid), pr = pairOf(fid); if (!pr) return friendsTab();
-  const lv = levelOf(ptsOf(fid)), rec = soc().rec[fid] || { w: 0, l: 0 }, perks = lv.perks || {}, friends = pr.st === 'friends';
-  const sp = p?.buddy && SPECIES()[EVO.sidOf(p.buddy)];
-  return `<button class="btn socBack" data-back="1">‹ Back</button>
-    <div class="socProfile" style="--pc:${landOf(p)?.colour || '#9aa4ad'}"><div class="socBig">${portrait(fid, 120)}${sp ? `<div class="socBuddy">${ART.uni(sp, { shiny: !!p.buddy.shiny })}</div>` : ''}</div>
-      <div class="socPName">${esc(nameOf(fid))}</div><div>${factionTag(p)} <span class="sub">#${esc(p?.code || '')}</span></div><div class="sub">${esc(seenText(p))}${isNear(fid) ? ' · <b class="socNear">Nearby</b>' : ''}</div></div>
-    <div class="stats"><div>Best Lv<b>${esc(p?.level ?? '?')}</b></div><div>Caught<b>${esc(p?.caught ?? '?')}</b></div><div>Unidex<b>${esc(p?.dex ?? '?')}</b></div><div>You vs them<b>${rec.w}–${rec.l}</b></div></div>
-    ${friends ? `<div class="row" style="display:block"><div class="name">${hearts(lv)} ${esc(lv.name)}</div><div class="bar socLv"><i style="width:${Math.round(lv.frac * 100)}%;background:${lv.colour}"></i></div>
-      <div class="sub">${lv.next ? `${ptsOf(fid) - lv.pts} / ${lv.next.pts - lv.pts} points to ${esc(lv.next.name)}` : 'Highest level!'} · Earn points by chatting, gifting, trading, battling and meeting up.</div>
-      <div class="sub">Perks: trades cost ${esc(costLabel(perks.tradeCost | 0))} · battle XP +${Math.round((perks.battleXp || 0) * 100)}% · ${stickersFor(fid).length} stickers${perks.giftBonus ? ` · +${perks.giftBonus} gift loot` : ''}</div></div>
-    <div class="socBig4"><button class="btn primary" data-chat="${esc(fid)}">Chat</button><button class="btn gold" data-battle="${esc(fid)}">Battle</button><button class="btn" data-trade="${esc(fid)}">Trade</button><button class="btn" data-gift="${esc(fid)}" ${canGift(fid) ? '' : 'disabled'}>${sentToday(fid) ? 'Gift sent' : 'Send gift'}</button></div>
-    ${giftFor(fid) ? `<button class="btn gold" style="width:100%;margin-top:8px" data-opengift="${esc(fid)}">Open their gift</button>` : ''}` : '<p class="note">Waiting for them to accept your request.</p>'}
-    <div class="btns" style="margin-top:14px">${friends ? `<button class="btn" data-remove="${esc(fid)}">Remove friend</button>` : `<button class="btn" data-cancel="${esc(fid)}">Cancel request</button>`}<button class="btn danger" data-block="${esc(fid)}">Block</button></div>`;
+/* faction points and ranked come from the leaderboards: two small reads when you open someone, then kept for a while */
+async function loadBoards(fid) {
+  const b = F.boards[fid]; if (!DB || (b && Date.now() - b.at < (PF.keepMinutes || 10) * 60000)) return;
+  F.boards[fid] = { ...b, at: Date.now() };
+  const get = (path) => DB.doc(path + '/' + fid).get().then((d) => (d.exists ? d.data() : null)).catch((e) => { warn(path, e); return null; });
+  const [score, ranked] = await Promise.all([get('scores'), get('ranked')]); F.boards[fid] = { at: Date.now(), score, ranked };
+  if (F.ui.view === 'friend' && F.ui.arg === fid) refresh();
 }
+/* what js/profile.js needs to know about a friend; everything comes from what they already share with other players */
+function friendView(fid) {
+  const p = card(fid), pr = pairOf(fid), friends = pr.st === 'friends', pts = ptsOf(fid), b = F.boards[fid] || {};
+  return { fid, p, friends, name: nameOf(fid), code: p?.code, land: landOf(p) ? p.faction : '', colour: landOf(p)?.colour || '#9aa4ad', look: p?.look || null, buddy: PF.readBuddy(p?.buddy), on: onlineOf(p) === 'on', seen: seenText(p), near: friends && isNear(fid),
+    lv: levelOf(pts), pts, since: pr.since || 0, cost: costLabel(tradeCost(fid)), stickers: stickersFor(fid).length, rec: soc().rec[fid] || { w: 0, l: 0 }, canGift: canGift(fid), giftSent: sentToday(fid), giftWaiting: !!giftFor(fid), score: b.score, ranked: b.ranked, statsOf: X.stats };
+}
+function friendPage(fid) { return pairOf(fid) ? PF.page(friendView(fid)) : friendsTab(); }
 function requestsTab() {
   const inc = incoming(), out = outgoing();
   const row = (fid, acts, sub = '') => { const p = card(fid); return `<div class="row socRow">${portrait(fid, 52)}<div class="info"><div class="name">${esc(nameOf(fid))} ${factionTag(p)}</div><div class="sub">${p ? `Lv ${esc(p.level)} · ${esc(p.caught)} caught · #${esc(p.code)}` : ''}${sub}</div></div><div class="socActs">${acts}</div></div>`; };
@@ -791,7 +793,7 @@ function findTab() {
     <form class="field socSearch" id="socFind" role="search"><input id="socQ" maxlength="14" placeholder="Explorer name or friend code" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(F.search.q)}" aria-label="Search players"><button class="btn primary" type="submit">Search</button></form>
     <div id="socRes"></div>
     ${F.blocks.length ? `<h4>Blocked (${F.blocks.length})</h4>${F.blocks.map((fid) => `<div class="row socRow">${portrait(fid, 40)}<div class="info"><div class="name">${esc(nameOf(fid))}</div></div><button class="btn" data-unblock="${esc(fid)}">Unblock</button></div>`).join('')}` : ''}
-    <p class="note">Other players see your explorer name, look, faction, friend code, best level, catches and last time online (never your location). Names can repeat: check the friend code.</p>`;
+    <p class="note">Other players see your explorer name, look, faction, buddy, friend code, best level, catches and last time online (never your location). Names can repeat: check the friend code.</p>`;
 }
 function drawFind() {
   const box = document.getElementById('socRes'); if (!box) return;
@@ -942,11 +944,6 @@ function injectCss() {
 .socSkel i{display:block;height:12px;border-radius:6px;margin:6px 0;width:70%}.socSkel i+i{width:45%}
 .socSkelC,.socSkel i{background:linear-gradient(90deg,color-mix(in srgb,var(--txt) 10%,transparent) 0,color-mix(in srgb,var(--txt) 22%,transparent) 50%,color-mix(in srgb,var(--txt) 10%,transparent) 100%);background-size:200% 100%;animation:socShim 1.1s linear infinite}
 @keyframes socShim{to{background-position:-200% 0}}
-.socBack{min-height:38px;padding:4px 12px;margin-bottom:8px}
-.socProfile{text-align:center;padding:10px;border-radius:18px;background:radial-gradient(circle at 50% 20%,color-mix(in srgb,var(--pc) 45%,transparent),transparent 70%)}
-.socBig{position:relative;display:inline-block;margin-right:46px}.socBuddy{position:absolute;right:-46px;bottom:-6px;width:70px;height:70px}.socBuddy svg{width:100%;height:100%}
-.socPName{font-size:24px;font-weight:700;margin-top:8px}
-.socBig4{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 .socHot{color:#e8402a}
 .socPlayHead{padding:10px;border-radius:16px;background:var(--panel2);border:2px solid color-mix(in srgb,var(--txt) 15%,transparent)}
 .socPlayHead .btns{margin-top:8px;justify-content:stretch}.socPlayHead .btn{flex:1}

@@ -8,15 +8,15 @@
    Map units (2000 x 2000) become 3D units at 1/10 scale.
    ===================================================================== */
 import * as THREE from 'three';
-import { SceneBackdrop, SceneLight, preloadScene, sceneQuality } from './battle-scenes.js?v=20261225.0603';   // the scenery behind battles and catches
-import { SCENE_SETTINGS } from './battle-scenes-data.js?v=20261225.0603';
-import { buddyMark, buddyReach } from './buddy-mark.js?v=20261225.0603';   // your buddy's gift bubble and golden hearts on the map
-import { sizeOf, aura as mythicAura } from './mythic.js?v=20261225.0603';   // per-species / per-tier model size (RARITY[tier].scale) and the mythical glow
-import { uniModel, playerModel, chestModel, playAnim, hasAnims, buildCoin, blobShadow, glowSprite, sparkTexture, ringMesh, textSprite, buildScenery, mixHex, shadeHex, disposeTree, toonMat, plainUnis } from './models.js?v=20261225.0603';
-import { leaderFigure, ritualPlatform } from './leader-figures.js?v=20261225.0603';
-import { makeFlag } from './takeover-view.js?v=20261225.0603';   // the flags of faction takeovers
-import { buildLandmarks } from './landmarks.js?v=20261225.0603';
-import { applySceneTheme, themeFrame, attachOverlay, labelStyle, fogMul, disableThemeShaders } from './themes.js?v=20261225.0603';
+import { SceneBackdrop, SceneLight, preloadScene, sceneQuality } from './battle-scenes.js?v=20261225.0612';   // the scenery behind battles and catches
+import { SCENE_SETTINGS } from './battle-scenes-data.js?v=20261225.0612';
+import { buddyMark, buddyReach } from './buddy-mark.js?v=20261225.0612';   // your buddy's gift bubble and golden hearts on the map
+import { sizeOf, aura as mythicAura } from './mythic.js?v=20261225.0612';   // per-species / per-tier model size (RARITY[tier].scale) and the mythical glow
+import { uniModel, playerModel, chestModel, playAnim, hasAnims, buildCoin, blobShadow, glowSprite, sparkTexture, ringMesh, textSprite, buildScenery, mixHex, shadeHex, disposeTree, toonMat, plainUnis } from './models.js?v=20261225.0612';
+import { leaderFigure, ritualPlatform } from './leader-figures.js?v=20261225.0612';
+import { makeFlag } from './takeover-view.js?v=20261225.0612';   // the flags of faction takeovers
+import { buildLandmarks } from './landmarks.js?v=20261225.0612';
+import { applySceneTheme, themeFrame, attachOverlay, labelStyle, fogMul, disableThemeShaders } from './themes.js?v=20261225.0612';
 
 const K = 0.1;   // map units -> 3D units
 
