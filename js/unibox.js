@@ -25,8 +25,8 @@
    Save fields (all optional): u.caughtLand, u.fav, u.starter.
    This file has no imports, so node tools can import the pure parts.
    ===================================================================== */
-import * as TM from './team.js?v=20261225.0356';   // the team strip, swapping and undo (UNIBOX.team in data.js)
-import * as TL from './tier-look.js?v=20261225.0356';   // the Mythical card and the Legendary tint (TIER_LOOK in data.js)
+import * as TM from './team.js?v=20261225.0359';   // the team strip, swapping and undo (UNIBOX.team in data.js)
+import * as TL from './tier-look.js?v=20261225.0359';   // the Mythical card and the Legendary tint (TIER_LOOK in data.js)
 const DEF = { power: { scale: 0.1, bulk: 0.5, offence: 0.4, agility: 0.15, stab: 1.25, minMove: 20, rarity: {} }, turnOrder: { announceOrder: true, showFirst: true },
   pageSize: 60, longPressMs: 500, defaultSort: 'recent', sorts: [{ id: 'recent', label: 'Recent', dir: 'desc' }, { id: 'power', label: 'Power', dir: 'desc' }, { id: 'level', label: 'Level', dir: 'desc' }, { id: 'name', label: 'Name', dir: 'asc' }, { id: 'species', label: 'Species', dir: 'asc' }, { id: 'type', label: 'Type', dir: 'asc' }, { id: 'rarity', label: 'Rarity', dir: 'desc' }, { id: 'land', label: 'Land', dir: 'asc' }],
   release: { item: 'coin_ancient', byRarity: {}, shinyMultiplier: 1 }, evolvePrompt: { afterBattle: true, settleMs: 0 } };
@@ -182,7 +182,7 @@ const CSS = `
 .ubCard .tl{position:absolute;top:3px;left:5px;font-size:11px;font-weight:800;color:var(--fc)}
 .ubCard .tr{position:absolute;top:2px;right:4px;display:flex;gap:2px;align-items:center}
 .ubCard .fav{color:#f0a020;font-size:14px}
-.ubCard.faint img{filter:grayscale(1) opacity(.6)}
+.ubCard.tired img{filter:grayscale(1) opacity(.6)}
 .ubPow{font-weight:800;color:#c27a00}
 .ubCard.tlFoil .ubPow{color:#ffd84a}.ubCard.tlFoil .tl{color:#fff;background:var(--fc);border-radius:6px;padding:0 4px}.ubCard.tlFoil .tlPic{width:72px;margin:0 auto 2px}.ubCard.tlFoil .tlPic img{width:72px;height:72px}
 .ubMore{margin:10px auto;display:block}
@@ -218,7 +218,7 @@ const pips = (sid) => { const l = X.EVO.lineOf(sid); if (l.length < 2) return ''
 const cardHtml = (u, S) => {
   const inTeam = S.party.includes(u.uid), lead = S.party[0] === u.uid;
   const sp = X.SPECIES[u.sid], o = { shiny: u.shiny };
-  return `<button class="ubCard${inTeam ? ' team' : ''}${u.hp <= 0 ? ' faint' : ''}${TL.cls(sp, o)}" style="${TL.vars(sp, o)}" data-uid="${esc(u.uid)}">${inTeam ? `<span class="tl">${lead ? 'LEAD' : 'TEAM'}</span>` : ''}<span class="tr">${u.fav ? '<span class="fav">★</span>' : ''}${u.shiny ? ART.shinyBadge(13) : ''}</span>
+  return `<button class="ubCard${inTeam ? ' team' : ''}${u.hp <= 0 ? ' tired' : ''}${TL.cls(sp, o)}" style="${TL.vars(sp, o)}" data-uid="${esc(u.uid)}">${inTeam ? `<span class="tl">${lead ? 'LEAD' : 'TEAM'}</span>` : ''}<span class="tr">${u.fav ? '<span class="fav">★</span>' : ''}${u.shiny ? ART.shinyBadge(13) : ''}</span>
     ${TL.pic(sp, `<img alt="" loading="lazy" decoding="async" src="${thumb(u.sid, u.shiny)}">`)}<div class="n${X.nameOf(u).length > 10 ? ' long' : ''}"><i class="rd" style="background:${RARITY[X.SPECIES[u.sid].rarity]?.colour || '#999'}" title="${esc(RARITY[X.SPECIES[u.sid].rarity]?.label || '')}"></i>${esc(X.nameOf(u))}</div><div class="s">Lv ${u.lvl} · ${powerHtml(u)}</div><div class="pk">${X.typeTags(u)}${TM.hpBar(u)}</div>${pips(u.sid)}${X.EVO.canEvolve(u) ? '<div class="s" style="color:#2e9e4a;font-weight:700">Can evolve</div>' : ''}</button>`;
 };
 /* sorted by set: the set's title above its first Uni, with how many are listed */

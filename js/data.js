@@ -3295,7 +3295,7 @@ const UNIBOX = {
     undoSeconds: 60,
     words: {
       hint: "Tap a team Uni to swap it.",                         // above the list, when nothing is picked
-      pick: "Who takes {name}'s place? Tap a Uni.",               // a team Uni is picked ({name})
+      pick: "Tap who takes {name}'s place.",               // a team Uni is picked ({name})
       pickEmpty: "Tap a Uni to add it to your team.",             // an empty place is picked
       add: "Add to team", swapIn: "Swap into team", swap: "Swap", stats: "Stats", out: "Take out", cancel: "Cancel", undo: "Undo",
       addSlot: "Add a Uni", lead: "Lead",

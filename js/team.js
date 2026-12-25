@@ -15,7 +15,7 @@
    trades and running auto battles are left alone. Nothing changes during a
    battle (ctx.teamBusy).
    ===================================================================== */
-const DEF = { undoSeconds: 60, words: { hint: 'Tap a team Uni to swap it.', pick: 'Who takes {name}\'s place? Tap a Uni.', pickEmpty: 'Tap a Uni to add it to your team.', add: 'Add to team', swapIn: 'Swap into team', swap: 'Swap', stats: 'Stats', out: 'Take out', cancel: 'Cancel', undo: 'Undo', addSlot: 'Add a Uni', lead: 'Lead', whoLeaves: 'Who makes room for {name}?', swapped: '{name} is in for {out}.', moved: '{name} and {out} traded places.', added: '{name} joined your team.', removed: '{name} left the team.', leads: '{name} leads the team now.', undone: 'Your team is back as it was.', busy: 'Finish your battle first.' } };
+const DEF = { undoSeconds: 60, words: { hint: 'Tap a team Uni to swap it.', pick: 'Tap who takes {name}\'s place.', pickEmpty: 'Tap a Uni to add it to your team.', add: 'Add to team', swapIn: 'Swap into team', swap: 'Swap', stats: 'Stats', out: 'Take out', cancel: 'Cancel', undo: 'Undo', addSlot: 'Add a Uni', lead: 'Lead', whoLeaves: 'Who makes room for {name}?', swapped: '{name} is in for {out}.', moved: '{name} and {out} traded places.', added: '{name} joined your team.', removed: '{name} left the team.', leads: '{name} leads the team now.', undone: 'Your team is back as it was.', busy: 'Finish your battle first.' } };
 const C = () => (typeof UNIBOX !== 'undefined' && UNIBOX.team) || {};
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 /* the player's words for a thing, plain text (escape it before it goes into html) */
@@ -28,14 +28,14 @@ const CSS = `
 .tmStrip{position:sticky;top:-12px;z-index:3;margin:-12px -16px 10px;padding:10px 12px 8px;background:var(--panel);border-bottom:2px dashed color-mix(in srgb,var(--txt) 20%,transparent)}
 .tmSlots{display:grid;grid-template-columns:repeat(var(--n,6),minmax(0,1fr));gap:5px}
 .tmSlot{position:relative;min-width:0;padding:2px 2px 5px;border:2px solid var(--fc);border-radius:12px;background:var(--panel2);color:var(--txt);font-size:10.5px;font-weight:700;line-height:1.15;text-align:center;touch-action:manipulation}
-.tmSlot img{display:block;width:100%;max-width:46px;aspect-ratio:1;margin:0 auto;pointer-events:none}.tmSlot.faint img{filter:grayscale(1) opacity(.6)}
+.tmSlot img{display:block;width:100%;max-width:46px;aspect-ratio:1;margin:0 auto;pointer-events:none}.tmSlot.tired img{filter:grayscale(1) opacity(.6)}
 .tmSlot .ld{position:absolute;left:-3px;top:-6px;padding:0 5px;border-radius:7px;background:var(--fc);color:#fff;font-size:9.5px;line-height:14px}
 .tmSlot.sel{border-color:#ffb300;box-shadow:0 0 0 2.5px #ffb300;background:color-mix(in srgb,#ffb300 26%,var(--panel2))}
 .tmSlot.free{border-style:dashed;border-color:color-mix(in srgb,var(--txt) 35%,transparent);font-size:22px;color:var(--mute);min-height:60px}
 .tmSlot.new{animation:tmIn .45s ease-out}@keyframes tmIn{0%{transform:scale(.6)}60%{transform:scale(1.12)}100%{transform:none}}
 .tmHp{display:block;height:4px;margin:3px 3px 0;border-radius:3px;overflow:hidden;background:color-mix(in srgb,var(--txt) 20%,transparent)}.tmHp i{display:block;height:100%;border-radius:3px}
-.tmBar{display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px;min-height:32px;margin-top:6px;font-size:13.5px;font-weight:600;line-height:1.2}.tmBar span{flex:1 1 130px;min-width:0;overflow-wrap:anywhere}
-.tmBar button{min-height:32px;padding:2px 12px;border-radius:999px;border:2px solid var(--line);background:var(--panel2);color:var(--txt);font-size:13px;font-weight:700}.tmBar .undo{background:#ffd84a;color:#1e1a24}
+.tmBar{display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px;min-height:32px;margin-top:6px;font-size:13.5px;font-weight:600;line-height:1.2}.tmBar .x{padding:2px 0;width:34px}.tmBar span{flex:1 1 110px;min-width:0;overflow-wrap:anywhere}
+.tmBar button{min-height:34px;padding:2px 11px;border-radius:999px;border:2px solid var(--line);background:var(--panel2);color:var(--txt);font-size:13px;font-weight:700}.tmBar .undo{background:#ffd84a;color:#1e1a24}
 .ubCard .pk{display:none}.ubGrid.pick .pk{display:block}.ubCard .pk .tag{font-size:9.5px;padding:0 5px}.ubGrid.pick .pips{display:none}.ubGrid.pick .ubCard{border-color:#ffb300}
 .tmRow{display:flex;gap:6px;align-items:stretch;margin-bottom:8px}.tmRow>.row{flex:1;min-width:0;margin:0}.tmRow>.btn{flex:none;padding:4px 11px;font-size:14px;line-height:1.1}.tmRow small{display:block;margin-bottom:3px;font-size:11px;color:light-dark(var(--fc),var(--mute))}
 .tmNote{padding:6px 10px;margin:0 0 8px;border-radius:12px;background:var(--panel2)}
@@ -44,7 +44,7 @@ const CSS = `
 .tmOut{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-bottom:12px}
 .tmOut button{position:relative;min-width:0;padding:4px 3px 7px;border:2px solid var(--line);border-radius:14px;background:var(--panel2);color:var(--txt);font-size:12px;line-height:1.25;touch-action:manipulation}
 .tmOut img{display:block;width:58px;height:58px;margin:0 auto}.tmOut b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tmOut .tag{font-size:9.5px;padding:0 5px}.tmOut .ld{position:absolute;left:-2px;top:-7px;padding:0 6px;border-radius:8px;background:var(--fc);color:#fff;font-size:10px;font-weight:700;line-height:16px}
-.tmOut .faint img{filter:grayscale(1) opacity(.6)}`;
+.tmOut .tired img{filter:grayscale(1) opacity(.6)}`;
 function ensureCss() { if (typeof document === 'undefined' || document.getElementById('tmCss')) return; const st = document.createElement('style'); st.id = 'tmCss'; st.textContent = CSS; document.head.appendChild(st); }
 
 /* ------------------------------ the team itself ------------------------------ */
@@ -90,9 +90,9 @@ const img = (u) => `<img alt="" decoding="async" src="${X.thumb(u.sid, u.shiny)}
 export function stripHtml(justIn) {
   const S = X.S(), n = size(), w = (k, v) => esc(word(k, v)), team = S.party.map(X.byUid);
   const slots = Array.from({ length: n }, (_, i) => { const u = team[i]; if (!u) return i === team.length ? `<button class="tmSlot free${PICK === i ? ' sel' : ''}" data-slot="${i}" aria-label="${w('addSlot')}">+</button>` : '<span></span>';
-    return `<button class="tmSlot${PICK === i ? ' sel' : ''}${u.hp <= 0 ? ' faint' : ''}${justIn?.includes(u.uid) ? ' new' : ''}" data-slot="${i}" aria-pressed="${PICK === i}" aria-label="${esc(X.nameOf(u))}, level ${u.lvl}">${i ? '' : `<span class="ld">${w('lead')}</span>`}${img(u)}Lv ${u.lvl}${hpBar(u)}</button>`; }).join('');
+    return `<button class="tmSlot${PICK === i ? ' sel' : ''}${u.hp <= 0 ? ' tired' : ''}${justIn?.includes(u.uid) ? ' new' : ''}" data-slot="${i}" aria-pressed="${PICK === i}" aria-label="${esc(X.nameOf(u))}, level ${u.lvl}">${i ? '' : `<span class="ld">${w('lead')}</span>`}${img(u)}Lv ${u.lvl}${hpBar(u)}</button>`; }).join('');
   const u = PICK == null ? null : team[PICK], btn = (k, id, c = '') => `<button data-tm="${id}" class="${c}">${w(k)}</button>`;
-  const bar = PICK != null ? `<span>${u ? w('pick', { name: X.nameOf(u) }) : w('pickEmpty')}</span>${u ? btn('stats', 'stats') + (team.length > 1 ? btn('out', 'out') : '') : ''}${btn('cancel', 'cancel')}`
+  const bar = PICK != null ? `<span>${u ? w('pick', { name: X.nameOf(u) }) : w('pickEmpty')}</span>${u ? btn('stats', 'stats') + (team.length > 1 ? btn('out', 'out') : '') : ''}<button data-tm="cancel" class="x" aria-label="${w('cancel')}">✕</button>`
     : fresh() ? `<span>${esc(LAST.text)}</span>${btn('undo', 'undo', 'undo')}` : `<span>${w('hint')}</span>`;
   return `<div class="tmSlots" style="--n:${n}">${slots}</div><div class="tmBar" aria-live="polite">${bar}</div>`;
 }
@@ -117,7 +117,7 @@ export async function swapIn(u) {
   ensureCss(); const S = X.S(); if (S.party.includes(u.uid)) return false; if (!full()) return add(u); if (X.teamBusy?.()) { X.toast(word('busy')); return false; }
   const facts = (x) => `Lv ${x.lvl} · ${X.powerHtml(x)}<div>${X.typeTags(x)}</div>`;
   const v = await X.card(`<div class="tmIn1">${img(u)}<div>${facts(u)}</div></div><h3>${esc(word('whoLeaves', { name: X.nameOf(u) }))}</h3>
-    <div class="tmOut">${S.party.map((id, i) => { const x = X.byUid(id); return `<button data-v="${esc(id)}" class="${x.hp <= 0 ? 'faint' : ''}">${i ? '' : `<span class="ld">${esc(word('lead'))}</span>`}${img(x)}<b>${esc(X.nameOf(x))}</b>${facts(x)}${hpBar(x)}</button>`; }).join('')}</div>
+    <div class="tmOut">${S.party.map((id, i) => { const x = X.byUid(id); return `<button data-v="${esc(id)}" class="${x.hp <= 0 ? 'tired' : ''}">${i ? '' : `<span class="ld">${esc(word('lead'))}</span>`}${img(x)}<b>${esc(X.nameOf(x))}</b>${facts(x)}${hpBar(x)}</button>`; }).join('')}</div>
     <div class="btns"><button class="btn" data-v="">${esc(word('cancel'))}</button></div>`, 'tmCard');
   const i = v ? X.S().party.indexOf(v) : -1; return i >= 0 && X.byUid(u.uid) === u && place(i, u);
 }
