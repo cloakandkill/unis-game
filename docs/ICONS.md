@@ -35,6 +35,10 @@ It also updates `js/uni-pics.js`, the list the game reads. A form without an ico
 `LOOK` at the top of `tools/unis/icon2d.py`: shadow size and tint, light direction, line thickness, outline colour and width,
 the sticker edge (`sticker: 0` turns it off), and `gap`: see-through gaps, such as between a wing and a tail, smaller than this are filled white. Then redo all icons.
 
+## When an icon does not load
+
+On a weak signal an icon can fail. The game then shows the drawn Uni in its place at once, asks for the icon again after 2, 6, 20 and 60 seconds, and puts it in when it arrives. This works for every icon by itself, your own ones too. The waits are `PIC_RETRY` in `js/art.js`. See how it looks: `mythicals.html?view=box&nopics=1`.
+
 ## Shiny colours
 
 | you want | change |

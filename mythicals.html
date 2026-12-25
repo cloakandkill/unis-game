@@ -5,6 +5,7 @@
      mythicals.html?view=dex&state=mixed&theme=dark&id=nyxmoor&w=360&h=740
        view    dex, entry (its Unidex page), box (the Unibox), stats (a Uni of yours), and for swapping team Unis (js/team.js):
                team (the Team page), swap (the Unibox with a team Uni picked), room (who makes room?)   full=0: a team with a free place
+       nopics=1  every icon fails to load, as on a weak signal: the drawn Unis stand in (docs/ICONS.md)
        state   mixed (all kinds), got, un (not met), seen, shiny       theme   light, dark (default: both)
        id      which Mythical the pages show and the Unidex starts at      sort, dir   the Unibox sort, such as set or power, and asc or desc
        old     a commit id: the same screen as it was in that version -->
@@ -27,6 +28,7 @@ async function run(o) {
   const kinds = { mixed: ['got', 'shiny', 'seen', 'un', 'got'], got: ['got'], un: ['un'], seen: ['seen'], shiny: ['shiny'] }[o.state] || ['got'];
   my.forEach((id, i) => { const k = kinds[i % kinds.length]; if (k === 'seen') S.seen[id] = 1; if (k === 'got' || k === 'shiny') { add(id, 40 + i, k === 'shiny'); if (i === 0) S.dex[id] = 2; } });
   if ((o.view === 'stats') && !S.unis.some((u) => u.sid === o.id)) add(o.id, 44, o.state === 'shiny'); if (o.view === 'entry') { S.seen[o.id] = 1; }
+  if (o.nopics) UNI_PICS.dir = 'icons/none/';
   const teamView = ['team', 'swap', 'room'].includes(o.view); S.party = teamView ? S.unis.slice(0, o.full ? 6 : 4).map((u) => u.uid) : [S.unis[0].uid, S.unis[S.unis.length - 1].uid]; S.buddy = S.unis[0].uid;
   const EVO = await imp('evolve'), DEX = await imp('unidex'), UB = await imp('unibox'), TM = await imp('team').catch(() => null); await imp('mythic').then((M) => M.init({ S: () => S, G: {}, SPECIES, save() {}, toast() {}, avgLevel: () => 5, inPark: () => false, landHere: () => null, view: () => null })).catch(() => {});
   const toast = (t) => { const d = document.createElement('div'); d.className = 'toast'; d.style.cssText = 'position:fixed;left:12px;right:12px;top:14px;z-index:99'; d.textContent = t; document.body.append(d); setTimeout(() => d.remove(), 3000); };
@@ -42,7 +44,7 @@ async function run(o) {
   if (o.view === 'team') TM.showTeam(); else if (o.view === 'swap') { UB._test.UI.sort = 'power'; UB._test.UI.dir = 'desc'; UB._test.UI.f = {}; UB._test.UI.v = 2; UB.showUnibox(false, 1); } else if (o.view === 'room') { const u = S.unis.find((x) => x.sid === o.id && !S.party.includes(x.uid)) || S.unis.find((x) => !S.party.includes(x.uid)); UB.showUni(u, 'box'); $('sheetBody').querySelector('#toParty').click(); } else if (o.view === 'box') { UB._test.UI.sort = o.sort || 'species'; UB._test.UI.dir = o.dir; UB._test.UI.f = {}; UB._test.UI.v = 2; UB.showUnibox(); } else if (o.view === 'stats') UB.showUni(S.unis.find((u) => u.sid === o.id), 'box'); else { DEX.show(); if (o.view === 'entry') DEX.entry(o.id); else if (o.at !== 'top') { const go = () => { const el = document.querySelector(`#dxAll [data-sid="${o.id}"]`); $('sheetBody').scrollTop += el.getBoundingClientRect().top - 330; }; go(); setTimeout(go, 200); setTimeout(go, 900); } }
 }
 function phone(theme) {
-  const f = document.createElement('iframe'), o = { v, theme, view: $('view').value, state: $('state').value, id: $('id').value, sort: q.get('sort') || '', dir: q.get('dir') === 'desc' ? 'desc' : 'asc', at: q.get('at') || '', full: q.get('full') !== '0' }; f.width = W; f.height = H; f.title = theme;
+  const f = document.createElement('iframe'), o = { v, theme, view: $('view').value, state: $('state').value, id: $('id').value, sort: q.get('sort') || '', dir: q.get('dir') === 'desc' ? 'desc' : 'asc', at: q.get('at') || '', full: q.get('full') !== '0', nopics: q.get('nopics') === '1' }; f.width = W; f.height = H; f.title = theme;
   f.srcdoc = `<!doctype html><html data-theme="${theme}"><head><base href="${base}"><meta charset="utf-8"><link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet"><style>${css}</style>${map}</head><body>
 <div id="sheet" class="hidden"><div class="box"><header><h2 id="sheetTitle"></h2><button class="close">×</button></header><div class="body" id="sheetBody"></div></div></div><div id="modal" class="hidden"><div class="box" id="modalBox"></div></div>
 ${['data', 'holidays-data', 'uni-pics', 'art'].map((s) => `<script src="js/${s}.js?v=${v}"><\/script>`).join('')}<script type="module">document.documentElement.style.setProperty('--vh', innerHeight / 100 + 'px'); try { await (${run})(${JSON.stringify(o)}); } catch (e) { document.body.append('Could not draw this: ' + (e.stack || e)); }<\/script></body></html>`; return f;

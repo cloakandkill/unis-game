@@ -19,7 +19,7 @@
      · The round button bottom left shows the amulet and its time; tapping it
        (or the Bag) opens the Amulets page.
    S.amuletGift: 1 once the welcome gift was given. S.stats.amulets: how many used. */
-import { amuletSvg } from './amulet-art.js?v=20261225.0402';
+import { amuletSvg } from './amulet-art.js?v=20261225.0406';
 
 let X = null;   // from game.js: { S(), save(), toast(), modal(), openSheet(), closeSheet(), now(), idle(), located(), canCome(a), sfx(), burst(colour), typeChip(t), refreshBag() }
 const D = () => (typeof AMULETS !== 'undefined' ? AMULETS : { on: false, list: [] });

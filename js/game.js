@@ -6,42 +6,42 @@
    battle · catching · team/bag/dex sheets · friends & trading · boot
    ===================================================================== */
 import * as THREE from 'three';
-import * as AMU from './amulets.js?v=20261225.0402';   // amulets that call Unis of a kind (AMULETS in data.js)
-import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261225.0402';
-import { connect } from './net.js?v=20261225.0402';
-import { tickAnims } from './models.js?v=20261225.0402';
-import { FIREBASE, DEV } from './config.js?v=20261225.0402';
-import { DEV_TOOLS } from './dev-tools.js?v=20261225.0402';
-import * as DIAG from './diag.js?v=20261225.0402';
-import * as PERM from './perms.js?v=20261225.0402';
-import { resolveLandmarks } from './landmarks.js?v=20261225.0402';
-import * as OUT from './outfits.js?v=20261225.0402';
-import * as LEAD from './leaders.js?v=20261225.0402';   // land leaders (LEADERS in data.js)
-import * as AU from './audio.js?v=20261225.0402';   // music, Uni cries and sound effects, made in code (SOUND in data.js)
-import * as TU from './tutorial.js?v=20261225.0402';   // the short tutorial for new players (TUTORIAL in data.js)
-import * as PH from './photo.js?v=20261225.0402';   // AR photo mode (PHOTO in data.js)
-import * as NW from './news.js?v=20261225.0402';   // News: patch notes and the "What's new" pop-up after an update (js/patch-notes.js)
-import * as QU from './quests.js?v=20261225.0402';   // daily quests (QUESTS in data.js)
-import * as STA from './status.js?v=20261225.0402';   // battle status effects: burn, poison, sleep, paralysis, freeze (STATUS in data.js)
-import * as PL from './places.js?v=20261225.0402';   // healing springs and boss platforms on the real map (REAL_PLACES in data.js)
-import * as RAID from './raids.js?v=20261225.0402';   // ritual bosses (RAIDS in data.js)
-import { WM } from './worldmap.js?v=20261225.0402';
-import { paintParkMap, themeOf } from './themes.js?v=20261225.0402';
-import * as EV from './events.js?v=20261225.0402';
-import * as EVO from './evolve.js?v=20261225.0402';
-import * as UB from './unibox.js?v=20261225.0402';
-import * as TM from './team.js?v=20261225.0402';
-import * as DEX from './unidex.js?v=20261225.0402';
-import * as SOC from './social.js?v=20261225.0402';
-import * as AUTH from './auth.js?v=20261225.0402';
-import * as MY from './mythic.js?v=20261225.0402';
-import { boxHtml, infoLine, tapBoxes, shrinkBoxes } from './battle-boxes.js?v=20261225.0402';   // the battle's info boxes
-import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261225.0402';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
-import * as FAC from './factions.js?v=20261225.0402';   // faction points, missions, ranks, best faction and leaderboards (js/factions-data.js)
-import * as COINS from './coin-menu.js?v=20261225.0402';   // the catch screen's coin button and coin list (drawing only; the odds come from catchChance below)
-import * as RM from './rarity-mark.js?v=20261225.0402';   // the rarity badge on items (ITEMS[id].rarity, RARITY in data.js)
-import { fitLandName, watchHud } from './hud.js?v=20261225.0402';   // the map screen's buttons: positions and colours (TUNING.hud in data.js)
-import * as RW from './rewards.js?v=20261225.0402';   // rewards you claim: the notification, Claim all and the reward splash (js/rewards-data.js)
+import * as AMU from './amulets.js?v=20261225.0406';   // amulets that call Unis of a kind (AMULETS in data.js)
+import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261225.0406';
+import { connect } from './net.js?v=20261225.0406';
+import { tickAnims } from './models.js?v=20261225.0406';
+import { FIREBASE, DEV } from './config.js?v=20261225.0406';
+import { DEV_TOOLS } from './dev-tools.js?v=20261225.0406';
+import * as DIAG from './diag.js?v=20261225.0406';
+import * as PERM from './perms.js?v=20261225.0406';
+import { resolveLandmarks } from './landmarks.js?v=20261225.0406';
+import * as OUT from './outfits.js?v=20261225.0406';
+import * as LEAD from './leaders.js?v=20261225.0406';   // land leaders (LEADERS in data.js)
+import * as AU from './audio.js?v=20261225.0406';   // music, Uni cries and sound effects, made in code (SOUND in data.js)
+import * as TU from './tutorial.js?v=20261225.0406';   // the short tutorial for new players (TUTORIAL in data.js)
+import * as PH from './photo.js?v=20261225.0406';   // AR photo mode (PHOTO in data.js)
+import * as NW from './news.js?v=20261225.0406';   // News: patch notes and the "What's new" pop-up after an update (js/patch-notes.js)
+import * as QU from './quests.js?v=20261225.0406';   // daily quests (QUESTS in data.js)
+import * as STA from './status.js?v=20261225.0406';   // battle status effects: burn, poison, sleep, paralysis, freeze (STATUS in data.js)
+import * as PL from './places.js?v=20261225.0406';   // healing springs and boss platforms on the real map (REAL_PLACES in data.js)
+import * as RAID from './raids.js?v=20261225.0406';   // ritual bosses (RAIDS in data.js)
+import { WM } from './worldmap.js?v=20261225.0406';
+import { paintParkMap, themeOf } from './themes.js?v=20261225.0406';
+import * as EV from './events.js?v=20261225.0406';
+import * as EVO from './evolve.js?v=20261225.0406';
+import * as UB from './unibox.js?v=20261225.0406';
+import * as TM from './team.js?v=20261225.0406';
+import * as DEX from './unidex.js?v=20261225.0406';
+import * as SOC from './social.js?v=20261225.0406';
+import * as AUTH from './auth.js?v=20261225.0406';
+import * as MY from './mythic.js?v=20261225.0406';
+import { boxHtml, infoLine, tapBoxes, shrinkBoxes } from './battle-boxes.js?v=20261225.0406';   // the battle's info boxes
+import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261225.0406';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
+import * as FAC from './factions.js?v=20261225.0406';   // faction points, missions, ranks, best faction and leaderboards (js/factions-data.js)
+import * as COINS from './coin-menu.js?v=20261225.0406';   // the catch screen's coin button and coin list (drawing only; the odds come from catchChance below)
+import * as RM from './rarity-mark.js?v=20261225.0406';   // the rarity badge on items (ITEMS[id].rarity, RARITY in data.js)
+import { fitLandName, watchHud } from './hud.js?v=20261225.0406';   // the map screen's buttons: positions and colours (TUNING.hud in data.js)
+import * as RW from './rewards.js?v=20261225.0406';   // rewards you claim: the notification, Claim all and the reward splash (js/rewards-data.js)
 {
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -120,7 +120,7 @@ const svgCache = new Map();
 function uniSvg(u, back = false) { const k = u.sid + (u.shiny ? '*' : '') + (back ? 'b' : ''); if (!svgCache.has(k)) svgCache.set(k, ART.uni(SPECIES[u.sid], { shiny: u.shiny, back })); return svgCache.get(k); }
 const imgCache = new Map();
 function svgImg(key, svg) { if (!imgCache.has(key)) { const im = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); imgCache.set(key, im); } return imgCache.get(key); }
-function uniImg(sid, shiny) { const url = ART.picUrl(SPECIES[sid], shiny), k = 'p' + url; if (url) { if (!imgCache.has(k)) { const im = new Image(); im.src = url; imgCache.set(k, im); } return imgCache.get(k); } return svgImg('u' + sid + (shiny ? '*' : ''), ART.uni(SPECIES[sid], { shiny, noMarker: true })); }
+function uniImg(sid, shiny) { const url = ART.picUrl(SPECIES[sid], shiny), k = 'p' + url; if (url) { if (!imgCache.has(k)) { const im = new Image(); im.onerror = () => ART.noPic(im); im.src = url; imgCache.set(k, im); } return imgCache.get(k); } return svgImg('u' + sid + (shiny ? '*' : ''), ART.uni(SPECIES[sid], { shiny, noMarker: true })); }
 const rarityTag = (sp) => `<span class="rar" data-r="${sp.rarity}" style="color:${RARITY[sp.rarity].colour}">${RARITY[sp.rarity].label}</span>`;
 const typesOf = (u) => u.types || SPECIES[u.sid].types;   // a Uni's own types (bred Unis can differ from their species)
 const typeTags = (sp) => (sp.sid ? typesOf(sp) : sp.types).map((t) => `<span class="tag" style="background:${TYPES[t].colour}">${TYPES[t].label}</span>`).join(' ');
