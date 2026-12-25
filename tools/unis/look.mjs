@@ -24,6 +24,11 @@ const ctx = {}; vm.createContext(ctx); vm.runInContext(fs.readFileSync(path.join
 const seen = new Set(); const all = ctx.__o.ALL.filter((u) => !seen.has(u.id) && seen.add(u.id)), by = Object.fromEntries(all.map((u) => [u.id, u]));
 let ids; if (args.ids) ids = args.ids.split(','); else if (args.lines) ids = args.lines.split(',').flatMap((i) => [i + '_0', i, i + '_1', i + '_2', i + '_3']); else ids = all.filter((u) => (args.icons || !u.evo?.stage) && (!args.land || u.land === args.land)).map((u) => u.id);
 ids = ids.filter((i) => by[i]);
+if (args.icons && !args.size) {   // Mythicals get bigger icons: they are shown large (js/tier-look.js)
+  const big = ids.filter((i) => by[i].rarity === 'mythical'); ids = ids.filter((i) => !big.includes(i));
+  if (big.length) execFileSync(process.execPath, [fileURLToPath(import.meta.url), '--icons', '--size=384', '--ids=' + big, ...(args.out ? ['--out=' + args.out] : []), ...(args.models ? ['--models=' + args.models] : []), ...(args.yaw ? ['--yaw=' + args.yaw] : [])], { stdio: 'inherit' });
+  if (!ids.length) process.exit(0);
+}
 const views = (args.views || '0.6').split(',').map(Number);           // yaw in radians of the camera round the model
 const anims = (args.anim || 'Idle:0').split(',').map((s) => s.split(':'));   // clip:time list
 const shots = ids.flatMap((id) => anims.flatMap((an) => views.map((v) => ({ id, v, an }))));

@@ -2750,6 +2750,26 @@ RARITY.mythical = {
   scale: { map: 1.7, battle: 1.3, catch: 1.25 },   // model size x this in each view (any species or tier can have `scale`)
   events: false,                                    // limited-time events can't make this tier more common
 };
+/* how rare tiers look in the Unidex, the Unibox and on a Uni's own page (js/tier-look.js; guide: docs/MYTHICALS.md,
+   "How they look in menus"; preview page: mythicals.html). Any RARITY tier can have a row.
+     style   "foil": a dark, glowing card with a shimmering frame, a ring of light behind the Uni and stars
+             "tint": the normal tile with a soft colour behind the Uni
+     colours [main, second] of the glow. Left out: each Uni's own `aura` colours, else the tier's colour
+     card    [top, bottom] colours of the card      foil     colours of the frame, first to last
+     unknown glow colours while you haven't met it, so its own colours stay a surprise
+     shiny   the same settings for a shiny one, a step above        motion   false: nothing moves
+     mark    the little sign beside its name       plural   the word on the button at the top of the Unidex (left out: no button)
+     mystery what the card of one you haven't met says ({land}: the land's name) */
+const TIER_LOOK = {
+  mythical: {
+    style: "foil", mark: "✦", plural: "Mythicals", motion: true,
+    card: ["#34195c", "#120a2a"], foil: ["#ff4fd8", "#ffb84a", "#7fd8ff", "#b48cff", "#ff4fd8"],
+    unknown: ["#a99bff", "#6fd0ff"],
+    mystery: "Something ancient hides in {land}...",
+    shiny: { mark: "✧", card: ["#5a2a6e", "#14304a"], foil: ["#fff3b0", "#ff9ad8", "#fff3b0", "#8affe0", "#9ac8ff", "#fff3b0"] },
+  },
+  legendary: { style: "tint", colours: ["#f0a020", "#ffd84a"] },
+};
 /* how mythicals behave (js/mythic.js reads these) */
 const MYTHIC = {
   parkOnly: true,          // only spawn on the park map (never on the real-world street map or in World GPS modes)

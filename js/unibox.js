@@ -25,6 +25,7 @@
    Save fields (all optional): u.caughtLand, u.fav, u.starter.
    This file has no imports, so node tools can import the pure parts.
    ===================================================================== */
+import * as TL from './tier-look.js?v=20261225.0143';   // the Mythical card and the Legendary tint (TIER_LOOK in data.js)
 const DEF = { power: { scale: 0.1, bulk: 0.5, offence: 0.4, agility: 0.15, stab: 1.25, minMove: 20, rarity: {} }, turnOrder: { announceOrder: true, showFirst: true },
   pageSize: 60, longPressMs: 500, defaultSort: 'recent', sorts: [{ id: 'recent', label: 'Recent', dir: 'desc' }, { id: 'power', label: 'Power', dir: 'desc' }, { id: 'level', label: 'Level', dir: 'desc' }, { id: 'name', label: 'Name', dir: 'asc' }, { id: 'species', label: 'Species', dir: 'asc' }, { id: 'type', label: 'Type', dir: 'asc' }, { id: 'rarity', label: 'Rarity', dir: 'desc' }, { id: 'land', label: 'Land', dir: 'asc' }],
   release: { item: 'coin_ancient', byRarity: {}, shinyMultiplier: 1 }, evolvePrompt: { afterBattle: true, settleMs: 0 } };
@@ -182,6 +183,7 @@ const CSS = `
 .ubCard .fav{color:#f0a020;font-size:14px}
 .ubCard.faint img{filter:grayscale(1) opacity(.6)}
 .ubPow{font-weight:800;color:#c27a00}
+.ubCard.tlFoil .ubPow{color:#ffd84a}.ubCard.tlFoil .tl{color:#fff;background:var(--fc);border-radius:6px;padding:0 4px}.ubCard.tlFoil .tlPic{width:72px;margin:0 auto 2px}.ubCard.tlFoil .tlPic img{width:72px;height:72px}
 .ubMore{margin:10px auto;display:block}
 .ubPowBig{display:inline-flex;flex-direction:column;align-items:center;margin:6px auto 4px;padding:6px 18px;border-radius:16px;border:2.5px solid var(--line);background:linear-gradient(#ffe680,#ffc23a);color:#1e1a24;box-shadow:0 3px 0 var(--line)}
 .ubPowBig b{font-size:30px;line-height:1.05}.ubPowBig small{font-size:11px;font-weight:700;letter-spacing:.5px;text-transform:uppercase}
@@ -214,8 +216,9 @@ export function tapSort(id) { uiState(); if (UI.sort === id) UI.dir = UI.dir ===
 const pips = (sid) => { const l = X.EVO.lineOf(sid); if (l.length < 2) return ''; const n = l.findIndex((f) => f.id === sid); return `<div class="pips" title="Form ${n + 1} of ${l.length}">${l.map((f, i) => `<i${i <= n ? ' class="on"' : ''}></i>`).join('')}</div>`; };
 const cardHtml = (u, S) => {
   const inTeam = S.party.includes(u.uid), lead = S.party[0] === u.uid;
-  return `<button class="ubCard${inTeam ? ' team' : ''}${u.hp <= 0 ? ' faint' : ''}" data-uid="${esc(u.uid)}">${inTeam ? `<span class="tl">${lead ? 'LEAD' : 'TEAM'}</span>` : ''}<span class="tr">${u.fav ? '<span class="fav">★</span>' : ''}${u.shiny ? ART.shinyBadge(13) : ''}</span>
-    <img alt="" loading="lazy" decoding="async" src="${thumb(u.sid, u.shiny)}"><div class="n${X.nameOf(u).length > 10 ? ' long' : ''}"><i class="rd" style="background:${RARITY[X.SPECIES[u.sid].rarity]?.colour || '#999'}" title="${esc(RARITY[X.SPECIES[u.sid].rarity]?.label || '')}"></i>${esc(X.nameOf(u))}</div><div class="s">Lv ${u.lvl} · ${powerHtml(u)}</div>${pips(u.sid)}${X.EVO.canEvolve(u) ? '<div class="s" style="color:#2e9e4a;font-weight:700">Can evolve</div>' : ''}</button>`;
+  const sp = X.SPECIES[u.sid], o = { shiny: u.shiny };
+  return `<button class="ubCard${inTeam ? ' team' : ''}${u.hp <= 0 ? ' faint' : ''}${TL.cls(sp, o)}" style="${TL.vars(sp, o)}" data-uid="${esc(u.uid)}">${inTeam ? `<span class="tl">${lead ? 'LEAD' : 'TEAM'}</span>` : ''}<span class="tr">${u.fav ? '<span class="fav">★</span>' : ''}${u.shiny ? ART.shinyBadge(13) : ''}</span>
+    ${TL.pic(sp, `<img alt="" loading="lazy" decoding="async" src="${thumb(u.sid, u.shiny)}">`)}<div class="n${X.nameOf(u).length > 10 ? ' long' : ''}"><i class="rd" style="background:${RARITY[X.SPECIES[u.sid].rarity]?.colour || '#999'}" title="${esc(RARITY[X.SPECIES[u.sid].rarity]?.label || '')}"></i>${esc(X.nameOf(u))}</div><div class="s">Lv ${u.lvl} · ${powerHtml(u)}</div>${pips(u.sid)}${X.EVO.canEvolve(u) ? '<div class="s" style="color:#2e9e4a;font-weight:700">Can evolve</div>' : ''}</button>`;
 };
 /* sorted by set: the set's title above its first Uni, with how many are listed */
 function setHead(list, i) {
@@ -377,7 +380,7 @@ export function showUni(u, back = LAST_BACK) {
   const S = X.S(), sp = X.SPECIES[u.sid], st = X.stats(u), inParty = S.party.includes(u.uid), size = X.TUNING.partySize;
   const max = Math.max(st.hp, st.atk, st.def, st.spd, 1), rk = rankOf(u), xpNeed = X.TUNING.xpCurve(u.lvl);
   const rel = canRelease(u), rw = releaseReward(u);
-  const body = X.openSheet(X.nameOf(u), `<div class="detail"><div class="big">${X.uniSvg(u)}</div>
+  const body = X.openSheet(X.nameOf(u), `<div class="detail">${TL.look(sp) ? TL.stage(sp, `<div class="big">${TL.pic(sp, X.uniSvg(u))}</div>`, { shiny: u.shiny }) : `<div class="big">${X.uniSvg(u)}</div>`}
     <div style="font-size:20px;font-weight:700">${X.nameHtml(u)} <span class="sub">Lv ${u.lvl}</span>${u.fav ? ' <span style="color:#f0a020">★</span>' : ''}</div>
     ${u.nick ? `<div class="sub">${esc(sp.name)}</div>` : ''}
     <div>${X.typeTags(u)} ${X.rarityTag(sp)}${inParty ? ` <span class="tag" style="background:var(--fc)">${S.party[0] === u.uid ? 'Team lead' : 'In team'}</span>` : ''}${S.buddy === u.uid ? ' <span class="tag" style="background:#f0a020">Buddy</span>' : ''}</div>
