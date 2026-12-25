@@ -155,7 +155,7 @@ let drawn = '';
 function mapButton() {
   if (typeof document === 'undefined') return; let b = document.getElementById('budBtn'); const u = buddy(), show = on() && D.mapButton !== false && !!u && X.mapFree?.() !== false;
   if (!show) { b?.classList.add('hidden'); return; }
-  if (!b) { css(); b = document.createElement('button'); b.id = 'budBtn'; b.type = 'button'; b.onclick = () => open(); const at = document.getElementById('permCard'); at ? at.before(b) : document.body.append(b); drawn = ''; }
+  if (!b) { css(); b = document.createElement('button'); b.id = 'budBtn'; b.type = 'button'; b.onclick = () => open(); const at = document.getElementById('permCard'); at ? at.before(b) : document.body.append(b); drawn = ''; try { dispatchEvent(new Event('resize')); } catch (e) { /* placed with the next check (js/hud.js) */ } }
   b.classList.remove('hidden'); const p = progress(u), gift = !!(giftReady() || levelReady()), key = [u.sid, u.shiny, p.have, gift].join(); if (key === drawn) return; drawn = key;
   b.classList.toggle('gift', gift); b.style.setProperty('--p', Math.round(p.frac * 100) + '%'); b.style.setProperty('--h', golden(u) ? D.room.heartGold : D.room.heart);
   b.title = say('playWith', { u }); b.setAttribute('aria-label', gift ? say('menuGift', { u }) : b.title);
