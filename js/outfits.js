@@ -13,13 +13,13 @@
    game.js only calls: init, repairOutfit, check, chestFind, chestFindRow,
    visit, publicLook, avatarSvg, openCustomize, devUnlockAll, menuRow.
    ===================================================================== */
-import * as HOL from './holidays.js?v=20261225.0308';   // holiday pieces: how to get them (docs/HOLIDAYS.md)
-import * as EVO from './evolve.js?v=20261225.0308';
-import * as RW from './rewards.js?v=20261225.0308';   // a finished challenge waits there until the player claims it (docs/REWARDS.md)
+import * as HOL from './holidays.js?v=20261225.0310';   // holiday pieces: how to get them (docs/HOLIDAYS.md)
+import * as EVO from './evolve.js?v=20261225.0310';
+import * as RW from './rewards.js?v=20261225.0310';   // a finished challenge waits there until the player claims it (docs/REWARDS.md)
 import * as THREE from 'three';
-import * as PIC from './portraits.js?v=20261225.0308';
-import * as WEAR from './wear.js?v=20261225.0308';           // fits the pieces to each other and to the body
-import { playerModel, dressPlayer, blobShadow, disposeTree } from './models.js?v=20261225.0308';
+import * as PIC from './portraits.js?v=20261225.0310';
+import * as WEAR from './wear.js?v=20261225.0310';           // fits the pieces to each other and to the body
+import { playerModel, dressPlayer, blobShadow, disposeTree } from './models.js?v=20261225.0310';
 
 
 const D = typeof OUTFITS !== 'undefined' ? OUTFITS : { slots: [], items: [], parts: {}, skinTones: [], hairColours: [], eyeColours: [], defaultLook: {} };

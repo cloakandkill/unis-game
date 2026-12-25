@@ -22,9 +22,9 @@ async function shoot(look, slot, layer, file) {
 let n = 0; const list = OUTFITS.items.filter((i) => (!only.length || only.includes(i.id)) && !(args.includes('--missing') && fs.existsSync(dir + i.id + '.png')));
 for (const it of list) {
   const look = { ...OUTFITS.defaultLook, var: {} }; for (const s of OUTFITS.slots) if (s.none) look[s.id] = null;
-  const grey = it.slot === 'hair' || it.slot === 'beard'; if (grey) Object.assign(look, GREY, it.slot === 'beard' ? { hair: 'hair_bald' } : {}); if (free.has(it.slot)) Object.assign(look, { hair: 'hair_bald', skin: GREY.skin }); look[it.slot] = it.id;
+  const grey = it.slot === 'hair' || it.slot === 'beard'; if (grey) Object.assign(look, GREY, it.slot === 'beard' ? { hair: 'hair_bald' } : {}); if (free.has(it.slot)) Object.assign(look, { hair: 'hair_bald', marks: null, skin: '#d99a80' }); look[it.slot] = it.id;
   await shoot(look, it.slot, grey ? 'item' : free.has(it.slot) ? 'features' : undefined, it.id + '.png'); n++;
-  if (list.find((i) => i.slot === it.slot) === it && (grey || free.has(it.slot))) for (const l of grey ? ['head', 'face'] : ['head']) await shoot(look, it.slot, l, `under/${l}-${it.slot}.png`);
+  if (list.find((i) => i.slot === it.slot) === it && (grey || free.has(it.slot))) for (const l of grey ? ['head', 'face'] : ['head']) await shoot({ ...look, skin: GREY.skin, ...(l === 'face' ? { hairColour: '#5a3a2a' } : {}) }, it.slot, l, `under/${l}-${it.slot}.png`);
 }
 // the list of ready-made pictures the game knows about
 const mf = env.ROOT + '/js/outfit-manifest.js', have = fs.readdirSync(dir).filter((f) => f.endsWith('.png')).map((f) => f.slice(0, -4)).filter((id) => ITEM[id]).sort();

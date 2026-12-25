@@ -15,8 +15,8 @@
                        good; the most common of them gets the tick), bars.
    Guide: docs/DESIGNER-GUIDE.md "Coins in the catch screen".
    ===================================================================== */
-import { FACTIONS } from './factions-data.js?v=20261225.0308';   // the land emblems (the same pictures the Faction pages draw), data only
-import { itemMark } from './rarity-mark.js?v=20261225.0308';   // the same rarity badge as the Bag
+import { FACTIONS } from './factions-data.js?v=20261225.0310';   // the land emblems (the same pictures the Faction pages draw), data only
+import { itemMark } from './rarity-mark.js?v=20261225.0310';   // the same rarity badge as the Bag
 
 /* a land's faction emblem, small, from js/factions-data.js (lands[id].emblem), so it changes when the emblem does */
 function emblem(land, size = 24) {

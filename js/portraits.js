@@ -8,9 +8,9 @@
    without one is photographed here too. Hairstyles and beards are tinted in your own colours.
    ===================================================================== */
 import * as THREE from 'three';
-import { fetchGLTF, modelFile, playerModel, disposeTree } from './models.js?v=20261225.0308';
-import { alone } from './wear.js?v=20261225.0308';
-import { OUTFIT_ICONS } from './outfit-manifest.js?v=20261225.0308';
+import { fetchGLTF, modelFile, playerModel, disposeTree } from './models.js?v=20261225.0310';
+import { alone } from './wear.js?v=20261225.0310';
+import { OUTFIT_ICONS } from './outfit-manifest.js?v=20261225.0310';
 
 /* ---------- settings ----------
    shots: how each kind of picture is framed. turn: how far the explorer is turned (0 = straight at you).
@@ -28,6 +28,7 @@ export const PICTURES = {
     eyeShape: { turn: 0, at: 1.93, wide: 1.02, body: true }, brows: { turn: 0, at: 2.06, wide: 1.02, body: true }, mouth: { turn: 0, at: 1.76, wide: .84, body: true }, marks: { turn: .18, at: 1.86, wide: 1.2, body: true }, beard: { turn: .3, at: 1.72, wide: 1.36, body: true },
   },
 };
+const NECK = 1.44;                                         // pictures of faces and hairstyles leave out the body below this height
 const LAYERED = { hair: 'hair', beard: 'hair' };          // pictures that are tinted: slot -> colour of the look
 
 const HAVE = new Set(OUTFIT_ICONS || []);
@@ -47,13 +48,14 @@ export async function pose(job) {
   const kind = (o) => { const n = named.get(o.geometry) || ''; return part && mine({ name: n }) ? 'item' : n === 'p_body' ? 'head' : faceSlots.includes(n) ? 'face' : 'other'; };
   const box = new THREE.Box3(), v = new THREE.Vector3(), hidden = new THREE.MeshBasicMaterial({ colorWrite: false });
   const clip = shot.behind ? [new THREE.Plane(new THREE.Vector3(0, 0, -1), shot.behind).applyMatrix4(m.matrixWorld)] : [];
+  if (shot.body && (job.layer || job.slot !== 'hair') && job.layer !== 'item') clip.push(new THREE.Plane(new THREE.Vector3(0, 1, 0), -NECK));   // only a head, no shoulders
   m.traverse((o) => {
     if (!o.isMesh || !o.visible) return; const k = kind(o);
     if (job.slot && (k === 'other' || (!shot.body && k !== 'item'))) { o.visible = false; return; }
     if (job.layer && !(job.layer === 'features' ? k === 'item' || k === 'face' : k === job.layer)) { if (k === 'item' || (job.layer === 'head' && k === 'face') || o.material.side === THREE.BackSide) o.visible = false; else { o.material = hidden; o.renderOrder = -9; } }
     if (o.material.side === THREE.BackSide) return;
     const lift = !job.slot || k === 'item'; if (!lift) return; const p = o.geometry.attributes.position;
-    for (let i = 0; i < p.count; i += 3) { o.getVertexPosition ? o.getVertexPosition(i, v) : v.fromBufferAttribute(p, i); v.applyMatrix4(o.matrixWorld); if (clip[0] && clip[0].distanceToPoint(v) < 0) continue; if (job.slot || Math.abs(v.x) < .75) box.expandByPoint(v); }
+    for (let i = 0; i < p.count; i += 3) { o.getVertexPosition ? o.getVertexPosition(i, v) : v.fromBufferAttribute(p, i); v.applyMatrix4(o.matrixWorld); if (clip.some((c) => c.distanceToPoint(v) < 0)) continue; if (job.slot || Math.abs(v.x) < .75) box.expandByPoint(v); }
   });
   const cam = new THREE.PerspectiveCamera(20, 1, .1, 60); let y, w, x = 0;
   if (!job.slot) { const top = Math.min(shot.tallest, Math.max(shot.top, box.max.y)); w = (top - shot.bottom) * shot.margin; y = (top + shot.bottom) / 2; }
