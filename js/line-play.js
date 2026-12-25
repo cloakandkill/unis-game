@@ -108,8 +108,10 @@ function hub() {
       ${D.look.showGuest === false ? '' : `<p style="font-size:13.5px;color:var(--mute);margin:5px 0 0">${esc(A.fill(T.guest, { name: known ? who.name : UNIDEX?.unknown || '???' }))}</p>`}</div></div>
     <div class="lnFoot"><button type="button" class="btn gold lnGo" ${GM ? 'data-play' : failed ? 'data-retry' : 'disabled'}>${esc(GM ? T.play : failed ? T.retry : T.loading)}</button>${failed ? `<p class="lnNext">${esc(T.failed)}</p>` : ''}</div></div>`;
   const cv = kept || document.createElement('canvas'); $('.lnScene').append(cv); Q.cv = cv; Q.land = g.land; Q.team = team(); Q.visits = l.visits; Q.goal = A.goal(l);
-  if (GM) root.querySelectorAll('.lnTab').forEach((b) => icon(b.querySelector('canvas'), b.dataset.game)); $('.lnBody').scrollTop = y; wire();
+  if (GM) { icons(); if (!hub.again) hub.again = [700, 2500, 8000].map((ms) => setTimeout(icons, ms)); }   // again once the Unis on them have loaded
+  $('.lnBody').scrollTop = y; wire();
 }
+const icons = () => { if (view === 'hub' && GM) root.querySelectorAll('.lnTab').forEach((b) => icon(b.querySelector('canvas'), b.dataset.game)); };
 function icon(cv, id) { const px = Math.min(3, devicePixelRatio || 1) * 1.6; cv.width = cv.height = Math.round(64 * px); const c = cv.getContext('2d'); c.scale(px, px); try { GM[id].icon(c); } catch (e) { console.warn('[line icon]', id, e); } }
 function wire() {
   const on = (s, f) => root.querySelectorAll(s).forEach((b) => { b.onclick = () => f(b); });
@@ -123,7 +125,7 @@ function drawQueue(dt) {
   const cv = Q.cv; if (!cv?.isConnected) return; const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return;
   const px = Math.min(2.5, devicePixelRatio || 1), W = Math.round(w * px), H = Math.round(h * px); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
   const c = cv.getContext('2d'); c.setTransform(px, 0, 0, px, 0, 0); Q.t += dt; const mv = Q.to - Q.pos, walk = Math.abs(mv) > .02; Q.pos += Math.sign(mv) * Math.min(Math.abs(mv), dt * 2.2);
-  const gy = h - Math.max(20, h * .1), s = Math.min(78, h * .4), gap = s * .68, sc = K.scene(Q.land), still = calm();
+  const gy = h - Math.max(20, h * .1), s = Math.min(104, h * .22 + 32), gap = s * .68, sc = K.scene(Q.land), still = calm();
   c.fillStyle = K.grad(c, 0, h, ...(K.SKY[Q.land] || K.SKY.hub)); c.fillRect(0, 0, w, h);
   if (sc.im) { const q = Math.max((w + 60) / sc.im.width, h * 1.25 / sc.im.height), iw = sc.im.width * q, ih = sc.im.height * q, sh = K.clamp((w - iw) / 2 - 20 + (Q.pos / Math.max(1, Q.goal)) * 40, w - iw, 0); c.drawImage(sc.im, sh, h - ih * .985, iw, ih); }
   c.fillStyle = K.grad(c, gy - 16, h, 'rgba(20,12,36,0)', 'rgba(20,12,36,.5)'); c.fillRect(0, gy - 16, w, h);
@@ -153,7 +155,7 @@ function ropes(c, w, y, end, s) {
 export function play(id = sel) {
   const g = def(id); sel = id; const l = A.state(); view = 'round'; X.sfx('tap');
   const max = g.stars[2] * 1.08;
-  root.innerHTML = `<div class="lnCol" style="max-width:none;background:#151020"><div class="lnStage"><canvas></canvas></div>
+  root.innerHTML = `<div class="lnCol" style="max-width:none;background:#151020"><div class="lnStage"><canvas role="img" aria-label="${esc(g.name)}"></canvas></div>
     <div class="lnHud"><button type="button" class="lnX" data-pause aria-label="${esc(T.paused)}">${PAUSE}</button><div class="lnScore"><span id="lnN">0</span><div class="lnMeter"><i></i>${g.stars.map((n) => `<span style="position:absolute;left:${n / max * 100}%">${STAR(0, 21)}</span>`).join('')}</div></div>
       <div class="lnClock"><b class="${g.seconds ? '' : 'mv'}"></b></div></div></div>`;
   const cv = $('.lnStage canvas'); R = { g, cv, c: cv.getContext('2d'), wait: 2.2, touch: 0, state: 'ready', shown: {}, max }; fit();
