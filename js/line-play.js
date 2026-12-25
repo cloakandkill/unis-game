@@ -11,7 +11,7 @@
    Drawing helpers: js/line-kit.js. Minigames: js/line-<id>.js.
    Guide: docs/LINE-MODE.md. Preview: line.html
    ===================================================================== */
-import * as K from './line-kit.js?v=20261225.0532';
+import * as K from './line-kit.js?v=20261225.0534';
 
 let A = null, X = null, D = null, T = null, root = null, view = null, sel = null, raf = 0, last = 0, GM = null, R = null, Q = null, rounds = 0, note = '';
 const $ = (s) => root.querySelector(s), esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

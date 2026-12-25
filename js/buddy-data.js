@@ -213,7 +213,16 @@ const BUDDY = {
       [{ do: "squash", s: 1, by: -0.07, eyes: 0 }], [{ do: "shake", s: 0.5, times: 3 }], [{ do: "sway", s: 1.4, by: 0.08, times: 2 }],
     ] },
   },
-  petting: { rub: 420, tick: 80, spotBoost: 2, vibrate: true },   // rub: pixels of rubbing for one "pet"; tick: a heart and a purr every so many
+  petting: {
+    rub: 240,          // pixels of rubbing for one "pet" (a slow stroke across a Uni is about 100)
+    tick: 60,          // a little heart and a purr every so many pixels...
+    first: 48,         // ...and the first one this much sooner, so the very first stroke shows
+    hold: 80,          // a finger that only rests on the Uni counts as this many pixels a second (0: it has to move)
+    spotBoost: 2,      // the favourite spot counts this many times as much
+    reach: 18,         // a thumb is wide: a touch this many pixels beside the Uni still counts
+    meter: true,       // the heart above your finger that fills up
+    vibrate: true,     // a tiny buzz with each purr, on phones that can
+  },
 
   /* 9. ---------- words ---------- */
   words: {

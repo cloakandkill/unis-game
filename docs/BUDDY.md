@@ -122,6 +122,8 @@ Each move also takes `s` (seconds), `eyes` (0 closed, 1 open), `hearts`, `stars`
 for every shape and size. **A new Uni needs nothing:** its parts are found from the names of its bones (docs/MODELS.md).
 
 - `reactions`: hello, food, petting, gifts, a poke on each part, and little idle moves.
+- `petting`: how much rubbing one pet takes, how soon the first little heart shows, whether a resting finger counts, how
+  far beside the Uni a thumb still counts, and the heart that fills up above the finger. Lower `rub` makes it quicker.
 - `tricks`: add one with any `id`, a `name` and the `level` it needs.
 - `games`: seconds, how many throws or bubbles, points. A new game needs code in js/buddy-room.js (copy Bubbles).
 

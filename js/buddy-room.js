@@ -14,10 +14,10 @@
    Phones without 3D get the Uni's picture, moved the same way, without the two ball games.
    ===================================================================== */
 import * as THREE from 'three';
-import { Gfx } from './scenes.js?v=20261225.0532';
-import { uniModel, playAnim, blobShadow, disposeTree, toonMat, glowSprite } from './models.js?v=20261225.0532';
-import { SceneBackdrop, SceneLight } from './battle-scenes.js?v=20261225.0532';
-import { sizeOf, aura as mythicAura } from './mythic.js?v=20261225.0532';
+import { Gfx } from './scenes.js?v=20261225.0534';
+import { uniModel, playAnim, blobShadow, disposeTree, toonMat, glowSprite } from './models.js?v=20261225.0534';
+import { SceneBackdrop, SceneLight } from './battle-scenes.js?v=20261225.0534';
+import { sizeOf, aura as mythicAura } from './mythic.js?v=20261225.0534';
 
 let X = null, D = null;   // from js/buddy.js
 let R = null;             // the open room
@@ -32,14 +32,14 @@ export function init(ctx) { X = ctx; D = ctx.D; if (R) close(true); }
 function build() {
   if (EL) return; css();
   EL = document.createElement('div'); EL.id = 'buddy'; EL.className = 'hidden'; EL.setAttribute('role', 'dialog'); EL.setAttribute('aria-modal', 'true');
-  EL.innerHTML = `<div class="bdStage"><div id="bdHost" tabindex="0" role="button"></div><img class="bdFlat hidden" alt=""><div class="bdBits" aria-hidden="true"></div>
+  EL.innerHTML = `<div class="bdStage"><div id="bdHost" tabindex="0" role="button"></div><img class="bdFlat hidden" alt=""><div class="bdBits" aria-hidden="true"></div><div class="bdFill" aria-hidden="true">${X.heart()}${X.heart()}</div>
       <div class="bdTop"><button type="button" class="bdRound" id="bdClose">✕</button><button type="button" class="bdName" id="bdInfo"></button><button type="button" class="bdRound" id="bdPhoto">📷</button></div>
       <div class="bdFind"></div><div class="bdSay" role="status"></div></div>
     <div class="bdPanel"><div class="bdChips"></div><div class="bdBody"></div><div class="bdTabs" role="tablist"></div></div><div class="bdCard hidden"></div>`;
   document.body.appendChild(EL); const W = D.words;
   q('#bdClose').setAttribute('aria-label', W.close); q('#bdClose').onclick = () => close(); q('#bdPhoto').setAttribute('aria-label', W.photo); q('#bdPhoto').title = W.photo;
   q('#bdPhoto').onclick = () => { const u = R.u; close(); X.photo(u); }; q('#bdInfo').onclick = () => friendship();
-  const h = q('#bdHost'), f = q('.bdFlat'); for (const el of [h, f]) { el.addEventListener('pointerdown', down); el.addEventListener('pointermove', move); for (const e of ['pointerup', 'pointercancel']) el.addEventListener(e, up); el.addEventListener('contextmenu', (e) => e.preventDefault()); }
+  const h = q('#bdHost'), f = q('.bdFlat'); for (const el of [h, f]) { el.addEventListener('pointerdown', down); el.addEventListener('pointermove', move); for (const e of ['pointerup', 'pointercancel']) el.addEventListener(e, up); el.addEventListener('contextmenu', (e) => e.preventDefault()); } h.addEventListener('lostpointercapture', up);
   h.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (R && !R.game) petted(R.best || 'head'); } });
   EL.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
   EL.addEventListener('click', clicks);
@@ -207,6 +207,7 @@ function bend(x, pitch, yaw, roll, sy) {
 }
 export function frame(dt, raw = dt) {
   if (!R) return; dt = Math.min(.06, dt); R.t += dt; stepMoves(dt); if (!R) return; if (R.game) stepGame(dt); if (R?.eat) stepEat(dt); if (!R) return;
+  const T = R.ptr; if (T && T.mode === 'rub' && T.part && !R.eat && !R.game && performance.now() - T.at > 450 && (T.len < 8 || R.rubbing)) { R.rubbing = true; rub((D.petting.hold || 0) * dt, T.part); if (!R) return; }   // a finger that just rests there is a cuddle
   const P = R.pose, slow = Math.min(1, dt * 7); R.love += ((R.rubbing ? 1 : 0) - R.love) * Math.min(1, dt * (R.rubbing ? 5 : 1.8)); R.eyes += (Math.min(P.eyes, 1 - R.love * .95) - R.eyes) * Math.min(1, dt * 14);
   R.pos.lerp(R.goal, Math.min(1, dt * (R.run || 6))); if (!R.moves.length && !R.game && !R.eat && !R.rubbing && R.t > R.idleAt) idle();
   const L = R.leap; let ly = 0; if (L) { L.t += dt; const k = Math.min(1, L.t / L.s); if (k < .5) { const e = Math.sin(k * Math.PI); R.pos.x = L.x0 + (L.x - L.x0) * e; ly = L.y * e; } else { if (!L.top) { L.top = 1; L.hit?.(); if (!R) return; } R.pos.x = L.x; ly = L.y * Math.cos((k - .5) * Math.PI); } if (k >= 1) R.leap = null; }
@@ -228,29 +229,57 @@ function idle() { const I = D.reactions.idle; R.idleAt = R.t + rnd(...I.every) +
 
 /* =============================== touching =============================== */
 function down(e) {
-  if (!R || R.ptr) return; e.preventDefault?.(); q('#bdHost').setPointerCapture?.(e.pointerId); R.idleAt = R.t + 6; R.ptr = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, at: performance.now(), trail: [[performance.now(), e.clientX, e.clientY]], len: 0 }; const p = R.ptr;
+  if (!R) return; if (R.ptr) { if (e.isPrimary !== true || R.ptr.id === e.pointerId) return; R.ptr = null; }   // a second finger waits; a finger the phone lost track of doesn't block the next one
+  e.preventDefault?.(); try { q('#bdHost').setPointerCapture?.(e.pointerId); } catch (x) { /* the finger is already gone */ }
+  R.idleAt = R.t + 6; R.ptr = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, at: performance.now(), trail: [[performance.now(), e.clientX, e.clientY]], len: 0 }; const p = R.ptr;
   if (R.game) { if (R.game.id === 'bubbles') { tapBubble(e.clientX, e.clientY); p.mode = 'game'; } else p.mode = 'ball'; return; }
   if (R.parcel && hitParcel(e.clientX, e.clientY)) { p.mode = 'gift'; return; }
-  p.part = R.eat ? '' : partAt(e.clientX, e.clientY); p.mode = p.part ? 'rub' : 'turn'; lookAt(e);
+  p.part = R.eat ? '' : nearPart(e.clientX, e.clientY); p.mode = p.part ? 'rub' : 'turn'; p.hx = p.x; p.hy = p.y; R.tick = Math.max(R.tick, D.petting.tick - (D.petting.first ?? 0)); lookAt(e);
 }
 function lookAt(e) { if (R.flat) return; aim(e.clientX, e.clientY); const z = -D.room.distance + 1.6; R.look = ray.ray.at((z - ray.ray.origin.z) / Math.min(-.05, ray.ray.direction.z), v3()); }
 function move(e) {
   if (!R) return; const p = R.ptr; if (!p || p.id !== e.pointerId) return; const dx = e.clientX - p.x, dy = e.clientY - p.y, d = Math.hypot(dx, dy); p.x = e.clientX; p.y = e.clientY; p.len += d; p.trail.push([performance.now(), p.x, p.y]); if (p.trail.length > 12) p.trail.shift(); R.idleAt = R.t + 6;
   if (p.mode === 'ball') { dragBall(e.clientX, e.clientY); return; } if (p.mode === 'game' || p.mode === 'gift') return; lookAt(e);
+  // starting just beside the Uni and rubbing onto it is petting too
+  if (p.mode === 'turn' && !R.eat && p.len < 90 && partAt(p.x, p.y)) { p.mode = 'rub'; R.turning = false; }
   if (p.mode === 'turn') { if (!R.flat) { R.yaw = clamp(R.yaw + dx * .012, -Math.PI, Math.PI); R.turning = true; R.backAt = R.t + 4; } return; }
-  let part = partAt(p.x, p.y); if (part) { p.hx = p.x; p.hy = p.y; } else if (Math.hypot(p.x - (p.hx ?? p.x0), p.y - (p.hy ?? p.y0)) < 46) part = p.part; if (!part) { R.rubbing = false; return; } R.part = p.part = part;   // a finger slips off the edge now and then: that still counts if (p.len < 14) return; R.rubbing = true; rub(d, part);
+  // a finger slips off the edge now and then: that still counts
+  let part = nearPart(p.x, p.y);
+  if (part) { p.hx = p.x; p.hy = p.y; } else if (Math.hypot(p.x - p.hx, p.y - p.hy) < 46) part = p.part;
+  if (!part) { R.rubbing = false; return; }
+  R.part = p.part = part;
+  if (p.len < 8) return;
+  R.rubbing = true;
+  rub(d, part);
 }
+/* the part under a thumb: a thumb is wide, so a touch just beside the Uni counts as well */
+function nearPart(x, y) {
+  const at = partAt(x, y); if (at) return at; const n = D.petting.reach || 0;
+  for (const [a, b] of n ? [[0, -1], [-1, 0], [1, 0], [0, 1]] : []) { const p = partAt(x + a * n, y + b * n); if (p) return p; }
+  return '';
+}
+/* d: how far the finger moved, in pixels (a finger that rests on the Uni counts a little as well, see frame) */
 function rub(d, part) {
-  const C = D.petting, fav = part === R.best; d = Math.min(d, 60) * (fav ? C.spotBoost || 1 : 1); R.rub += d; if (fav) R.spotRub += d; R.tick += d;
-  if (R.tick > C.tick) { R.tick = 0; const h = q('.bdStage').getBoundingClientRect(); bits('hearts', fav ? 2 : 1, { x: R.ptr.x - h.left, y: R.ptr.y - h.top - 14 }); if (R.t > (R.purrAt || 0)) { R.purrAt = R.t + .38; X.sfx('purr'); if (C.vibrate) try { navigator.vibrate?.(fav ? [14, 40, 14] : 10); } catch (e) { /* no motor */ } } }
-  if (R.rub >= C.rub && !R.moves.some((m) => m.pet)) petted(R.spotRub > R.rub * .5 ? R.best : part);
+  const C = D.petting, fav = part === R.best, busy = R.moves.some((m) => m.pet);
+  d = Math.min(d, 60) * (fav ? C.spotBoost || 1 : 1); R.tick += d;
+  if (!busy) { R.rub += d; if (fav) R.spotRub += d; }
+  if (R.tick > C.tick) {
+    R.tick = 0; const h = q('.bdStage').getBoundingClientRect(); bits('hearts', fav ? 2 : 1, { x: R.ptr.x - h.left, y: R.ptr.y - h.top - 14 });
+    if (R.t > (R.purrAt || 0)) { R.purrAt = R.t + .38; X.sfx('purr'); if (C.vibrate) try { navigator.vibrate?.(fav ? [14, 40, 14] : 10); } catch (e) { /* no motor */ } }
+  }
+  filler(); if (R.rub >= C.rub && !busy) petted(R.spotRub > R.rub * .5 ? R.best : part);
+}
+/* the heart above your finger that fills up while you pet (only while petting still gives hearts today) */
+function filler(off) {
+  const el = q('.bdFill'), p = R?.ptr, show = !off && p && R.rubbing && D.petting.meter !== false && X.left(R.u, 'pet') > 0 && !R.moves.some((m) => m.pet); el.classList.toggle('on', !!show); if (!show) return;
+  const h = q('.bdStage').getBoundingClientRect(); el.style.left = `${clamp(p.x - h.left, 34, h.width - 34)}px`; el.style.top = `${Math.max(112, p.y - h.top - 74)}px`; el.style.setProperty('--f', `${Math.round(clamp(R.rub / D.petting.rub, 0, 1) * 100)}%`);
 }
 function petted(part) {
   const u = R.u, fav = part === R.best; R.rub = R.spotRub = 0; const found = fav && X.foundSpot(u, Object.keys(D.spots).indexOf(R.best) + 1), r = X.care('pet', u);
   play((fav ? D.reactions.spot : D.reactions.pet).map((m) => ({ ...m, pet: 1 }))); line(found ? X.say('spot', { u, spot: D.spots[part] }) : r.over && !R.told ? (R.told = 1, X.say('petDone', { u })) : fav ? X.say('spotHint', { u, spot: D.spots[part] }) : r.hearts ? X.say('pet', { u }) : '', 3000, true); after(r);
 }
 function up(e) {
-  if (!R || !R.ptr || R.ptr.id !== e.pointerId) return; const p = R.ptr; R.ptr = null; R.rubbing = false; R.turning = false; const me = R; setTimeout(() => { if (R === me && !R.ptr) R.look = null; }, 700);
+  if (!R || !R.ptr || R.ptr.id !== e.pointerId) return; const p = R.ptr; R.ptr = null; R.rubbing = false; R.turning = false; filler(true); const me = R; setTimeout(() => { if (R === me && !R.ptr) R.look = null; }, 700);
   if (p.mode === 'gift') return openGift(); if (p.mode === 'ball') return throwBall(p); if (p.mode !== 'rub' || p.len > 16 || performance.now() - p.at > 450) return;
   R.part = p.part; const l = D.reactions.poke[p.part]; if (l && !R.moves.some((m) => m.pet)) { play(l); if (!l.some((m) => m.sound)) X.sfx('pop'); } R.rub += 40;
 }
@@ -391,13 +420,13 @@ export const _test = { get R() { return R; }, get V() { return V; }, petted, fee
 /* =============================== styles =============================== */
 function css() {
   if (document.getElementById('bdRoomCss')) return; const st = document.createElement('style'); st.id = 'bdRoomCss';
-  st.textContent = `#buddy{position:fixed;inset:0;z-index:46;display:flex;flex-direction:column;background:var(--panel);color:var(--txt);--heart:#ff5a8a;animation:bdIn .28s ease-out;user-select:none;-webkit-user-select:none}#buddy.hidden{display:none}@keyframes bdIn{from{opacity:0;transform:translateY(16px)}}
+  st.textContent = `#buddy{position:fixed;inset:0;z-index:46;display:flex;flex-direction:column;background:var(--panel);color:var(--txt);--heart:#ff5a8a;animation:bdIn .28s ease-out;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}#buddy.hidden{display:none}@keyframes bdIn{from{opacity:0;transform:translateY(16px)}}
 .bdStage{position:relative;flex:1 1 auto;min-height:0;background:var(--sky);overflow:hidden}#bdHost{position:absolute;inset:0;touch-action:none;outline-offset:-4px}#buddy.flat #bdHost{pointer-events:none}.bdFlat{position:absolute;left:50%;bottom:9%;width:min(62%,250px);max-height:72%;object-fit:contain;transform-origin:50% 90%;touch-action:none;-webkit-user-drag:none}
 .bdTop{position:absolute;left:10px;right:10px;top:calc(env(safe-area-inset-top) + 8px);display:flex;align-items:flex-start;justify-content:space-between;gap:8px;pointer-events:none}.bdTop button{pointer-events:auto;color:var(--txt)}.bdRound{flex:none;width:46px;height:46px;border-radius:50%;border:2.5px solid var(--line);background:var(--panel);font-size:20px;font-weight:700;box-shadow:0 3px 0 var(--line);padding:0}
 .bdName{--hs:19px;min-width:0;border:2.5px solid var(--line);border-radius:18px;background:var(--panel);box-shadow:0 3px 0 var(--line);padding:4px 14px 5px;display:flex;flex-direction:column;align-items:center;gap:1px;font:inherit;line-height:1.15}.bdName b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:17px}.bdName small{font-size:12.500px;font-weight:600;color:var(--mute);white-space:nowrap}
 .bdFind button{position:absolute;right:12px;bottom:78px;width:64px;height:64px;border-radius:50%;border:2.5px solid var(--line);background:#ffd84a;color:#1e1a24;box-shadow:0 3px 0 var(--line);padding:0;font:inherit;line-height:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;animation:bdBob 1.3s ease-in-out infinite}.bdFind span{font-size:26px}.bdFind b{font-size:12px}
 .bdSay{position:absolute;left:12px;right:12px;bottom:24px;display:flex;justify-content:center;pointer-events:none;min-height:36px;align-items:flex-end}.bdSay span{background:var(--panel);border:2.5px solid var(--line);border-radius:16px;padding:6px 14px;font-weight:600;font-size:15px;line-height:1.25;text-align:center;box-shadow:0 3px 0 var(--line);max-width:420px;animation:bdPop .22s ease-out;text-wrap:balance}@keyframes bdPop{from{transform:scale(.8);opacity:0}}
-.bdBits{position:absolute;inset:0;pointer-events:none;overflow:hidden}.bdBits i{position:absolute;font-style:normal;animation:bdFly 1.25s ease-out both}.bdBits .hearts{width:22px;height:20px;margin:-10px}.bdBits .hearts svg{width:100%;height:100%;fill:var(--heart);stroke:#1e1a24;stroke-width:1.800}.bdBits .stars{color:#ffe14a;font-size:22px;line-height:1;margin:-11px;-webkit-text-stroke:1px #1e1a24}.bdBits .crumbs{width:8px;height:7px;border-radius:2px;border:1px solid #1e1a24;animation-name:bdCrumb;animation-duration:.75s}
+.bdFill{position:absolute;width:46px;height:42px;margin:-21px -23px;pointer-events:none;opacity:0;transform:scale(.5);transition:opacity .2s,transform .2s;--f:0%}.bdFill.on{opacity:1;transform:none}.bdFill svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;fill:#fff;stroke:#1e1a24;stroke-width:2;stroke-linejoin:round}.bdFill svg+svg{fill:var(--heart);clip-path:inset(calc(100% - var(--f)) -10% -10% -10%)}.bdBits{position:absolute;inset:0;pointer-events:none;overflow:hidden}.bdBits i{position:absolute;font-style:normal;animation:bdFly 1.25s ease-out both}.bdBits .hearts{width:22px;height:20px;margin:-10px}.bdBits .hearts svg{width:100%;height:100%;fill:var(--heart);stroke:#1e1a24;stroke-width:1.800}.bdBits .stars{color:#ffe14a;font-size:22px;line-height:1;margin:-11px;-webkit-text-stroke:1px #1e1a24}.bdBits .crumbs{width:8px;height:7px;border-radius:2px;border:1px solid #1e1a24;animation-name:bdCrumb;animation-duration:.75s}
 @keyframes bdFly{0%{transform:scale(0)}18%{transform:translate(calc(var(--x)*.25),calc(var(--y)*.25)) scale(var(--s)) rotate(var(--r))}100%{transform:translate(var(--x),var(--y)) scale(calc(var(--s)*.7)) rotate(calc(var(--r)*-1));opacity:0}}@keyframes bdCrumb{60%{opacity:1}100%{transform:translate(var(--x),calc(var(--y) + 90px)) rotate(200deg);opacity:0}}
 .bdBits .plus{position:absolute;transform:translate(-50%,0);font-size:26px;color:#fff;-webkit-text-stroke:5px #1e1a24;paint-order:stroke fill;animation:bdPlus 1.8s ease-out both;white-space:nowrap}.bdBits .plus svg{width:26px;height:24px;vertical-align:-3px;fill:var(--heart);stroke:#1e1a24;stroke-width:2;-webkit-text-stroke:0}@keyframes bdPlus{0%{opacity:0;transform:translate(-50%,20px) scale(.5)}20%{opacity:1;transform:translate(-50%,-6px) scale(1.15)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-46px)}}
 .bdPanel{position:relative;flex:none;height:clamp(214px,36%,262px);margin-top:-14px;border-top:3px solid var(--line);border-radius:22px 22px 0 0;background:var(--panel);display:flex;flex-direction:column;gap:7px;padding:9px 10px calc(env(safe-area-inset-bottom) + 9px)}
