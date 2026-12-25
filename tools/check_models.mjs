@@ -83,15 +83,17 @@ function items() {
     for (const set of [it.colours || {}, ...(it.variants || [])]) for (const [k, v] of Object.entries(set)) if (k !== 'name' && v !== 'faction' && !HEX.test(v)) say('PROBLEM', it.id, `${k} is not a colour: ${v}`);
     const free = OUTFITS.slots.find((x) => x.id === it.slot)?.free;
     if (!it.colours && !it.variants && it.slot !== 'hair' && !free) say('PROBLEM', it.id, 'has no colours');
-    if ((!free || it.slot === 'beard') && !OUTFIT_ICONS.includes(it.id)) say('look', it.id, 'has no ready-made picture (the game takes one itself, which is slower): node tools/explorer/icons.mjs ' + it.id);
+    if (!OUTFIT_ICONS.includes(it.id)) say('look', it.id, 'has no ready-made picture (the game takes one itself, which is slower): node tools/explorer/icons.mjs ' + it.id);
   }
 }
+/* GitHub Pages leaves out files and folders whose name starts with an underscore, so the live game would not find them */
+function served(d) { for (const e of fs.readdirSync(at(d), { withFileTypes: true })) { if (e.name[0] === '_') say('PROBLEM', d + '/' + e.name, 'starts with an underscore, so it is missing on the live site: rename it'); else if (e.isDirectory()) served(d + '/' + e.name); } }
 function hash(who, file) { const [f, v] = file.split('?v='); if (v && fs.existsSync(at(f)) && !who.startsWith('chest_') && !/\/classic\//.test(f) && crypto.createHash('md5').update(fs.readFileSync(at(f))).digest('hex').slice(0, 6) !== v) say('look', who, 'the file changed but its address did not, so phones may keep the old one: run its generator again'); }
 
 const want = process.argv.slice(2), dir = (d) => fs.readdirSync(at(d)).filter((f) => f.endsWith('.glb')).map((f) => d + '/' + f);
 if (want.length) for (const w of want) { if (w.endsWith('.glb')) await model(path.basename(w, '.glb'), path.resolve(w), false); else if (PART[w]) await part(w); else if (MODEL_MANIFEST[w]) await model(w, MODEL_MANIFEST[w].file, !/^(chest_|player)/.test(w)); else say('PROBLEM', w, 'I know no outfit part, Uni or file by this name'); }
 else {
-  items(); await model('player', MODEL_MANIFEST.player.file); for (const p of Object.keys(PART)) await part(p); for (const f of dir('models/landmarks')) await model(path.basename(f, '.glb'), f);
+  for (const d of ['models', 'icons', 'scenes', 'js']) served(d); items(); await model('player', MODEL_MANIFEST.player.file); for (const p of Object.keys(PART)) await part(p); for (const f of dir('models/landmarks')) await model(path.basename(f, '.glb'), f);
   for (const u of UNIS) if (!MODEL_MANIFEST[u.id]) say('PROBLEM', u.id, 'has no model yet: python3 tools/unis/make_unis.py --only ' + u.id);
   for (const [k, e] of Object.entries(MODEL_MANIFEST)) if (k !== 'player') await model(k, e.file, !k.startsWith('chest_'));
 }

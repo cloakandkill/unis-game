@@ -13,13 +13,13 @@
    game.js only calls: init, repairOutfit, check, chestFind, chestFindRow,
    visit, publicLook, avatarSvg, openCustomize, devUnlockAll, menuRow.
    ===================================================================== */
-import * as HOL from './holidays.js?v=20261225.0259';   // holiday pieces: how to get them (docs/HOLIDAYS.md)
-import * as EVO from './evolve.js?v=20261225.0259';
-import * as RW from './rewards.js?v=20261225.0259';   // a finished challenge waits there until the player claims it (docs/REWARDS.md)
+import * as HOL from './holidays.js?v=20261225.0308';   // holiday pieces: how to get them (docs/HOLIDAYS.md)
+import * as EVO from './evolve.js?v=20261225.0308';
+import * as RW from './rewards.js?v=20261225.0308';   // a finished challenge waits there until the player claims it (docs/REWARDS.md)
 import * as THREE from 'three';
-import * as PIC from './portraits.js?v=20261225.0259';
-import * as WEAR from './wear.js?v=20261225.0259';           // fits the pieces to each other and to the body
-import { playerModel, dressPlayer, blobShadow, disposeTree } from './models.js?v=20261225.0259';
+import * as PIC from './portraits.js?v=20261225.0308';
+import * as WEAR from './wear.js?v=20261225.0308';           // fits the pieces to each other and to the body
+import { playerModel, dressPlayer, blobShadow, disposeTree } from './models.js?v=20261225.0308';
 
 
 const D = typeof OUTFITS !== 'undefined' ? OUTFITS : { slots: [], items: [], parts: {}, skinTones: [], hairColours: [], eyeColours: [], defaultLook: {} };
@@ -141,7 +141,7 @@ export function check() {
   checking = true; const got = [];
   try {
     for (const c of CH) {
-      if (s.wardrobe.done[c.id]) continue;
+      if (s.wardrobe.done[c.id]) { if (!RW.waiting(claimId(c.id))) for (const it of rewardsOf(c)) if (grant(it.id)) got.push(c); continue; }   // claimed before but not in the wardrobe (an older version of the game drops pieces it doesn't know): given again
       if (statValue(c.stat, s) < goalOf(c)) continue;
       s.wardrobe.done[c.id] = Date.now();
       const fits = rewardsOf(c).filter((it) => !ownedIn(s, it.id)).map((it) => it.id);

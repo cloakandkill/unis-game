@@ -42,8 +42,9 @@ const PATCH_NOTES = [];
 const patchNote = (n) => { PATCH_NOTES.push(n); };
 
 /* ---------- NEWEST NOTES GO HERE (one line each, newest at the top) ---------- */
+patchNote({ id: "hair_pictures", day: "2026-12-24", kind: "fix", title: "Missing hairstyle pictures", text: "Hairstyles and beards showed an empty circle instead of a picture when you earned them and in Customize. Every outfit piece now shows its picture right away." });
 patchNote({ id: "item_rarity", day: "2026-12-25", kind: "new", title: "Item rarities", text: "Every item in your Bag now shows how rare it is, from Common to Legendary, with its own colour and symbol. Chests show it too, and the Bag lists common items first." });
-patchNote({ id: "hair_54", day: "2026-12-24", kind: "new", title: "54 hairstyles", text: "Locs, box braids, cornrows, afros, fades, twists, buns, bobs, long waves and more, all free in Customize. Seven special ones come from new challenges." });
+patchNote({ id: "hair_54", day: "2026-12-24", kind: "new", title: "54 hairstyles", text: "Locs, box braids, cornrows, afros, fades, twists, buns, bobs, long waves and more in Customize. Most are free, and seven special ones come from new challenges." });
 patchNote({ id: "face_shapes", day: "2026-12-24", kind: "new", title: "Choose your face", text: "New tabs in Customize for eyes, brows, mouths, marks and beards, and twice as many skin, hair and eye colors." });
 patchNote({ id: "explorer_remade", day: "2026-12-24", kind: "better", title: "Explorers look better everywhere", text: "A new head, hands and softer shading, hair that swings, and hats that sit on your hair instead of hiding it. Portraits now show what you really wear." });
 patchNote({ id: "dex_tidy_rows", day: "2026-12-24", kind: "better", title: "A tidier Unidex", text: "Each land is now one clean list that ends with its Mythical. Leader Unis and group bosses share the row just above it." });
