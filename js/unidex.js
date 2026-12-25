@@ -23,7 +23,7 @@ let X = null;
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const CSS = `
 .dxTop{position:sticky;top:-12px;z-index:3;display:flex;gap:6px;overflow-x:auto;margin:-12px -16px 4px;padding:10px 12px 8px;background:var(--panel);border-bottom:2px dashed color-mix(in srgb,var(--txt) 20%,transparent);scrollbar-width:none}.dxTop::-webkit-scrollbar{display:none}
-.dxTop button{flex:none;min-height:40px;padding:3px 11px;border-radius:12px;border:2px solid var(--line);background:var(--panel2);font-size:12px;font-weight:700;line-height:1.15;color:var(--txt);white-space:nowrap}.dxTop small{display:block;font-weight:600;color:var(--mute)}
+.dxTop button{flex:none;white-space:nowrap}.dxTop button:not(.tier){min-height:40px;padding:3px 11px;border-radius:12px;border:2px solid var(--line);background:var(--panel2);font-size:12px;font-weight:700;line-height:1.15;color:var(--txt);white-space:nowrap}.dxTop small{display:block;font-weight:600;color:var(--mute)}
 .dxSet{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:12px 2px 2px;font-size:20px;line-height:1.15}.dxSet small{flex:none;font-size:14px;color:var(--mute)}.dxTop .set{background:var(--fc);color:#fff}.dxTop .set small{color:inherit}
 .dxLand h4{display:flex;justify-content:space-between;gap:8px;margin:14px 2px 8px}
 .dxLines{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:8px}
@@ -39,7 +39,7 @@ const CSS = `
 .dxHero{--gx:24%;display:grid;grid-template-columns:minmax(96px,38%) 1fr;align-items:center;gap:8px;width:100%;padding:8px 10px;border-radius:18px;font-size:12.5px;line-height:1.3;text-align:left}
 .dxHero img{max-width:118px;margin:0 auto}.dxHero .no,.dxHero .ct{position:static;font-size:12px}.dxHero b{font-size:21px;line-height:1.15}.dxHero.un b{color:#fff;letter-spacing:3px}.dxHero small{display:block;font-size:12.5px;color:var(--mute)}
 .dxHero.un img{filter:brightness(0) drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 7px var(--ta))}.dxHero.seen img{filter:grayscale(.85) brightness(.9)}
-.dxTop .tier{--gx:50%;color:#fff;padding:3px 13px}.dxTop .tier small{color:#fff}`;
+.dxTop .tier{--gx:50%;min-height:40px;padding:3px 13px;border-radius:12px;font-size:12px;font-weight:700;line-height:1.15}.dxTop .tier small{color:#fff}`;
 function ensureCss() { if (document.getElementById('dexCss')) return; const st = document.createElement('style'); st.id = 'dexCss'; st.textContent = CSS; document.head.appendChild(st); }
 
 const cell = (S, sp) => {
