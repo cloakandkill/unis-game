@@ -46,9 +46,11 @@ export const CUSTOMIZE = {
   /* how the camera frames the explorer. y: the height it looks at, show: how much height fits in the picture, turn: which way
      the explorer faces (0 = at you, 3.14 = away). A tall hat makes it step back by itself. */
   views: {
-    all: { y: 1.4, show: 3.45, turn: -.35 }, face: { y: 1.93, show: 1.75, turn: -.22 }, head: { y: 1.95, show: 2.3, turn: -.5 },
+    all: { y: 1.4, show: 3.45, turn: -.35 }, face: { y: 1.97, show: 2, turn: -.22 }, head: { y: 1.99, show: 2.65, turn: -.5 },
     body: { y: 1.4, show: 2.7, turn: -.35 }, legs: { y: .72, show: 1.8, turn: -.55 }, back: { y: 1.5, show: 3.1, turn: 2.6 },
   },
+
+  aside: .06,              // how far the explorer stands to the right of the middle (0 = in the middle), to leave room for the title and buttons
 
   /* the filter buttons above the hairstyles: group = the `group` of a hairstyle in js/data.js */
   groups: { hair: [['', 'All'], ['short', 'Short'], ['curls', 'Curls and locs'], ['long', 'Loose'], ['up', 'Tied up'], ['wild', 'Special']] },

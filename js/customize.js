@@ -6,9 +6,9 @@
    everything this screen needs in setup(). Preview it without the game: customize.html
    ===================================================================== */
 import * as THREE from 'three';
-import { CUSTOMIZE as C } from './customize-data.js?v=20261225.0352';
-import { FACTIONS } from './factions-data.js?v=20261225.0352';
-import { playerModel, dressPlayer, blobShadow, disposeTree, playAnim } from './models.js?v=20261225.0352';
+import { CUSTOMIZE as C } from './customize-data.js?v=20261225.0355';
+import { FACTIONS } from './factions-data.js?v=20261225.0355';
+import { playerModel, dressPlayer, blobShadow, disposeTree, playAnim } from './models.js?v=20261225.0355';
 
 let A = null;                                                            // from outfits.js, see the end of that file
 export function setup(api) { A = api; }
@@ -208,7 +208,7 @@ function stage(host, colour) {
     if (me !== PV || me.run !== run) return;
     if (!me.r.domElement.isConnected) { leave(partOf().slot); put = setTimeout(() => { if (PV === me && !me.r.domElement.isConnected) { disposeTree(me.scene); me.r.dispose(); me.r.forceContextLoss?.(); PV = null; } }, 20000); return; }   // closed: free the phone's memory a little later
     const dt = Math.min(.05, (now - last) / 1000), k = 1 - Math.exp(-dt * 9); last = now;
-    if (host.clientWidth !== w || host.clientHeight !== h) { w = host.clientWidth; h = host.clientHeight; me.r.setSize(w, h, false); me.cam.aspect = w / Math.max(1, h); me.cam.updateProjectionMatrix(); }
+    if (host.clientWidth !== w || host.clientHeight !== h) { w = host.clientWidth; h = host.clientHeight; me.r.setSize(w, h, false); me.cam.aspect = w / Math.max(1, h); me.cam.setViewOffset(w, h, -w * C.aside, 0, w, h); }
     const [y, d] = frame(me.view, me.cam.aspect, topOf(me.model)); me.at = me.at ? [me.at[0] + (y - me.at[0]) * k, me.at[1] + (d - me.at[1]) * k] : [y, d]; if (!drag) me.yaw += (me.want - me.yaw) * k;
     me.cam.position.set(0, me.at[0] + me.at[1] * .06, me.at[1]); me.cam.lookAt(0, me.at[0], 0); me.model.rotation.y = me.yaw; me.r.render(me.scene, me.cam); requestAnimationFrame(loop);
   };
@@ -237,7 +237,7 @@ export const CSS = `
 .czStage{position:relative;flex:0 0 39%;min-height:170px;transition:flex-basis .22s ease-out;overflow:hidden;touch-action:none;cursor:grab;border-bottom:3px solid var(--line);color:#1e1a24;
   background:radial-gradient(ellipse 62% 74% at 50% 46%,#fffdf5 0,color-mix(in srgb,var(--fc) 24%,#fff6e4) 55%,color-mix(in srgb,var(--fc) 62%,#fff) 100%)}
 .czStage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}.czEmb{position:absolute;left:50%;top:46%;width:min(74%,300px);transform:translate(-50%,-50%);opacity:.13}.czFlat{position:relative;height:100%;display:grid;place-items:center}
-.czHead{position:absolute;left:12px;top:10px;display:grid;grid-template-columns:auto auto;column-gap:9px;align-content:center;line-height:1.15;pointer-events:none}.czHead i{grid-row:1/3;line-height:0}.czHead b{align-self:end}.czHead b{font-size:21px}.czHead span{font-size:13px;font-weight:600;opacity:.75}
+.czHead{position:absolute;left:8px;top:8px;padding:3px 12px 3px 4px;border-radius:26px;background:rgba(255,250,240,.8);display:grid;grid-template-columns:auto auto;column-gap:9px;align-content:center;line-height:1.15;pointer-events:none}.czHead i{grid-row:1/3;line-height:0}.czHead b{align-self:end}.czHead b{font-size:20px}.czHead span{font-size:13px;font-weight:600;opacity:.75}
 .czTools{position:absolute;left:10px;bottom:10px;display:flex;flex-direction:column;gap:7px}.czTools button{width:42px;height:42px;border-radius:50%;border:2.5px solid #1e1a24;background:#fffaf0;box-shadow:0 2px 0 #1e1a24;display:grid;place-items:center;padding:0;color:#1e1a24}.czTools button:active{transform:translateY(2px);box-shadow:none}
 .czTry{position:absolute;right:10px;bottom:10px;max-width:calc(100% - 112px);display:flex;align-items:center;gap:8px;background:#fffaf0;border:2.5px solid #1e1a24;border-radius:999px;padding:3px 4px 3px 12px;font-weight:600;font-size:13.5px}.czTry[hidden]{display:none}.czTry span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.czTry button{flex:none;border:0;border-radius:999px;background:#1e1a24;color:#fff;min-height:34px;padding:0 12px;font-weight:600}
 .czWork{flex:1;min-height:0;display:flex;flex-direction:column}
@@ -268,7 +268,7 @@ export const CSS = `
 .czSet{border-radius:16px;border:2px solid color-mix(in srgb,var(--txt) 14%,transparent);border-left:7px solid var(--lc);background:var(--panel2);padding:9px 10px;margin-bottom:9px}.czSet .top{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap}.czSet .top b{font-size:16px}.czSet .top small{color:var(--mute);flex:1}.czSet .top span{font-weight:700}.czSet .fits{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 8px}.czSet .fits button{border:0;border-radius:11px;background:color-mix(in srgb,var(--txt) 7%,transparent);padding:2px}.czSet .fits .no .czIconWrap{opacity:.4;filter:saturate(.4)}.czSet .btns{justify-content:flex-start}.czSet .btn{min-height:42px;font-size:14.5px}.czSet .btn:disabled{opacity:.6}
 .czGoal{display:flex;align-items:center;gap:10px;border-radius:16px;border:2px solid color-mix(in srgb,var(--txt) 14%,transparent);background:var(--panel2);padding:7px 9px;margin-bottom:8px}.czGoal>div{flex:1;min-width:0}.czGoal>button[data-jump]{border:0;border-radius:12px;background:color-mix(in srgb,var(--txt) 7%,transparent);padding:2px;flex:none}.czGoal small{display:block;color:var(--mute);font-size:13px}.czGoal u{margin:5px 0 3px}.czGoal.done{opacity:.72}.czGoal.done u{display:none}
 @media (max-height:640px){.czStage{flex-basis:37%;min-height:150px}.czTools{bottom:7px;gap:5px;left:8px}.czTools button{width:38px;height:38px}.czTools{flex-wrap:wrap;height:84px;align-content:flex-start}.czTabs button{min-height:44px}.czParts{padding-top:6px}.czParts button{min-height:34px}.czBar{padding-top:5px}.czBar .t{min-height:26px}}
-@media (max-height:640px) and (max-width:559px){.czRoom.low #czIcon{display:none}.czRoom.low .czTools{height:auto;bottom:6px;flex-direction:row;flex-wrap:nowrap}.czRoom.low .czTools button{width:34px;height:34px}.czRoom.low .czTools [data-tool=save]{display:none}.czRoom.low .czTry{max-width:calc(100% - 138px)}}
+@media (max-height:640px) and (max-width:559px){.czRoom.low #czIcon{display:none}.czRoom.low .czHead{padding-left:12px}.czRoom.low .czTools{height:auto;bottom:6px;flex-direction:row;flex-wrap:nowrap}.czRoom.low .czTools button{width:34px;height:34px}.czRoom.low .czTools [data-tool=save]{display:none}.czRoom.low .czTry{max-width:calc(100% - 138px)}}
 @media (max-width:340px){.czTabs button{font-size:11.5px}.czGrid{grid-template-columns:repeat(3,1fr)}}
 @media (min-width:760px),(max-height:500px) and (min-width:560px){#sheet:has(.czRoom) .box{max-width:1000px}.czRoom{flex-direction:row}.czStage{flex:0 0 43%;border-bottom:0;border-right:3px solid var(--line)}.czWork{padding-top:4px}.czTabs{padding-right:62px}}
 `;
