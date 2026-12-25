@@ -11,8 +11,8 @@
    measured here. The few numbers worth changing are the settings below.
    ===================================================================== */
 import * as THREE from 'three';
-import { setTrainerHooks, fetchGLTF, recolour, toonMat, outlineMat, uniMat, uniOutline } from './models.js?v=20261225.0509';
-import { OUTFIT_MANIFEST } from './outfit-manifest.js?v=20261225.0509';
+import { setTrainerHooks, fetchGLTF, recolour, toonMat, outlineMat, uniMat, uniOutline } from './models.js?v=20261225.0510';
+import { OUTFIT_MANIFEST } from './outfit-manifest.js?v=20261225.0510';
 
 /* ---------- settings ---------- */
 const TUCK = { pull: .07, boot: .025, soft: .03, drop: .06, whole: .03 };   // how far cloth is pulled in under a coat and in a boot, over what height that starts, how far inside it is left out, and how far a skirt may peep out below before a longer coat hides all of it
