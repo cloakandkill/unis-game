@@ -294,6 +294,26 @@ The shapes are in `tools/blender/make_outfits.py` under "CLASSIC MONSTERS"; samp
    pick it up and the model shows it with no code changes.
 3. Optional: a drawn fallback icon for the slot in `iconHtml()` in `js/outfits.js`.
 
+## The Customize screen
+
+What it shows and how it looks is in one file: **`js/customize-data.js`**. Open `customize.html` next to the game to
+see a change at once, on four phone sizes, light and dark, for each faction (`customize.html?phone=small&tab=hair&theme=dark`).
+Every button works there and nothing is saved.
+
+| You want to | Change |
+|---|---|
+| move, rename or add a tab, or a button under a tab | `tabs`: move or copy a line. `slot` lists the pieces of that slot, `colours` a row of colors |
+| change where the camera looks for a tab | `views`: the height it looks at, how much fits in, which way the explorer faces |
+| add a filter button for hairstyles | `groups`, with the same word as `group:` on the hairstyles in `js/data.js` |
+| draw the pictures in the wardrobe larger or smaller | `zoom`: per slot, per group of hairstyles, or for one piece by its id |
+| let players save more looks, or undo further back | `savedLooks`, `undoSteps` |
+| change what the dice changes | `random`. It never touches skin, eyes or the rest of the face |
+| change the light, the words or the small drawings | `light`, `words`, `icons` |
+
+New pieces, colors, sets and challenges show up by themselves from `js/data.js` and `js/holidays-data.js`. A color that
+a piece already has is shown once, even when its list of colors names it again. Pieces of an event that hasn't started
+stay hidden. The screen itself is `js/customize.js`; what is worn, owned and saved is kept by `js/outfits.js`.
+
 ## Drawn player icons
 
 The little cartoon portraits (name chip, menu, friends, chat, trades,

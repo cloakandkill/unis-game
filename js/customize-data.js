@@ -53,6 +53,9 @@ export const CUSTOMIZE = {
   /* the filter buttons above the hairstyles: group = the `group` of a hairstyle in js/data.js */
   groups: { hair: [['', 'All'], ['short', 'Short'], ['curls', 'Curls and locs'], ['long', 'Loose'], ['up', 'Tied up'], ['wild', 'Special']] },
 
+  /* how much larger the pictures in the wardrobe are drawn: one number for a slot, or a number per group of hairstyles or per piece */
+  zoom: { hair: { short: 1.32, curls: 1.12, up: 1.12, long: 1.08, wild: 1, hair_afro: 1, hair_bigafro: .94, hair_hightop: 1 } },
+
   savedLooks: 12,          // how many looks a player can save
   undoSteps: 30,
   react: true,             // the explorer turns or cheers when you put on something new

@@ -6,9 +6,9 @@
    everything this screen needs in setup(). Preview it without the game: customize.html
    ===================================================================== */
 import * as THREE from 'three';
-import { CUSTOMIZE as C } from './customize-data.js?v=20261225.0342';
-import { FACTIONS } from './factions-data.js?v=20261225.0342';
-import { playerModel, dressPlayer, blobShadow, disposeTree, playAnim } from './models.js?v=20261225.0342';
+import { CUSTOMIZE as C } from './customize-data.js?v=20261225.0347';
+import { FACTIONS } from './factions-data.js?v=20261225.0347';
+import { playerModel, dressPlayer, blobShadow, disposeTree, playAnim } from './models.js?v=20261225.0347';
 
 let A = null;                                                            // from outfits.js, see the end of that file
 export function setup(api) { A = api; }
@@ -25,7 +25,7 @@ export function open(where) {
   const it = A.item(where); let at = null;
   for (const t of C.tabs) for (const p of t.parts) if (it ? p.slot === it.slot : p.id === where || t.id === where) at = at || [t, p];
   if (at) { UI.tab = at[0].id; UI.part[at[0].id] = at[1].id; } if (it) { UI.sel = it.id; if (!A.owns(it.id)) UI.try[it.slot] = { id: it.id, v: 0 }; }
-  const fc = A.faction(), body = A.openSheet(C.title, `<div class="czRoom" id="czRoom" style="--fc:${fc}">
+  const fc = A.faction(), body = A.openSheet(C.title, `<div class="czRoom" id="czRoom" style="--fc:${fc};--ft:${inkOn(fc)}">
     <section class="czStage" id="czStage" aria-label="Your explorer. Drag to turn.">
       ${emblem()}<div class="czHead"><i id="czIcon" title="Your player icon"></i><b>${esc(C.title)}</b><span id="czCount"></span></div>
       <div class="czTools">${tool('dice', 'Surprise me')}${tool('undo', 'Undo')}${tool('turn', 'Turn around')}${tool('save', 'Save this look')}</div>
@@ -34,7 +34,14 @@ export function open(where) {
     <div class="czWork"><nav class="czTabs" role="tablist" id="czTabs"></nav><div class="czParts" id="czParts"></div><div class="czList" id="czList"></div><div class="czBar" id="czBar" hidden></div></div></div>`);
   body.querySelectorAll('[data-tool]').forEach((b) => b.onclick = () => TOOL[b.dataset.tool]());
   $('czIcon').innerHTML = A.avatar(look(), fc, 46); stage($('czStage'), fc); draw();
+  /* scrolling down the wardrobe makes the explorer smaller, so more pieces fit. Back at the top, or with a tap on the explorer, it grows again */
+  const room = $('czRoom'), list = $('czList'); room.classList.remove('low');
+  list.onscroll = () => { const low = room.classList.contains('low'); if (!low && list.scrollTop > 30 && list.scrollHeight - list.clientHeight > 320) room.classList.add('low'); else if (low && list.scrollTop < 3) room.classList.remove('low'); };
+  $('czStage').addEventListener('click', (e) => { if (!e.target.closest('button')) room.classList.remove('low'); });
+  if (it) document.querySelector(`.czTile[data-item="${it.id}"]`)?.scrollIntoView({ block: 'center' });
 }
+/* dark or white letters, whichever reads better on a color */
+const inkOn = (c) => { const v = parseInt(String(c).slice(1), 16), l = [v >> 16, (v >> 8) & 255, v & 255].map((x) => (x /= 255) <= .04 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4); return .2126 * l[0] + .7152 * l[1] + .0722 * l[2] > .36 ? '#1e1a24' : '#ffffff'; };
 const emblem = () => { const e = FACTIONS.lands?.[A.S().faction]?.emblem; return e ? `<svg class="czEmb" viewBox="0 0 64 64" aria-hidden="true"><g stroke="#1e1a24" stroke-width="2" stroke-linejoin="round">${e}</g></svg>` : ''; };
 const tool = (n, label) => `<button type="button" data-tool="${n}" title="${label}" aria-label="${label}">${ico(n)}</button>`;
 export const showing = () => typeof document !== 'undefined' && !!$('czRoom');
@@ -81,7 +88,7 @@ function draw(keep) {
   $('czParts').innerHTML = parts; $('czParts').hidden = !parts; $('czParts').querySelectorAll('button').forEach((b) => b.onclick = () => go(t.id, b.dataset.part));
   $('czParts').querySelector('[aria-pressed=true]')?.scrollIntoView?.({ block: 'nearest', inline: 'center' });
   list.innerHTML = p.page ? PAGE[p.page]() : (p.colours ? swatches(p.colours, p.slot) : '') + (p.slot ? grid(p.slot) : '');
-  wire(list, p); list.scrollTop = at; bar(); tries();
+  wire(list, p); list.scrollTop = at; if (!at) $('czRoom').classList.remove('low'); bar(); tries();
 }
 function go(tab, part) { const p = partOf(); leave(p.slot); if (part) UI.part[tab] = part; UI.tab = tab; UI.sel = null; UI.group = ''; view(partOf().view); draw(); }
 
@@ -91,9 +98,10 @@ function source(it) {
   const u = it.unlock || {}; if (u.challenge) return ['goal', 'Challenge']; if (u.chest) return ['chest', u.chest === 'any' ? 'Chests' : A.land(u.chest).chest];
   if (u.holiday) return ['event', A.holiday(it)]; if (u.leader) return ['boss', 'Land leader']; if (u.raid) return ['boss', 'Group boss']; if (u.faction) return ['flag', `Rank ${u.rank}`]; if (u.champion) return ['flag', 'Best faction']; return ['lock', 'Locked'];
 }
+const zoom = (it) => { const z = C.zoom?.[it.slot], n = typeof z === 'object' ? z[it.id] || z[it.group] : z; return n ? `;--z:${n}` : ''; };
 function tile(it, on) {
   const own = A.owns(it.id), r = A.rarity(it), free = A.slot(it.slot)?.free, p = !own && A.progress(it), [ic, word] = own ? [] : source(it), nw = A.S().wardrobe.fresh[it.id];
-  return `<button type="button" class="czTile${own ? '' : ' no'}${free ? ' free' : ''}" data-item="${esc(it.id)}" aria-pressed="${on === it.id}" style="--rc:${r.colour}" aria-label="${esc(it.name)}${own ? '' : ', locked: ' + esc(word)}">
+  return `<button type="button" class="czTile${own ? '' : ' no'}${free ? ' free' : ''}" data-item="${esc(it.id)}" aria-pressed="${on === it.id}" style="--rc:${r.colour}${zoom(it)}" aria-label="${esc(it.name)}${own ? '' : ', locked: ' + esc(word)}">
     ${A.icon(it, own ? A.look().var[it.id] || 0 : 0, 76)}<b>${esc(it.name)}</b>${own ? '' : `<small>${ico(ic, 14)}${esc(word)}</small>`}${p ? `<u><i style="width:${Math.round(p.value / p.goal * 100)}%"></i></u>` : ''}${nw ? '<em>New</em>' : ''}</button>`;
 }
 function grid(slot) {
@@ -108,7 +116,7 @@ function grid(slot) {
 /* ---------- colors ---------- */
 function swatches(key, slot) {
   const cur = String(A.look()[key] || '').toLowerCase(), list = A.colours[key], own = cur && !list.some((c) => c.toLowerCase() === cur), tip = key === 'hairTip';
-  return `<div class="czSw${slot ? ' row' : ''}" data-key="${key}">${tip ? `<button type="button" class="off" data-c="" aria-pressed="${!cur}" aria-label="No second color">${ico('none', 26)}</button>` : ''}${list.map((c) => `<button type="button" data-c="${c}" aria-pressed="${c.toLowerCase() === cur}" style="--c:${c}" aria-label="Color ${c}"></button>`).join('')}
+  return `<div class="czSw${slot ? ' line' : ''}" data-key="${key}">${tip ? `<button type="button" class="off" data-c="" aria-pressed="${!cur}" aria-label="No second color">${ico('none', 26)}</button>` : ''}${list.map((c) => `<button type="button" data-c="${c}" aria-pressed="${c.toLowerCase() === cur}" style="--c:${c}" aria-label="Color ${c}"></button>`).join('')}
     <label class="mix" aria-label="${esc(W.mix)}" title="${esc(W.mix)}" ${own ? `data-on style="--c:${cur}"` : ''}>${ico('mix', 22)}<input type="color" value="${cur || '#8a5a32'}"></label></div>${slot ? '' : `<p class="czHint">${tip ? 'Color the ends of your hair, or pick none for one color all over.' : key === 'skin' ? '' : 'Tap + to mix any color.'}</p>`}`;
 }
 /* ---------- the pages under Looks ---------- */
@@ -224,9 +232,9 @@ export const CSS = `
 #sheet:has(.czRoom) header{position:absolute;right:0;top:0;z-index:4;border:0;padding:10px 12px;pointer-events:none}#sheet:has(.czRoom) header h2{display:none}#sheet:has(.czRoom) header .close{pointer-events:auto;box-shadow:0 2px 0 var(--line)}
 #sheet:has(.czRoom) .body{padding:0;overflow:hidden;flex:1;min-height:0;display:flex;border-radius:19px 19px 0 0}
 .czRoom{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
-.czRoom button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.czRoom button{font:inherit;color:inherit;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .czRoom button:focus-visible,.czRoom label:focus-within{outline:3px solid #ffb020;outline-offset:2px}
-.czStage{position:relative;flex:0 0 41%;min-height:170px;overflow:hidden;touch-action:none;cursor:grab;border-bottom:3px solid var(--line);color:#1e1a24;
+.czStage{position:relative;flex:0 0 39%;min-height:170px;transition:flex-basis .22s ease-out;overflow:hidden;touch-action:none;cursor:grab;border-bottom:3px solid var(--line);color:#1e1a24;
   background:radial-gradient(ellipse 62% 74% at 50% 46%,#fffdf5 0,color-mix(in srgb,var(--fc) 24%,#fff6e4) 55%,color-mix(in srgb,var(--fc) 62%,#fff) 100%)}
 .czStage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}.czEmb{position:absolute;left:50%;top:46%;width:min(74%,300px);transform:translate(-50%,-50%);opacity:.13}.czFlat{position:relative;height:100%;display:grid;place-items:center}
 .czHead{position:absolute;left:12px;top:10px;display:grid;grid-template-columns:auto auto;column-gap:9px;align-content:center;line-height:1.15;pointer-events:none}.czHead i{grid-row:1/3;line-height:0}.czHead b{align-self:end}.czHead b{font-size:21px}.czHead span{font-size:13px;font-weight:600;opacity:.75}
@@ -234,22 +242,24 @@ export const CSS = `
 .czTry{position:absolute;right:10px;bottom:10px;max-width:calc(100% - 78px);display:flex;align-items:center;gap:8px;background:#fffaf0;border:2.5px solid #1e1a24;border-radius:999px;padding:3px 4px 3px 12px;font-weight:600;font-size:13.5px}.czTry[hidden]{display:none}.czTry span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.czTry button{flex:none;border:0;border-radius:999px;background:#1e1a24;color:#fff;min-height:34px;padding:0 12px;font-weight:600}
 .czWork{flex:1;min-height:0;display:flex;flex-direction:column}
 .czTabs{display:flex;flex:none;padding:6px 6px 0;gap:2px}.czTabs button{position:relative;flex:1 1 0;min-width:0;min-height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border:0;border-radius:14px;background:none;padding:3px 0;font-size:12.5px;font-weight:600;color:var(--mute)}
-.czTabs button[aria-selected=true]{background:var(--fc);color:#fff;box-shadow:inset 0 0 0 2px var(--line)}
-.czTabs i,.czParts i{position:absolute;top:1px;right:calc(50% - 25px);min-width:18px;height:18px;padding:0 4px;box-sizing:border-box;border-radius:9px;background:#d8321c;color:#fff;font:700 11px/18px inherit;font-family:inherit;font-style:normal;text-align:center}
-.czParts,.czGroups{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex:none;padding:8px 12px 4px}.czParts[hidden]{display:none}.czParts::-webkit-scrollbar,.czGroups::-webkit-scrollbar,.czSw.row::-webkit-scrollbar,.czBar .v::-webkit-scrollbar{display:none}
+.czTabs button[aria-selected=true]{background:var(--fc);color:var(--ft);box-shadow:inset 0 0 0 2px var(--line)}
+.czTabs i,.czParts i{position:absolute;top:1px;right:calc(50% - 25px);min-width:18px;height:18px;padding:0 4px;box-sizing:border-box;border-radius:9px;background:#d8321c;color:#fff;font-size:11px;font-weight:700;line-height:18px;font-style:normal;text-align:center}
+.czParts,.czGroups{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex:none;padding:8px 12px 4px}.czParts[hidden]{display:none}.czParts::-webkit-scrollbar,.czGroups::-webkit-scrollbar,.czSw.line::-webkit-scrollbar,.czBar .v::-webkit-scrollbar{display:none}
 .czParts button{position:relative;flex:1 0 auto;min-height:38px;padding:0 13px;border-radius:999px;border:2px solid color-mix(in srgb,var(--txt) 22%,transparent);background:var(--panel2);font-weight:600;font-size:14.5px}.czParts button[aria-pressed=true]{background:var(--txt);color:var(--panel);border-color:var(--txt)}.czParts i{top:-5px;right:-3px}
 .czGroups{padding:0 0 8px;margin:0 -12px;padding-left:12px;padding-right:12px}.czGroups button{flex:none;min-height:34px;padding:0 12px;border-radius:10px;border:0;background:color-mix(in srgb,var(--txt) 9%,transparent);font-weight:600;font-size:13.5px}.czGroups button[aria-pressed=true]{background:color-mix(in srgb,var(--fc) 80%,#000);color:#fff}
-.czList{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:8px 12px 18px}
+.czList{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:6px 12px 18px;scrollbar-width:none}.czList::-webkit-scrollbar{display:none}
 .czList h4{margin:12px 0 6px;font-size:15px;display:flex;align-items:center;gap:6px}.czList h4:first-child{margin-top:0}.czList h4 span{color:var(--mute);font-weight:600}.czHint{margin:0 0 8px;color:var(--mute);font-size:13.5px}
 .czGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}
-.czTile{position:relative;display:flex;flex-direction:column;align-items:center;min-width:0;padding:5px 3px 7px;border-radius:15px;border:2px solid color-mix(in srgb,var(--txt) 14%,transparent);border-bottom:4px solid var(--rc,#9aa4ad);background:var(--panel2);line-height:1.15;content-visibility:auto;contain-intrinsic-size:84px 116px}
+.czTile{position:relative;display:flex;flex-direction:column;align-items:center;min-width:0;padding:5px 3px 7px;border-radius:15px;border:2px solid color-mix(in srgb,var(--txt) 14%,transparent);border-bottom:4px solid var(--rc,#9aa4ad);background:var(--panel2);line-height:1.15;content-visibility:auto;contain-intrinsic-size:84px 112px}.czTile .czIconWrap{transform:scale(var(--z,1))}
+@media (max-height:900px) and (max-width:559px){.czRoom.low .czStage{flex-basis:25%;min-height:140px}.czRoom.low .czTools{flex-direction:row;flex-wrap:nowrap;height:auto}.czRoom.low .czHead span{display:none}}
+@media (prefers-reduced-motion:reduce){.czStage{transition:none}}
 .czTile.free,.czTile.none{border-bottom:2px solid color-mix(in srgb,var(--txt) 14%,transparent)}.czTile b{font-size:13px;font-weight:600;overflow-wrap:anywhere;margin-top:2px}.czTile.none{justify-content:center;gap:6px;color:var(--mute)}
-.czTile[aria-pressed=true]{border-color:var(--fc);background:color-mix(in srgb,var(--fc) 20%,var(--panel2));box-shadow:0 0 0 2px var(--fc)}.czTile[aria-pressed=true]::after{content:'✓';position:absolute;top:-6px;right:-5px;width:22px;height:22px;border-radius:50%;background:var(--fc);color:#fff;font:700 13px/22px system-ui;box-shadow:0 0 0 2px var(--panel)}
+.czTile[aria-pressed=true]{border-color:var(--fc);background:color-mix(in srgb,var(--fc) 20%,var(--panel2));box-shadow:0 0 0 2px var(--fc)}.czTile[aria-pressed=true]::after{content:'✓';position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;background:var(--fc);color:var(--ft);font:700 13px/22px system-ui;box-shadow:0 0 0 2px var(--panel2)}
 .czTile.no{background:color-mix(in srgb,var(--txt) 5%,var(--panel));border-style:dashed;border-bottom-style:solid}.czTile.no .czIconWrap{opacity:.55;filter:saturate(.55)}.czTile.no[aria-pressed=true] .czIconWrap{opacity:1;filter:none}.czTile small{display:flex;align-items:center;gap:3px;margin-top:3px;font-size:11.5px;font-weight:600;color:var(--mute);max-width:100%;text-align:left}.czTile small svg{flex:none}
 .czRoom u{display:block;text-decoration:none;height:7px;border-radius:4px;background:color-mix(in srgb,var(--txt) 16%,transparent);overflow:hidden}.czRoom u i{display:block;height:100%;border-radius:4px;background:#e0a010}.czTile u{width:82%;height:5px;margin-top:4px}
-.czTile em{position:absolute;top:-5px;left:-4px;background:#d8321c;color:#fff;font:700 11px/1 inherit;font-family:inherit;font-style:normal;padding:4px 6px;border-radius:8px}
-.czSw{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:10px;justify-items:center;padding:4px 0 8px}.czSw.row{display:flex;overflow-x:auto;scrollbar-width:none;margin:-2px -12px 0;padding:4px 12px 10px;gap:9px}
-.czSw button,.czSw .mix{position:relative;flex:none;width:44px;height:44px;box-sizing:border-box;border-radius:50%;border:2.5px solid var(--line);background:var(--c,var(--panel2));box-shadow:0 0 0 1.5px color-mix(in srgb,var(--txt) 22%,transparent);padding:0;display:grid;place-items:center}.czSw.row button,.czSw.row .mix{width:38px;height:38px}
+.czTile em{position:absolute;top:4px;left:4px;background:#d8321c;color:#fff;font-size:11px;font-weight:700;line-height:1;font-style:normal;padding:4px 6px;border-radius:8px}
+.czSw{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:10px;justify-items:center;padding:4px 0 8px}.czSw.line{display:flex;overflow-x:auto;scrollbar-width:none;margin:-2px -12px 0;padding:4px 12px 10px;gap:9px}
+.czSw button,.czSw .mix{position:relative;flex:none;width:44px;height:44px;box-sizing:border-box;border-radius:50%;border:2.5px solid var(--line);background:var(--c,var(--panel2));box-shadow:0 0 0 1.5px color-mix(in srgb,var(--txt) 22%,transparent);padding:0;display:grid;place-items:center}.czSw.line button,.czSw.line .mix{width:38px;height:38px}
 .czSw [aria-pressed=true],.czSw .mix[data-on]{box-shadow:0 0 0 3px var(--panel),0 0 0 6px var(--fc)}.czSw .mix{background:conic-gradient(#e8402a,#ffd84a,#5cbf4a,#3d8ef0,#a956f0,#ff8ac0,#e8402a);color:#1e1a24;cursor:pointer}.czSw .mix[data-on]{background:var(--c)}.czSw .mix svg{background:#fffaf0;border-radius:50%;padding:2px}.czSw .mix[data-on] svg{padding:0;width:16px;height:16px;position:absolute;right:-5px;bottom:-5px;border:2px solid var(--line)}.czSw input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
 .czBar{flex:none;border-top:2.5px solid var(--line);background:var(--panel);padding:8px 12px calc(env(safe-area-inset-bottom) + 9px);box-shadow:0 -6px 14px rgba(10,6,16,.10)}.czBar[hidden]{display:none}.czBar small{display:block;color:var(--mute);font-size:13.5px;line-height:1.25}.czBar .how{color:var(--txt);font-weight:500}.czBar .how svg{vertical-align:-2px}.czBar .set{margin-top:2px}
 .czBar .t{display:flex;align-items:center;gap:8px;min-height:30px}.czBar .t b{font-size:16.5px}.czBar .rar{font-size:12px;font-weight:700;border-radius:999px;padding:2px 8px;background:color-mix(in srgb,var(--rc) 30%,var(--panel));box-shadow:inset 0 0 0 1.5px var(--rc)}.czBar .off{margin-left:auto;min-height:34px;border-radius:10px;border:2px solid color-mix(in srgb,var(--txt) 22%,transparent);background:var(--panel2);font-weight:600;font-size:13.5px;padding:0 10px}
@@ -259,5 +269,5 @@ export const CSS = `
 .czGoal{display:flex;align-items:center;gap:10px;border-radius:16px;border:2px solid color-mix(in srgb,var(--txt) 14%,transparent);background:var(--panel2);padding:7px 9px;margin-bottom:8px}.czGoal>div{flex:1;min-width:0}.czGoal>button[data-jump]{border:0;border-radius:12px;background:color-mix(in srgb,var(--txt) 7%,transparent);padding:2px;flex:none}.czGoal small{display:block;color:var(--mute);font-size:13px}.czGoal u{margin:5px 0 3px}.czGoal.done{opacity:.72}.czGoal.done u{display:none}
 @media (max-height:640px){.czStage{flex-basis:37%;min-height:150px}.czTools{bottom:7px;gap:5px;left:8px}.czTools button{width:38px;height:38px}.czTools{flex-wrap:wrap;height:84px;align-content:flex-start}.czTabs button{min-height:44px}.czParts{padding-top:6px}.czParts button{min-height:34px}.czBar{padding-top:5px}.czBar .t{min-height:26px}}
 @media (max-width:340px){.czTabs button{font-size:11.5px}.czGrid{grid-template-columns:repeat(3,1fr)}}
-@media (min-width:760px),(max-height:500px) and (min-width:560px){#sheet:has(.czRoom) .box{max-width:1000px}.czRoom{flex-direction:row}.czStage{flex:0 0 43%;border-bottom:0;border-right:3px solid var(--line)}.czWork{padding-top:52px}}
+@media (min-width:760px),(max-height:500px) and (min-width:560px){#sheet:has(.czRoom) .box{max-width:1000px}.czRoom{flex-direction:row}.czStage{flex:0 0 43%;border-bottom:0;border-right:3px solid var(--line)}.czWork{padding-top:4px}.czTabs{padding-right:62px}}
 `;
