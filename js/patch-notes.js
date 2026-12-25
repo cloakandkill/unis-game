@@ -42,6 +42,7 @@ const PATCH_NOTES = [];
 const patchNote = (n) => { PATCH_NOTES.push(n); };
 
 /* ---------- NEWEST NOTES GO HERE (one line each, newest at the top) ---------- */
+patchNote({ id: "whole_land_name", day: "2026-12-24", kind: "fix", title: "Full land names", text: "The name of the land you're in always shows in full at the top of the map, even on small phones with a long explorer name." });
 patchNote({ id: "classic_colours", day: "2026-12-24", kind: "fix", title: "Cleaner Unis and outfits", text: "Tails, horns and scarves of the classic first forms show their own colours instead of black, and smiles, badges and seams no longer have a thin extra line around them." });
 patchNote({ id: "true_colours", day: "2026-12-24", kind: "fix", title: "Outfits show their real colours", text: "The Christmas hat is red again. Sleeves, straps, horns, fur trims and many other outfit parts that showed up black now have their proper colours, on you and on your friends." });
 patchNote({ id: "faction_button", day: "2026-12-24", kind: "new", title: "Factions on the map", text: "Your faction's icon is now a button on the map, with the leaderboards right under it. A red mark tells you when you've finished a mission or won something." });

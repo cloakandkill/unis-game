@@ -4,14 +4,19 @@
    Preview every map, phone size, light and dark: open map.html.
    ===================================================================== */
 const $ = (s) => document.querySelector(s);
-/* the land name at the top right: shown whole. If it doesn't fit, its text gets smaller (down to
-   TUNING.hud.landNameMinPx) before anything is cut with "..." */
-export function fitLandName() {
-  const el = $('#landname'); if (!el) return; const min = TUNING.hud?.landNameMinPx ?? 10;
-  if (el.dataset.fit === el.textContent + '|' + innerWidth) return;
-  el.style.fontSize = ''; let px = parseFloat(getComputedStyle(el).fontSize) || 14;
-  for (let i = 0; i < 12 && el.scrollWidth > el.clientWidth + 1 && px > min; i++) { px -= 1; el.style.fontSize = px + 'px'; }
-  el.dataset.fit = el.textContent + '|' + innerWidth;
+/* the land name at the top right is never cut. When it and your name don't fit side by side: the land's
+   text gets a little smaller (down to TUNING.hud.landNameMinPx), then your name gives way with "..."
+   (down to TUNING.hud.playerNameMinPx wide), and as a last resort the land name takes two lines */
+export function fitLandName(force) {
+  const el = $('#landname'), chip = $('#landchip'), me = $('#mename'), right = $('#hud .right'); if (!el || !chip || !me || !right) return;
+  const H = TUNING.hud || {}, key = [el.textContent, me.textContent, innerWidth].join('|'); if (!force && el.dataset.fit === key) return;
+  el.style.fontSize = me.style.maxWidth = ''; chip.classList.remove('wrap');
+  const over = () => chip.getBoundingClientRect().width - right.getBoundingClientRect().width;   // more than 0: the land chip would reach under your name
+  let px = parseFloat(getComputedStyle(el).fontSize) || 14; const min = H.landNameMinPx ?? 12;
+  while (over() > 0 && px > min) { px = Math.max(min, px - .5); el.style.fontSize = px + 'px'; }
+  if (over() > 0) me.style.maxWidth = `${Math.max(H.playerNameMinPx ?? 36, Math.floor(me.getBoundingClientRect().width - over()))}px`;
+  if (over() > 0) chip.classList.add('wrap');
+  el.dataset.fit = key;
 }
 /* ---------- keep the map's floating pieces from overlapping ----------
    Top, under the name / land chips (whose height changes with the land name, text size and
@@ -76,6 +81,7 @@ export function watchHud() {
   const ids = ['#hud', '#updBar', '#healGuide', '#syncGps', '#permCard', '#locHelp', '#hint', '#nav', '#autoBtn', '#amuBtn', '#facDock'];
   if (typeof ResizeObserver !== 'undefined') { const ro = new ResizeObserver(go); for (const id of ids) if ($(id)) ro.observe($(id)); }
   if (typeof MutationObserver !== 'undefined') { const mo = new MutationObserver(go); for (const id of ids) if ($(id)) mo.observe($(id), { attributes: true, attributeFilter: ['class'], childList: true, subtree: id === '#hud' }); const c = document.querySelector('.thCompass'); if (c) mo.observe(c, { attributes: true, attributeFilter: ['style'] }); }
+  document.fonts?.ready?.then(() => { fitLandName(true); go(); });   // measure again once the game's own lettering has loaded
   addEventListener('resize', go); setInterval(go, 2000);   // and now and then, for anything missed (the compass is made later)
   go();
 }

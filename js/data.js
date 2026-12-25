@@ -1095,7 +1095,8 @@ const TUNING = {
   /* the map screen's buttons (js/hud.js; preview: map.html; docs/DESIGNER-GUIDE.md, "Map screen") */
   hud: {
     gap: 6,                 // space between pieces at the top (the compass sits this far under your name)
-    landNameMinPx: 10,      // the smallest text a long land name may shrink to before it's cut
+    landNameMinPx: 12,      // the smallest text a long land name may shrink to. The land name is never cut: after this your own name gives way
+    playerNameMinPx: 36,    // the narrowest your name may get ("Nig...") before the land name takes two lines instead
     factionSide: "right",   // the faction and leaderboard button: "right" (above auto battle) or "left" (above the amulet). With no room there it moves to the other side by itself
     buttonGap: 12,          // space between that button and the round one under it
     colours: {              // light = phones in light mode, dark = phones in dark mode. Keep `line` and `ico` strongly different from `fill`

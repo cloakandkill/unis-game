@@ -57,7 +57,7 @@ Settings: `TUNING.hud` in js/data.js. Code: js/hud.js (places and colours), `doc
 - The land's name uses the land's colour, made darker or lighter so it reads in both modes.
 
 ## Top of the map (name, land, compass)
-- Your name chip is top left; the land you're in is top right and uses all the room the name chip leaves. A long land name gets slightly smaller text (down to `TUNING.hud.landNameMinPx`, 10 px) before it would ever be cut with "...".
+- Your name chip is top left; the land you're in is top right and is always shown whole. When both don't fit, the land's text gets a little smaller (down to `TUNING.hud.landNameMinPx`, 12 px), then the player's name is shortened with "..." (down to `playerNameMinPx`, 36 px wide), and only then does the land name take two lines. A new land with a long name needs nothing extra. Check it in `map.html` with **Name** set to "Longest".
 - The compass (themed maps) sits just under your name, `TUNING.hud.gap` (6 px) below it. It moves further down only when the update bar or heal bar is showing, or something on the right reaches over it. Code: `layoutHud()` and `fitLandName()` in js/hud.js.
 - The catch circle in the catch screen is drawn on top of the Uni, so it's never hidden behind its body (js/scenes.js, CatchView).
 
