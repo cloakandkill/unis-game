@@ -19,9 +19,9 @@
    Everything a battle needs from data.js: UNIS, MOVES, TYPE_CHART, ITEMS
    (scrolls), SOCIAL.battle.
    ===================================================================== */
-import { boxHtml, infoLine } from './battle-boxes.js?v=20261225.0143';
-import { sceneCss } from './battle-scenes-data.js?v=20261225.0143';   // the scenery behind a friend battle
-import * as STA from './status.js?v=20261225.0143';   // burn, poison, sleep, paralysis, freeze (pure; every roll comes from the shared seed)
+import { boxHtml, infoLine, tapBoxes, shrinkBoxes } from './battle-boxes.js?v=20261225.0231';
+import { sceneCss } from './battle-scenes-data.js?v=20261225.0231';   // the scenery behind a friend battle
+import * as STA from './status.js?v=20261225.0231';   // burn, poison, sleep, paralysis, freeze (pure; every roll comes from the shared seed)
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -452,6 +452,7 @@ function build() {
     <div class="screen" id="pvBot"></div>`;
   document.body.appendChild(el);
   $('#pvMin', el).onclick = () => { P.min = true; el.classList.add('hidden'); updateChip(); };
+  tapBoxes($('#pvFoeBox', el), $('#pvMeBox', el));   // tap a box: full look and back
   $('#pvTop', el).addEventListener('pointerdown', (e) => { if (e.target.id !== 'pvMin' && P.say) P.say(); });
   return el;
 }
@@ -468,7 +469,7 @@ export function openView(id) {
   const d = docOf(id); if (!d) return;
   if (H.X.inBattle()) return H.toast('Finish your wild battle first');
   if (!document.getElementById('sheet')?.classList.contains('hidden')) H.X.closeSheet();
-  build(); P.showing = id; P.min = false; el.classList.remove('hidden');
+  build(); if (P.showing !== id) shrinkBoxes($('#pvFoeBox', el), $('#pvMeBox', el)); P.showing = id; P.min = false; el.classList.remove('hidden');
   const l = L(id); l.shown = Math.min(l.shown, l.resolved);   // show the latest turns again from where this phone left off
   if (l.resolved - l.shown > 2) l.shown = l.resolved;         // far behind (or opening mid-way): jump to now
   l.view = null;

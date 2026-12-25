@@ -15,6 +15,8 @@ export const BATTLE_BOXES = {
   hpNumbers: true,      // your own HP in numbers, inside the bar
   xpLine: true,         // the thin XP line in your box
   infoLine: { rarity: true, types: true, first: { me: 'You move first', foe: 'Opponent moves first' } },   // the small line in the text bar (first: false = leave that out); infoLine: false = no line
+  tapToOpen: false,     // tap a box to see its full look, tap again to shrink it (false = always slim)
+  openWidth: .58,       // how wide an open box is, as a part of the scene
 };
 /* One drawing per type, on a 16 x 16 grid (an SVG path). A type that isn't listed shows its first letter.
    A path that starts with "~" is drawn as lines instead of a filled shape. */
@@ -37,12 +39,42 @@ export function typeMark(t) {
   const T = TYPES[t] || { label: t, colour: '#888' }, p = TYPE_MARKS[t], line = p?.[0] === '~';
   return `<i class="tMark" role="img" aria-label="${T.label}" title="${T.label}" style="background:${T.colour}">${p ? `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${line ? p.slice(1) : p}" ${line ? 'fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"' : 'fill="#fff"'}/></svg>` : T.label[0]}</i>`;
 }
-/* one box. name: ready-made html. power, rarity, xp (0 to 100), chip (status) and extra (friend battle dots) are optional */
+/* one box: the slim look, and the full look that shows while the box is open. name: ready-made html. power, rarity, xp (0 to 100), chip (status) and extra (friend battle dots) are optional */
+const ARROW = (up) => `<svg class="arw" viewBox="0 0 12 8" aria-hidden="true"><path d="${up ? 'M1.500 6.500 6 2l4.500 4.500' : 'M1.500 1.500 6 6l4.500-4.500'}" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 export function boxHtml({ name, lvl, types = [], rarity, power, hp, max, chip = '', xp, extra = '', mine }) {
-  const pct = Math.max(0, Math.min(100, hp / max * 100)), col = pct > 50 ? '#3fc85a' : pct > 20 ? '#f0b400' : '#e8402a', R = rarity && RARITY[rarity];
-  return `<div class="nm">${R && B.rarityGem ? `<i class="gem" role="img" aria-label="${R.label}" title="${R.label}" data-r="${rarity}" style="background:${R.colour}"></i>` : ''}<span class="n">${name}</span>${B.typeMarks ? types.map(typeMark).join('') : ''}<span class="lv">Lv${lvl}</span></div>
-    <div class="hpl">${power && B.power ? `<b class="pow" title="Uni Power" aria-label="Uni Power ${num(power)}">${BOLT}${num(power)}</b>` : ''}${chip}<div class="bar"><i style="width:${pct}%;background:${col}"></i>${mine && B.hpNumbers ? `<span class="hpn">${Math.max(0, hp)}/${max}</span>` : ''}</div></div>${mine && B.xpLine && xp != null ? `<div class="xpl"><i style="width:${Math.max(0, Math.min(100, xp))}%"></i></div>` : ''}${extra}`;
+  const pct = Math.max(0, Math.min(100, hp / max * 100)), col = pct > 50 ? '#3fc85a' : pct > 20 ? '#f0b400' : '#e8402a', R = rarity && RARITY[rarity], left = Math.max(0, hp), tap = B.tapToOpen;
+  const bar = `<div class="bar" role="img" aria-label="${mine ? `HP ${left} of ${max}` : `HP ${Math.ceil(pct)} percent`}"><i style="width:${pct}%;background:${col}"></i>${mine && B.hpNumbers ? `<span class="hpn">${left}/${max}</span>` : ''}</div>`;
+  const pow = power && B.power ? `<b class="pow" title="Uni Power" aria-label="Uni Power ${num(power)}">${BOLT}${num(power)}</b>` : '', XP = mine && xp != null, xpBar = `<div class="xpl"><i style="width:${Math.max(0, Math.min(100, xp || 0))}%"></i></div>`;
+  const slim = `<div class="slim"><div class="nm">${R && B.rarityGem ? `<i class="gem" role="img" aria-label="${R.label}" title="${R.label}" data-r="${rarity}" style="background:${R.colour}"></i>` : ''}<span class="n">${name}</span>${B.typeMarks ? types.map(typeMark).join('') : ''}<span class="lv">Lv${lvl}</span></div>
+    <div class="hpl">${pow}${chip}${bar}${tap ? ARROW(false) : ''}</div>${XP && B.xpLine ? xpBar : ''}${extra}</div>`;
+  if (!tap) return slim;
+  return `${slim}<div class="full"><div class="nm"><span class="n">${name}</span><span class="lv">Lv${lvl}</span>${ARROW(true)}</div>
+    <div class="fg"><div class="ft">${types.map((t) => `<span class="tag" style="background:${TYPES[t]?.colour || '#888'}">${TYPES[t]?.label || t}</span>`).join('')}</div><div class="fp">${power ? `<b class="pow">${BOLT}${num(power)}</b><span class="pw">Uni Power</span>` : ''}${R ? `<span class="fr"><i class="gem" style="background:${R.colour}"></i>${R.label}</span>` : ''}</div></div>
+    <div class="hpl">${chip}<span aria-hidden="true">HP</span>${bar}</div>${mine ? `<div class="fn" aria-hidden="true">${left} / ${max}</div>` : ''}${XP ? `<div class="hpl fx">XP${xpBar}</div>` : ''}${extra}</div>`;
 }
+/* Tap a box to open it, tap again to shrink it. Call once with the two box elements; the game redraws what's inside as often as it likes.
+   The slim box keeps its place under the open one, so the Unis (placed around the slim boxes) never move. */
+export function tapBoxes(foe, me) {
+  if (!B.tapToOpen) return;
+  const both = [foe, me], seen = (b) => (b.classList.contains('open') && b.querySelector('.full') || b).getBoundingClientRect(), clash = () => seen(foe).bottom + 4 > seen(me).top;
+  const fit = () => {   // keeps the boxes off each other on short screens: first fewer lines, then side by side
+    for (const b of both) { b.classList.remove('tight', 'half'); b.style.setProperty('--fw', Math.round((b.parentNode?.clientWidth || 360) * B.openWidth) + 'px'); }
+    const open = both.filter((b) => b.classList.contains('open')); if (!open.length || !clash()) return;
+    for (const b of open) b.classList.add('tight'); if (open.length < 2 || !clash()) return;
+    for (const b of open) { b.classList.remove('tight'); b.classList.add('half'); b.style.setProperty('--fw', Math.floor(b.parentNode.clientWidth * .46) + 'px'); }
+  };
+  const flip = (b) => { b.setAttribute('aria-expanded', b.classList.toggle('open')); fit(); b.classList.add('pop'); setTimeout(() => b.classList.remove('pop'), 160); };
+  for (const b of both) {
+    b.classList.add('tap', b === foe ? 'atTop' : 'atEnd'); b.tabIndex = 0; b.setAttribute('role', 'button'); b.setAttribute('aria-expanded', 'false');
+    b.addEventListener('pointerdown', (e) => e.stopPropagation());   // a tap here doesn't also skip the battle text
+    b.addEventListener('click', (e) => { e.stopPropagation(); flip(b); });
+    b.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (!e.repeat) flip(b); } });
+    if (typeof MutationObserver !== 'undefined') new MutationObserver(() => { if (both.some((x) => x.classList.contains('open'))) fit(); }).observe(b, { childList: true });
+  }
+  addEventListener('resize', fit);
+}
+/* a new battle starts with both boxes slim */
+export function shrinkBoxes(...boxes) { for (const b of boxes) if (b.classList.contains('open')) { b.classList.remove('open', 'tight', 'half'); b.setAttribute('aria-expanded', 'false'); } }
 /* the small line in the text bar. foe: { types, rarity }, first: 'me', 'foe' or '' (nobody knows yet) */
 export function infoLine(foe, first = '') {
   const I = B.infoLine; if (!I) return ''; const R = foe.rarity && RARITY[foe.rarity];
