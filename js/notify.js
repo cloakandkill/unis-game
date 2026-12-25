@@ -16,10 +16,10 @@
           IndexedDB epic-notify = the same for push-worker.js: cfg, on, prefs, plan, spots, log
    Nothing here holds or sends a place. What the sender gets: docs/NOTIFICATIONS.md, "What the sender knows".
    ===================================================================== */
-import { NOTIFY as D } from './notify-data.js?v=20261225.0702';
-import './notify-rules.js?v=20261225.0702';
-import * as BUS from './notify-bus.js?v=20261225.0702';
-import * as HOL from './holidays.js?v=20261225.0702';
+import { NOTIFY as D } from './notify-data.js?v=20261225.1750';
+import './notify-rules.js?v=20261225.1750';
+import * as BUS from './notify-bus.js?v=20261225.1750';
+import * as HOL from './holidays.js?v=20261225.1750';
 const gameName = () => (typeof GAME !== 'undefined' && GAME.name) || 'Uni-mons';   // the game's name: GAME.name in js/data.js
 
 const R = globalThis.NotifyRules, W = D.words, KEY = 'epic-notify', H = 36e5;

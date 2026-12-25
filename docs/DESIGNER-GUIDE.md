@@ -15,7 +15,8 @@ After changing the name run `node tools/rename_game.mjs --from "old name"`; afte
 | Change how often Unis appear | `RARITY[...].weight`, `TUNING.spawnEvery`, `TUNING.maxWild` (see docs/BALANCE.md) |
 | Change shiny odds | `SHINY.odds` (4096 = 1 in 4096) |
 | Make catching easier or harder | `RARITY[...].catch`, `TUNING.lowHpCatchBonus`, coin items' `mult` |
-| Add or change a move | `MOVES`, then list it in a Uni's `learnset` |
+| Add or change a move | `MOVES`, then list it in a Uni's `learnset` (docs/MOVES.md) |
+| What a move says on the new move screen | `MOVE_INFO` (docs/MOVES.md), then `node tools/check_moves.mjs`; preview page `moves.html` |
 | Add an item | `ITEMS`, then add it to a land's `chest.loot` |
 | Change type matchups | `TYPE_CHART` |
 | Tune eggs and breeding | `EGGS` (docs/EGGS.md) |

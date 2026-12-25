@@ -14,10 +14,10 @@
    Phones without 3D get the Uni's picture, moved the same way, without the two ball games.
    ===================================================================== */
 import * as THREE from 'three';
-import { Gfx } from './scenes.js?v=20261225.0702';
-import { uniModel, playAnim, blobShadow, disposeTree, toonMat, glowSprite } from './models.js?v=20261225.0702';
-import { SceneBackdrop, SceneLight } from './battle-scenes.js?v=20261225.0702';
-import { sizeOf, aura as mythicAura } from './mythic.js?v=20261225.0702';
+import { Gfx } from './scenes.js?v=20261225.1750';
+import { uniModel, playAnim, blobShadow, disposeTree, toonMat, glowSprite } from './models.js?v=20261225.1750';
+import { SceneBackdrop, SceneLight } from './battle-scenes.js?v=20261225.1750';
+import { sizeOf, aura as mythicAura } from './mythic.js?v=20261225.1750';
 
 let X = null, D = null;   // from js/buddy.js
 let R = null;             // the open room

@@ -14,9 +14,9 @@
    Touch: tap a Uni to pick it, drag to move it on the floor, pinch to resize, twist two fingers to turn.
    The buttons do the same for one finger: Turn, Bigger, Smaller, Pose, Remove. */
 import * as THREE from 'three';
-import { Gfx } from './scenes.js?v=20261225.0702';
-import { uniModel, playerModel, playAnim, blobShadow } from './models.js?v=20261225.0702';
-import { sizeOf } from './mythic.js?v=20261225.0702';
+import { Gfx } from './scenes.js?v=20261225.1750';
+import { uniModel, playerModel, playAnim, blobShadow } from './models.js?v=20261225.1750';
+import { sizeOf } from './mythic.js?v=20261225.1750';
 const gameName = () => (typeof GAME !== 'undefined' && GAME.name) || 'Uni-mons';   // the game's name: GAME.name in js/data.js
 
 let X = null;   // { S(), species, party(), toast(), show(view), colour(), land(), lands, sfx(), nameOf(u), stat(name) }

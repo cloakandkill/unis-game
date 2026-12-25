@@ -11,9 +11,9 @@
        n      rounds played today                visits the Unis waiting for you: { id, sid, lvl, shiny, land, left (throws) }
        meet   the visit you're catching now (so closing the game half way can't refill its throws)
    ===================================================================== */
-import * as RW from './rewards.js?v=20261225.0702';
-import * as AMU from './amulets.js?v=20261225.0702';
-import * as EVO from './evolve.js?v=20261225.0702';
+import * as RW from './rewards.js?v=20261225.1750';
+import * as AMU from './amulets.js?v=20261225.1750';
+import * as EVO from './evolve.js?v=20261225.1750';
 
 const D = typeof LINE !== 'undefined' ? LINE : { on: false, stops: [], parkStops: [], games: [], text: {}, look: {}, nudge: {}, visits: {}, button: {} };
 export const T = D.text;
@@ -90,7 +90,7 @@ export const isOpen = () => !!PLAY?.isOpen();
 export const covers = () => isOpen();
 export function load() {
   if (PLAY) return Promise.resolve(PLAY);
-  if (!loading) loading = (tries++ ? import(`./line-play.js?v=${window.EPIC_BUILD || 'dev'}&t=${tries}`) : import('./line-play.js?v=20261225.0702')).then((m) => { PLAY = m; m.init(API); return m; }).catch((e) => { loading = null; throw e; });
+  if (!loading) loading = (tries++ ? import(`./line-play.js?v=${window.EPIC_BUILD || 'dev'}&t=${tries}`) : import('./line-play.js?v=20261225.1750')).then((m) => { PLAY = m; m.init(API); return m; }).catch((e) => { loading = null; throw e; });
   return loading;
 }
 let waiting = false;

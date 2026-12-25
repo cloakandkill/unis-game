@@ -21,8 +21,8 @@
    onWalk(km), repair(save). Saves gain only optional fields:
    u.buddyKm, u.evoSnooze, S.dex, S.stats.evolved, S.stats.finalForms.
    ===================================================================== */
-import * as AU from './audio.js?v=20261225.0702';   // sounds (SOUND in data.js)
-import { DEV_TOOLS } from './dev-tools.js?v=20261225.0702';
+import * as AU from './audio.js?v=20261225.1750';   // sounds (SOUND in data.js)
+import { DEV_TOOLS } from './dev-tools.js?v=20261225.1750';
 
 const E = typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : { lines: [], times: {}, items: {}, wild: [1, 0, 0, 0] };
 const FORMS = typeof EVO_FORMS !== 'undefined' ? EVO_FORMS : [];
@@ -238,7 +238,7 @@ export async function evolve(u, opts = {}) {
     X.save(); done = true;
     if (!opts.instant) await finale(u, oldName, to);
     const m = c.move;
-    if (m && MOVES[m] && !u.moves.includes(m)) await X.learnMove(u, m, async (t) => X.toast(t));
+    if (m && MOVES[m] && !u.moves.includes(m)) await X.learnMove(u, m, async (t, ms) => X.toast(t, ms));
     X.save();
     return true;
   } finally {

@@ -6,47 +6,48 @@
    battle · catching · team/bag/dex sheets · friends & trading · boot
    ===================================================================== */
 import * as THREE from 'three';
-import * as AMU from './amulets.js?v=20261225.0702';   // amulets that call Unis of a kind (AMULETS in data.js)
-import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261225.0702';
-import { connect } from './net.js?v=20261225.0702';
-import { tickAnims } from './models.js?v=20261225.0702';
-import { FIREBASE, DEV } from './config.js?v=20261225.0702';
-import { DEV_TOOLS } from './dev-tools.js?v=20261225.0702';
-import * as DIAG from './diag.js?v=20261225.0702';
-import * as PERM from './perms.js?v=20261225.0702';
-import { resolveLandmarks } from './landmarks.js?v=20261225.0702';
-import * as OUT from './outfits.js?v=20261225.0702';
-import * as LEAD from './leaders.js?v=20261225.0702';   // land leaders (LEADERS in data.js)
-import * as AU from './audio.js?v=20261225.0702';   // music, Uni cries and sound effects, made in code (SOUND in data.js)
-import * as TU from './tutorial.js?v=20261225.0702';   // the short tutorial for new players (TUTORIAL in data.js)
-import * as PH from './photo.js?v=20261225.0702';   // AR photo mode (PHOTO in data.js)
-import * as NW from './news.js?v=20261225.0702';   // News: patch notes and the "What's new" pop-up after an update (js/patch-notes.js)
-import * as QU from './quests.js?v=20261225.0702';   // daily quests (QUESTS in data.js)
-import * as STA from './status.js?v=20261225.0702';   // battle status effects: burn, poison, sleep, paralysis, freeze (STATUS in data.js)
-import * as PL from './places.js?v=20261225.0702';   // healing springs and boss platforms on the real map (REAL_PLACES in data.js)
-import * as RAID from './raids.js?v=20261225.0702';   // ritual bosses (RAIDS in data.js)
-import { WM } from './worldmap.js?v=20261225.0702';
-import { paintParkMap, themeOf } from './themes.js?v=20261225.0702';
-import * as EV from './events.js?v=20261225.0702';
-import * as EVO from './evolve.js?v=20261225.0702';
-import * as UB from './unibox.js?v=20261225.0702';
-import * as TM from './team.js?v=20261225.0702';
-import * as DEX from './unidex.js?v=20261225.0702';
-import * as SOC from './social.js?v=20261225.0702';
-import * as AUTH from './auth.js?v=20261225.0702';
-import * as MY from './mythic.js?v=20261225.0702';
-import { boxHtml, infoLine, tapBoxes, shrinkBoxes } from './battle-boxes.js?v=20261225.0702';   // the battle's info boxes
-import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261225.0702';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
-import * as FAC from './factions.js?v=20261225.0702';   // faction points, missions, ranks, best faction and leaderboards (js/factions-data.js)
-import * as TK from './takeovers.js?v=20261225.0702';   // faction takeovers: battle for landmarks and fly your faction's flag (js/takeovers-data.js)
-import * as COINS from './coin-menu.js?v=20261225.0702';   // the catch screen's coin button and coin list (drawing only; the odds come from catchChance below)
-import * as RM from './rarity-mark.js?v=20261225.0702';   // the rarity badge on items (ITEMS[id].rarity, RARITY in data.js)
-import { fitLandName, watchHud } from './hud.js?v=20261225.0702';   // the map screen's buttons: positions and colours (TUNING.hud in data.js)
-import * as RANK from './ranked.js?v=20261225.0702';   // ranked battles and the weekly ladder (js/ranked-data.js)
-import * as LM from './line.js?v=20261225.0702';   // Line Mode: minigames for ride lines and the Unis that wait there (js/line-data.js)
-import * as BB from './buddy.js?v=20261225.0702';   // buddy bond: feed, pet and play with your buddy (js/buddy-data.js)
-import * as RW from './rewards.js?v=20261225.0702';   // rewards you claim: the notification, Claim all and the reward splash (js/rewards-data.js)
-import * as NT from './notify.js?v=20261225.0702';   // notifications: the page, permission, reminders (js/notify-data.js)
+import * as AMU from './amulets.js?v=20261225.1750';   // amulets that call Unis of a kind (AMULETS in data.js)
+import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261225.1750';
+import { connect } from './net.js?v=20261225.1750';
+import { tickAnims } from './models.js?v=20261225.1750';
+import { FIREBASE, DEV } from './config.js?v=20261225.1750';
+import { DEV_TOOLS } from './dev-tools.js?v=20261225.1750';
+import * as DIAG from './diag.js?v=20261225.1750';
+import * as PERM from './perms.js?v=20261225.1750';
+import { resolveLandmarks } from './landmarks.js?v=20261225.1750';
+import * as OUT from './outfits.js?v=20261225.1750';
+import * as LEAD from './leaders.js?v=20261225.1750';   // land leaders (LEADERS in data.js)
+import * as AU from './audio.js?v=20261225.1750';   // music, Uni cries and sound effects, made in code (SOUND in data.js)
+import * as TU from './tutorial.js?v=20261225.1750';   // the short tutorial for new players (TUTORIAL in data.js)
+import * as PH from './photo.js?v=20261225.1750';   // AR photo mode (PHOTO in data.js)
+import * as NW from './news.js?v=20261225.1750';   // News: patch notes and the "What's new" pop-up after an update (js/patch-notes.js)
+import * as QU from './quests.js?v=20261225.1750';   // daily quests (QUESTS in data.js)
+import * as STA from './status.js?v=20261225.1750';   // battle status effects: burn, poison, sleep, paralysis, freeze (STATUS in data.js)
+import * as MI from './move-info.js?v=20261225.1750';   // the new move screen: what each move does, in words (MOVE_INFO in data.js, docs/MOVES.md)
+import * as PL from './places.js?v=20261225.1750';   // healing springs and boss platforms on the real map (REAL_PLACES in data.js)
+import * as RAID from './raids.js?v=20261225.1750';   // ritual bosses (RAIDS in data.js)
+import { WM } from './worldmap.js?v=20261225.1750';
+import { paintParkMap, themeOf } from './themes.js?v=20261225.1750';
+import * as EV from './events.js?v=20261225.1750';
+import * as EVO from './evolve.js?v=20261225.1750';
+import * as UB from './unibox.js?v=20261225.1750';
+import * as TM from './team.js?v=20261225.1750';
+import * as DEX from './unidex.js?v=20261225.1750';
+import * as SOC from './social.js?v=20261225.1750';
+import * as AUTH from './auth.js?v=20261225.1750';
+import * as MY from './mythic.js?v=20261225.1750';
+import { boxHtml, infoLine, tapBoxes, shrinkBoxes } from './battle-boxes.js?v=20261225.1750';   // the battle's info boxes
+import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261225.1750';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
+import * as FAC from './factions.js?v=20261225.1750';   // faction points, missions, ranks, best faction and leaderboards (js/factions-data.js)
+import * as TK from './takeovers.js?v=20261225.1750';   // faction takeovers: battle for landmarks and fly your faction's flag (js/takeovers-data.js)
+import * as COINS from './coin-menu.js?v=20261225.1750';   // the catch screen's coin button and coin list (drawing only; the odds come from catchChance below)
+import * as RM from './rarity-mark.js?v=20261225.1750';   // the rarity badge on items (ITEMS[id].rarity, RARITY in data.js)
+import { fitLandName, watchHud } from './hud.js?v=20261225.1750';   // the map screen's buttons: positions and colours (TUNING.hud in data.js)
+import * as RANK from './ranked.js?v=20261225.1750';   // ranked battles and the weekly ladder (js/ranked-data.js)
+import * as LM from './line.js?v=20261225.1750';   // Line Mode: minigames for ride lines and the Unis that wait there (js/line-data.js)
+import * as BB from './buddy.js?v=20261225.1750';   // buddy bond: feed, pet and play with your buddy (js/buddy-data.js)
+import * as RW from './rewards.js?v=20261225.1750';   // rewards you claim: the notification, Claim all and the reward splash (js/rewards-data.js)
+import * as NT from './notify.js?v=20261225.1750';   // notifications: the page, permission, reminders (js/notify-data.js)
 {
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -115,9 +116,9 @@ function modal(title, text, buttons, extraHtml = '') {
 }
 /* a taller card for the patch notes (js/news.js), in the same queue as modal(). `cls` styles it (index.html);
    anything with data-v closes it and gives back that value. */
-function card(html, cls) {
+function card(html, cls, wire) {   // wire(box): the caller's own taps inside the card (js/move-info.js)
   return queued((res) => {
-    const m = $('#modal'), box = $('#modalBox'); box.innerHTML = html; m.classList.add(cls); m.classList.remove('hidden');
+    const m = $('#modal'), box = $('#modalBox'); box.innerHTML = html; m.classList.add(cls); m.classList.remove('hidden'); wire?.(box);
     box.querySelectorAll('[data-v]').forEach((el) => el.onclick = () => { m.classList.add('hidden'); m.classList.remove(cls); box.innerHTML = ''; res(el.dataset.v); });
   });
 }
@@ -165,13 +166,12 @@ async function shareXP(xp, lead = B?.me, tell = say) {
   const amt = Math.round(xp * (TUNING.teamXpShare || 0)), rest = partyUnis().filter((u) => u !== lead && u.hp > 0 && u.lvl < 100);
   if (amt < 1 || !rest.length) return;
   await tell(`The rest of your team gained ${amt} XP!`);
-  const quiet = (t) => / gained \d+ XP/.test(t) ? Promise.resolve() : tell(t);   // still announce level-ups and new moves
+  const quiet = (t, ms) => / gained \d+ XP/.test(t) ? Promise.resolve() : tell(t, ms);   // still announce level-ups and new moves
   for (const u of rest) await giveXP(u, amt, quiet);
 }
 async function learnMove(u, m, say) {
-  if (u.moves.length < 4) { u.moves.push(m); await say(`${nameOf(u)} learned ${MOVES[m].name}!`); return true; }
-  const pick = await modal(`${nameOf(u)} wants to learn ${MOVES[m].name}`, 'Pick a move to forget, or skip it.',
-    [...u.moves.map((x) => ({ label: MOVES[x].name, value: x })), { label: "Don't learn", value: null, cls: 'danger' }]);
+  if (u.moves.length < 4) { u.moves.push(m); await say(MI.learnedText(nameOf(u), m), MOVE_INFO.screen.learnedMs); return true; }
+  const pick = await card(MI.learnHtml(nameOf(u), typesOf(u), u.moves, m), 'learn', MI.wire);   // what the new move and the four it knows do (js/move-info.js)
   if (!pick) { await say(`${nameOf(u)} did not learn ${MOVES[m].name}.`); return false; }
   u.moves[u.moves.indexOf(pick)] = m; await say(`${nameOf(u)} forgot ${MOVES[pick].name} and learned ${MOVES[m].name}!`); return true;
 }
@@ -518,7 +518,7 @@ async function finishAuto(f) {
     S.stats.wins = (S.stats.wins || 0) + 1;
     const xp = Math.round((10 + w.lvl * 6) * RARITY[sp.rarity].xp * EV.xpFactor(w.land || landHere(w.x, w.y)));
     const amt = Math.max(1, Math.round(xp * (TUNING.teamXpShare || 0)));
-    const tell = (t) => { if (!/ gained \d+ XP/.test(t)) toast(t, 2600); return Promise.resolve(); };   // level-ups and new moves still show
+    const tell = (t, ms = 2600) => { if (!/ gained \d+ XP/.test(t)) toast(t, ms); return Promise.resolve(); };   // level-ups and new moves still show
     let coins = 0; const wc = TUNING.winCoins; if (A.winCoins !== false && wc && Math.random() < wc[0]) { coins = randi(wc[1], wc[2]); S.items.coin_ancient = (S.items.coin_ancient || 0) + coins; }
     if (GFX_OK) VIEWS.world.burstAt(w.x, w.y, '#ffd84a', 22);
     toast(`Auto battle: your team beat a wild ${sp.name} (+${amt} XP each${coins ? `, ${coins} Ancient Coin${coins > 1 ? 's' : ''}` : ''})`, 2600);
@@ -1111,11 +1111,11 @@ function updateBoxes() {
   $('#bInfo').innerHTML = infoLine({ types: typesOf(B.foe), rarity: SPECIES[B.foe.sid].rarity }, UB.turnMark() ? UB.fasterSide(agiOf('me'), agiOf('foe')) : '');   // who moves first: higher Agility
 }
 let sayResolve = null;
-function say(text) {
+function say(text, ms = 950 + text.length * 15) {
   return new Promise((res) => {
     const el = $('#bText'); el.textContent = text; el.style.setProperty('--more', 1);
     const done = () => { clearTimeout(tm); el.style.setProperty('--more', 0); sayResolve = null; res(); };
-    const tm = setTimeout(done, 950 + text.length * 15); sayResolve = done;
+    const tm = setTimeout(done, ms); sayResolve = done;
   });
 }
 $('#bTop').addEventListener('pointerdown', () => sayResolve && sayResolve());
@@ -1671,7 +1671,7 @@ async function useFromBag(k) {
     return false;
   });
   if (!u) return;
-  const quick = async (t) => toast(t);
+  const quick = async (t, ms) => toast(t, ms);
   if (it.kind === 'xp') { S.items[k]--; await giveXP(u, it.amount, quick); }
   else if (it.kind === 'teach') { if (await learnMove(u, it.move, quick)) S.items[k]--; save(); }
   else { useItemOn(k, u); toast(`Used ${it.name} on ${nameOf(u)}`); }

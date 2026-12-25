@@ -8,7 +8,7 @@
    by the loot tables.
 
    Use it anywhere items are shown:
-     import * as RM from './rarity-mark.js?v=20261225.0702';
+     import * as RM from './rarity-mark.js?v=20261225.1750';
      RM.itemMark('coin_relic')              -> badge with symbol and word
      RM.itemMark('coin_relic', { word: false })   -> symbol only (tight rows)
      RM.mark('epic')                        -> the same for a rarity name

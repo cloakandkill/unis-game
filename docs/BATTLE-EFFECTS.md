@@ -37,7 +37,7 @@ friend battles and auto battles. The rules live in `js/status.js`; all the numbe
   `skydive: { status: "paralysis", chance: 0.1 },`
 - **A new status move:** add it to `MOVES` with `effect: { status: "sleep" }` (power 0), and a scroll
   to `ITEMS` (`kind: "teach"`). `anyone: true` lets any Uni learn it.
-- **A new status:** add an entry to `STATUS.list` with the same fields. `js/status.js` handles the
+- **A new status:** add an entry to `STATUS.list` with the same fields, and its words to `MOVE_INFO.status` (docs/MOVES.md). `js/status.js` handles the
   fields generically: `tick` (damage at turn end), `damageMult`, `speedMult`, `skip` (chance to lose a
   turn), `turns` (sleeps that long), `thaw`/`thawTypes` (freeze-style).
 

@@ -31,6 +31,7 @@ Nearly everything a designer would tune lives in **`js/data.js`**, with notes be
 | [docs/DESIGNER-GUIDE.md](docs/DESIGNER-GUIDE.md) | Where everything lives and the common changes |
 | [docs/NEWS.md](docs/NEWS.md) | Patch notes: the News section and the pop-up after an update. **Add a line with every change players will notice** |
 | [docs/BALANCE.md](docs/BALANCE.md) | Spawn rates, rarity, catch and flee odds, XP, item economy |
+| [docs/MOVES.md](docs/MOVES.md) | Moves: adding one, and what it says when a Uni learns it (preview: moves.html) |
 | [docs/EGGS.md](docs/EGGS.md) | Breeding, egg sizes, incubators, walking |
 | [docs/EVOLUTIONS.md](docs/EVOLUTIONS.md) | Evolution lines, levels, items, time of day, the full table |
 | [docs/AMULETS.md](docs/AMULETS.md) | Amulets that call Unis of a land or type: adding one, how long and how strong, where they're found, their pictures, seasonal ones |
