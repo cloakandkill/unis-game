@@ -23,10 +23,11 @@
    orderText(...), showUnibox(), showUni(u, back), afterBattle(),
    settled(cond), repair(save), caughtFill(u).
    Save fields (all optional): u.caughtLand, u.fav, u.starter.
-   This file has no imports, so node tools can import the pure parts.
+   Its imports need no browser to load, so node tools can import the pure parts.
    ===================================================================== */
-import * as TM from './team.js?v=20261225.0406';   // the team strip, swapping and undo (UNIBOX.team in data.js)
-import * as TL from './tier-look.js?v=20261225.0406';   // the Mythical card and the Legendary tint (TIER_LOOK in data.js)
+import * as TM from './team.js?v=20261225.0422';   // the team strip, swapping and undo (UNIBOX.team in data.js)
+import * as FN from './finder.js?v=20261225.0422';   // the search, sort and filter bar, and picking a Uni for a trade (UNIBOX.finder in data.js)
+import * as TL from './tier-look.js?v=20261225.0422';   // the Mythical card and the Legendary tint (TIER_LOOK in data.js)
 const DEF = { power: { scale: 0.1, bulk: 0.5, offence: 0.4, agility: 0.15, stab: 1.25, minMove: 20, rarity: {} }, turnOrder: { announceOrder: true, showFirst: true },
   pageSize: 60, longPressMs: 500, defaultSort: 'recent', sorts: [{ id: 'recent', label: 'Recent', dir: 'desc' }, { id: 'power', label: 'Power', dir: 'desc' }, { id: 'level', label: 'Level', dir: 'desc' }, { id: 'name', label: 'Name', dir: 'asc' }, { id: 'species', label: 'Species', dir: 'asc' }, { id: 'type', label: 'Type', dir: 'asc' }, { id: 'rarity', label: 'Rarity', dir: 'desc' }, { id: 'land', label: 'Land', dir: 'asc' }],
   release: { item: 'coin_ancient', byRarity: {}, shinyMultiplier: 1 }, evolvePrompt: { afterBattle: true, settleMs: 0 } };
@@ -133,18 +134,20 @@ export function sortUnis(list, id = cfg('defaultSort'), dir = 'asc') {
   });
   return rows.map((r) => r.u);
 }
+/* f: { q: what was typed (js/finder.js), type, land, rarity, and switches: shiny, fav, team, evo, spare (not on the team), extra (you have more than one of that form) } */
 export function filterUnis(list, f = {}) {
-  const q = (f.q || '').trim().toLowerCase();
+  const q = FN.tokens(f.q), team = new Set(X.S().party), n = {}; if (f.extra) for (const u of X.S().unis) n[u.sid] = (n[u.sid] || 0) + 1;
   return list.filter((u) => {
-    if (q) { const sp = X.SPECIES[u.sid]; if (!X.nameOf(u).toLowerCase().includes(q) && !sp.name.toLowerCase().includes(q)) return false; }
     if (f.type && !X.typesOf(u).includes(f.type)) return false;
     if (f.land && (u.caughtLand || X.SPECIES[u.sid].land) !== f.land) return false;
     if (f.rarity && X.SPECIES[u.sid].rarity !== f.rarity) return false;
     if (f.shiny && !u.shiny) return false;
     if (f.fav && !u.fav) return false;
-    if (f.team && !X.S().party.includes(u.uid)) return false;
+    if (f.team && !team.has(u.uid)) return false;
+    if (f.spare && team.has(u.uid)) return false;
+    if (f.extra && !(n[u.sid] > 1)) return false;
     if (f.evo && !X.EVO.canEvolve(u)) return false;
-    return true;
+    return !q.length || FN.hit(FN.textOf(u), q);
   });
 }
 
@@ -160,15 +163,6 @@ export function thumb(sid, shiny) {
 
 /* =============================== CSS =============================== */
 const CSS = `
-.ubBar{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}.ubBar::-webkit-scrollbar{display:none}
-.ubSort{flex:none;padding:6px 11px;border-radius:999px;border:2px solid var(--line);background:var(--panel2);font-weight:600;font-size:13px;white-space:nowrap}
-.ubSort.on{background:var(--fc);color:#fff}
-.ubFilters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;align-items:center}
-.ubFilters input,.ubFilters select{min-height:38px;border-radius:10px;border:2px solid var(--line);padding:0 8px;background:var(--panel);color:var(--txt);font:inherit;font-size:14px}
-.ubFilters input{flex:1 1 120px;min-width:0}
-.ubTog{padding:5px 10px;border-radius:999px;border:2px solid color-mix(in srgb,var(--txt) 30%,transparent);background:var(--panel2);font-size:13px;font-weight:600}
-.ubTog.on{border-color:var(--line);background:#ffd84a;color:#1e1a24}
-.ubCount{font-size:13px;color:var(--mute);margin:2px 0 6px}
 .ubSet{grid-column:1/-1;display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:8px 2px 0;font-size:17px;font-weight:700;color:var(--txt)}.ubSet small{font-size:13px;color:var(--mute)}
 .ubGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px}
 .ubCard{position:relative;border:2px solid color-mix(in srgb,var(--txt) 15%,transparent);background:var(--panel2);border-radius:14px;padding:6px 4px;text-align:center;font-size:12px;line-height:1.25;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation;color:var(--txt)}
@@ -201,25 +195,32 @@ function ensureCss() { if (typeof document === 'undefined' || document.getElemen
 /* =============================== the Unibox list =============================== */
 const UI_KEY = 'epic-unibox-ui';
 const UI = (() => { try { return JSON.parse(localStorage.getItem(UI_KEY)) || {}; } catch (e) { return {}; } })();
-const saveUi = () => { try { localStorage.setItem(UI_KEY, JSON.stringify({ v: 2, sort: UI.sort, dir: UI.dir, f: UI.f })); } catch (e) { } };
+const saveUi = () => { try { localStorage.setItem(UI_KEY, JSON.stringify({ v: 2, sort: UI.sort, dir: UI.dir, f: UI.f, trade: { sort: UI.trade?.sort, dir: UI.trade?.dir } })); } catch (e) { } };
 const sortDef = (id) => cfg('sorts').find((s) => s.id === id) || { id, dir: 'asc', label: id };
 function uiState() {
   if (UI.v !== 2) { UI.v = 2; if (UI.sort === 'recent') { UI.sort = cfg('defaultSort'); UI.dir = sortDef(UI.sort).dir; } }   // Dec 24: the default became Unidex order; other choices stay
   if (!UI.sort || !cfg('sorts').some((s) => s.id === UI.sort)) { UI.sort = cfg('defaultSort'); UI.dir = sortDef(UI.sort).dir; }
   if (UI.dir !== 'asc' && UI.dir !== 'desc') UI.dir = sortDef(UI.sort).dir;
   UI.f = UI.f && typeof UI.f === 'object' ? UI.f : {};
-  if (UI.f.type && !TYPES[UI.f.type]) delete UI.f.type; if (UI.f.land && !LANDS[UI.f.land]) delete UI.f.land;
+  if (UI.f.type && !TYPES[UI.f.type]) delete UI.f.type; if (UI.f.land && !LANDS[UI.f.land]) delete UI.f.land; if (UI.f.rarity && !RARITY[UI.f.rarity]) delete UI.f.rarity;
   return UI;
 }
 /* tap a sort button: a new sort starts in its own direction, the same one flips */
-export function tapSort(id) { uiState(); if (UI.sort === id) UI.dir = UI.dir === 'asc' ? 'desc' : 'asc'; else { UI.sort = id; UI.dir = sortDef(id).dir; } saveUi(); }
+export function tapSort(id, st = uiState()) { if (st.sort === id) st.dir = st.dir === 'asc' ? 'desc' : 'asc'; else { st.sort = id; st.dir = sortDef(id).dir; } saveUi(); }
+/* trading remembers its own sort for good, and its search and filters while you deal with the same friend */
+function tradeState(who) {
+  const t = UI.trade = UI.trade && typeof UI.trade === 'object' ? UI.trade : {};
+  if (!cfg('sorts').some((s) => s.id === t.sort)) { t.sort = FN.tradeSort() || cfg('defaultSort'); t.dir = null; }
+  if (t.dir !== 'asc' && t.dir !== 'desc') t.dir = sortDef(t.sort).dir; if (!t.f || t.who !== who) t.f = {}; t.who = who; return t;
+}
 /* small dots: which form of its line this is */
 const pips = (sid) => { const l = X.EVO.lineOf(sid); if (l.length < 2) return ''; const n = l.findIndex((f) => f.id === sid); return `<div class="pips" title="Form ${n + 1} of ${l.length}">${l.map((f, i) => `<i${i <= n ? ' class="on"' : ''}></i>`).join('')}</div>`; };
-const cardHtml = (u, S) => {
+/* t: only when picking for a trade: { why: the reason it can't go, sel: picked, buddy } */
+const cardHtml = (u, S, t) => {
   const inTeam = S.party.includes(u.uid), lead = S.party[0] === u.uid;
   const sp = X.SPECIES[u.sid], o = { shiny: u.shiny };
-  return `<button class="ubCard${inTeam ? ' team' : ''}${u.hp <= 0 ? ' tired' : ''}${TL.cls(sp, o)}" style="${TL.vars(sp, o)}" data-uid="${esc(u.uid)}">${inTeam ? `<span class="tl">${lead ? 'LEAD' : 'TEAM'}</span>` : ''}<span class="tr">${u.fav ? '<span class="fav">★</span>' : ''}${u.shiny ? ART.shinyBadge(13) : ''}</span>
-    ${TL.pic(sp, `<img alt="" loading="lazy" decoding="async" src="${thumb(u.sid, u.shiny)}">`)}<div class="n${X.nameOf(u).length > 10 ? ' long' : ''}"><i class="rd" style="background:${RARITY[X.SPECIES[u.sid].rarity]?.colour || '#999'}" title="${esc(RARITY[X.SPECIES[u.sid].rarity]?.label || '')}"></i>${esc(X.nameOf(u))}</div><div class="s">Lv ${u.lvl} · ${powerHtml(u)}</div><div class="pk">${X.typeTags(u)}${TM.hpBar(u)}</div>${pips(u.sid)}${X.EVO.canEvolve(u) ? '<div class="s" style="color:#2e9e4a;font-weight:700">Can evolve</div>' : ''}</button>`;
+  return `<button class="ubCard${inTeam ? ' team' : ''}${u.hp <= 0 && !t ? ' tired' : ''}${t?.why ? ' no' : ''}${t?.sel ? ' sel' : ''}${TL.cls(sp, o)}" style="${TL.vars(sp, o)}" data-uid="${esc(u.uid)}">${inTeam ? `<span class="tl">${lead ? 'LEAD' : 'TEAM'}</span>` : ''}<span class="tr">${t?.buddy ? '<span class="hb">♥</span>' : ''}${u.fav ? '<span class="fav">★</span>' : ''}${u.shiny ? ART.shinyBadge(13) : ''}</span>
+    ${TL.pic(sp, `<img alt="" loading="lazy" decoding="async" src="${thumb(u.sid, u.shiny)}">`)}<div class="n${X.nameOf(u).length > 10 ? ' long' : ''}"><i class="rd" style="background:${RARITY[X.SPECIES[u.sid].rarity]?.colour || '#999'}" title="${esc(RARITY[X.SPECIES[u.sid].rarity]?.label || '')}"></i>${esc(X.nameOf(u))}</div><div class="s">Lv ${u.lvl} · ${powerHtml(u)}</div><div class="pk">${X.typeTags(u)}${TM.hpBar(u)}</div>${t ? `<div class="rl" style="--rc:${RARITY[sp.rarity]?.colour || '#999'}">${esc(RARITY[sp.rarity]?.label || '')}</div>${t.why ? `<div class="why">${esc(t.why)}</div>` : ''}` : ''}${pips(u.sid)}${X.EVO.canEvolve(u) ? '<div class="s ce" style="color:#2e9e4a;font-weight:700">Can evolve</div>' : ''}</button>`;
 };
 /* sorted by set: the set's title above its first Uni, with how many are listed */
 function setHead(list, i) {
@@ -230,49 +231,33 @@ const CSS_ID = (id) => String(id).replace(/["\\]/g, '\\$&');
 let BOX = null;   // the open list: { list, shown, body }
 let KEEP = null;  // where you were in the list when you opened a stats page: { shown, top }
 const remember = () => { if (BOX && document.getElementById('ubGrid')) { const sc = BOX.body.closest('.body') || BOX.body; KEEP = { shown: BOX.shown, top: sc.scrollTop }; } };
+/* a long list of cards, drawn a page at a time as you scroll. at: { grid, more } selectors inside body; st: the sort in use; card(u): one card.
+   The Unibox and the trade page both use it. */
+function lister(body, at, st, card) {
+  const grid = body.querySelector(at.grid), more = body.querySelector(at.more), scroller = body.closest('.body') || body;
+  const L = { list: [], shown: 0, body, scroller,
+    page() {
+      const from = L.shown, to = Math.min(L.list.length, from + (cfg('pageSize') || 60));
+      if (to > from) grid.insertAdjacentHTML('beforeend', L.list.slice(from, to).map((u, i) => (st.sort === 'set' ? setHead(L.list, from + i) : '') + card(u)).join(''));
+      L.shown = to; more.classList.toggle('hidden', to >= L.list.length); more.textContent = `Show more (${L.list.length - to} left)`;
+    },
+    fill(list, none) { L.list = list; L.shown = 0; grid.innerHTML = list.length ? '' : `<p class="note" style="grid-column:1/-1">${esc(none)}</p>`; L.page(); },
+    stop: () => scroller.removeEventListener('scroll', onScroll) };
+  const onScroll = () => { if (L.shown < L.list.length && scroller.scrollTop + scroller.clientHeight > scroller.scrollHeight - 400) L.page(); };   // the next page when you come near the bottom
+  scroller.addEventListener('scroll', onScroll, { passive: true }); more.onclick = L.page; return L;
+}
 /* back: true comes back to the same place in the list (from a stats page or the quick menu).
    slot: open with this team place picked, ready to swap (0 = lead); left out, nothing is picked. */
 export function showUnibox(back = false, slot) {
   ensureCss(); if (back !== 'same') TM.pickSlot(slot); const S = X.S(), st = uiState();
   if (TM.picked() != null && back !== 'same') st.f.team = false;   // a swap needs the Unis outside the team
-  const typeOpts = Object.keys(TYPES).map((t) => `<option value="${t}" ${st.f.type === t ? 'selected' : ''}>${esc(TYPES[t].label)}</option>`).join('');
-  const lands = typeof LAND_ORDER !== 'undefined' ? LAND_ORDER : Object.keys(LANDS);
-  const landOpts = lands.map((l) => `<option value="${l}" ${st.f.land === l ? 'selected' : ''}>${esc(LANDS[l].name)}</option>`).join('');
-  const tog = (k, label) => `<button class="ubTog${st.f[k] ? ' on' : ''}" data-tog="${k}">${label}</button>`;
-  const body = X.openSheet(`Unibox (${S.unis.length})`, `<div class="tmStrip" id="ubTeam"></div><div class="ubBar" id="ubSorts"></div>
-    <div class="ubFilters"><input id="ubQ" type="search" placeholder="Search name" value="${esc(st.f.q || '')}" autocomplete="off">
-      <select id="ubType"><option value="">All types</option>${typeOpts}</select><select id="ubLand"><option value="">All lands</option>${landOpts}</select></div>
-    <div class="ubFilters">${tog('team', 'Team')}${tog('fav', '★ Favourites')}${tog('shiny', '✦ Shiny')}${tog('evo', 'Can evolve')}</div>
-    <div class="ubCount" id="ubCount"></div><div class="ubGrid" id="ubGrid"></div><button class="btn ubMore hidden" id="ubMore">Show more</button>
-    <p class="note">Tap a Uni for its stats, or one of your team at the top to swap it. Hold a Uni for quick actions. Tap a sort again to flip it.</p>`);
-  const drawSorts = () => { body.querySelector('#ubSorts').innerHTML = cfg('sorts').map((s) => `<button class="ubSort${st.sort === s.id ? ' on' : ''}" data-sort="${s.id}">${esc(s.label)}${st.sort === s.id ? (st.dir === 'asc' ? ' ▲' : ' ▼') : ''}</button>`).join(''); };
-  drawSorts();
-  body.querySelector('#ubSorts').onclick = (e) => { const b = e.target.closest('[data-sort]'); if (!b) return; tapSort(b.dataset.sort); drawSorts(); fill(); };
-  let qt = null;
-  body.querySelector('#ubQ').oninput = (e) => { clearTimeout(qt); qt = setTimeout(() => { st.f.q = e.target.value; saveUi(); fill(); }, 150); };
-  body.querySelector('#ubType').onchange = (e) => { st.f.type = e.target.value || undefined; saveUi(); fill(); };
-  body.querySelector('#ubLand').onchange = (e) => { st.f.land = e.target.value || undefined; saveUi(); fill(); };
-  body.querySelectorAll('[data-tog]').forEach((b) => b.onclick = () => { const k = b.dataset.tog; st.f[k] = !st.f[k]; b.classList.toggle('on', !!st.f[k]); saveUi(); fill(); });
-  const grid = body.querySelector('#ubGrid'), more = body.querySelector('#ubMore');
-  const page = () => {
-    const n = cfg('pageSize') || 60, from = BOX.shown, to = Math.min(BOX.list.length, from + n);
-    if (to > from) grid.insertAdjacentHTML('beforeend', BOX.list.slice(from, to).map((u, i) => (st.sort === 'set' ? setHead(BOX.list, from + i) : '') + cardHtml(u, S)).join(''));
-    BOX.shown = to; more.classList.toggle('hidden', BOX.shown >= BOX.list.length); more.textContent = `Show more (${BOX.list.length - BOX.shown} left)`;
-  };
-  const drawCount = () => { const n = BOX.list.length; body.querySelector('#ubCount').textContent = n === S.unis.length ? `${n} Uni${n === 1 ? '' : 's'} · ${S.party.length} in your team` : `Showing ${n} of ${S.unis.length}`; };
-  const fill = () => {
-    const list = sortUnis(filterUnis(S.unis, st.f), st.sort, st.dir);
-    BOX = { list, shown: 0, body }; grid.innerHTML = '';
-    drawCount();
-    if (!list.length) grid.innerHTML = '<p class="note" style="grid-column:1/-1">No Unis match.</p>';
-    page();
-  };
-  more.onclick = page;
-  // load the next page when you scroll near the bottom
-  const scroller = body.closest('.body') || body;
-  const onScroll = () => { if (BOX && BOX.body === body && BOX.shown < BOX.list.length && scroller.scrollTop + scroller.clientHeight > scroller.scrollHeight - 400) page(); };
-  scroller.addEventListener('scroll', onScroll, { passive: true });
-  X.setSheetCancel(() => scroller.removeEventListener('scroll', onScroll));
+  const body = X.openSheet(`Unibox (${S.unis.length})`, `<div class="tmStrip" id="ubTeam"></div><div id="ubFind"></div><div class="ufCount" id="ubCount"></div><div class="ubGrid" id="ubGrid"></div><button class="btn ubMore hidden" id="ubMore">Show more</button>
+    <p class="note">Tap a Uni for its stats, or one of your team at the top to swap it. Hold a Uni for quick actions.</p>`);
+  const grid = body.querySelector('#ubGrid'), L = BOX = lister(body, { grid: '#ubGrid', more: '#ubMore' }, st, (u) => cardHtml(u, S)), scroller = L.scroller;
+  const find = FN.bar(body.querySelector('#ubFind'), st, { place: 'box', focus: () => { const el = body.querySelector('#ubFind'); scroller.scrollTop = Math.max(0, el.offsetTop - body.offsetTop - 8); }, sorts: () => cfg('sorts'), tap: tapSort, change: () => { saveUi(); fill(); }, count: body.querySelector('#ubCount') });
+  const drawCount = () => find.count(L.list.length, S.unis.length, ` · ${S.party.length} in your team`);
+  const fill = () => { L.fill(sortUnis(filterUnis(S.unis, st.f), st.sort, st.dir), FN.word('none')); drawCount(); };
+  X.setSheetCancel(L.stop);
   // tap = stats page, hold = quick menu
   let hold = null, held = false;
   const cancelHold = () => { clearTimeout(hold); hold = null; };
@@ -286,7 +271,7 @@ export function showUnibox(back = false, slot) {
     mode: (on) => grid.classList.toggle('pick', on), stats: (u) => { remember(); showUni(u, 'box'); },
     changed: (before, after) => { drawCount(); if (st.f.team) return fill(); for (const id of new Set([...before, ...after])) { const c = grid.querySelector(`[data-uid="${CSS_ID(id)}"]`), u = X.byUid(id); if (c && u) c.outerHTML = cardHtml(u, S); } },   // redraw only the cards that changed, so the list stays where it is
   });
-  if (back && KEEP) { while (BOX.shown < Math.min(KEEP.shown, BOX.list.length)) page(); scroller.scrollTop = KEEP.top; }
+  if (back && KEEP) { while (L.shown < Math.min(KEEP.shown, L.list.length)) L.page(); scroller.scrollTop = KEEP.top; }
   KEEP = null;
   X.setSheetRefresh(() => { remember(); showUnibox('same'); });
   return body;
@@ -454,5 +439,7 @@ export function settled(cond, now = Date.now()) {
 }
 
 /* =============================== setup =============================== */
-export function init(ctx) { X = ctx; ORDER = null; ensureCss(); TM.init({ thumb, powerHtml, showUnibox, showUni, ...ctx }); }
+export function init(ctx) { X = ctx; ORDER = null; ensureCss(); TM.init({ thumb, powerHtml, showUnibox, showUni, ...ctx });
+  FN.init({ ...ctx, thumb, powerHtml, sortUnis, filterUnis, cardHtml, lister, tapSort, sorts: () => cfg('sorts'), tradeState, saveTrade: saveUi, tradeDone: () => { if (UI.trade) UI.trade.f = {}; } }); }
+export const pickForTrade = (o) => FN.pick(o);   // js/social.js: the Uni you offer or send back
 export const _test = { THUMB, UI, orders, cfg, get BOX() { return BOX; }, resetOrders: () => { ORDER = null; } };

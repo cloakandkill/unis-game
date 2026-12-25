@@ -71,6 +71,8 @@ Mutual friends only. Messages are up to 300 characters, one a second per person 
 
 ## Trades at any distance
 
+Picking the Uni to offer or send back has the Unibox's search, sorts and filters (docs/UNIBOX.md, "Finding a Uni").
+
 The trade flow from before, now open to any friend wherever they are, with a small cost in coins set by friendship level (`levels[].perks.tradeCost`, item `trade.costItem`). The sender pays when offering (refunded if declined or cancelled); the receiver pays when accepting. Both games add the trade to their history (`trade.historyKeep`). Trading earns friendship points.
 
 ## Friend battles at any distance

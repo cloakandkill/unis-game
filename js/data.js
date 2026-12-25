@@ -3286,6 +3286,28 @@ const UNIBOX = {
     { id: "land",    label: "Land",    dir: "asc" },
   ],
 
+  /* ---------- finding a Uni (js/finder.js; guide: docs/UNIBOX.md, "Finding a Uni") ----------
+     The slim search bar of the Unibox and of trading. The sort buttons are `sorts` above.
+     filters   : the switches behind the filter button, in order, for each place ("box" = the Unibox, "trade" = picking a Uni to trade).
+                 team = on your team, spare = not on your team, extra = you have more than one of that form,
+                 fav, shiny, evo = can evolve. Types, rarities and lands follow by themselves.
+     tradeSort : the first sort in trading (then the player's last choice is remembered)
+     labels    : the switches' names
+     words     : everything else the player reads there */
+  finder: {
+    filters: { box: ["team", "fav", "shiny", "evo", "extra"], trade: ["spare", "extra", "shiny", "fav"] },
+    tradeSort: "species",
+    labels: { team: "On my team", spare: "Not on my team", extra: "Extras", fav: "★ Favourites", shiny: "✦ Shiny", evo: "Can evolve" },
+    words: {
+      search: "Search", sort: "Sort", filters: "Filters", show: "Show", type: "Type", rarity: "Rarity", land: "Land", clear: "Clear",
+      none: "No Unis match.", count: "{n} Unis", some: "{n} of {all}",
+      get: "You get", hint: "Tap the Uni you want to trade.", offer: "Offer", send: "Trade",
+      locked: "In a trade", blocked: "This Uni can't be traded right now.",      // why a Uni can't go
+      // said beside the button about the Uni you picked, so nothing special goes by mistake
+      team: "on your team", lead: "leads your team", buddy: "your buddy", fav: "a favourite", shiny: "shiny", last: "your only one of this form",
+    },
+  },
+
   /* ---------- changing your team (js/team.js; guide: docs/UNIBOX.md, "Your team") ----------
      The team strip at the top of the Unibox, Swap on the Team page, and "Swap into team" on a Uni's page.
      undoSeconds : how long Undo stays after a change
