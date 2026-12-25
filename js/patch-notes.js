@@ -42,6 +42,7 @@ const PATCH_NOTES = [];
 const patchNote = (n) => { PATCH_NOTES.push(n); };
 
 /* ---------- NEWEST NOTES GO HERE (one line each, newest at the top) ---------- */
+patchNote({ id: "buddy_bond", day: "2026-12-25", kind: "new", title: "Get closer to your buddy", text: "Tap the round button with your buddy's face to feed it, pet it and play. You earn hearts together, and good friends learn tricks, help you out and find you a gift every day. There's a bag of treats waiting for you." });
 patchNote({ id: "takeovers_soon", day: "2026-12-25", kind: "new", title: "Coming soon: battle for landmarks", text: "Soon you can beat a landmark's guards, fly your faction's flag on everyone's map and leave a copy of a Uni on guard, in the park and near home. Read how it works in Menu > Landmarks. It opens by itself." });
 patchNote({ id: "line_mode", day: "2026-12-25", kind: "new", title: "Line Mode: play while you wait", text: "Tap Line on the map for five one-minute games, one per land. Stars move your team up today's line, past prizes and five new Unis that only turn up there. It pauses when you walk, and in the park the line is longer." });
 patchNote({ id: "trade_finder", day: "2026-12-24", kind: "better", title: "Search and sort when you trade", text: "Picking a Uni to trade now has a search bar, every sort and filters. Search by name, type, land, rarity or shiny. Each card shows power, types and rarity, and you confirm before it goes. The Unibox has the same slim bar." });

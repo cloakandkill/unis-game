@@ -21,7 +21,7 @@
        "amulet:any" is a random amulet.
    ===================================================================== */
 const BUDDY = {
-  on: false,                   // false: no buddy screen, no hearts, no gifts (hearts already earned stay saved)
+  on: true,                    // false: no buddy screen, no hearts, no gifts (hearts already earned stay saved)
   mapButton: true,             // the round button with your buddy's face on the map
   resetHour: 0,                // the hour (player's own time) a new buddy day starts; 0 = midnight
 
@@ -165,14 +165,14 @@ const BUDDY = {
     ball:    { icon: "🎾", name: "Catch",   text: "Flick the ball up. Can {name} catch it in the air?", throws: 3 },
     bubbles: { icon: "🫧", name: "Bubbles", text: "Tap a bubble and {name} jumps for it.", seconds: 20, every: 0.62, goldEvery: 9, goldWorth: 3 },
   },
-  /* tricks a buddy learns: from this bond level on; `moves` is a list of moves (see 8) */
+  /* tricks a buddy learns: from this bond level on; `icon` an emoji for its card; `moves` is a list of moves (see 8) */
   tricks: [
-    { id: "wave",  name: "Say hi", level: 0, moves: [{ do: "clip", clip: "Happy", s: 1, sound: "cry" }, { do: "nod", s: 0.5, times: 2 }] },
-    { id: "spin",  name: "Spin",   level: 1, moves: [{ do: "squash", s: 0.18, by: 0.2 }, { do: "spin", s: 0.75, turns: 2, up: 0.5, sound: "whoosh" }, { do: "squash", s: 0.16, by: 0.16, stars: 6 }] },
-    { id: "roll",  name: "Roll",   level: 2, moves: [{ do: "squash", s: 0.16, by: 0.25 }, { do: "roll", s: 0.9, turns: 1, sound: "whoosh" }, { do: "clip", clip: "Happy", s: 0.7, stars: 6 }] },
-    { id: "flip",  name: "Backflip", level: 3, moves: [{ do: "squash", s: 0.24, by: 0.3 }, { do: "flip", s: 0.8, turns: 1, up: 1.5, sound: "boing" }, { do: "squash", s: 0.2, by: 0.24, stars: 10 }] },
-    { id: "dance", name: "Dance",  level: 4, moves: [{ do: "step", s: 0.4, x: 0.5, up: 0.25, sound: "note1" }, { do: "step", s: 0.4, x: -0.5, up: 0.25, sound: "note2" }, { do: "sway", s: 0.8, by: 0.3, times: 2, sound: "note3" }, { do: "spin", s: 0.55, turns: 1, up: 0.35, sound: "note4" }, { do: "sway", s: 0.6, by: 0.3, times: 2, sound: "note1" }, { do: "jump", s: 0.5, up: 0.8, stars: 12, sound: "note5" }] },
-    { id: "heart", name: "Heart show", level: 5, moves: [{ do: "squash", s: 0.2, by: 0.25 }, { do: "spin", s: 0.8, turns: 2, up: 1.3, sound: "note3", hearts: 10 }, { do: "flip", s: 0.7, turns: -1, up: 1.1, sound: "boing", hearts: 10 }, { do: "nuzzle", s: 1.3, eyes: 0, hearts: 14, sound: "cry" }] },
+    { id: "wave", icon: "👋",  name: "Say hi", level: 0, moves: [{ do: "clip", clip: "Happy", s: 1, sound: "cry" }, { do: "nod", s: 0.5, times: 2 }] },
+    { id: "spin", icon: "🌀",  name: "Spin",   level: 1, moves: [{ do: "squash", s: 0.18, by: 0.2 }, { do: "spin", s: 0.75, turns: 2, up: 0.5, sound: "whoosh" }, { do: "squash", s: 0.16, by: 0.16, stars: 6 }] },
+    { id: "roll", icon: "🛞",  name: "Roll",   level: 2, moves: [{ do: "squash", s: 0.16, by: 0.25 }, { do: "roll", s: 0.9, turns: 1, sound: "whoosh" }, { do: "clip", clip: "Happy", s: 0.7, stars: 6 }] },
+    { id: "flip", icon: "🤸",  name: "Backflip", level: 3, moves: [{ do: "squash", s: 0.24, by: 0.3 }, { do: "flip", s: 0.8, turns: 1, up: 1.5, sound: "boing" }, { do: "squash", s: 0.2, by: 0.24, stars: 10 }] },
+    { id: "dance", icon: "🎶", name: "Dance",  level: 4, moves: [{ do: "step", s: 0.4, x: 0.5, up: 0.25, sound: "note1" }, { do: "step", s: 0.4, x: -0.5, up: 0.25, sound: "note2" }, { do: "sway", s: 0.8, by: 0.3, times: 2, sound: "note3" }, { do: "spin", s: 0.55, turns: 1, up: 0.35, sound: "note4" }, { do: "sway", s: 0.6, by: 0.3, times: 2, sound: "note1" }, { do: "jump", s: 0.5, up: 0.8, stars: 12, sound: "note5" }] },
+    { id: "heart", icon: "💖", name: "Heart show", level: 5, moves: [{ do: "squash", s: 0.2, by: 0.25 }, { do: "spin", s: 0.8, turns: 2, up: 1.3, sound: "note3", hearts: 10 }, { do: "flip", s: 0.7, turns: -1, up: 1.1, sound: "boing", hearts: 10 }, { do: "nuzzle", s: 1.3, eyes: 0, hearts: 14, sound: "cry" }] },
   ],
 
   /* 8. ---------- how a buddy moves ----------

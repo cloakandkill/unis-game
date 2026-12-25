@@ -14,10 +14,10 @@
    Phones without 3D get the Uni's picture, moved the same way, without the two ball games.
    ===================================================================== */
 import * as THREE from 'three';
-import { Gfx } from './scenes.js?v=20261225.0505';
-import { uniModel, playAnim, blobShadow, disposeTree, toonMat, glowSprite } from './models.js?v=20261225.0505';
-import { SceneBackdrop, SceneLight } from './battle-scenes.js?v=20261225.0505';
-import { sizeOf, aura as mythicAura } from './mythic.js?v=20261225.0505';
+import { Gfx } from './scenes.js?v=20261225.0506';
+import { uniModel, playAnim, blobShadow, disposeTree, toonMat, glowSprite } from './models.js?v=20261225.0506';
+import { SceneBackdrop, SceneLight } from './battle-scenes.js?v=20261225.0506';
+import { sizeOf, aura as mythicAura } from './mythic.js?v=20261225.0506';
 
 let X = null, D = null;   // from js/buddy.js
 let R = null;             // the open room
@@ -43,6 +43,7 @@ function build() {
   h.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (R && !R.game) petted(R.best || 'head'); } });
   EL.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
   EL.addEventListener('click', clicks);
+  let rz = 0; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => R && !R.flat && attach(), 250); });   // the phone was turned: fit the Uni to the new screen
 }
 function world() {
   if (V) return V; const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(55, 1, .05, 200); cam.position.set(0, 1.5, 0); cam.lookAt(0, 1, -7);
@@ -107,7 +108,7 @@ function foodRow() {
 }
 function playRow() {
   const u = R.u, l = X.level(u), G = R.flat ? [] : Object.entries(D.games);
-  return `<div class="bdRow">${G.map(([id, g]) => `<button type="button" class="bdFood game" data-game="${id}"><em>${g.icon}</em><b>${esc(g.name)}</b></button>`).join('')}${D.tricks.map((t) => `<button type="button" class="bdFood trick" data-trick="${t.id}" ${t.level > l ? 'aria-disabled="true"' : ''}><em>${t.level > l ? '🔒' : '✨'}</em><b>${esc(t.name)}</b>${t.level > l ? `<small>${esc(X.levelName(t.level))}</small>` : ''}</button>`).join('')}</div>`;
+  return `<div class="bdRow">${G.map(([id, g]) => `<button type="button" class="bdFood game" data-game="${id}"><em>${g.icon}</em><b>${esc(g.name)}</b></button>`).join('')}${D.tricks.map((t) => `<button type="button" class="bdFood trick" data-trick="${t.id}" ${t.level > l ? 'aria-disabled="true"' : ''}><em>${t.level > l ? '🔒' : t.icon || '✨'}</em><b>${esc(t.name)}</b>${t.level > l ? `<small>${esc(X.levelName(t.level))}</small>` : ''}</button>`).join('')}</div>`;
 }
 function gameBar() { const g = R.game, G = D.games[g.id]; return `<div class="bdGame"><div><b>${G.icon} ${esc(G.name)}</b><small>${esc(G.text.replace('{name}', X.nameOf(R.u)))}</small></div><strong>${g.id === 'ball' ? `${g.n} / ${G.throws}` : `<span id="bdN">${g.n}</span> · <span id="bdT">${Math.ceil(g.left)}</span> s`}</strong><button type="button" class="btn" data-stop="1">${esc(D.words.done)}</button></div>`; }
 function clicks(e) {
@@ -237,7 +238,7 @@ function move(e) {
   if (!R) return; const p = R.ptr; if (!p || p.id !== e.pointerId) return; const dx = e.clientX - p.x, dy = e.clientY - p.y, d = Math.hypot(dx, dy); p.x = e.clientX; p.y = e.clientY; p.len += d; p.trail.push([performance.now(), p.x, p.y]); if (p.trail.length > 12) p.trail.shift(); R.idleAt = R.t + 6;
   if (p.mode === 'ball') { dragBall(e.clientX, e.clientY); return; } if (p.mode === 'game' || p.mode === 'gift') return; lookAt(e);
   if (p.mode === 'turn') { if (!R.flat) { R.yaw = clamp(R.yaw + dx * .012, -Math.PI, Math.PI); R.turning = true; R.backAt = R.t + 4; } return; }
-  const part = partAt(p.x, p.y); if (!part) { R.rubbing = false; return; } R.part = p.part = part; if (p.len < 14) return; R.rubbing = true; rub(d, part);
+  let part = partAt(p.x, p.y); if (part) { p.hx = p.x; p.hy = p.y; } else if (Math.hypot(p.x - (p.hx ?? p.x0), p.y - (p.hy ?? p.y0)) < 46) part = p.part; if (!part) { R.rubbing = false; return; } R.part = p.part = part;   // a finger slips off the edge now and then: that still counts if (p.len < 14) return; R.rubbing = true; rub(d, part);
 }
 function rub(d, part) {
   const C = D.petting, fav = part === R.best; d = Math.min(d, 60) * (fav ? C.spotBoost || 1 : 1); R.rub += d; if (fav) R.spotRub += d; R.tick += d;
@@ -368,7 +369,7 @@ function hitParcel(x, y) { if (!R.parcel) return false; const h = q('#bdHost').g
 function openGift() { const g = X.giftReady(); if (!g || R.game || R.eat || R.opening) return; R.opening = 1; if (R.parcel) bits('stars', 14, toXY(R.parcel.position.clone().add(v3(0, .4, 0)))); X.sfx('pop'); play(D.reactions.opened); const me = R; setTimeout(() => { if (R === me) R.opening = 0; X.RW.claim([g.id]); redraw(); }, R.still ? 60 : 520); }
 function levelCard() {
   const e = X.levelReady(); if (!e || !R || R.game) return; const l = +e.id.split('|')[2], u = X.byUid(e.id.split('|')[1]) || R.u, k = D.levels[l] || {}, p = D.perks[k.perk], t = D.tricks.filter((x) => x.level === l), c = q('.bdCard'); if (!c.classList.contains('hidden')) return; play(D.reactions.level); X.sfx('levelUp');
-  c.innerHTML = `<div class="in" role="alertdialog" aria-label="${esc(e.title)}"><div class="big">${X.heart()}<b>${l}</b></div><h2>${esc(X.say('levelUp', { u, level: X.levelName(l).toLowerCase() }))}</h2>${p ? `<div class="pk"><span>${p.icon}</span><div><b>${esc(p.name)}</b><small>${esc(p.text)}</small></div></div>` : ''}${t.map((x) => `<div class="pk"><span>✨</span><div><b>${esc(X.say('learned', { trick: x.name }))}</b></div></div>`).join('')}<div class="its">${Object.entries(e.items || {}).filter(([i]) => ITEMS[i]).map(([i, n]) => `<span>${ART.item(ITEMS[i], 34)}<b>× ${n}</b></span>`).join('')}</div><button type="button" class="btn gold bdWide" data-lvclaim="${esc(e.id)}">${esc(D.words.claim)}</button></div>`;
+  c.innerHTML = `<div class="in" role="alertdialog" aria-label="${esc(e.title)}"><div class="big">${X.heart()}<b>${l}</b></div><h2>${esc(X.say('levelUp', { u, level: X.levelName(l).toLowerCase() }))}</h2>${p ? `<div class="pk"><span>${p.icon}</span><div><b>${esc(p.name)}</b><small>${esc(p.text)}</small></div></div>` : ''}${t.map((x) => `<div class="pk"><span>${x.icon || '✨'}</span><div><b>${esc(X.say('learned', { trick: x.name }))}</b></div></div>`).join('')}<div class="its">${Object.entries(e.items || {}).filter(([i]) => ITEMS[i]).map(([i, n]) => `<span>${ART.item(ITEMS[i], 34)}<b>× ${n}</b></span>`).join('')}</div><button type="button" class="btn gold bdWide" data-lvclaim="${esc(e.id)}">${esc(D.words.claim)}</button></div>`;
   c.classList.remove('hidden'); c.querySelector('.btn').focus?.({ preventScroll: true });
 }
 function claimLevel(id) { q('.bdCard').classList.add('hidden'); X.RW.claim([id]); redraw(); const me = R; if (X.levelReady()) setTimeout(() => R === me && levelCard(), 900); }
@@ -410,6 +411,6 @@ function css() {
 .bdCard .pk,.bdPk{display:flex;align-items:center;gap:10px;text-align:left;background:var(--panel2);border-radius:13px;padding:7px 11px;margin-bottom:7px}.bdCard .pk span,.bdPk span{font-size:23px;line-height:1;flex:none;width:28px;text-align:center}.bdCard .pk div,.bdPk div{flex:1;min-width:0;line-height:1.25}.bdCard small,.bdPk small{display:block;color:var(--mute);font-size:13px}.bdPk em{font-style:normal;font-weight:700;white-space:nowrap;font-size:14px}.bdPk em .bdH{width:15px;height:14px;fill:#ff5a8a;vertical-align:-2px}.bdPk.off span{filter:grayscale(1);opacity:.6}.bdCard .its{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 14px;margin:6px 0 12px}.bdCard .its span{display:flex;align-items:center;gap:4px}
 .bdPage h3{margin:14px 0 7px}.bdPage .fx{display:flex;flex-wrap:wrap;gap:4px 16px;font-weight:600;margin:8px 2px}.bdPage .bdBlock{margin:0;width:100%;box-sizing:border-box}
 @media (max-height:600px){.bdPanel{height:206px;gap:5px;padding-top:7px}.bdFood em{font-size:24px}.bdTabs button{min-height:42px}}
-@media (orientation:landscape) and (max-height:560px){#buddy{flex-direction:row}.bdPanel{width:46%;max-width:430px;height:auto;margin:0 0 0 -14px;border-top:0;border-left:3px solid var(--line);border-radius:22px 0 0 22px;padding:10px calc(env(safe-area-inset-right) + 10px) 10px 12px}.bdBody{max-width:100%}}
+@media (orientation:landscape) and (max-height:560px){#buddy{flex-direction:row}.bdPanel{width:46%;max-width:430px;height:auto;margin:0 0 0 -14px;border-top:0;border-left:3px solid var(--line);border-radius:22px 0 0 22px;padding:10px calc(env(safe-area-inset-right) + 10px) 10px 12px}.bdBody{max-width:100%}.bdRow{flex-wrap:wrap;overflow:hidden auto;align-content:center;justify-content:center;flex:0 1 auto}.bdFood{flex-basis:76px;margin:0}.bdTop{right:26px}.bdFind button{right:28px}}
 @media (prefers-reduced-motion:reduce){#buddy,.bdCard .big,.bdCard .in,.bdFind button{animation:none}}`; document.head.append(st);
 }

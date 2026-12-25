@@ -24,11 +24,11 @@
    totals; the best faction and the boards are worked out from those docs
    on each phone, so no server code is needed.
    ===================================================================== */
-import { FACTIONS as D } from './factions-data.js?v=20261225.0505';
-import * as OUT from './outfits.js?v=20261225.0505';
-import * as EVO from './evolve.js?v=20261225.0505';
-import * as EV from './events.js?v=20261225.0505';
-import * as RW from './rewards.js?v=20261225.0505';   // finished missions, ranks and prizes wait there until the player claims them (docs/REWARDS.md)
+import { FACTIONS as D } from './factions-data.js?v=20261225.0506';
+import * as OUT from './outfits.js?v=20261225.0506';
+import * as EVO from './evolve.js?v=20261225.0506';
+import * as EV from './events.js?v=20261225.0506';
+import * as RW from './rewards.js?v=20261225.0506';   // finished missions, ranks and prizes wait there until the player claims them (docs/REWARDS.md)
 
 const DAY = 864e5, K10 = 1e4, K100 = 1e5;
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

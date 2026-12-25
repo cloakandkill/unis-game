@@ -100,7 +100,7 @@ they can be, `treasure` is the rare extra. `places` is where it says it found it
 Every reaction and trick is a list of moves, played one after the other:
 
 ```js
-{ id: "bow", name: "Bow", level: 2, moves: [{ do: "nod", s: 0.8, times: 1, eyes: 0 }, { do: "jump", s: 0.5, up: 0.5, stars: 6, sound: "cry" }] },
+{ id: "bow", icon: "🙇", name: "Bow", level: 2, moves: [{ do: "nod", s: 0.8, times: 1, eyes: 0 }, { do: "jump", s: 0.5, up: 0.5, stars: 6, sound: "cry" }] },
 ```
 
 | `do` | What it does | Extra numbers |
