@@ -19,9 +19,9 @@
    Everything a battle needs from data.js: UNIS, MOVES, TYPE_CHART, ITEMS
    (scrolls), SOCIAL.battle.
    ===================================================================== */
-import { boxHtml, infoLine } from './battle-boxes.js?v=20261225.0049';
-import { sceneCss } from './battle-scenes-data.js?v=20261225.0049';   // the scenery behind a friend battle
-import * as STA from './status.js?v=20261225.0049';   // burn, poison, sleep, paralysis, freeze (pure; every roll comes from the shared seed)
+import { boxHtml, infoLine } from './battle-boxes.js?v=20261225.0051';
+import { sceneCss } from './battle-scenes-data.js?v=20261225.0051';   // the scenery behind a friend battle
+import * as STA from './status.js?v=20261225.0051';   // burn, poison, sleep, paralysis, freeze (pure; every roll comes from the shared seed)
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

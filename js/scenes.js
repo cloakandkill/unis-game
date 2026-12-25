@@ -8,13 +8,13 @@
    Map units (2000 x 2000) become 3D units at 1/10 scale.
    ===================================================================== */
 import * as THREE from 'three';
-import { SceneBackdrop, SceneLight, preloadScene, sceneQuality } from './battle-scenes.js?v=20261225.0049';   // the scenery behind battles and catches
-import { SCENE_SETTINGS } from './battle-scenes-data.js?v=20261225.0049';
-import { sizeOf, aura as mythicAura } from './mythic.js?v=20261225.0049';   // per-species / per-tier model size (RARITY[tier].scale) and the mythical glow
-import { uniModel, playerModel, chestModel, playAnim, hasAnims, buildCoin, blobShadow, glowSprite, sparkTexture, ringMesh, textSprite, buildScenery, mixHex, shadeHex, disposeTree, toonMat, plainUnis } from './models.js?v=20261225.0049';
-import { leaderFigure, ritualPlatform } from './leader-figures.js?v=20261225.0049';
-import { buildLandmarks } from './landmarks.js?v=20261225.0049';
-import { applySceneTheme, themeFrame, attachOverlay, labelStyle, fogMul, disableThemeShaders } from './themes.js?v=20261225.0049';
+import { SceneBackdrop, SceneLight, preloadScene, sceneQuality } from './battle-scenes.js?v=20261225.0051';   // the scenery behind battles and catches
+import { SCENE_SETTINGS } from './battle-scenes-data.js?v=20261225.0051';
+import { sizeOf, aura as mythicAura } from './mythic.js?v=20261225.0051';   // per-species / per-tier model size (RARITY[tier].scale) and the mythical glow
+import { uniModel, playerModel, chestModel, playAnim, hasAnims, buildCoin, blobShadow, glowSprite, sparkTexture, ringMesh, textSprite, buildScenery, mixHex, shadeHex, disposeTree, toonMat, plainUnis } from './models.js?v=20261225.0051';
+import { leaderFigure, ritualPlatform } from './leader-figures.js?v=20261225.0051';
+import { buildLandmarks } from './landmarks.js?v=20261225.0051';
+import { applySceneTheme, themeFrame, attachOverlay, labelStyle, fogMul, disableThemeShaders } from './themes.js?v=20261225.0051';
 
 const K = 0.1;   // map units -> 3D units
 
