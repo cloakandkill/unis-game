@@ -55,13 +55,14 @@ export function sprite(id, shiny = false) {
     let url = null; try { url = ART.picUrl(sp, shiny); } catch (e) { } if (!url || typeof Image === 'undefined') return;
     const im = new Image(); im.decoding = 'async'; im.onload = () => { s.im = im; s.ready = true; }; im.onerror = () => { if (tries++ < 5) setTimeout(load, 1500 * tries); }; im.src = url;
   };
+  let sil = null; const shade = () => sil || (sil = layer(2, 96, 96, (c) => { c.drawImage(s.im, 0, 0, 96, 96); c.globalCompositeOperation = 'source-in'; c.fillStyle = '#17102a'; c.fillRect(0, 0, 96, 96); }).cv);   // for `dark`: only its shape
   load();
-  /* x, y: the middle of the feet. size: height. flip: look the other way. rot: lean. sx, sy: squash */
+  /* x, y: the middle of the feet. size: height. flip: look the other way. rot: lean. sx, sy: squash. dark: a shadow of it */
   s.draw = (c, x, y, size, o = {}) => {
     c.save(); c.translate(x, y); if (o.rot) { c.translate(0, -size * .45); c.rotate(o.rot); c.translate(0, size * .45); } c.scale((o.flip ? -1 : 1) * (o.sx ?? 1), o.sy ?? 1); if (o.alpha != null) c.globalAlpha *= o.alpha;
     if (o.shadow) { c.fillStyle = 'rgba(10,6,20,.28)'; c.beginPath(); c.ellipse(0, 0, size * .32, size * .07, 0, 0, TAU); c.fill(); }
-    if (s.im) c.drawImage(s.im, -size / 2, -size * .97, size, size);
-    else { c.beginPath(); c.ellipse(0, -size * .42, size * .36, size * .4, 0, 0, TAU); ink(c, L.body_c || '#9a7ae0', size * .035); c.beginPath(); c.ellipse(0, -size * .28, size * .2, size * .2, 0, 0, TAU); c.fillStyle = L.belly || '#fff'; c.fill(); c.fillStyle = INK; for (const e of [-1, 1]) { c.beginPath(); c.ellipse(e * size * .13, -size * .5, size * .05, size * .075, 0, 0, TAU); c.fill(); } }
+    if (s.im) c.drawImage(o.dark ? shade() : s.im, -size / 2, -size * .97, size, size);
+    else { c.beginPath(); c.ellipse(0, -size * .42, size * .36, size * .4, 0, 0, TAU); ink(c, o.dark ? '#17102a' : L.body_c || '#9a7ae0', size * .035); c.beginPath(); c.ellipse(0, -size * .28, size * .2, size * .2, 0, 0, TAU); c.fillStyle = L.belly || '#fff'; c.fill(); c.fillStyle = INK; for (const e of [-1, 1]) { c.beginPath(); c.ellipse(e * size * .13, -size * .5, size * .05, size * .075, 0, 0, TAU); c.fill(); } }
     if (o.white && s.im) { c.globalAlpha *= o.white; c.globalCompositeOperation = 'lighter'; c.drawImage(s.im, -size / 2, -size * .97, size, size); }
     c.restore();
   };

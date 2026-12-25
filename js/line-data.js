@@ -14,7 +14,7 @@
    Preview: open line.html. Check your changes: node tools/check_line.mjs
    ===================================================================== */
 const LINE = {
-  on: true,                  // false: no button, no menu row, no nudge. Line Unis players own stay theirs
+  on: false,                 // false: no button, no menu row, no nudge, no daily quest. Line Unis players own stay theirs
   name: "Line Mode",
 
   /* 1. ---------- today's line ----------
@@ -102,6 +102,8 @@ const LINE = {
     walkSpeed: 0.8,          // metres per second that count as walking, for `walkSeconds` in a row
     walkSeconds: 4,
     idle: 6,                 // and after this many seconds without a touch, so you can just look away
+    showGuest: true,         // under each game: which line-only Uni waits there (??? until you've met it)
+    buzz: true,              // tiny vibrations in the games (Android only)
     breakEvery: 3,           // after this many rounds the result says to look up for a moment
   },
   button: { on: true, label: "Line" },   // the round button at the bottom left of the map
@@ -115,15 +117,19 @@ const LINE = {
     done: "You reached the front of today's line! Play on for best scores.",
     doneHome: "You reached the front of today's line! In the park it goes on, with more visitors.",
     play: "Play", again: "Again", other: "Back to the line", stop: "Stop here", stopNote: "You keep the stars you have so far.", resume: "Keep playing",
+    moves: "moves", ready: "Ready?", go: "Go!", timeUp: "Time!", finished: "Done!",
+    guest: "Waiting in this line: {name}", stopGift: "{n} stars: {gift}", stopVisit: "{n} stars: a line-only Uni from {land} joins in", anyAmulet: "a random amulet",
     paused: "Paused", pausedNote: "Take your time, your round waits here.",
     walking: "On the move!", walkingNote: "Looks like the line is moving. Eyes up, your round waits here.",
     lookUp: "Good moment to look up: is the line moving?",
     newBest: "New best!", best: "Best {n}", noStar: "So close! {n} more points for a star.",
-    prize: "Prize to claim!", visitor: "Someone is in line behind you...", meet: "Say hi", later: "It waits for you",
+    giftTitle: "{n} stars in today's line", busy: "Finish what you're doing first, then come back to the line.",
+    prize: "Prize to claim!", visitor: "Someone is in line behind you...", meet: "Say hi", later: "Later (it waits for you)",
     intro: "{name} was waiting in line too!", away: "{name} went back to its place in line.",
     nudge: "Waiting in line? Play a quick game", park: "Longer line today: you're at Epic!",
     loading: "Getting the games ready...", failed: "The games couldn't load. Check your signal and try again.", retry: "Try again",
-    hint: "Only turns up in Line Mode",
+    dex: "Line Mode Unis", dexNote: "They only turn up while you wait in line: play {name} to meet them. They are counted apart, so your Unidex can be complete without them.",
+    hint: "Only turns up in Line Mode, after a game from {land}",
     noBreed: "Line Unis don't lay eggs: they only join you in Line Mode",
   },
 };
@@ -166,5 +172,6 @@ const LINE_UNIS = [
   }
   const from = EVO_FORMS.length; buildEvolutions(LINE_UNIS, rows, null);
   for (const f of EVO_FORMS.slice(from)) f.only = "line";
+  if (!LINE.on) for (const q of QUESTS.pool) if (/^line/.test(q.stat)) q.on = false;
   ALL_UNIS.push(...LINE_UNIS, ...EVO_FORMS.slice(from));   // known everywhere (saves, trades, Unidex), but not in UNIS, so spawns, eggs, starters and land goals never use them
 })();

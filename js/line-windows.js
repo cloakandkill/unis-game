@@ -3,7 +3,7 @@
    tune: cols, rows  the windows      show   seconds a Uni stays, at the start and at the end of a round
          every       seconds between two peeks (start, end)      bad  share that is garlic      gold  share that is golden (worth 5)
          combo       this many good taps in a row raise the multiplier (up to x4) */
-import { W, INK, TAU, clamp, rand, pick, ease, ramp, dark, light, rr, ink, circle, poly, text, grad, layer, sprite } from './line-kit.js?v=20261225.0422';
+import { W, INK, TAU, clamp, rand, pick, ease, ramp, dark, light, rr, ink, circle, poly, text, grad, layer, sprite } from './line-kit.js?v=20261225.0458';
 
 export function create(k) {
   const T = k.tune, cols = T.cols || 3, rows = T.rows || 4, top = k.H < 660 ? 142 : 176, bot = k.H - 34, cw = (W - 28) / cols, ch = (bot - top) / rows;

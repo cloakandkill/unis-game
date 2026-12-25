@@ -12,6 +12,7 @@
      api.giveEgg(tier, landId)  adds an egg ('2km' | '5km' | '10km')
      api.unlockAllOutfits()  owns every outfit piece (OUTFITS in data.js)
      api.amulets     js/amulets.js (devLeft(seconds), use(id), active())
+     api.line        js/line.js (devStars(n), devPark(), devVisit(land), open())
      api.mythic      js/mythic.js (devSpawn, clear, resetCooldown, info)
    ===================================================================== */
 export const DEV_TOOLS = [
@@ -26,5 +27,9 @@ export const DEV_TOOLS = [
   { label: 'Eggs: give a random egg', run: (api) => api.giveEgg() },
   { label: 'Amulets: one of each', run: (api) => { for (const a of AMULETS.list) api.addItem(a.id, 1); api.toast('One of each amulet is in your bag'); } },
   { label: 'Amulets: 20 seconds left', run: (api) => api.toast(api.amulets.devLeft(20) ? 'Your amulet ends in 20 seconds' : 'No amulet is working right now') },
+  { label: 'Line Mode: +3 stars', run: (api) => { api.line.devStars(3); api.toast(`${api.S.line.stars} stars in today's line`); } },   // prizes only come from playing a round
+  { label: 'Line Mode: a new line', run: (api) => { api.line.devStars(); api.toast('Today\'s line starts again'); } },
+  { label: 'Line Mode: park line on/off', run: (api) => api.toast(api.line.devPark() ? 'The longer park line is on for today' : 'Back to the short line') },
+  { label: 'Line Mode: a visitor', run: (api) => { const v = api.line.devVisit(); api.toast(`A ${v.land} Uni waits in Line Mode`); } },
   { label: 'Outfits: unlock all', run: (api) => api.unlockAllOutfits() },
 ];

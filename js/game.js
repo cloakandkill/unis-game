@@ -6,42 +6,43 @@
    battle · catching · team/bag/dex sheets · friends & trading · boot
    ===================================================================== */
 import * as THREE from 'three';
-import * as AMU from './amulets.js?v=20261225.0422';   // amulets that call Unis of a kind (AMULETS in data.js)
-import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261225.0422';
-import { connect } from './net.js?v=20261225.0422';
-import { tickAnims } from './models.js?v=20261225.0422';
-import { FIREBASE, DEV } from './config.js?v=20261225.0422';
-import { DEV_TOOLS } from './dev-tools.js?v=20261225.0422';
-import * as DIAG from './diag.js?v=20261225.0422';
-import * as PERM from './perms.js?v=20261225.0422';
-import { resolveLandmarks } from './landmarks.js?v=20261225.0422';
-import * as OUT from './outfits.js?v=20261225.0422';
-import * as LEAD from './leaders.js?v=20261225.0422';   // land leaders (LEADERS in data.js)
-import * as AU from './audio.js?v=20261225.0422';   // music, Uni cries and sound effects, made in code (SOUND in data.js)
-import * as TU from './tutorial.js?v=20261225.0422';   // the short tutorial for new players (TUTORIAL in data.js)
-import * as PH from './photo.js?v=20261225.0422';   // AR photo mode (PHOTO in data.js)
-import * as NW from './news.js?v=20261225.0422';   // News: patch notes and the "What's new" pop-up after an update (js/patch-notes.js)
-import * as QU from './quests.js?v=20261225.0422';   // daily quests (QUESTS in data.js)
-import * as STA from './status.js?v=20261225.0422';   // battle status effects: burn, poison, sleep, paralysis, freeze (STATUS in data.js)
-import * as PL from './places.js?v=20261225.0422';   // healing springs and boss platforms on the real map (REAL_PLACES in data.js)
-import * as RAID from './raids.js?v=20261225.0422';   // ritual bosses (RAIDS in data.js)
-import { WM } from './worldmap.js?v=20261225.0422';
-import { paintParkMap, themeOf } from './themes.js?v=20261225.0422';
-import * as EV from './events.js?v=20261225.0422';
-import * as EVO from './evolve.js?v=20261225.0422';
-import * as UB from './unibox.js?v=20261225.0422';
-import * as TM from './team.js?v=20261225.0422';
-import * as DEX from './unidex.js?v=20261225.0422';
-import * as SOC from './social.js?v=20261225.0422';
-import * as AUTH from './auth.js?v=20261225.0422';
-import * as MY from './mythic.js?v=20261225.0422';
-import { boxHtml, infoLine, tapBoxes, shrinkBoxes } from './battle-boxes.js?v=20261225.0422';   // the battle's info boxes
-import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261225.0422';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
-import * as FAC from './factions.js?v=20261225.0422';   // faction points, missions, ranks, best faction and leaderboards (js/factions-data.js)
-import * as COINS from './coin-menu.js?v=20261225.0422';   // the catch screen's coin button and coin list (drawing only; the odds come from catchChance below)
-import * as RM from './rarity-mark.js?v=20261225.0422';   // the rarity badge on items (ITEMS[id].rarity, RARITY in data.js)
-import { fitLandName, watchHud } from './hud.js?v=20261225.0422';   // the map screen's buttons: positions and colours (TUNING.hud in data.js)
-import * as RW from './rewards.js?v=20261225.0422';   // rewards you claim: the notification, Claim all and the reward splash (js/rewards-data.js)
+import * as AMU from './amulets.js?v=20261225.0458';   // amulets that call Unis of a kind (AMULETS in data.js)
+import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261225.0458';
+import { connect } from './net.js?v=20261225.0458';
+import { tickAnims } from './models.js?v=20261225.0458';
+import { FIREBASE, DEV } from './config.js?v=20261225.0458';
+import { DEV_TOOLS } from './dev-tools.js?v=20261225.0458';
+import * as DIAG from './diag.js?v=20261225.0458';
+import * as PERM from './perms.js?v=20261225.0458';
+import { resolveLandmarks } from './landmarks.js?v=20261225.0458';
+import * as OUT from './outfits.js?v=20261225.0458';
+import * as LEAD from './leaders.js?v=20261225.0458';   // land leaders (LEADERS in data.js)
+import * as AU from './audio.js?v=20261225.0458';   // music, Uni cries and sound effects, made in code (SOUND in data.js)
+import * as TU from './tutorial.js?v=20261225.0458';   // the short tutorial for new players (TUTORIAL in data.js)
+import * as PH from './photo.js?v=20261225.0458';   // AR photo mode (PHOTO in data.js)
+import * as NW from './news.js?v=20261225.0458';   // News: patch notes and the "What's new" pop-up after an update (js/patch-notes.js)
+import * as QU from './quests.js?v=20261225.0458';   // daily quests (QUESTS in data.js)
+import * as STA from './status.js?v=20261225.0458';   // battle status effects: burn, poison, sleep, paralysis, freeze (STATUS in data.js)
+import * as PL from './places.js?v=20261225.0458';   // healing springs and boss platforms on the real map (REAL_PLACES in data.js)
+import * as RAID from './raids.js?v=20261225.0458';   // ritual bosses (RAIDS in data.js)
+import { WM } from './worldmap.js?v=20261225.0458';
+import { paintParkMap, themeOf } from './themes.js?v=20261225.0458';
+import * as EV from './events.js?v=20261225.0458';
+import * as EVO from './evolve.js?v=20261225.0458';
+import * as UB from './unibox.js?v=20261225.0458';
+import * as TM from './team.js?v=20261225.0458';
+import * as DEX from './unidex.js?v=20261225.0458';
+import * as SOC from './social.js?v=20261225.0458';
+import * as AUTH from './auth.js?v=20261225.0458';
+import * as MY from './mythic.js?v=20261225.0458';
+import { boxHtml, infoLine, tapBoxes, shrinkBoxes } from './battle-boxes.js?v=20261225.0458';   // the battle's info boxes
+import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261225.0458';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
+import * as FAC from './factions.js?v=20261225.0458';   // faction points, missions, ranks, best faction and leaderboards (js/factions-data.js)
+import * as COINS from './coin-menu.js?v=20261225.0458';   // the catch screen's coin button and coin list (drawing only; the odds come from catchChance below)
+import * as RM from './rarity-mark.js?v=20261225.0458';   // the rarity badge on items (ITEMS[id].rarity, RARITY in data.js)
+import { fitLandName, watchHud } from './hud.js?v=20261225.0458';   // the map screen's buttons: positions and colours (TUNING.hud in data.js)
+import * as LM from './line.js?v=20261225.0458';   // Line Mode: minigames for ride lines and the Unis that wait there (js/line-data.js)
+import * as RW from './rewards.js?v=20261225.0458';   // rewards you claim: the notification, Claim all and the reward splash (js/rewards-data.js)
 {
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -99,7 +100,7 @@ function queued(show) { const p = modalChain.then(() => new Promise(show)); moda
 /* nothing is on screen over the map: no sheet, modal or card, and none of the full-screen layers
    other modules add (evolution, sign-in, onboarding, a friend battle) */
 const uiIdle = () => ['#sheet', '#modal', '#reveal'].every((sel) => $(sel).classList.contains('hidden'))
-  && !document.getElementById('evoFx') && !RW.showing() && !document.getElementById('authScreen') && $('#onboard').classList.contains('hidden') && !SOC.busy();
+  && !document.getElementById('evoFx') && !RW.showing() && !LM.isOpen() && !document.getElementById('authScreen') && $('#onboard').classList.contains('hidden') && !SOC.busy();
 function modal(title, text, buttons, extraHtml = '') {
   return queued((res) => {
     const box = $('#modalBox');
@@ -208,7 +209,7 @@ function repair(s) {
   if (!s.unis.some((u) => u.uid === s.buddy)) s.buddy = s.party[0];
   for (const k of Object.keys(s.items || {})) if (!ITEMS[k]) delete s.items[k];
   s.trades = s.trades || []; s.shinies = s.shinies || {};
-  RW.repair(s); AMU.repair(s); repairEggs(s); OUT.repairOutfit(s); EV.repair(s); EVO.repair(s); UB.repair(s, SPECIES);
+  LM.repair(s); RW.repair(s); AMU.repair(s); repairEggs(s); OUT.repairOutfit(s); EV.repair(s); EVO.repair(s); UB.repair(s, SPECIES);
   return s;
 }
 
@@ -583,7 +584,7 @@ function frame(now) {
   if (S && G.mapImg && !G.busy && VIEW === 'map') update(dt);
   if (VIEW === 'catch') { CC.t += dt; CC.w = innerWidth; CC.h = innerHeight; if (B) { catchStep(dt); drawCatch(); } }
   if (GFX_OK) tickAnims(dt);   // model animation clips (driven from here so they also run inside AR+)
-  if (GFX_OK && S && G.mapImg) {
+  if (GFX_OK && S && G.mapImg && !LM.covers()) {   // Line Mode covers the whole map: no need to draw it
     if (VIEW === 'map') { if (VIEWS.world.beacon) VIEWS.world.beacon.visible = !G.real || !!WM.F?.park;   // the carousel's heal sign only where the park is on the map
       VIEWS.world.sync(worldState()); VIEWS.world.frame(dt); WM.frame(dt, { px: G.px, py: G.py, real: !!G.real, overlay: WORLD.on && !WORLD.land }); EV.worldFrame(VIEWS.world, dt, G.land); }
     else if (VIEW === 'battle') VIEWS.battle.frame(dt);
@@ -1060,6 +1061,11 @@ async function claimRaid(s, raid, g) {
   await modal(`${sp.name} beaten!`, '', [{ label: ex ? 'Catch it' : 'OK', value: 1 }], notes.map((t) => `<p>${esc(t)}</p>`).join(''));
   if (ex) { startBonusCatch(ex, s.p.land, RAIDS.catchTries ?? 5, `${sp.name} is weak from the fight. Catch it!`); if (B?.bonus) B.bonus.raid = true; }
 }
+/* a Uni that waited in Line Mode (js/line.js): v = the visit, end({ caught, left }) when it's over */
+function startLineVisit(v, line, end) {
+  const u = makeUni(v.sid, v.lvl, v.shiny); u.lv = v.id;
+  startBonusCatch(u, v.land, v.left, line); if (B?.foe !== u) return false; B.bonus.visit = end; return true;
+}
 /* the exclusive Uni after a win (or a boss): a catch with a few one-use Summit Coins */
 function startBonusCatch(u, land, tries, line) {
   const lead = partyUnis().find((x) => x.hp > 0) || partyUnis()[0]; if (!lead) return;
@@ -1077,7 +1083,7 @@ async function battleIntro() { shrinkBoxes($('#foeBox'), $('#meBox'));
   const b = B;   // the battle can end under the intro (dev tools, a save swap): stop talking then
   if (b.raid) { await say(`The boss ${SPECIES[b.foe.sid].name} rises over the ${b.raid.s.p.name.toLowerCase()}!`); if (B !== b) return; const n = b.raid.g.others.size; await say(n ? `You're fighting it together with ${n} other explorer${n > 1 ? 's' : ''}.` : 'Every hit counts. Others can join you while it is here.'); }
   else if (b.boss) { await say(`${b.boss.L.name}: “${b.boss.L.intro}”`); if (B !== b) return; await say(`${b.boss.L.name} sent out ${SPECIES[b.foe.sid].name}!`); }
-  else if (b.bonus) { await say(b.bonus.line || `${SPECIES[b.foe.sid].name} appeared!`); if (B !== b) return; await say(`You have ${b.bonus.tries} Summit Coins to catch it.`); }
+  else if (b.bonus) { await say(b.bonus.line || `${SPECIES[b.foe.sid].name} appeared!`); if (B !== b) return; await say(`You have ${b.bonus.tries} Summit Coin${b.bonus.tries > 1 ? 's' : ''} to catch it.`); }
   else await say(`A wild ${SPECIES[b.foe.sid].name} appeared!`);
   if (B !== b) return; if (b.foe.shiny) await say(`Whoa, it's a shiny ${SPECIES[b.foe.sid].name}!`);
   if (B !== b) return; if (b.mythic) await say(MY.introLine(b));
@@ -1110,8 +1116,8 @@ function menu(which) {
   const bot = $('#bBot'); if (which === 'none') { bot.innerHTML = ''; return; }
   const coin = S.items.coin_ancient || 0, coins = Object.keys(ITEMS).filter((k) => ITEMS[k].kind === 'catch').reduce((s, k) => s + (S.items[k] || 0), 0);
   if (which === 'bonus') {   // the exclusive Uni after a win: only Summit Coins
-    bot.innerHTML = `<div class="bmenu"><button class="bb catch" id="mCatch" style="grid-column:1/-1">${ART.coin('#9ad8ff', 30)} Throw a Summit Coin <small style="font-weight:600">(${S.items.coin_summit || 0} left)</small></button><button class="bb run" id="mLeave" style="grid-column:1/-1">Let it go</button></div>`;
-    $('#mCatch').onclick = catchChooser; $('#mLeave').onclick = async () => { menu('none'); await say(`${SPECIES[B.foe.sid].name} ${B.bonus.raid ? 'drifted back into the stones' : 'went back to its leader'}.`); await endBattle(); };
+    bot.innerHTML = `<div class="bmenu"><button class="bb catch" id="mCatch" style="grid-column:1/-1">${ART.coin('#9ad8ff', 30)} Throw a Summit Coin <small style="font-weight:600">(${S.items.coin_summit || 0} left)</small></button><button class="bb run" id="mLeave" style="grid-column:1/-1">${B.bonus.visit ? esc(LM.T.later) : 'Let it go'}</button></div>`;
+    $('#mCatch').onclick = B.bonus.visit ? () => openCatch(false) : catchChooser; $('#mLeave').onclick = async () => { menu('none'); if (B.bonus.visit) return endBattle(); await say(`${SPECIES[B.foe.sid].name} ${B.bonus.raid ? 'drifted back into the stones' : 'went back to its leader'}.`); await endBattle(); };
     return;
   }
   if (which === 'main' && B.raid) {   // a ritual boss: no catching until it falls, Leave instead of Run
@@ -1254,7 +1260,7 @@ async function checkFaint() {
   }
   return false;
 }
-async function endBattle() { if (B?.bonus) S.items.coin_summit = 0; if (STATUS.clearAfterBattle !== false) for (const u of S.unis) if (u.status) delete u.status;   /* statuses end with the battle */ if (B?.raid) clearInterval(G.raidTimer); MY.battleEnd(B); B.over = true; save(); await sleep(300); $('#battle').classList.add('hidden'); $('#catch').classList.add('hidden'); B = null; G.busy = false; show('map'); }
+async function endBattle() { if (B?.bonus) { B.bonus.visit?.({ caught: !!B.foe.uid, left: S.items.coin_summit || 0 }); S.items.coin_summit = 0; } if (STATUS.clearAfterBattle !== false) for (const u of S.unis) if (u.status) delete u.status;   /* statuses end with the battle */ if (B?.raid) clearInterval(G.raidTimer); MY.battleEnd(B); B.over = true; save(); await sleep(300); $('#battle').classList.add('hidden'); $('#catch').classList.add('hidden'); B = null; G.busy = false; show('map'); }
 async function tryRun() {
   const base = RARITY[SPECIES[B.foe.sid].rarity].run ?? .7;
   const ok = Math.random() < clamp(base * (stats(B.me).spd / Math.max(1, stats(B.foe).spd)) + .1, .2, .98);
@@ -1530,7 +1536,7 @@ function catchStep(dt) {
     }
   } else if (CC.phase === 'miss') {
     CC.pt += dt; if (CC.pt > .35) CC.msg = CC.missWord;
-    if (CC.pt > 1.1) { CC.phase = 'idle'; CC.msg = ''; $('#cHelp').classList.remove('hidden'); if (!(S.items[S.coinSel] > 0)) { const ks = coinKinds(); if (ks.length) S.coinSel = ks[0]; } updateCatchUi(); if (!coinKinds().length) { closeCatch(); if (B?.bonus) { (async () => { await say(`Out of Summit Coins! ${SPECIES[B.foe.sid].name} went back to its leader.`); await endBattle(); })(); } else { toast("You're out of coins!"); menu('main'); } } }
+    if (CC.pt > 1.1) { CC.phase = 'idle'; CC.msg = ''; $('#cHelp').classList.remove('hidden'); if (!(S.items[S.coinSel] > 0)) { const ks = coinKinds(); if (ks.length) S.coinSel = ks[0]; } updateCatchUi(); if (!coinKinds().length) { closeCatch(); if (B?.bonus) { (async () => { await say(B.bonus.visit ? `Out of Summit Coins! ${LM.awayText(B.foe.sid)}` : `Out of Summit Coins! ${SPECIES[B.foe.sid].name} went back to its leader.`); await endBattle(); })(); } else { toast("You're out of coins!"); menu('main'); } } }
   }
   else if (CC.phase === 'suck') { CC.pt += dt; CC.uniScale = Math.max(0, 1 - CC.pt / .7); if (CC.pt > .8) { CC.phase = 'drop'; CC.pt = 0; CC.foeVisible = false; } }
   else if (CC.phase === 'drop') { CC.pt += dt; if (CC.pt > .45) { CC.phase = 'shake'; CC.pt = 0; CC.msg = ''; AU.sfx('wobble'); } }
@@ -1596,7 +1602,7 @@ async function breakOut() {
   const sp = SPECIES[B.foe.sid], fl = B.bonus ? ((S.items.coin_summit || 0) > 0 ? 0 : 1) : MY.fleeAdjust(fleeChance(), B); B.berry = false;   // mythicals: no flee on the first MYTHIC.fleeGrace breakouts
   if (Math.random() < fl) {
     CC.msg = `${sp.name} fled!`; CC.foeVisible = false; await sleep(1400);
-    B.over = true; B.fled = true; closeCatch(); $('#battle').classList.add('hidden'); const bonus = !!B.bonus; await endBattle(); toast(bonus ? `${sp.name} went back to its leader...` : `The wild ${sp.name} ran away...`, 2600); return;
+    B.over = true; B.fled = true; closeCatch(); $('#battle').classList.add('hidden'); const bonus = !!B.bonus, visit = !!B.bonus?.visit; await endBattle(); toast(visit ? LM.awayText(sp.id) : bonus ? `${sp.name} went back to its leader...` : `The wild ${sp.name} ran away...`, 2600); return;
   }
   CC.phase = 'idle'; CC.msg = ''; CC.hit = null; updateCatchUi();
   if (!coinKinds().length) { await sleep(600); closeCatch(); toast("You're out of coins!"); menu('main'); }
@@ -1718,7 +1724,7 @@ function showMenu() {
     <div class="sub">Caught ${S.stats.caught} · Shinies ${S.stats.shinies} · Battles ${S.stats.battles} · Chests ${S.stats.chests}</div></div>
     ${NW.menuRow()}
     <div class="btns"><button class="btn" id="goSettings">⚙ Settings</button></div>
-    <h4>Today</h4>${QU.menuRow()}${typeof PHOTO !== 'undefined' && PHOTO.on !== false && GFX_OK ? `<div class="row" id="goPhoto" style="cursor:pointer"><div class="info"><div class="name">📷 AR photo</div><div class="sub">Pose your team in the real world and save or share the picture</div></div></div>` : ''}
+    <h4>Today</h4>${QU.menuRow()}${LM.menuRow()}${typeof PHOTO !== 'undefined' && PHOTO.on !== false && GFX_OK ? `<div class="row" id="goPhoto" style="cursor:pointer"><div class="info"><div class="name">📷 AR photo</div><div class="sub">Pose your team in the real world and save or share the picture</div></div></div>` : ''}
     ${FAC.menuRow()}
     <h4>Explorer</h4>${OUT.menuRow()}
     <h4>Leader badges</h4>${LEAD.menuRow()}
@@ -1731,7 +1737,7 @@ function showMenu() {
     <h4>About</h4><p class="note">All Unis, moves, items, lands, chests, rarities and shiny odds live in js/data.js, with notes at the top on how to add more.</p>
     <p class="note" id="ver" style="user-select:none">EPIC web build ${esc(window.EPIC_BUILD || 'dev')}</p>
     <div class="btns" style="margin-top:12px"><button class="btn danger" id="reset">Start a new game</button></div>`);
-  body.querySelector('#goSettings').onclick = showSettings; NW.wireMenu(body); QU.wireMenu(body); FAC.wireMenu(body); body.querySelector('#goPhoto')?.addEventListener('click', () => { closeSheet(); openPhoto(); });
+  body.querySelector('#goSettings').onclick = showSettings; NW.wireMenu(body); QU.wireMenu(body); LM.wireMenu(body); FAC.wireMenu(body); body.querySelector('#goPhoto')?.addEventListener('click', () => { closeSheet(); openPhoto(); });
   body.querySelector('#goEggs').onclick = showEggs; body.querySelector('#goLook').onclick = () => OUT.openCustomize(); body.querySelector('#goEvents').onclick = () => EV.openEvents();
   AUTH.wireMenu(body);
   body.querySelector('#mGps')?.addEventListener('click', () => { setLocClosed(false); startGps(); closeSheet(); });
@@ -1900,6 +1906,7 @@ const restText = () => (EGGS.breedCooldownHours || 0) > 0 ? `each one rests ${EG
 function breedBlock(u) {   // why this Uni can't breed right now ('' = it can)
   if (u.lock) return 'In a trade';
   if (MY.breedBlock(u)) return MY.breedBlock(u);   // mythicals never breed
+  if (LM.breedBlock(SPECIES[u.sid])) return LM.breedBlock(SPECIES[u.sid]);   // Line Mode Unis: only from Line Mode
   if (EV.holidayBreedBlock(SPECIES[u.sid])) return EV.holidayBreedBlock(SPECIES[u.sid]);   // seasonal Unis (HOLIDAY_SETTINGS.breedOnlyDuring)
   if (!atPark() && parkOnlyUni(u.sid)) return 'Breeds only at Epic';   // park exclusives (PARK_EXCLUSIVE)
   if (u.lvl < EGGS.minBreedLevel) return `Needs Lv ${EGGS.minBreedLevel}`;
@@ -2077,6 +2084,10 @@ async function startGame() {
     burst: (colour) => { G.gridAt = 0; if (GFX_OK && VIEW === 'map') { VIEWS.world.burstAt(G.px, G.py, colour, 90); setTimeout(() => VIEWS.world.burstAt(G.px, G.py, '#ffffff', 40), 350); } } });
   RW.init({ S: () => S, save, toast, openSheet, closeSheet, sfx: (n) => AU.sfx(n), idle: () => !B && !G.busy && !G.hatching && VIEW === 'map' && uiIdle() && !TU.active(),
     outfits: { item: OUT.item, grant: OUT.grant, wear: OUT.wear, iconHtml: OUT.iconHtml, rarity: OUT.rarityOf } });
+  LM.init({ S: () => S, save, toast, closeSheet, SPECIES, avgLevel, sfx: (n) => AU.sfx(n), rollShiny: (b) => rollShiny(b), startVisit: startLineVisit, inPark: () => located() && atPark(), claimBar: () => RW.bar(['line']),
+    busy: () => !!B || G.busy || !!G.hatching || VIEW !== 'map' || SOC.busy(), quiet: () => TU.active() || $('#boot') || !$('#onboard').classList.contains('hidden'),
+    covered: () => ['#sheet', '#modal', '#reveal'].some((q) => !$(q).classList.contains('hidden')) || RW.showing(),
+    idle: () => !B && !G.busy && !G.hatching && VIEW === 'map' && uiIdle() && !TU.active() });
   RW.source('menu', { redraw: () => { const r = $('#mnRoot'); if (!r || $('#sheet').classList.contains('hidden')) return; const y = $('#sheetBody').scrollTop; showMenu(); $('#sheetBody').scrollTop = y; } });
   QU.init({ S: () => S, save, toast, openSheet, closeSheet, stat: (k) => OUT.statOf(k), sfx: (n) => AU.sfx(n), reward: (items, r) => AMU.resolve(items, r) });
   FAC.init({ S: () => S, save, toast, modal, openSheet, closeSheet, sfx: (n) => AU.sfx(n), idle: () => !B && !G.busy && !G.hatching && VIEW === 'map' && uiIdle(),
@@ -2316,6 +2327,7 @@ function gpsFix(p) {
     if (!vague) GPS.goodAt = now;
     GPS.map = [m.x, m.y]; GPS.acc = acc; GPS.inPark = WORLD.on || GPS.real || m.metres < GEO.parkRadiusMetres; GPS.err = null; GPS.metres = m.metres;
     gpsWalk(p);   // eggs: real walking distance
+    LM.onGps(p);   // Line Mode: standing still (the offer) or walking (the games pause)
     SOC.onGps(p.coords.latitude, p.coords.longitude);   // nearby friends (opt-in; only a coarse square is shared)
     if (parkLeft(m.metres, acc) && S && !tapMode()) toast(GPS.real ? "You've left the park: the map around you is real, and each place has its own Unis. Walk to explore!" : "You've left the park. GPS play works at the park.", 4200);
     updateModeChip();
@@ -2434,7 +2446,7 @@ const devApi = {
   spawn: (sid, o = {}) => { if (!SPECIES[sid]) return; if (MY.isMythic(sid)) MY.clear(); const w = { x: G.px + 50, y: G.py - 20, sid, lvl: o.level || avgLevel(), shiny: !!o.shiny, born: G.t, keep: true, land: landHere(G.px, G.py) || SPECIES[sid].land }; G.wild.push(w); MY.onSpawn(w, { dev: true }); if (!MY.isMythic(sid)) toast(`${SPECIES[sid].name} appeared next to you`); return w; },
   mythic: MY,
   forceShiny: (now = true) => { DEVSTATE.forceShiny = true; return now ? spawnWild(false) : false; },   // next wild spawn is shiny; spawns it close by now if it can
-  amulets: AMU,
+  amulets: AMU, line: LM,
   walkKm: (km) => addWalk(km * 1000), eggHours: (h) => { for (const i of S.incubators) if (i.t) i.t -= h * 3600e3; eggClock(); save(); }, giveEgg: (tier, land) => giveEgg(tier, land),
   unlockAllOutfits: () => OUT.devUnlockAll(), outfits: OUT,
   teleport: (lid) => { const L = LANDS[lid]; DEVSTATE.fakeLoc = true; DEVSTATE.teleported = true; G.tapPlaced = true; if (GPS.fix) gpsFix(GPS.fix); G.px = L.x; G.py = L.y + (lid === 'hub' ? 160 : 0); G.bx = G.px - 30; G.by = G.py + 20; G.route = null; updateModeChip(); toast(`Teleported to ${L.name}`); },
@@ -2571,7 +2583,7 @@ function musicTick() {
 function boot() {
   window.__epicBooted = true;
   document.addEventListener('pointerdown', () => AU.unlock(), { passive: true });   // phones only allow sound after a tap
-  setInterval(musicTick, 700); setInterval(() => { if (S) TU.tick(); }, 500); setInterval(() => { if (S) QU.tick(); }, 2000); setInterval(() => { if (S) FAC.tick(); }, 2000); setInterval(() => { if (S) RW.tick(); }, 500); setInterval(() => { if (S) NW.tick(); }, 500);
+  setInterval(musicTick, 700); setInterval(() => { if (S) TU.tick(); }, 500); setInterval(() => { if (S) QU.tick(); }, 2000); setInterval(() => { if (S) FAC.tick(); }, 2000); setInterval(() => { if (S) RW.tick(); }, 500); setInterval(() => { if (S) NW.tick(); }, 500); setInterval(() => { if (S) LM.tick(); }, 500);
   initGfx(); watchHud();   // keeps the map's top and bottom pieces from overlapping
   S = loadLocal();
   if (S) { $('#boot')?.remove(); startGame(); }

@@ -25,9 +25,9 @@
    Save fields (all optional): u.caughtLand, u.fav, u.starter.
    Its imports need no browser to load, so node tools can import the pure parts.
    ===================================================================== */
-import * as TM from './team.js?v=20261225.0422';   // the team strip, swapping and undo (UNIBOX.team in data.js)
-import * as FN from './finder.js?v=20261225.0422';   // the search, sort and filter bar, and picking a Uni for a trade (UNIBOX.finder in data.js)
-import * as TL from './tier-look.js?v=20261225.0422';   // the Mythical card and the Legendary tint (TIER_LOOK in data.js)
+import * as TM from './team.js?v=20261225.0458';   // the team strip, swapping and undo (UNIBOX.team in data.js)
+import * as FN from './finder.js?v=20261225.0458';   // the search, sort and filter bar, and picking a Uni for a trade (UNIBOX.finder in data.js)
+import * as TL from './tier-look.js?v=20261225.0458';   // the Mythical card and the Legendary tint (TIER_LOOK in data.js)
 const DEF = { power: { scale: 0.1, bulk: 0.5, offence: 0.4, agility: 0.15, stab: 1.25, minMove: 20, rarity: {} }, turnOrder: { announceOrder: true, showFirst: true },
   pageSize: 60, longPressMs: 500, defaultSort: 'recent', sorts: [{ id: 'recent', label: 'Recent', dir: 'desc' }, { id: 'power', label: 'Power', dir: 'desc' }, { id: 'level', label: 'Level', dir: 'desc' }, { id: 'name', label: 'Name', dir: 'asc' }, { id: 'species', label: 'Species', dir: 'asc' }, { id: 'type', label: 'Type', dir: 'asc' }, { id: 'rarity', label: 'Rarity', dir: 'desc' }, { id: 'land', label: 'Land', dir: 'asc' }],
   release: { item: 'coin_ancient', byRarity: {}, shinyMultiplier: 1 }, evolvePrompt: { afterBattle: true, settleMs: 0 } };
@@ -104,6 +104,7 @@ function orders() {
   const types = Object.keys(TYPES), rar = Object.keys(RARITY), lands = typeof LAND_ORDER !== 'undefined' ? [...LAND_ORDER, ...Object.keys(LANDS).filter((l) => !LAND_ORDER.includes(l))] : Object.keys(LANDS);
   const dex = new Map(), lines = new Map();   // the Unidex order; every form of a line shares a line number
   for (const L of [...X.EVO.dexLands(), ...X.EVO.dexSeasons()]) for (const l of [...L.lines, ...L.singles.map((u) => [u])]) for (const f of l) { dex.set(f.id, X.EVO.dexNo(f.id)); lines.set(f.id, X.EVO.dexNo(l[0].id)); }
+  X.EVO.dexLine().flat().forEach((f, i) => { dex.set(f.id, 1e6 + i); lines.set(f.id, 1e6 + i - (f.evo?.stage || 0)); });   // Line Mode Unis come last (js/line-data.js)
   ORDER = { type: (t) => { const i = types.indexOf(t); return i < 0 ? 99 : i; }, rar: (r) => { const i = rar.indexOf(r); return i < 0 ? 99 : i; }, land: (l) => { const i = lands.indexOf(l); return i < 0 ? 99 : i; }, dex: (sid) => dex.get(sid) ?? 1e7, line: (sid) => lines.get(sid) ?? 1e7 };
   return ORDER;
 }

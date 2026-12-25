@@ -28,8 +28,8 @@ input{font:inherit;font-size:16px}
 /* colours of the map's buttons: fill, line (edge), drop (the thick bottom edge), halo (thin outer ring), ico (icon outlines).
    The game sets them from TUNING.hud.colours in js/data.js; these are the same values, for the moment before it starts. */
 :root{--mb-fill:light-dark(#fffaf0,#3a3050);--mb-text:light-dark(#1e1a24,#ffffff);--mb-line:light-dark(#1e1a24,#e9defc);--mb-drop:light-dark(#1e1a24,#a594c9);--mb-halo:light-dark(rgba(255,250,240,.45),rgba(12,8,18,.85));--mb-ico:light-dark(#1e1a24,#f4eefc)}
-#hud .chip,#nav button,#autoBtn,#amuBtn,#facDock,#syncGps{border-color:var(--mb-line);box-shadow:0 0 0 1.5px var(--mb-halo),0 3px 0 var(--mb-drop),0 4.5px 0 1.5px var(--mb-halo)}
-#hud .chip:not(.gold),#nav button,#autoBtn,#amuBtn,#facDock,#syncGps{color:var(--mb-text)}
+#hud .chip,#nav button,#autoBtn,#lineBtn,#amuBtn,#facDock,#syncGps{border-color:var(--mb-line);box-shadow:0 0 0 1.5px var(--mb-halo),0 3px 0 var(--mb-drop),0 4.5px 0 1.5px var(--mb-halo)}
+#hud .chip:not(.gold),#nav button,#autoBtn,#lineBtn,#amuBtn,#facDock,#syncGps{color:var(--mb-text)}
 #hud .chip .dot{border-color:var(--mb-line)}
 #mapHost{position:absolute;inset:0;touch-action:none;overflow:hidden}
 #modechip,#netchip{padding:6px 12px;font-size:13px}
@@ -48,6 +48,10 @@ input{font:inherit;font-size:16px}
 #hud .right .chip{margin:0}
 #hud .row2{display:flex;gap:6px}
 #autoBtn{position:absolute;right:12px;bottom:calc(env(safe-area-inset-bottom) + 92px);z-index:21;width:58px;height:58px;border-radius:50%;border:2.5px solid var(--mb-line);background:var(--mb-fill);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0;font:inherit}
+/* Line Mode (js/line.js): the button bottom left, and the offer next to it */
+#lineBtn{position:absolute;left:12px;bottom:calc(env(safe-area-inset-bottom) + 92px);z-index:21;width:58px;height:58px;border-radius:50%;border:2.5px solid var(--mb-line);background:var(--mb-fill);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 0 3px;font-size:10px;font-weight:700;line-height:1}
+#lineBtn .mark{position:absolute;top:-6px;right:-7px;min-width:21px;height:21px;padding:0 5px;border-radius:999px;background:#e8402a;color:#fff;border:2px solid #fff;font-size:11px;font-style:normal;line-height:17px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.5)}
+#lineNudge{position:absolute;z-index:21;max-width:min(230px,calc(100vw - 170px));text-align:left;padding:8px 12px;border:2.5px solid var(--mb-line);border-radius:14px 14px 14px 4px;background:var(--mb-fill);color:var(--mb-text);font-size:14px;font-weight:600;line-height:1.25;box-shadow:0 3px 0 var(--mb-drop);animation:pop .25s ease-out}
 #autoBtn b{font-size:24px;line-height:1}#autoBtn span{font-size:10px;font-weight:700;margin-top:1px}
 #autoBtn.on.waiting span{font-size:9px}
 #autoBtn.on{background:linear-gradient(135deg,#ffe27a,#ffb347);color:#3a2400;animation:autoGlow 1.4s ease-in-out infinite}@keyframes autoGlow{50%{box-shadow:0 0 0 1.5px var(--mb-halo),0 3px 0 var(--mb-drop),0 0 16px 2px #ffcf4a}}
@@ -390,6 +394,7 @@ input,textarea,select,[contenteditable],.selectable,.diag{-webkit-user-select:te
 <div id="locHelp" class="hidden"></div>
   <button id="syncGps" class="btn hidden">📍 My GPS</button>
   <button id="autoBtn" class="hidden" aria-pressed="false" title="Auto battle: your team fights wild Unis near you"><b>⚔️</b><span>Auto</span></button>
+  <button id="lineBtn" class="hidden" type="button"></button>
   <div id="facDock" class="hidden" data-side="right" data-compact="0"><button id="facBtn" type="button"></button><button id="boardBtn" type="button" aria-label="Leaderboards" title="Leaderboards"><b>🏆</b><span>Scores</span></button></div>
   <div id="permCard" class="hidden"></div>
   <div id="toasts"></div>
@@ -453,12 +458,13 @@ input,textarea,select,[contenteditable],.selectable,.diag{-webkit-user-select:te
 <div id="modal" class="hidden"><div class="box" id="modalBox"></div></div>
 <div id="reveal" class="hidden"></div>
 
-<script>window.EPIC_BUILD = '20261225.0422';</script>
-<script src="js/data.js?v=20261225.0422"></script>
-<script src="js/holidays-data.js?v=20261225.0422"></script>
-<script src="js/patch-notes.js?v=20261225.0422"></script>
-<script src="js/uni-pics.js?v=20261225.0422"></script>
-<script src="js/art.js?v=20261225.0422"></script>
-<script type="module" src="js/game.js?v=20261225.0422"></script>
+<script>window.EPIC_BUILD = '20261225.0458';</script>
+<script src="js/data.js?v=20261225.0458"></script>
+<script src="js/holidays-data.js?v=20261225.0458"></script>
+<script src="js/line-data.js?v=20261225.0458"></script>
+<script src="js/patch-notes.js?v=20261225.0458"></script>
+<script src="js/uni-pics.js?v=20261225.0458"></script>
+<script src="js/art.js?v=20261225.0458"></script>
+<script type="module" src="js/game.js?v=20261225.0458"></script>
 </body>
 </html>

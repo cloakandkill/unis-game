@@ -66,6 +66,7 @@ export const REWARDS = {
     ranks:      { icon: "⭐", short: "ranks", one: "New faction rank",        many: "{n} new faction ranks",       count: ["faction rank", "faction ranks"],           earlier: "Earlier ranks", auto: false },
     best:       { icon: "👑", short: "prizes", one: "Best faction prize",      many: "{n} best faction prizes",     count: ["best faction prize", "best faction prizes"], earlier: "Prizes from earlier days", auto: false },
     events:     { icon: "🎉", short: "events", one: "Event task done",         many: "{n} event tasks done",        count: ["event task", "event tasks"],               earlier: "Tasks from past events", auto: false },
+    line:       { icon: "🎟️", short: "line prizes", one: "A prize from today's line", many: "{n} prizes from today's line", count: ["line prize", "line prizes"], earlier: "Prizes from earlier lines", auto: false },   // Line Mode, js/line-data.js
     challenges: { icon: "👕", short: "outfits", one: "Outfit challenge done",   many: "{n} outfit challenges done",  count: ["outfit challenge", "outfit challenges"],   earlier: "Earlier challenges", auto: false },
   },
 };
