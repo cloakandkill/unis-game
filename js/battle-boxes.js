@@ -15,7 +15,7 @@ export const BATTLE_BOXES = {
   hpNumbers: true,      // your own HP in numbers, inside the bar
   xpLine: true,         // the thin XP line in your box
   infoLine: { rarity: true, types: true, first: { me: 'You move first', foe: 'Opponent moves first' } },   // the small line in the text bar (first: false = leave that out); infoLine: false = no line
-  tapToOpen: false,     // tap a box to see its full look, tap again to shrink it (false = always slim)
+  tapToOpen: true,      // tap a box to see its full look, tap again to shrink it (false = always slim)
   openWidth: .58,       // how wide an open box is, as a part of the scene
 };
 /* One drawing per type, on a 16 x 16 grid (an SVG path). A type that isn't listed shows its first letter.
@@ -58,7 +58,7 @@ export function tapBoxes(foe, me) {
   if (!B.tapToOpen) return;
   const both = [foe, me], seen = (b) => (b.classList.contains('open') && b.querySelector('.full') || b).getBoundingClientRect(), clash = () => seen(foe).bottom + 4 > seen(me).top;
   const fit = () => {   // keeps the boxes off each other on short screens: first fewer lines, then side by side
-    for (const b of both) { b.classList.remove('tight', 'half'); b.style.setProperty('--fw', Math.round((b.parentNode?.clientWidth || 360) * B.openWidth) + 'px'); }
+    for (const b of both) { b.classList.remove('tight', 'half', 'pop'); b.style.setProperty('--fw', Math.round((b.parentNode?.clientWidth || 360) * B.openWidth) + 'px'); }
     const open = both.filter((b) => b.classList.contains('open')); if (!open.length || !clash()) return;
     for (const b of open) b.classList.add('tight'); if (open.length < 2 || !clash()) return;
     for (const b of open) { b.classList.remove('tight'); b.classList.add('half'); b.style.setProperty('--fw', Math.floor(b.parentNode.clientWidth * .46) + 'px'); }
@@ -71,7 +71,7 @@ export function tapBoxes(foe, me) {
     b.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (!e.repeat) flip(b); } });
     if (typeof MutationObserver !== 'undefined') new MutationObserver(() => { if (both.some((x) => x.classList.contains('open'))) fit(); }).observe(b, { childList: true });
   }
-  addEventListener('resize', fit);
+  addEventListener('resize', fit); document.fonts?.ready?.then(fit);
 }
 /* a new battle starts with both boxes slim */
 export function shrinkBoxes(...boxes) { for (const b of boxes) if (b.classList.contains('open')) { b.classList.remove('open', 'tight', 'half'); b.setAttribute('aria-expanded', 'false'); } }

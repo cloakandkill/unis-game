@@ -65,6 +65,14 @@ Settings and drawing: `js/battle-boxes.js`. Wild, leader, boss and friend battle
 | Your box | name, type marks, level, Uni Power, status, HP bar with the numbers in it, thin XP line |
 | Small line in the text bar | the opponent's rarity and types in words, and who moves first |
 
+**Tap to open.** Tap a box (or press Enter or Space on it) and it shows its full look: type names, rarity, Uni Power with its label, HP and XP bars on their own lines. Tap again and it shrinks. The small arrow is the hint.
+
+- Each box opens on its own, stays open through HP changes and swaps, and starts slim in every new battle.
+- The open look lies over the slim one, which keeps its place, so the Unis never move.
+- On a short screen `tapBoxes` keeps the boxes apart by itself: first with fewer lines (`.tight`), then side by side (`.half`).
+- Switch it off with `tapToOpen: false`, change the width with `openWidth`. To add a line to the full look, edit the `full` part of `boxHtml`; its styles start at "the full look" in `index.html`.
+- Try it: `battle.html?open=foe,me` (add `&kind=friend`, `&status=poison`, `&w=375&h=553`).
+
 - Turn parts on or off in `BATTLE_BOXES` (for example `power: false`, `hpNumbers: false`, or `infoLine: false` for no small line).
 - A new type needs a mark: add one line to `TYPE_MARKS` (an SVG path on a 16 x 16 grid). Without one it shows the type's first letter.
 - Sizes, colours and corners: "Battle info boxes" in `index.html` (`.ibox`, `#foeBox`, `#meBox`, `.bInfo`); friend battles place theirs in `js/pvp.js`. The game measures the boxes, so the Unis move out of the way by themselves.

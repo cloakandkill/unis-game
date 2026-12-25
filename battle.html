@@ -22,7 +22,7 @@ const BB = await import('./js/battle-boxes.js?v=' + v), by = Object.fromEntries(
 for (const u of Object.values(by)) for (const s of ['foe', 'me']) $(s).append(new Option(u.name, u.id)); for (const l of Object.keys(LANDS)) $('land').append(new Option(LANDS[l].name, l)); for (const [k, s] of Object.entries(STATUS.list)) $('status').append(new Option(s.label, k));
 $('foe').value = by[q.get('foe')] ? q.get('foe') : 'lavaback_0'; $('me').value = by[q.get('me')] ? q.get('me') : 'kitsuko'; $('land').value = q.get('land') || by[$('foe').value].land; $('kind').value = q.get('kind') || ''; $('status').value = q.get('status') || '';
 const hpOf = (sp, l) => Math.floor(sp.base.hp * 2 * l / 100 + l + 10), chip = () => { const I = STATUS.list[$('status').value]; return I ? `<span class="stChip" style="background:${I.colour}">${I.icon || ''} ${I.short || I.label}</span>` : ''; };
-if (q.has('open')) BB.BATTLE_BOXES.tapToOpen = true; BB.tapBoxes($('foeBox'), $('meBox')); const opened = (q.get('open') || '').split(',');   // open=foe,me starts with those boxes open
+BB.tapBoxes($('foeBox'), $('meBox')); const opened = (q.get('open') || '').split(',');   // open=foe,me starts with those boxes open
 let V = null, G = null; try { const S = await import('./js/scenes.js?v=' + v); if (S.Gfx.init()) { G = S.Gfx; V = new S.BattleView({ species: by, rarity: RARITY, shinyColour: SHINY.marker, lands: LANDS, landmarks: [] }); V.attach($('bTop')); } } catch (e) { console.warn(e); }
 /* a friend battle has its own screen (js/pvp.js); its styles are copied from there */
 let P = null; async function friend(f, m, fb, mb) {
