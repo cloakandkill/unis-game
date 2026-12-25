@@ -2,7 +2,7 @@
    Settings: LINE.games "hopper" in js/line-data.js. How minigames work: docs/LINE-MODE.md.
    tune: speed   how fast it runs (start, end)      gravity, jump   how it jumps      hold   seconds holding on still lifts it
          gap     seconds between two things to jump over (start, end) */
-import { W, INK, TAU, clamp, lerp, rand, pick, ease, ramp, light, dark, rr, ink, circle, poly, coin, cloud, text, grad, layer, starPath } from './line-kit.js?v=20261225.0514';
+import { W, INK, TAU, clamp, lerp, rand, pick, ease, ramp, light, dark, rr, ink, circle, poly, coin, cloud, text, grad, layer, starPath } from './line-kit.js?v=20261225.0515';
 
 const COL = ['#ff5a4a', '#ffc53a', '#3ac06a', '#4a90ff', '#b06af0'];
 export function create(k) {
