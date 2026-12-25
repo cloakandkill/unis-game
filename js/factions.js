@@ -22,10 +22,10 @@
    totals; the best faction and the boards are worked out from those docs
    on each phone, so no server code is needed.
    ===================================================================== */
-import { FACTIONS as D } from './factions-data.js?v=20261225.0051';
-import * as OUT from './outfits.js?v=20261225.0051';
-import * as EVO from './evolve.js?v=20261225.0051';
-import * as EV from './events.js?v=20261225.0051';
+import { FACTIONS as D } from './factions-data.js?v=20261225.0054';
+import * as OUT from './outfits.js?v=20261225.0054';
+import * as EVO from './evolve.js?v=20261225.0054';
+import * as EV from './events.js?v=20261225.0054';
 
 const DAY = 864e5, K10 = 1e4, K100 = 1e5;
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -503,7 +503,7 @@ export function dock(show = dockShow) {
   const f = P(), n = num(f.news), mark = B.mark === false ? '' : !f.looked ? B.firstMark || '' : n ? String(Math.min(9, n)) : '', crown = isBest('w') || isBest('d'), k = [f.wf, mark, crown].join();
   if (k === dockKey) return; dockKey = k; injectCss();
   const b = document.getElementById('facBtn'), t = document.getElementById('boardBtn');
-  b.innerHTML = `${emblem(f.wf, 36, crown)}<span>${esc(B.faction || 'Faction')}</span>${mark ? `<i class="mark" style="font-style:normal">${esc(mark)}</i>` : ''}`;
+  b.innerHTML = `${emblem(f.wf, 36, crown)}<span>${esc(B.faction || 'Faction')}</span>${mark ? `<i class="mark${/\d/.test(mark) ? '' : ' word'}" style="font-style:normal">${esc(mark)}</i>` : ''}`;
   b.title = `${L(f.wf).faction} faction: missions, points and rewards`; b.setAttribute('aria-label', b.title + (n && f.looked ? `. ${n} new` : ''));
   b.onclick = () => open('me'); t.onclick = () => open('boards'); t.style.display = B.boards === '' ? 'none' : ''; t.lastElementChild.textContent = B.boards || 'Scores';
 }
