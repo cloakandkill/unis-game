@@ -6,48 +6,48 @@
    battle · catching · team/bag/dex sheets · friends & trading · boot
    ===================================================================== */
 import * as THREE from 'three';
-import * as AMU from './amulets.js?v=20261225.1750';   // amulets that call Unis of a kind (AMULETS in data.js)
-import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261225.1750';
-import { connect } from './net.js?v=20261225.1750';
-import { tickAnims } from './models.js?v=20261225.1750';
-import { FIREBASE, DEV } from './config.js?v=20261225.1750';
-import { DEV_TOOLS } from './dev-tools.js?v=20261225.1750';
-import * as DIAG from './diag.js?v=20261225.1750';
-import * as PERM from './perms.js?v=20261225.1750';
-import { resolveLandmarks } from './landmarks.js?v=20261225.1750';
-import * as OUT from './outfits.js?v=20261225.1750';
-import * as LEAD from './leaders.js?v=20261225.1750';   // land leaders (LEADERS in data.js)
-import * as AU from './audio.js?v=20261225.1750';   // music, Uni cries and sound effects, made in code (SOUND in data.js)
-import * as TU from './tutorial.js?v=20261225.1750';   // the short tutorial for new players (TUTORIAL in data.js)
-import * as PH from './photo.js?v=20261225.1750';   // AR photo mode (PHOTO in data.js)
-import * as NW from './news.js?v=20261225.1750';   // News: patch notes and the "What's new" pop-up after an update (js/patch-notes.js)
-import * as QU from './quests.js?v=20261225.1750';   // daily quests (QUESTS in data.js)
-import * as STA from './status.js?v=20261225.1750';   // battle status effects: burn, poison, sleep, paralysis, freeze (STATUS in data.js)
-import * as MI from './move-info.js?v=20261225.1750';   // the new move screen: what each move does, in words (MOVE_INFO in data.js, docs/MOVES.md)
-import * as PL from './places.js?v=20261225.1750';   // healing springs and boss platforms on the real map (REAL_PLACES in data.js)
-import * as RAID from './raids.js?v=20261225.1750';   // ritual bosses (RAIDS in data.js)
-import { WM } from './worldmap.js?v=20261225.1750';
-import { paintParkMap, themeOf } from './themes.js?v=20261225.1750';
-import * as EV from './events.js?v=20261225.1750';
-import * as EVO from './evolve.js?v=20261225.1750';
-import * as UB from './unibox.js?v=20261225.1750';
-import * as TM from './team.js?v=20261225.1750';
-import * as DEX from './unidex.js?v=20261225.1750';
-import * as SOC from './social.js?v=20261225.1750';
-import * as AUTH from './auth.js?v=20261225.1750';
-import * as MY from './mythic.js?v=20261225.1750';
-import { boxHtml, infoLine, tapBoxes, shrinkBoxes } from './battle-boxes.js?v=20261225.1750';   // the battle's info boxes
-import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261225.1750';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
-import * as FAC from './factions.js?v=20261225.1750';   // faction points, missions, ranks, best faction and leaderboards (js/factions-data.js)
-import * as TK from './takeovers.js?v=20261225.1750';   // faction takeovers: battle for landmarks and fly your faction's flag (js/takeovers-data.js)
-import * as COINS from './coin-menu.js?v=20261225.1750';   // the catch screen's coin button and coin list (drawing only; the odds come from catchChance below)
-import * as RM from './rarity-mark.js?v=20261225.1750';   // the rarity badge on items (ITEMS[id].rarity, RARITY in data.js)
-import { fitLandName, watchHud } from './hud.js?v=20261225.1750';   // the map screen's buttons: positions and colours (TUNING.hud in data.js)
-import * as RANK from './ranked.js?v=20261225.1750';   // ranked battles and the weekly ladder (js/ranked-data.js)
-import * as LM from './line.js?v=20261225.1750';   // Line Mode: minigames for ride lines and the Unis that wait there (js/line-data.js)
-import * as BB from './buddy.js?v=20261225.1750';   // buddy bond: feed, pet and play with your buddy (js/buddy-data.js)
-import * as RW from './rewards.js?v=20261225.1750';   // rewards you claim: the notification, Claim all and the reward splash (js/rewards-data.js)
-import * as NT from './notify.js?v=20261225.1750';   // notifications: the page, permission, reminders (js/notify-data.js)
+import * as AMU from './amulets.js?v=20261225.2244';   // amulets that call Unis of a kind (AMULETS in data.js)
+import { Gfx, WorldView, BattleView, CatchView } from './scenes.js?v=20261225.2244';
+import { connect } from './net.js?v=20261225.2244';
+import { tickAnims } from './models.js?v=20261225.2244';
+import { FIREBASE, DEV } from './config.js?v=20261225.2244';
+import { DEV_TOOLS } from './dev-tools.js?v=20261225.2244';
+import * as DIAG from './diag.js?v=20261225.2244';
+import * as PERM from './perms.js?v=20261225.2244';
+import { resolveLandmarks } from './landmarks.js?v=20261225.2244';
+import * as OUT from './outfits.js?v=20261225.2244';
+import * as LEAD from './leaders.js?v=20261225.2244';   // land leaders (LEADERS in data.js)
+import * as AU from './audio.js?v=20261225.2244';   // music, Uni cries and sound effects, made in code (SOUND in data.js)
+import * as TU from './tutorial.js?v=20261225.2244';   // the short tutorial for new players (TUTORIAL in data.js)
+import * as PH from './photo.js?v=20261225.2244';   // AR photo mode (PHOTO in data.js)
+import * as NW from './news.js?v=20261225.2244';   // News: patch notes and the "What's new" pop-up after an update (js/patch-notes.js)
+import * as QU from './quests.js?v=20261225.2244';   // daily quests (QUESTS in data.js)
+import * as STA from './status.js?v=20261225.2244';   // battle status effects: burn, poison, sleep, paralysis, freeze (STATUS in data.js)
+import * as MI from './move-info.js?v=20261225.2244';   // the new move screen: what each move does, in words (MOVE_INFO in data.js, docs/MOVES.md)
+import * as PL from './places.js?v=20261225.2244';   // healing springs and boss platforms on the real map (REAL_PLACES in data.js)
+import * as RAID from './raids.js?v=20261225.2244';   // ritual bosses (RAIDS in data.js)
+import { WM } from './worldmap.js?v=20261225.2244';
+import { paintParkMap, themeOf } from './themes.js?v=20261225.2244';
+import * as EV from './events.js?v=20261225.2244';
+import * as EVO from './evolve.js?v=20261225.2244';
+import * as UB from './unibox.js?v=20261225.2244';
+import * as TM from './team.js?v=20261225.2244';
+import * as DEX from './unidex.js?v=20261225.2244';
+import * as SOC from './social.js?v=20261225.2244';
+import * as AUTH from './auth.js?v=20261225.2244';
+import * as MY from './mythic.js?v=20261225.2244';
+import { boxHtml, infoLine, tapBoxes, shrinkBoxes } from './battle-boxes.js?v=20261225.2244';   // the battle's info boxes
+import { damageOf, damageRange, damageLabel, typeChips, rulesFrom } from './pvp.js?v=20261225.2244';   // one damage formula for every battle + the move-button estimate   // mythical Unis (MYTHICALS in data.js, docs/MYTHICALS.md)
+import * as FAC from './factions.js?v=20261225.2244';   // faction points, missions, ranks, best faction and leaderboards (js/factions-data.js)
+import * as TK from './takeovers.js?v=20261225.2244';   // faction takeovers: battle for landmarks and fly your faction's flag (js/takeovers-data.js)
+import * as COINS from './coin-menu.js?v=20261225.2244';   // the catch screen's coin button and coin list (drawing only; the odds come from catchChance below)
+import * as RM from './rarity-mark.js?v=20261225.2244';   // the rarity badge on items (ITEMS[id].rarity, RARITY in data.js)
+import { fitLandName, watchHud } from './hud.js?v=20261225.2244';   // the map screen's buttons: positions and colours (TUNING.hud in data.js)
+import * as RANK from './ranked.js?v=20261225.2244';   // ranked battles and the weekly ladder (js/ranked-data.js)
+import * as LM from './line.js?v=20261225.2244';   // Line Mode: minigames for ride lines and the Unis that wait there (js/line-data.js)
+import * as BB from './buddy.js?v=20261225.2244';   // buddy bond: feed, pet and play with your buddy (js/buddy-data.js)
+import * as RW from './rewards.js?v=20261225.2244';   // rewards you claim: the notification, Claim all and the reward splash (js/rewards-data.js)
+import * as NT from './notify.js?v=20261225.2244';   // notifications: the page, permission, reminders (js/notify-data.js)
 {
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -283,7 +283,7 @@ function route(x, y) {
 function clearLine(ax, ay, bx, by) { const n = Math.ceil(dist(ax, ay, bx, by) / 20); for (let i = 1; i < n; i++) if (!walkable(ax + (bx - ax) * i / n, ay + (by - ay) * i / n)) return false; return true; }
 function setDest(x, y, goal = null) {
   const r = route(x, y); if (!r) { toast("That's off the paths", 1200); return false; }
-  G.route = r; G.goal = goal; G.dest = [x, y]; return true;
+  G.route = r; G.goal = goal; G.dest = [x, y]; G.tapWalked = true; return true;
 }
 function seeded(seed) { let s = seed >>> 0; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; }
 
@@ -538,6 +538,14 @@ async function finishAuto(f) {
 const FRIENDS = { objs: new Map(), list: [], at: -9 };
 $('#exactchip').onclick = () => showFriends('friends');
 function geoToMapQuiet(lat, lon) { if (G.real) return WM.geoToMapNow(lat, lon); if (WORLD.on && !WORLD.land) return worldGeoToMap(lat, lon); return geoToMap(lat, lon); }
+/* the other way round: a spot on the map -> latitude and longitude */
+function mapToGeoQuiet(x, y) {
+  if (G.real) return WM.mapToGeo(x, y);
+  const A = WORLD.on && !WORLD.land && WORLD.anchor ? WORLD.anchor : { lat: GEO.anchorLat, lon: GEO.anchorLon, map: GEO.anchorMap };
+  const a = GEO.rotation * Math.PI / 180, s = GEO.unitsPerMetre, dx = (x - A.map[0]) / s, dy = (y - A.map[1]) / s;
+  const E = dx * Math.cos(a) + dy * Math.sin(a), N = dx * Math.sin(a) - dy * Math.cos(a);
+  return { lat: A.lat + N / 110850, lon: A.lon + E / (Math.cos(A.lat * Math.PI / 180) * 111320) };
+}
 function hash01(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967296; }
 function friendsOnMap() {
   const N = (typeof SOCIAL !== 'undefined' && SOCIAL.nearby) || {};
@@ -609,7 +617,7 @@ function worldState() {
 }
 function update(dt) {
   G.t += dt;
-  const real = (gpsActive() || (tapOnGps() && !!GPS.map)) && !!GPS.real; if (real !== G.real) realSwitch(real);   // GPS on the real-world map, or the park map (tap to walk uses the same map as GPS)
+  const real = wantsReal(); if (real !== G.real) realSwitch(real);   // GPS on the real-world map, or the park map (tap to walk uses the same map as GPS)
   tapStartAtGps();
   G.lastFramePark = WM.isParkFrame;
   const ox = G.px, oy = G.py;   // for egg walking distance
@@ -2159,7 +2167,7 @@ async function startGame() {
    distance and friend battles live in js/social.js and js/pvp.js (docs/SOCIAL.md).
    This is the only place they get things from the game. */
 const tradeSnap = (u) => EVO.pack({ sid: u.sid, types: u.types || null, lvl: u.lvl, xp: u.xp, moves: u.moves, shiny: !!u.shiny, nick: u.nick || '', ot: u.ot || S.name, uid: u.uid, caughtLand: u.caughtLand || SPECIES[u.sid].land, ...BB.pack(u) });   // 10 keys, 1 more for a classic and 1 more for buddy hearts (firestore.rules allows 12: no room for another)
-SOC.init({ factionSticker: (s) => FAC.stickerOpen(s), onTrade: () => { if (AUTO.on) { AUTO.trade = true; pauseAuto(); } }, S: () => S, save, toast, modal, openSheet, closeSheet, setSheetCancel: (cb) => { G.sheetCancel = cb; }, pickForTrade: UB.pickForTrade,
+SOC.init({ tapWalking: () => tapShares(), factionSticker: (s) => FAC.stickerOpen(s), onTrade: () => { if (AUTO.on) { AUTO.trade = true; pauseAuto(); } }, S: () => S, save, toast, modal, openSheet, closeSheet, setSheetCancel: (cb) => { G.sheetCancel = cb; }, pickForTrade: UB.pickForTrade,
   fromSnap, tradeSnap, adopt, repair, showReveal, nameOf, stats, typesOf, cleanTypes, power: UB.power,
   giveXP: (u, amt) => giveXP(u, amt, async (t) => toast(t)).then(() => save()),
   inBattle: () => !!B || !!G.hatching, canShowBattle: () => !B && !G.hatching && !G.busy && VIEW === 'map' && uiIdle(),
@@ -2360,7 +2368,7 @@ function gpsFix(p) {
     GPS.map = [m.x, m.y]; GPS.acc = acc; GPS.inPark = WORLD.on || GPS.real || m.metres < GEO.parkRadiusMetres; GPS.err = null; GPS.metres = m.metres;
     gpsWalk(p);   // eggs: real walking distance
     LM.onGps(p);   // Line Mode: standing still (the offer) or walking (the games pause)
-    SOC.onGps(p.coords.latitude, p.coords.longitude);   // nearby friends (opt-in; only a coarse square is shared)
+    if (!tapShares()) SOC.onSpot(p.coords.latitude, p.coords.longitude);   // nearby friends (opt-in; only a coarse square is shared). In tap to walk they get the explorer's spot instead: shareTapSpot
     if (parkLeft(m.metres, acc) && S && !tapMode()) toast(GPS.real ? "You've left the park: the map around you is real, and each place has its own Unis. Walk to explore!" : "You've left the park. GPS play works at the park.", 4200);
     updateModeChip();
   }
@@ -2374,7 +2382,7 @@ const tapAllowed = () => DEVSTATE.unlocked || tapPerk();
 const tapMode = () => DEVSTATE.fakeLoc && tapAllowed();
 const tapLabel = () => DEVSTATE.unlocked ? 'Tap to walk (dev)' : 'Tap to walk';
 function setTapWalk(on) {   // players on PLAYER_PERKS.tapToWalk (and dev mode): remembered with the game
-  DEVSTATE.fakeLoc = !!on && tapAllowed(); G.route = null; DEVSTATE.teleported = false; G.tapPlaced = false;
+  DEVSTATE.fakeLoc = !!on && tapAllowed(); G.route = null; DEVSTATE.teleported = false; G.tapPlaced = false; G.tapWalked = false; SOC.spotMoved();
   if (S && tapPerk()) { S.tapWalk = DEVSTATE.fakeLoc; save(); }
   if (GPS.fix) gpsFix(GPS.fix); updateModeChip(); updateLocHelp();
   if (DEVSTATE.fakeLoc) tapStartNote();
@@ -2391,6 +2399,17 @@ function tapStartAtGps() {
   if (GFX_OK) VIEWS.world.target.set(x * .1, 1.5, y * .1);
   if (G.tapWaited) toast('Found you: tap to walk starts where you are now.', 2600);
   G.tapWaited = false;
+}
+/* Nearby friends (Social) see your explorer where YOUR map shows it. On live GPS that's the phone's spot (gpsFix).
+   In tap to walk it's the spot you tapped to, sent from here every couple of seconds (js/social.js only passes it on
+   when it changed, SOCIAL.nearby.tap in data.js). Until the game knows where you are, or you tap somewhere, nothing is
+   sent, so friends don't see you at the park entrance first. The same Nearby and Exact spot switches decide who sees it. */
+const tapShares = () => tapMode() && (typeof SOCIAL === 'undefined' || SOCIAL.nearby?.tap?.on !== false);
+const wantsReal = () => !!((gpsActive() || (tapOnGps() && !!GPS.map)) && GPS.real);   // should the real-world map show (else the park map)?
+function shareTapSpot() {
+  if (!S || !tapShares() || G.real !== wantsReal()) return;   // the map is about to switch: the explorer's spot is still from the old one
+  if (tapOnGps() && !G.tapPlaced && (GPS.map || GPS.asking || !G.tapWalked)) return;   // not placed yet, and no taps so far: the explorer only stands at the park entrance because the phone's location isn't known
+  const g = mapToGeoQuiet(G.px, G.py); SOC.onSpot(g.lat, g.lon, true);
 }
 function tapStartNote() {
   if (!tapOnGps()) return;
@@ -2615,7 +2634,7 @@ function musicTick() {
 function boot() {
   window.__epicBooted = true;
   document.addEventListener('pointerdown', () => AU.unlock(), { passive: true });   // phones only allow sound after a tap
-  setInterval(musicTick, 700); setInterval(() => { if (S) TU.tick(); }, 500); setInterval(() => { if (S) QU.tick(); }, 2000); setInterval(() => { if (S) BB.tick(); }, 1500); setInterval(() => { if (S) FAC.tick(); }, 2000); setInterval(() => { if (S) RANK.tick(); }, 2000); setInterval(() => { if (S) RW.tick(); }, 500); setInterval(() => { if (S) NW.tick(); }, 500); setInterval(() => { if (S) LM.tick(); }, 500);
+  setInterval(musicTick, 700); setInterval(() => { if (S) TU.tick(); }, 500); setInterval(() => { if (S) QU.tick(); }, 2000); setInterval(() => { if (S) BB.tick(); }, 1500); setInterval(shareTapSpot, 2000); setInterval(() => { if (S) FAC.tick(); }, 2000); setInterval(() => { if (S) RANK.tick(); }, 2000); setInterval(() => { if (S) RW.tick(); }, 500); setInterval(() => { if (S) NW.tick(); }, 500); setInterval(() => { if (S) LM.tick(); }, 500);
   initGfx(); watchHud();   // keeps the map's top and bottom pieces from overlapping
   S = loadLocal();
   if (S) { $('#boot')?.remove(); startGame(); }

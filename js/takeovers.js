@@ -21,12 +21,12 @@
    Before the rules are published every read is refused: state is 'rules',
    nothing shows on the map and the menus say "opens soon".
    ===================================================================== */
-import { TAKEOVERS as D } from './takeovers-data.js?v=20261225.1750';
-import * as FAC from './factions.js?v=20261225.1750';
-import * as RW from './rewards.js?v=20261225.1750';
-import * as LEAD from './leaders.js?v=20261225.1750';
-import * as OUT from './outfits.js?v=20261225.1750';
-import * as NB from './notify-bus.js?v=20261225.1750';   // notifications: tell a friend's phone, or show something while the game is in the background (js/notify.js)
+import { TAKEOVERS as D } from './takeovers-data.js?v=20261225.2244';
+import * as FAC from './factions.js?v=20261225.2244';
+import * as RW from './rewards.js?v=20261225.2244';
+import * as LEAD from './leaders.js?v=20261225.2244';
+import * as OUT from './outfits.js?v=20261225.2244';
+import * as NB from './notify-bus.js?v=20261225.2244';   // notifications: tell a friend's phone, or show something while the game is in the background (js/notify.js)
 
 const H = 36e5, MIN = 6e4, IDS = ['gloom', 'dragon', 'arcane', 'pixel', 'hub'];
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

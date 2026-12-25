@@ -25,9 +25,9 @@
    Save fields (all optional): u.caughtLand, u.fav, u.starter.
    Its imports need no browser to load, so node tools can import the pure parts.
    ===================================================================== */
-import * as TM from './team.js?v=20261225.1750';   // the team strip, swapping and undo (UNIBOX.team in data.js)
-import * as FN from './finder.js?v=20261225.1750';   // the search, sort and filter bar, and picking a Uni for a trade (UNIBOX.finder in data.js)
-import * as TL from './tier-look.js?v=20261225.1750';   // the Mythical card and the Legendary tint (TIER_LOOK in data.js)
+import * as TM from './team.js?v=20261225.2244';   // the team strip, swapping and undo (UNIBOX.team in data.js)
+import * as FN from './finder.js?v=20261225.2244';   // the search, sort and filter bar, and picking a Uni for a trade (UNIBOX.finder in data.js)
+import * as TL from './tier-look.js?v=20261225.2244';   // the Mythical card and the Legendary tint (TIER_LOOK in data.js)
 const DEF = { power: { scale: 0.1, bulk: 0.5, offence: 0.4, agility: 0.15, stab: 1.25, minMove: 20, rarity: {} }, turnOrder: { announceOrder: true, showFirst: true },
   pageSize: 60, longPressMs: 500, defaultSort: 'recent', sorts: [{ id: 'recent', label: 'Recent', dir: 'desc' }, { id: 'power', label: 'Power', dir: 'desc' }, { id: 'level', label: 'Level', dir: 'desc' }, { id: 'name', label: 'Name', dir: 'asc' }, { id: 'species', label: 'Species', dir: 'asc' }, { id: 'type', label: 'Type', dir: 'asc' }, { id: 'rarity', label: 'Rarity', dir: 'desc' }, { id: 'land', label: 'Land', dir: 'asc' }],
   release: { item: 'coin_ancient', byRarity: {}, shinyMultiplier: 1 }, evolvePrompt: { afterBattle: true, settleMs: 0 } };

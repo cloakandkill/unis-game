@@ -3,7 +3,7 @@
    Settings: LINE.games "stars" in js/line-data.js. How minigames work: docs/LINE-MODE.md.
    tune: cols, rows   the size of the sky     moves   moves in a round      kinds   how many different stars (3 to 5)
          comet        a line this long leaves a comet: it fits any line and clears its whole row and column */
-import { W, INK, TAU, clamp, lerp, rand, pick, ease, light, dark, rr, ink, circle, starPath, poly, text, grad, layer } from './line-kit.js?v=20261225.1750';
+import { W, INK, TAU, clamp, lerp, rand, pick, ease, light, dark, rr, ink, circle, starPath, poly, text, grad, layer } from './line-kit.js?v=20261225.2244';
 
 const COL = ['#ffd23a', '#ff7ab0', '#5ab8ff', '#7ae08a', '#b98aff'];
 export function create(k) {

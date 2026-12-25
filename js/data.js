@@ -2901,6 +2901,11 @@ const SOCIAL = {
        RULES: the database takes 9 letters for at most 5 minutes (older rules refuse it: the game
        then falls back to the rough square and says so). */
     exact: { on: true, precision: 9, ttlMinutes: 3, refreshSeconds: 30, gapMetres: 4 },
+    /* tap to walk: friends see your explorer where you tapped to, not where your phone is. The two switches
+       above still decide who sees it and how closely. refreshSeconds: a new spot goes out at most this often
+       (at least 3; each update is one small write per friend). note: the line under the Nearby switch while
+       tap to walk is on ("" = none). on: false goes back to sharing the phone's spot. */
+    tap: { on: true, refreshSeconds: 10, note: "You're on tap to walk: friends see where your explorer is, not where your phone is." },
   },
 
   /* gifts: one free gift a day, plus gift boxes found in chests. Each friend can get one gift

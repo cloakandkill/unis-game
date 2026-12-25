@@ -14,7 +14,7 @@
      learnedText(name, id)          one line for a Uni that still had a free place
    The first part needs no page, so node tools can import it.
    ===================================================================== */
-import { moveStatus } from './status.js?v=20261225.1750';
+import { moveStatus } from './status.js?v=20261225.2244';
 const I = () => MOVE_INFO;
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fill = (t, o) => String(t ?? '').replace(/\{(\w+)\}/g, (m, k) => (k in o ? o[k] : m));

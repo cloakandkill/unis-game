@@ -83,7 +83,7 @@ Menu > ⚙ Settings opens a sheet built from the `SETTINGS` list near `showSetti
 
 ## Player perks (tap to walk for named players)
 `PLAYER_PERKS` in js/data.js gives extras to named players by their 6-letter friend code (Social > Find shows a player's own code).
-- `tapToWalk: ["A2N5UN"]`: these players can tap the map to walk without dev mode. They turn it on in Menu > Location > Tap to walk, the chip at the top says "Tap to walk", and "📍 My GPS" takes them back to live GPS. It stays on after a reload until they switch it off. It starts them at their real GPS spot, on the real map when they're away from the park (docs/WORLDMAP.md, Tap to walk starts where you are). They get none of the other dev tools.
+- `tapToWalk: ["A2N5UN"]`: these players can tap the map to walk without dev mode. They turn it on in Menu > Location > Tap to walk, the chip at the top says "Tap to walk", and "📍 My GPS" takes them back to live GPS. It stays on after a reload until they switch it off. It starts them at their real GPS spot, on the real map when they're away from the park (docs/WORLDMAP.md, Tap to walk starts where you are). Friends see them where their explorer is (`SOCIAL.nearby.tap`, docs/SOCIAL.md). They get none of the other dev tools.
 - To add someone, add their code to the list (in quotes, comma between codes) and push. They reload the game to get it.
 - Codes are made on each phone and saved with the game. If the player starts a new game they get a new code, so update the list.
 - Everything is on the player's phone, so no database rules change is needed. It's a convenience switch, not security.

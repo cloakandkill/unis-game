@@ -328,6 +328,7 @@ doesn't. Setting: `TUNING.tapStart.atGps` (false: start where the explorer alrea
 - **Location refused:** it starts where the explorer is (the park entrance on a new game) and says
   location is off.
 - **Switching it off** ("📍 My GPS"): back on live GPS from the real spot.
+- **Friends** who can see them see the explorer where they tapped to (docs/SOCIAL.md, While tapping to walk).
 - **Reload with it on** (perk players keep it on): it starts at the GPS spot again once the phone finds it.
 - **Dev "Go to <land>"** jumps into that land on the park map instead.
 - **Walking:** the real map has no paths, so a tap anywhere there (streets, parks, buildings, water) is walked to in a straight line, as walking with GPS would. Inside the park's own square on the real map, and on the park map, the park's paths still decide where you can go (`walkable()` / `route()` in js/game.js).

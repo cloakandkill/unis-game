@@ -65,6 +65,17 @@ Under the Nearby switch there is **📍 Share my exact spot**. It only shows whi
 - **Rules:** needs the version of `firestore.rules` that accepts a 9-letter square for up to 5 minutes (`validNear`). With older rules the write is refused: the game turns the switch off, says the new rules are needed, and keeps sharing the rough square.
 - Settings: `SOCIAL.nearby.exact` in `js/data.js` (`on: false` removes the switch).
 
+### While tapping to walk
+
+A player on tap to walk (`PLAYER_PERKS.tapToWalk`, or the dev tools) is shown to friends **where their explorer is**, not where their phone is. Their own map uses the same spot, so the two of them see each other when their explorers meet.
+
+- **Who sees it doesn't change.** Nearby still has to be on for both, friends still get only the rough square, and Exact spot is still its own switch. While tap to walk is on, a line under the Nearby switch says what friends see.
+- A new spot goes out when it changed, at most every `tap.refreshSeconds` (10). Standing still, it is only renewed before it runs out, like a GPS spot.
+- Nothing is sent until the game knows where the player is, or they tap somewhere, so nobody flashes up at the park entrance first. "My GPS" puts them back at their real spot at once.
+- The **Nearby** badge and `points.together` follow the explorer too: tapping over to a friend counts as being near them, up to `dailyCap.together` points a day.
+- Settings: `SOCIAL.nearby.tap` in `js/data.js`. `on: false` goes back to sharing the phone's spot, `refreshSeconds` (at least 3) is how fast friends see you move (each update is one small write per friend), `note` is the line under the switch (`""` for none).
+- Code: `shareTapSpot()` in `js/game.js` sends the explorer's spot to `onSpot()` in `js/social.js`; live GPS sends the phone's spot from `gpsFix()`. No rules change: it is the same `near` entry.
+
 ## Chat
 
 Mutual friends only. Messages are up to 300 characters, one a second per person (the game asks for 1.5 s). Each message is written together with a small summary on the friendship (last message, unread count), so the friends list shows previews and badges without reading any messages. An open chat listens to its newest 30 messages; older ones load 30 at a time. Once a conversation passes `chat.keep` (200) messages, the sender's game deletes the oldest. Removing or blocking a friend deletes the chat. Links are not clickable (no phishing).

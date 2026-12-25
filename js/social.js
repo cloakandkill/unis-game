@@ -12,14 +12,14 @@
      · one listener on an open chat (30 messages a page)
      · friend cards are fetched in groups of 30 and cached for 2 minutes
    game.js calls: init(ctx), start(db, uid), publish(), open(tab),
-   onGps(lat, lon), chestGift(land), busy(), stop()
+   onSpot(lat, lon, tap), spotMoved(), chestGift(land), busy(), stop()
    ===================================================================== */
-import * as OUT from './outfits.js?v=20261225.1750';
-import * as PVP from './pvp.js?v=20261225.1750';
-import { word as FNW } from './finder.js?v=20261225.1750';   // the words of the page where you pick a Uni to trade
-import * as PF from './profile.js?v=20261225.1750';   // the page of a friend, with them and their buddy in 3D (docs/PROFILES.md)
-import * as NB from './notify-bus.js?v=20261225.1750';   // notifications: tell a friend's phone, or show something while the game is in the background (js/notify.js)
-import * as EVO from './evolve.js?v=20261225.1750';   // the classic first form in trades and player cards
+import * as OUT from './outfits.js?v=20261225.2244';
+import * as PVP from './pvp.js?v=20261225.2244';
+import { word as FNW } from './finder.js?v=20261225.2244';   // the words of the page where you pick a Uni to trade
+import * as PF from './profile.js?v=20261225.2244';   // the page of a friend, with them and their buddy in 3D (docs/PROFILES.md)
+import * as NB from './notify-bus.js?v=20261225.2244';   // notifications: tell a friend's phone, or show something while the game is in the background (js/notify.js)
+import * as EVO from './evolve.js?v=20261225.2244';   // the classic first form in trades and player cards
 const gameName = () => (typeof GAME !== 'undefined' && GAME.name) || 'Uni-mons';   // the game's name: GAME.name in js/data.js
 
 const D = typeof SOCIAL !== 'undefined' ? SOCIAL : null;
@@ -460,16 +460,19 @@ export function cellsNear(a, b) {
   const A = cellBox(a), B = cellBox(b);
   return Math.abs(A.lat - B.lat) <= A.h * 1.01 && Math.abs(A.lon - B.lon) <= A.w * 1.01;
 }
-export function onGps(lat, lon) { if (!Number.isFinite(lat) || !Number.isFinite(lon)) return; F.near.fix = { lat, lon, at: Date.now() }; nearTick(); }
+/* where your explorer is: the phone's GPS spot, or in tap to walk (tap: true) the spot you tapped to (game.js) */
+export function onSpot(lat, lon, tap = false) { if (!Number.isFinite(lat) || !Number.isFinite(lon)) return; F.near.fix = { lat, lon, tap, at: Date.now() }; nearTick(); }
+/* live GPS <-> tap to walk: the next spot goes out at once instead of waiting its turn */
+export function spotMoved() { F.near.try = 0; }
 function nearTick() {
   if (!DB || !soc().nearby || document.hidden) return;
   const fix = F.near.fix; if (!fix || !Number.isFinite(fix.lat) || Date.now() - fix.at > 5 * 60000) return;   // coordinates are used once, then dropped
-  const ex = sharingExact(), E = D.nearby.exact || {};
+  const ex = sharingExact(), E = D.nearby.exact || {}, tapGap = fix.tap ? Math.max(3, D.nearby.tap?.refreshSeconds || 10) * 1000 : 0;   // tapping moves you fast, so it's passed on sooner
   const cell = geohash(fix.lat, fix.lon, ex ? 9 : clamp(D.nearby.precision || 7, 5, 7));   // only the square is kept, never the position
   F.near.fix = { at: fix.at };   // drop the coordinates
   const now = Date.now();
-  if (ex) { if (now - F.near.try < (E.refreshSeconds || 30) * 1000 || (cell === F.near.cell && now - F.near.at < ((E.ttlMinutes || 3) - 1) * 60000)) return; }
-  else { if (cell === F.near.cell && now - F.near.at < (D.nearby.refreshMinutes || 4) * 60000) return; if (now - F.near.try < 45000) return; }
+  if (ex) { if (now - F.near.try < (tapGap || (E.refreshSeconds || 30) * 1000) || (cell === F.near.cell && now - F.near.at < ((E.ttlMinutes || 3) - 1) * 60000)) return; }
+  else { if (cell === F.near.cell && now - F.near.at < (D.nearby.refreshMinutes || 4) * 60000) return; if (now - F.near.try < (tapGap || 45000)) return; }
   const fr = friendsList().slice(0, 400); if (!fr.length) return;
   F.near.try = now;
   const b = DB.batch(), x = DB.ts(now + (ex ? clamp(E.ttlMinutes || 3, 1, 4) : clamp(D.nearby.ttlMinutes || 10, 1, 19)) * 60000);
@@ -502,7 +505,7 @@ export const sharingExact = () => !!(F.near.exact && soc()?.nearby && DB && (D.n
 async function setExact(on) {
   if (!on) {
     F.near.exact = false; F.near.cell = ''; F.near.try = 0;
-    const fr = friendsList().filter((fid) => pairOf(fid)?.near?.[UID]);   // clear it now; the next GPS fix shares the rough square again
+    const fr = friendsList().filter((fid) => pairOf(fid)?.near?.[UID]);   // clear it now; the next spot (GPS or tap to walk) shares the rough square again
     if (fr.length && DB) { const b = DB.batch(); fr.forEach((fid) => b.update('friends/' + pairId(UID, fid), { ['near.' + UID]: DB.del() })); b.commit().catch((e) => warn('exact off', e)); }
     toast('Exact spot is off. Friends see your rough area again.'); refresh(); return;
   }
@@ -742,7 +745,7 @@ function friendsTab() {
   const sorted = fr.sort((a, b) => (onlineOf(card(b)) === 'on') - (onlineOf(card(a)) === 'on') || isNear(b) - isNear(a) || ptsOf(b) - ptsOf(a) || nameOf(a).localeCompare(nameOf(b)));
   const gl = giftsLeft();
   return `${meCard()}
-    <div class="row socToggle"><div class="info"><div class="name">Nearby friends</div><div class="sub">${so.nearby ? 'On: friends see a rough area (about a block, never your exact spot) for 10 minutes at a time. When a friend with Nearby on is close, you both show up on each other\'s map with your buddy, at a made-up spot inside that area. Being near each other earns friendship.' : 'Off. Turn on to see friends who are close by on your map (they need it on too, and GPS).'}</div></div><button class="btn ${so.nearby ? 'gold' : ''}" id="socNearT" role="switch" aria-checked="${!!so.nearby}">${so.nearby ? 'On' : 'Off'}</button></div>${so.nearby && (D.nearby.exact || {}).on !== false ? `<div class="row socToggle"><div class="info"><div class="name">📍 Share my exact spot</div><div class="sub">${sharingExact() ? 'On: friends with Nearby on see where you are to within a few metres. Off again when you close the game.' : F.near.exactRefused ? 'Needs the new Firebase rules (ask whoever runs the game). Your rough area is shared meanwhile.' : 'Off. Friends only see your rough area. Turning it on asks first.'}</div></div><button class="btn ${sharingExact() ? 'gold' : ''}" id="socExactT" role="switch" aria-checked="${sharingExact()}">${sharingExact() ? 'On' : 'Off'}</button></div>` : ''}
+    <div class="row socToggle"><div class="info"><div class="name">Nearby friends</div><div class="sub">${so.nearby ? 'On: friends see a rough area (about a block, never your exact spot) for 10 minutes at a time. When a friend with Nearby on is close, you both show up on each other\'s map with your buddy, at a made-up spot inside that area. Being near each other earns friendship.' : 'Off. Turn on to see friends who are close by on your map (they need it on too, and GPS).'}${so.nearby && X.tapWalking?.() && D.nearby.tap?.note ? ` <b>${esc(D.nearby.tap.note)}</b>` : ''}</div></div><button class="btn ${so.nearby ? 'gold' : ''}" id="socNearT" role="switch" aria-checked="${!!so.nearby}">${so.nearby ? 'On' : 'Off'}</button></div>${so.nearby && (D.nearby.exact || {}).on !== false ? `<div class="row socToggle"><div class="info"><div class="name">📍 Share my exact spot</div><div class="sub">${sharingExact() ? 'On: friends with Nearby on see where you are to within a few metres. Off again when you close the game.' : F.near.exactRefused ? 'Needs the new Firebase rules (ask whoever runs the game). Your rough area is shared meanwhile.' : 'Off. Friends only see your rough area. Turning it on asks first.'}</div></div><button class="btn ${sharingExact() ? 'gold' : ''}" id="socExactT" role="switch" aria-checked="${sharingExact()}">${sharingExact() ? 'On' : 'Off'}</button></div>` : ''}
     <div class="sub socGiftsLeft">${giftSvg('#ff8ab0', 20)} Gifts to send: ${gl.total}${gl.free ? ' (1 free today)' : ''}${gl.boxes ? ` · ${gl.boxes} gift box${gl.boxes > 1 ? 'es' : ''} from chests` : ''}</div>
     <h4>Friends (${fr.length})</h4>
     ${!F.pairsLive && !fr.length ? skeleton(3) : sorted.length ? sorted.map(friendRow).join('') : `<div class="socEmpty">${emptyArt()}<p><b>No friends yet</b></p><p class="note">Find people by their explorer name or friend code. You become friends when they accept.</p><button class="btn gold" data-goto="find">Find friends</button></div>`}`;
