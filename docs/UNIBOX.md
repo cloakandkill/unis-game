@@ -7,17 +7,38 @@ Open it from **Team → Unibox**. It lists every Uni you own, team included.
 
 - Each card has a dot in its rarity's colour (`RARITY[tier].colour`), and small bars under the level that show which form of its line it is (2 of 5 lit = the base Uni).
 - **Team Unis** have a coloured border and a TEAM tag (LEAD for the first one). Favourites show ★, shinies show the sparkle.
-- **Sort buttons:** Unidex, Set, Recent, Power, Level, Name, Type, Rarity, Land. Tap one to sort by it; tap it again to flip the direction (▲ low/A first, ▼ high/Z first). Each button's first direction is in `UNIBOX.sorts` (`dir`). The choice is remembered on the phone.
+- **Sorts:** Unidex, Set, Recent, Power, Level, Name, Type, Rarity, Land. Tap the sort in the search bar to see them all. Tap one to sort by it; tap it again to flip the direction (▲ low/A first, ▼ high/Z first). Each button's first direction is in `UNIBOX.sorts` (`dir`). The choice is remembered on the phone.
   - *Unidex* (id `species`, the default) = Unidex order: a line's forms sit together, first form to final form. Flipping it turns the lines around, not the forms inside them.
   - *Set* = the sets of `UNIDEX.sets` (docs/UNIDEX.md), each under its title, in Unidex order inside. Holiday Unis are in no set, so they come last, under "Seasonal Unis". A new set shows up here by itself.
   - *Type* = first type in the order of `TYPES`, then second type.
   - *Rarity* = the order of `RARITY` (so a new tier sorts where it sits in that table; Mythical is added last, so it is the top tier: first when sorting high-first).
   - *Land* = the land it was caught in, in `LAND_ORDER`.
   - Ties always fall back to Unidex order, then level (high first), then the order you got them, so the list never jumps around.
-- **Search and filters:** name search (nickname or species), a type and a land picker, and toggles for Team, ★ Favourites, ✦ Shiny and Can evolve.
+- **Search, sort and filters** are one slim bar. See "Finding a Uni" below.
 - **Fast with big boxes:** only `UNIBOX.pageSize` Unis are drawn at first (60); more load as you scroll (or tap Show more). Pictures are plain images made once per species (and once for its shiny) and reused, so there is no 3D in the list. Sorting 500 Unis takes a few milliseconds.
 - **Tap** a Uni for its stats page. **Hold** one (`UNIBOX.longPressMs`) for a quick menu: Stats, Swap into team (or Add to team, or Swap and Remove from team), Make buddy, Favourite, Release.
 - **Your team** stays at the top while you scroll. See the next part.
+
+## Finding a Uni
+
+Code: `js/finder.js`. Words and settings: `UNIBOX.finder` in `js/data.js`. Try it: `mythicals.html?view=trade&many=300` and `mythicals.html?view=box&many=300` (add `find=shiny wind` to type for you, or `open=sort` / `open=fil`).
+
+The Unibox and trading share one bar, one set of sorts and filters, and one card.
+
+- **Search** finds as you type. Every word has to fit: any part of the name or nickname, or the start of a type, land, rarity, `shiny`, `favourite`, `team` or `buddy`. A number is a level. So `shiny wind` or `berk rare 30` work. The ✕ clears it.
+- **Sort** (the button that names the current sort) opens all the sorts. Picking one closes them again.
+- **Filters** (the button with three lines) opens switches, types, rarities and lands, each on a line you can swipe. The red number says how many are on. They also stand under the bar; tap one there to take it off.
+
+**Picking a Uni to trade** (offering one, or sending one back) uses the same bar, stuck to the top. Cards show level, Uni Power, types and rarity, TEAM or LEAD, ★ for a favourite and ♥ for your buddy. A Uni that can't go is grey and says why. Tap a Uni to pick it, then **Offer** (or **Trade**) at the bottom, which also warns when it's on your team, your buddy, a favourite, shiny, or your only one of that form. When you send one back, the Uni you would get stays at the top of the page. The trade sort is remembered on the phone, apart from the Unibox's. The search and filters stay while you go back and forth with the same friend, and clear after a trade.
+
+| You want | Change |
+|---|---|
+| other switches, or another order | `UNIBOX.finder.filters.box` / `.trade` (the ids are listed above them) |
+| another first sort in trading | `UNIBOX.finder.tradeSort` |
+| other words | `UNIBOX.finder.labels` and `.words` |
+| new sorts | `UNIBOX.sorts`; both places follow |
+
+**For coders:** a new switch is one line in `filterUnis` (`js/unibox.js`) plus its id and label in `UNIBOX.finder`. `FN.bar(...)` puts the bar on any page, and `UB.pickForTrade({ title, note, who, get, go, block })` opens the picking page and gives back the Uni, or null.
 
 ## Your team
 
@@ -120,4 +141,4 @@ After a battle you win, and after every catch, each team Uni that is ready to ev
 New optional fields on a Uni: `caughtLand`, `fav`, `starter`. Older saves load as before and get `caughtLand` filled in. The sort and filter choice is kept on the phone (`localStorage` key `epic-unibox-ui`), not in the save.
 
 ## For coders
-`js/unibox.js` exports: `power(u)`, `powerCalc(...)` (pure, used by the simulator), `firstMover(a, b, rnd)`, `orderText`, `fasterSide`, `sortUnis(list, id, dir)`, `filterUnis`, `sortKey`, `showUnibox()`, `showUni(u, back)`, `evoState(u)`, `canRelease(u)`, `releaseReward(u)`, `afterBattle()`, `settled(cond)`, `repair(save)`, `init(ctx)`. It imports only `js/tier-look.js` and `js/team.js`, which need no browser to load, so node tools can import it. To add a sort: add a case to `sortKey` and a row to `UNIBOX.sorts`.
+`js/unibox.js` exports: `power(u)`, `powerCalc(...)` (pure, used by the simulator), `firstMover(a, b, rnd)`, `orderText`, `fasterSide`, `sortUnis(list, id, dir)`, `filterUnis`, `sortKey`, `showUnibox()`, `showUni(u, back)`, `evoState(u)`, `canRelease(u)`, `releaseReward(u)`, `afterBattle()`, `settled(cond)`, `repair(save)`, `init(ctx)`. It imports only `js/tier-look.js`, `js/team.js` and `js/finder.js`, which need no browser to load, so node tools can import it. To add a sort: add a case to `sortKey` and a row to `UNIBOX.sorts`.

@@ -17,6 +17,7 @@ Most changes are edits to **`js/data.js`**. It's a plain list of tables; each ha
 | Uni Power (the strength number): weights for level, stats, best move, Agility, rarity | `UNIBOX.power` (docs/UNIBOX.md; check with `node tools/balance-sim.mjs`, section 9) |
 | Does evolving count as a new Uni, or as a catch? | `UNI_COUNTS` (docs/UNIDEX.md) |
 | Patch notes: Menu > News and the "What's new" pop-up | `js/patch-notes.js` (docs/NEWS.md) |
+| The search, sort and filter bar in the Unibox and in trades | `UNIBOX.finder` (docs/UNIBOX.md, "Finding a Uni"; preview `mythicals.html?view=trade&many=300`) |
 | Swapping team Unis: words and how long Undo stays | `UNIBOX.team` (docs/UNIBOX.md, "Your team"; preview `mythicals.html?view=swap`) |
 | Sets of Unis in the Unidex: titles, order, adding one | `UNIDEX.sets` (docs/UNIDEX.md, "Sets of Unis") |
 | How Mythicals and Legendaries look in the Unidex, Unibox and on their pages | `TIER_LOOK` (docs/MYTHICALS.md, "How they look in menus"; preview page `mythicals.html`) |

@@ -14,9 +14,10 @@
    game.js calls: init(ctx), start(db, uid), publish(), open(tab),
    onGps(lat, lon), chestGift(land), busy(), stop()
    ===================================================================== */
-import * as OUT from './outfits.js?v=20261225.0406';
-import * as PVP from './pvp.js?v=20261225.0406';
-import * as EVO from './evolve.js?v=20261225.0406';   // the classic first form in trades and player cards
+import * as OUT from './outfits.js?v=20261225.0418';
+import * as PVP from './pvp.js?v=20261225.0418';
+import { word as FNW } from './finder.js?v=20261225.0418';   // the words of the page where you pick a Uni to trade
+import * as EVO from './evolve.js?v=20261225.0418';   // the classic first form in trades and player cards
 
 const D = typeof SOCIAL !== 'undefined' ? SOCIAL : null;
 const $ = (s, el = document) => el.querySelector(s);
@@ -547,7 +548,7 @@ async function offerTrade(fid) {
   const s = S(); if (s.unis.length < 2) return toast('Catch at least two Unis before trading');
   const cost = tradeCost(fid);
   if (cost && (s.items[costItem()] || 0) < cost) return toast(`A trade with ${nameOf(fid)} costs ${costLabel(cost)}`);
-  const u = await X.pickUni(`Offer a Uni to ${nameOf(fid)}${cost ? ` (costs ${costLabel(cost)})` : ''}`, (x) => !x.lock && s.unis.length > 1);
+  const u = await X.pickForTrade({ title: `Offer to ${nameOf(fid)}`, note: cost ? `This trade costs ${costLabel(cost)}.` : '', who: fid, go: FNW('offer'), block: (x) => (x.lock ? FNW('locked') : s.unis.length > 1 ? '' : FNW('blocked')) });
   if (!u) return;
   if (!pay(cost)) return toast(`You need ${costLabel(cost)}`);
   try {
@@ -563,7 +564,7 @@ async function acceptTrade(id) {
   const incomingU = X.fromSnap(t.offer); if (!incomingU) return toast("That Uni isn't in this version of the game");
   const cost = tradeCost(t.from), s = S();
   if (cost && (s.items[costItem()] || 0) < cost) return toast(`This trade costs ${costLabel(cost)}`);
-  const mine = await X.pickUni(`Pick a Uni to send back${cost ? ` (costs ${costLabel(cost)})` : ''}`, (x) => !x.lock); if (!mine) return;
+  const mine = await X.pickForTrade({ title: `Send back to ${nameOf(t.from)}`, note: cost ? `This trade costs ${costLabel(cost)}.` : '', who: t.from, get: incomingU, go: FNW('send'), block: (x) => (x.lock ? FNW('locked') : '') }); if (!mine) return;
   try { await DB.doc(`trades/${id}`).update({ status: 'accepted', reply: X.tradeSnap(mine), toDone: true }); }
   catch (e) { return toast("Couldn't finish the trade right now"); }
   pay(cost);
