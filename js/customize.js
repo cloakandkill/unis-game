@@ -6,9 +6,9 @@
    everything this screen needs in setup(). Preview it without the game: customize.html
    ===================================================================== */
 import * as THREE from 'three';
-import { CUSTOMIZE as C } from './customize-data.js?v=20261225.0515';
-import { FACTIONS } from './factions-data.js?v=20261225.0515';
-import { playerModel, dressPlayer, blobShadow, disposeTree, playAnim } from './models.js?v=20261225.0515';
+import { CUSTOMIZE as C } from './customize-data.js?v=20261225.0532';
+import { FACTIONS } from './factions-data.js?v=20261225.0532';
+import { playerModel, dressPlayer, blobShadow, disposeTree, playAnim } from './models.js?v=20261225.0532';
 
 let A = null;                                                            // from outfits.js, see the end of that file
 export function setup(api) { A = api; }

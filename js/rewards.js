@@ -21,7 +21,7 @@
      p  the period it belongs to (a day, a week, an event), or '' for one that is never bundled
      a  1 when the notification has shown it     n  how many are in a bundle
    ===================================================================== */
-import { REWARDS as D } from './rewards-data.js?v=20261225.0515';
+import { REWARDS as D } from './rewards-data.js?v=20261225.0532';
 
 let X = null;   // from game.js: { S(), save(), toast(), openSheet(), closeSheet(), sfx(name), idle(), outfits: { item, grant, wear, iconHtml, rarity } }
 const SRC = {};

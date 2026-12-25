@@ -42,6 +42,7 @@ const PATCH_NOTES = [];
 const patchNote = (n) => { PATCH_NOTES.push(n); };
 
 /* ---------- NEWEST NOTES GO HERE (one line each, newest at the top) ---------- */
+patchNote({ id: "landmarks_open", day: "2026-12-25", kind: "new", title: "Landmarks and ranked are open", text: "Beat a landmark's guards and your faction's flag goes up on everyone's map. Ranked battles now count for points, and new faction missions send you after landmarks. See Menu > Landmarks and Menu > Ranked battles." });
 patchNote({ id: "ranked_battles", day: "2026-12-25", kind: "new", title: "Ranked battles and a weekly ladder", text: "Pick three Unis and climb from Bronze to Legend. Everyone fights at level 50, so new players can win too. Eight arena outfit pieces can only be earned here. Find it in the Menu and on the map. Points open soon; practice battles work now." });
 patchNote({ id: "buddy_bond", day: "2026-12-25", kind: "new", title: "Get closer to your buddy", text: "Tap the round button with your buddy's face to feed it, pet it and play. You earn hearts together, and good friends learn tricks, help you out and find you a gift every day. There's a bag of treats waiting for you." });
 patchNote({ id: "takeovers_soon", day: "2026-12-25", kind: "new", title: "Coming soon: battle for landmarks", text: "Soon you can beat a landmark's guards, fly your faction's flag on everyone's map and leave a copy of a Uni on guard, in the park and near home. Read how it works in Menu > Landmarks. It opens by itself." });

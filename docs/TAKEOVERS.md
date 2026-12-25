@@ -56,7 +56,7 @@ Guards get tired: full HP when placed, half after a day, never below 30% (`energ
 
 The counters are `flagsWon` and `flagHours`. They work in daily quests, faction missions and outfit challenges like any other counter.
 
-**Two faction missions are ready but switched off** ("Take over a landmark", "Take over n landmarks"): lines `d_flag` and `w_flag` in js/factions-data.js. Take out `on: false` once takeovers are open for everybody.
+**Two faction missions** ("Take over a landmark", "Take over n landmarks") are lines `d_flag` and `w_flag` in js/factions-data.js. They came in when the Firebase rules were published on Dec 25, 2026. `on: false` takes one out of the draw.
 
 ## The look of the flags
 

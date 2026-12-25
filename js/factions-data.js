@@ -83,7 +83,7 @@ export const FACTIONS = {
         { id: "d_chests", text: "Open {n} chests",                         stat: "chests",       n: [3, 5] },
         { id: "d_throws", text: "Make {n} Great or Excellent throws",      stat: "goodThrows",   n: [3, 6] },
         { id: "d_new",    text: "Add {n} new forms to your Unidex",        stat: "dex",          n: [2, 3] },
-        { id: "d_flag",   text: "Take over a landmark for your faction", stat: "flagsWon", n: [1, 1], on: false },   // docs/TAKEOVERS.md: set on: true once the Firebase rules are in
+        { id: "d_flag",   text: "Take over a landmark for your faction", stat: "flagsWon", n: [1, 1], on: true },   // docs/TAKEOVERS.md; on: false leaves it out
         { id: "d_boss",   text: "Join a group boss fight",                 stat: "raidBattles",  n: [1, 1], weight: 0.6 },
         // one flavour for each faction
         { id: "d_gloom",  text: "Give them a fright: land {n} status effects in battle", stat: "statusLanded", n: [2, 4], only: ["gloom"], weight: 2 },
@@ -101,7 +101,7 @@ export const FACTIONS = {
         { id: "w_walk",   text: "Walk {n} km",                             stat: "km",           n: [8, 12] },
         { id: "w_quests", text: "Finish {n} daily quests",                 stat: "questsDone",   n: [8, 12] },
         { id: "w_boss",   text: "Beat {n} group bosses",                   stat: "raidWins",     n: [2, 4] },
-        { id: "w_flag",   text: "Take over {n} landmarks",                 stat: "flagsWon",     n: [4, 8], on: false },   // same
+        { id: "w_flag",   text: "Take over {n} landmarks",                 stat: "flagsWon",     n: [4, 8], on: true },   // same
         { id: "w_new",    text: "Add {n} new forms to your Unidex",        stat: "dex",          n: [12, 18] },
         { id: "w_hatch",  text: "Hatch {n} eggs",                          stat: "hatched",      n: [3, 5] },
         { id: "w_evolve", text: "Evolve {n} Unis",                         stat: "evolved",      n: [3, 5] },

@@ -10,9 +10,9 @@
    kit: { textSprite, ringMesh, glowSprite, disposeTree, makeUni, animUni, burst }
    ===================================================================== */
 import * as THREE from 'three';
-import { TAKEOVERS as T } from './takeovers-data.js?v=20261225.0515';
-import { FACTIONS } from './factions-data.js?v=20261225.0515';
-import { toonMat, outlineMat, blobShadow } from './models.js?v=20261225.0515';
+import { TAKEOVERS as T } from './takeovers-data.js?v=20261225.0532';
+import { FACTIONS } from './factions-data.js?v=20261225.0532';
+import { toonMat, outlineMat, blobShadow } from './models.js?v=20261225.0532';
 
 const C = T.look, NX = 12, NY = 5;
 const TEX = new Map(), GEO = {};

@@ -14,10 +14,10 @@
    game.js calls: init(ctx), start(db, uid), publish(), open(tab),
    onGps(lat, lon), chestGift(land), busy(), stop()
    ===================================================================== */
-import * as OUT from './outfits.js?v=20261225.0515';
-import * as PVP from './pvp.js?v=20261225.0515';
-import { word as FNW } from './finder.js?v=20261225.0515';   // the words of the page where you pick a Uni to trade
-import * as EVO from './evolve.js?v=20261225.0515';   // the classic first form in trades and player cards
+import * as OUT from './outfits.js?v=20261225.0532';
+import * as PVP from './pvp.js?v=20261225.0532';
+import { word as FNW } from './finder.js?v=20261225.0532';   // the words of the page where you pick a Uni to trade
+import * as EVO from './evolve.js?v=20261225.0532';   // the classic first form in trades and player cards
 
 const D = typeof SOCIAL !== 'undefined' ? SOCIAL : null;
 const $ = (s, el = document) => el.querySelector(s);
