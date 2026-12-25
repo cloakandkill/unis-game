@@ -4,7 +4,7 @@
    js/ranked-data.js. Pure code (no page), shared by js/ranked.js and
    tools/check_ranked.mjs.
    ===================================================================== */
-import { RANKED as D } from './ranked-data.js?v=20261225.0612';
+import { RANKED as D } from './ranked-data.js?v=20261225.0613';
 let SP = null; export const SPECIES = () => SP || (SP = Object.fromEntries((typeof ALL_UNIS !== 'undefined' ? ALL_UNIS : UNIS).map((u) => [u.id, u])));
 export const lineOf = (sid) => SPECIES()[sid]?.evo?.line || sid;
 const F = D.fair, last = D.tiers.length - 1, STEP = ['III', 'II', 'I'], clamp = (v, a, b) => Math.max(a, Math.min(b, v));

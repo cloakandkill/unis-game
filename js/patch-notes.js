@@ -2,7 +2,6 @@
    EPIC: PATCH NOTES (Menu > News, and the "What's new" pop-up after an update)
 
    TO ADD A NOTE: copy this line, paste it right under "NEWEST NOTES GO HERE", change the words:
-patchNote({ id: "friend_profiles", day: "2026-12-25", kind: "new", title: "Visit your friends' profiles", text: "Tap a friend in Social to see their explorer and buddy in 3D. Turn them, tap them to say hi, and see the buddy's hearts, your friendship and their stats." });
 
 patchNote({ id: "shorter_eggs", day: "2026-12-26", kind: "better", title: "Eggs hatch sooner", text: "Small eggs now hatch after half a kilometre of walking." });
 
@@ -43,6 +42,7 @@ const PATCH_NOTES = [];
 const patchNote = (n) => { PATCH_NOTES.push(n); };
 
 /* ---------- NEWEST NOTES GO HERE (one line each, newest at the top) ---------- */
+patchNote({ id: "friend_profiles", day: "2026-12-25", kind: "new", title: "Visit your friends' profiles", text: "Tap a friend in Social to see their explorer and buddy in 3D. Turn them, tap them to say hi, and see the buddy's hearts, your friendship and their stats." });
 patchNote({ id: "five_guards", day: "2026-12-25", kind: "new", title: "Five guards for every flag", text: "Walk to a landmark your faction holds and add your own Uni as a guard. Up to five players can stand guard together, wild Unis fill the empty places, and you can see whose guard each one is." });
 patchNote({ id: "landmarks_open", day: "2026-12-25", kind: "new", title: "Landmarks and ranked are open", text: "Beat a landmark's guards and your faction's flag goes up on everyone's map. Ranked battles now count for points, and new faction missions send you after landmarks. See Menu > Landmarks and Menu > Ranked battles." });
 patchNote({ id: "buddy_petting_fix", day: "2026-12-25", kind: "fix", title: "Petting your buddy works now", text: "Petting didn't count at all, sorry! Rub your buddy or rest a finger on it: a heart above your finger fills up, and when it's full you've earned a heart." });
