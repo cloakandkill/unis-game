@@ -216,17 +216,33 @@ const ART = (() => {
      sp    : species entry from UNIS
      opts  : { shiny, back, size, noMarker } */
   /* address of a Uni's 2D icon, or null when it has none (js/uni-pics.js lists them; docs/ICONS.md) */
+  const PIC_OF = new Map();   // address -> [Uni, shiny], so a picture that fails can be drawn instead
   function picUrl(sp, shiny) {
-    const own = sp && (shiny ? sp.shinyIcon : sp.icon); if (own) return own;   // a designer's own icon
-    const P = typeof UNI_PICS !== 'undefined' && UNI_PICS; if (!P || !sp || sp.model) return null;
-    P.set ||= new Set(P.ids.split(' ')); return P.set.has(sp.id) ? P.dir + sp.id + (shiny ? '-s' : '') + '.webp?v=' + P.v : null;
+    const P = typeof UNI_PICS !== 'undefined' && UNI_PICS, own = sp && (shiny ? sp.shinyIcon : sp.icon);   // own: a designer's own icon
+    let url = own || null; if (!url && P && sp && !sp.model) { P.set ||= new Set(P.ids.split(' ')); if (P.set.has(sp.id)) url = P.dir + sp.id + (shiny ? '-s' : '') + '.webp?v=' + P.v; }
+    if (url) PIC_OF.set(url, [sp, !!shiny]); return url;
   }
-  /* a picture that would not load: draw the Uni instead */
-  function noPic(img, id, shiny) { const sp = (typeof ALL_UNIS !== 'undefined' ? ALL_UNIS : UNIS).find((u) => u.id === id), svg = img.closest('svg'); if (sp && svg) svg.outerHTML = uni(sp, { shiny: !!shiny, drawn: true }); }
+  /* An icon that did not load (weak signal): the drawn Uni takes its place at once, and the icon is asked for again
+     after each of these waits, in seconds. The moment it loads, it goes back in. Works for every icon on the page. */
+  const PIC_RETRY = [2, 6, 20, 60], PIC_TRIES = new Map();   // address -> a promise: did it load after all?
+  function again(url) {
+    if (!PIC_TRIES.has(url)) PIC_TRIES.set(url, new Promise((done) => {
+      const go = (n) => { if (n >= PIC_RETRY.length) { PIC_TRIES.delete(url); return done(null); }
+        setTimeout(() => { const u = url + (url.includes('?') ? '&' : '?') + 'try=' + (n + 1), im = new Image(); im.onload = () => done(u); im.onerror = () => go(n + 1); im.src = u; }, PIC_RETRY[n] * 1000); };
+      go(0);
+    }));
+    return PIC_TRIES.get(url);
+  }
+  function noPic(el) {
+    const at = el.tagName.toLowerCase() === 'image' ? 'href' : 'src', url = el.getAttribute(at), of = PIC_OF.get(url); if (!of) return;
+    const drawn = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(uni(of[0], { shiny: of[1], noMarker: true, drawn: true }));
+    el.setAttribute(at, drawn); again(url).then((ok) => { if (ok && el.getAttribute(at) === drawn) el.setAttribute(at, ok); });
+  }
+  if (typeof document !== 'undefined') document.addEventListener('error', (e) => { const t = e.target; if (t && t.getAttribute && /^(img|image)$/i.test(t.tagName)) noPic(t); }, true);   // error events do not bubble, so listen on the way down
   function uni(sp, opts = {}) {
     // the 2D icon, drawn from the 3D model (tools/unis/look.mjs --icons); the drawing below stands in where there is none
     const pic = !opts.drawn && picUrl(sp, opts.shiny);
-    if (pic) return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" ${opts.size ? `width="${opts.size}" height="${opts.size}"` : ''}><image href="${pic}" width="100" height="100" ${opts.back ? 'transform="matrix(-1 0 0 1 100 0)"' : ''} onerror="ART.noPic(this,'${sp.id}',${opts.shiny ? 1 : 0})"/>${opts.shiny && !opts.noMarker ? sparkle(90, 10, 0.9, SHINY.marker) : ''}</svg>`;
+    if (pic) return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" ${opts.size ? `width="${opts.size}" height="${opts.size}"` : ''}><image href="${pic}" width="100" height="100" ${opts.back ? 'transform="matrix(-1 0 0 1 100 0)"' : ''}/>${opts.shiny && !opts.noMarker ? sparkle(90, 10, 0.9, SHINY.marker) : ''}</svg>`;
     const look = sp.look;
     const c = Object.assign({ eye: '#1e1a24' }, look, opts.shiny ? sp.shiny : {});
     const S = SHAPES[look.body] || SHAPES.round;

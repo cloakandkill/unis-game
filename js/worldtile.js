@@ -12,7 +12,7 @@
    No three.js here, so this file also runs as a Web Worker (js/worldmap.js
    starts it). It never touches the network: it only gets the bytes.
    ===================================================================== */
-import { decodeMVT, ringArea, polygons } from './mvt.js?v=20261225.0402';
+import { decodeMVT, ringArea, polygons } from './mvt.js?v=20261225.0406';
 
 /* draw order of flat areas (later ones paint over earlier ones) */
 export const AREA_KINDS = ['residential', 'commercial', 'industrial', 'institution', 'paved', 'farm', 'sport', 'grass', 'park', 'cemetery', 'wood', 'wetland', 'sand', 'rock', 'ice', 'water'];
