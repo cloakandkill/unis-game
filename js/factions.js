@@ -22,10 +22,10 @@
    totals; the best faction and the boards are worked out from those docs
    on each phone, so no server code is needed.
    ===================================================================== */
-import { FACTIONS as D } from './factions-data.js?v=20261225.0045';
-import * as OUT from './outfits.js?v=20261225.0045';
-import * as EVO from './evolve.js?v=20261225.0045';
-import * as EV from './events.js?v=20261225.0045';
+import { FACTIONS as D } from './factions-data.js?v=20261225.0048';
+import * as OUT from './outfits.js?v=20261225.0048';
+import * as EVO from './evolve.js?v=20261225.0048';
+import * as EV from './events.js?v=20261225.0048';
 
 const DAY = 864e5, K10 = 1e4, K100 = 1e5;
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -127,7 +127,7 @@ function missions(s) {
       if (q.done) continue;
       const v = value(q.stat, s, f.wf); if (v < q.base) { q.base = v; changed = true; }
       if (v - q.base < q.n - 1e-9) continue;
-      q.done = true; changed = true; const pts = add(f, M.points); give(s, M.reward);
+      q.done = true; changed = true; f.news = num(f.news) + 1; const pts = add(f, M.points); give(s, M.reward);
       X?.sfx?.('item'); X?.toast?.(`Faction mission done: ${q.text}! +${pts} points for ${L(f.wf).faction}. ${itemText(M.reward)}`, 3800);
     }
   }
@@ -156,7 +156,7 @@ function ranks(s) {
     const now = rankAt(f.pts[fac]), was = f.rank[fac] || 1;
     for (let r = was + 1; r <= now; r++) {
       const got = pieces(fac, r).filter((i) => OUT.grant(i.id)); give(s, D.ranks[r - 1].items);
-      f.rank[fac] = r; changed = true; NOTICE.push({ kind: 'rank', fac, r, got });
+      f.rank[fac] = r; changed = true; f.news = num(f.news) + 1; NOTICE.push({ kind: 'rank', fac, r, got });
     }
     if (!f.rank[fac]) { f.rank[fac] = 1; changed = true; }
     for (const i of pieces(fac)) if (i.unlock.rank <= f.rank[fac] && OUT.grant(i.id)) changed = true;   // pieces added to the game after you reached their rank
@@ -309,7 +309,7 @@ async function results() {
         f.got[w] = k; const won = win.includes(mine.f), prize = won ? B.win : B.played; give(s, prize);
         let got = [];
         if (won && B.banner) { got = banners(mine.f).filter((i) => OUT.grant(i.id)); f.champ[mine.f] = (f.champ[mine.f] || 0) + 1; }
-        NOTICE.push({ kind: 'best', w, won, win, fac: mine.f, pts: mine.d, table, prize, got });
+        f.news = num(f.news) + 1; NOTICE.push({ kind: 'best', w, won, win, fac: mine.f, pts: mine.d, table, prize, got });
       } else if (win.length && w === 'd') X.toast(`Best faction yesterday: ${win.map((x) => L(x).faction).join(' and ')}!`, 3200);
       X.save();
     }
@@ -325,7 +325,7 @@ export function tick() {
   let dirty = roll(s);
   const e = earn(s); if (e.got || e.touched) dirty = true;
   if (missions(s)) dirty = true; if (ranks(s)) dirty = true;
-  if (dirty) { X.save(); if (e.got) redraw(); }
+  if (dirty) { X.save(); if (e.got) redraw(); dock(); }
   if (e.got && s.fac.act >= D.points.dayCap && s.fac.capDay !== s.fac.day) { s.fac.capDay = s.fac.day; X.toast(`You've earned today's ${D.points.dayCap} faction points from playing. Missions still count!`, 4200); }
   if (document.hidden) return;
   send(); results(); notices();
@@ -374,7 +374,7 @@ const spinner = '<div class="facWait"><span class="auSpin"></span> Loading...</d
 function trouble(c) {
   if (c.err === 'local') return `<div class="facNote"><b>Play online to join the boards</b><p>${X.local?.() || 'Sign in from Menu > Account. A guest account works too.'} Your points, missions and ranks count on this phone either way.</p></div>`;
   if (c.rows) return '';
-  if (c.err === 'rules') return '<div class="facNote"><b>This board opens soon</b><p>Online scores are being switched on. Your points are already counting on this phone, and they\'ll show up here as soon as it opens.</p></div>';
+  if (c.err === 'rules') return '<div class="facNote"><b>This board opens soon</b><p>Online scores are being switched on. Your points are already counting on this phone, and they\'ll show up here as soon as it opens.</p><button class="btn" data-other="1">See the Unidex board</button></div>';
   if (c.err) return '<div class="facNote"><b>Couldn\'t load this board</b><p>Check your signal. It tries again by itself when you come back here.</p></div>';
   return spinner;
 }
@@ -396,7 +396,7 @@ const root = () => { const r = document.getElementById('facRoot'); return r && !
 function redraw() { if (root()) draw(true); }
 export function open(tab) {
   const s = S(); if (!s) return; tick(); if (tab) UI.tab = tab; if (tab === 'boards') { UI.board = 'global'; if (UI.cat === 'points' && N.off_ === 'rules') UI.cat = 'dex'; }   // the points board isn't open yet: start on one that is
-  injectCss();
+  injectCss(); const f = P(); if (f.news || !f.looked) { f.news = 0; f.looked = 1; X.save(); } dock();
   if (!root()) X.openSheet('Factions and leaderboards', '<div id="facRoot"></div>');
   draw();
 }
@@ -410,6 +410,7 @@ function draw(soft = false) {
   on('[data-fc]', (b) => { UI.cat = b.dataset.fc; draw(true); });
   on('[data-fs]', (b) => { UI.span = b.dataset.fs; draw(true); });
   on('[data-ff]', (b) => { UI.fac = b.dataset.ff; draw(true); });
+  on('[data-other]', () => { UI.tab = 'boards'; UI.board = 'global'; UI.cat = 'dex'; draw(); });
   on('[data-how]', () => { UI.how = !UI.how; draw(true); });
   on('[data-trail]', () => { const f = P(); f.trailOff = !f.trailOff; X.save(); draw(true); });
   on('[data-wear]', (b) => { if (OUT.wear(b.dataset.wear)) { X.toast('Looking good!'); draw(true); } });
@@ -492,6 +493,20 @@ export function menuRow() {
   return `<h4>Faction</h4><div class="row facMenu" id="goFac" style="cursor:pointer">${emblem(fac, 48, !!c)}<div class="info"><div class="name">${esc(L(fac).faction)} · ${esc(rankName(fac, r))}</div><div class="sub">${f.d} points today${left ? ` · ${left} mission${left > 1 ? 's' : ''} to do` : f.md ? ' · missions done!' : ''}${c ? ` · ${c}` : ''}</div></div></div>
     <div class="row facMenu" id="goBoards" style="cursor:pointer"><span class="facEmb" style="--c:#e8c35a;width:48px;height:48px;font-size:24px">🏆</span><div class="info"><div class="name">Leaderboards</div><div class="sub">Global, your faction, and this week</div></div></div>`;
 }
+/* the buttons on the map screen (#facDock in index.html). game.js says whether the map is showing. */
+let dockShow = false, dockKey = '';
+export function dock(show = dockShow) {
+  if (typeof document === 'undefined') return; dockShow = show;
+  const d = document.getElementById('facDock'), B = D.mapButton || {}; if (!d) return;
+  const s = S(), on = !!(show && D.on && B.on !== false && s && IDS.includes(s.faction)); if (d.classList.contains('hidden') === on) d.classList.toggle('hidden', !on);
+  if (!on) return;
+  const f = P(), n = num(f.news), mark = B.mark === false ? '' : !f.looked ? B.firstMark || '' : n ? String(Math.min(9, n)) : '', crown = isBest('w') || isBest('d'), k = [f.wf, mark, crown].join();
+  if (k === dockKey) return; dockKey = k; injectCss();
+  const b = document.getElementById('facBtn'), t = document.getElementById('boardBtn');
+  b.innerHTML = `${emblem(f.wf, 36, crown)}<span>${esc(B.faction || 'Faction')}</span>${mark ? `<i class="mark" style="font-style:normal">${esc(mark)}</i>` : ''}`;
+  b.title = `${L(f.wf).faction} faction: missions, points and rewards`; b.setAttribute('aria-label', b.title + (n && f.looked ? `. ${n} new` : ''));
+  b.onclick = () => open('me'); t.onclick = () => open('boards'); t.style.display = B.boards === '' ? 'none' : ''; t.lastElementChild.textContent = B.boards || 'Scores';
+}
 export function wireMenu(body) { body.querySelector('#goFac')?.addEventListener('click', () => open('me')); body.querySelector('#goBoards')?.addEventListener('click', () => open('boards')); }
 
 /* a new game on this account: forget the old points online too */
@@ -525,7 +540,7 @@ function injectCss() {
 .facHow.two>div{grid-template-columns:32px 1fr;align-items:start}
 .facRace{display:grid;gap:8px;text-align:left}.facLane{display:grid;grid-template-columns:36px 1fr;gap:12px;align-items:center;padding:8px 10px;border-radius:14px;background:var(--panel2)}.facLane.mine{outline:2.5px solid #ffd84a;outline-offset:-1px}.facLaneT{display:flex;justify-content:space-between}
 .facWins{display:flex;gap:8px;flex-wrap:wrap}.facWin{flex:1 1 150px;display:flex;gap:10px;align-items:center;padding:16px 12px 10px;border-radius:14px;background:var(--panel2)}
-.facNote{padding:16px;border-radius:14px;background:var(--panel2);text-align:center}.facNote p{margin:6px 0 0;color:var(--mute);font-size:14px}.facWait{padding:22px;text-align:center;color:var(--mute)}
+.facNote{padding:16px;border-radius:14px;background:var(--panel2);text-align:center}.facNote .btn{margin-top:12px}.facNote p{margin:6px 0 0;color:var(--mute);font-size:14px}.facWait{padding:22px;text-align:center;color:var(--mute)}
 .facSeg{display:flex;gap:4px;padding:4px;border-radius:14px;background:var(--panel2);margin-bottom:8px}.facSeg button{flex:1;min-height:42px;border-radius:11px;font-weight:600;font-size:14px;color:var(--mute)}.facSeg .sel{background:var(--panel);color:var(--txt);box-shadow:0 2px 0 var(--line);border:2px solid var(--line)}
 .facChips{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:none}.facChips button{flex:none;min-height:40px;padding:4px 14px;border-radius:999px;border:2px solid color-mix(in srgb,var(--txt) 22%,transparent);font-weight:600;font-size:14px}.facChips .sel{background:#ffd84a;color:#1e1a24;border-color:var(--line)}
 .facChips.ico{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));overflow:visible}.facChips.ico button{display:flex;flex-direction:column;align-items:center;gap:3px;border-radius:14px;padding:6px 2px;font-size:11px;line-height:1.1}

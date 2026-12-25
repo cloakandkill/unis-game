@@ -19,7 +19,7 @@
      · The round button bottom left shows the amulet and its time; tapping it
        (or the Bag) opens the Amulets page.
    S.amuletGift: 1 once the welcome gift was given. S.stats.amulets: how many used. */
-import { amuletSvg } from './amulet-art.js?v=20261225.0045';
+import { amuletSvg } from './amulet-art.js?v=20261225.0048';
 
 let X = null;   // from game.js: { S(), save(), toast(), modal(), openSheet(), closeSheet(), now(), idle(), located(), canCome(a), sfx(), burst(colour), typeChip(t), refreshBag() }
 const D = () => (typeof AMULETS !== 'undefined' ? AMULETS : { on: false, list: [] });
@@ -162,10 +162,10 @@ const barPct = () => { const c = X.S().amulet; return c ? Math.max(0, Math.min(1
 function ensureDom() {
   if (typeof document === 'undefined' || document.getElementById('amuBtn')) return;
   const st = document.createElement('style'); st.id = 'amuStyle';
-  st.textContent = `#amuBtn{position:absolute;left:12px;bottom:calc(env(safe-area-inset-bottom) + 92px);z-index:21;width:58px;height:58px;border-radius:50%;border:2.5px solid var(--line);padding:0;box-shadow:0 3px 0 var(--line);background:conic-gradient(var(--ac) var(--p,100%),color-mix(in srgb,var(--ac) 18%,var(--panel)) 0);display:grid;place-items:center;color:var(--txt);font:inherit}
-#amuBtn .in{position:absolute;inset:4px;border-radius:50%;background:var(--panel);display:grid;place-items:center}#amuBtn .amuPic{width:40px;height:40px;margin-top:-6px;display:block}
-#amuBtn .t{position:absolute;left:50%;bottom:-7px;transform:translateX(-50%);background:var(--panel);border:2px solid var(--line);border-radius:999px;font-size:11px;font-weight:700;line-height:15px;padding:0 6px;font-variant-numeric:tabular-nums;white-space:nowrap}
-#amuBtn.soon{animation:amuSoon 1s ease-in-out infinite}@keyframes amuSoon{50%{box-shadow:0 3px 0 var(--line),0 0 0 5px color-mix(in srgb,var(--ac) 55%,transparent)}}
+  st.textContent = `#amuBtn{position:absolute;left:12px;bottom:calc(env(safe-area-inset-bottom) + 92px);z-index:21;width:58px;height:58px;border-radius:50%;border:2.5px solid var(--mb-line);padding:0;background:conic-gradient(var(--ac) var(--p,100%),color-mix(in srgb,var(--ac) 18%,var(--mb-fill)) 0);display:grid;place-items:center;font:inherit}
+#amuBtn .in{position:absolute;inset:4px;border-radius:50%;background:var(--mb-fill);display:grid;place-items:center}#amuBtn .amuPic{width:40px;height:40px;margin-top:-6px;display:block}
+#amuBtn .t{position:absolute;left:50%;bottom:-7px;transform:translateX(-50%);background:var(--mb-fill);border:2px solid var(--mb-line);border-radius:999px;font-size:11px;font-weight:700;line-height:15px;padding:0 6px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#amuBtn.soon{animation:amuSoon 1s ease-in-out infinite}@keyframes amuSoon{50%{box-shadow:0 3px 0 var(--mb-drop),0 0 0 5px color-mix(in srgb,var(--ac) 55%,transparent)}}
 .amuRow .amuPic,.amuNow .amuPic{flex:none}.amuRow.none .amuPic{filter:grayscale(.4) opacity(.7)}.amuNow{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 20%,var(--panel2))}`;
   document.head.appendChild(st);
   const b = document.createElement('button'); b.id = 'amuBtn'; b.className = 'hidden'; b.type = 'button'; b.onclick = () => open();

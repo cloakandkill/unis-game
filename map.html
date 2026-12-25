@@ -1,0 +1,53 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>EPIC map screen preview</title><meta name="robots" content="noindex">
+<!-- Preview of the buttons on the map screen, on every land's map, in light and dark mode. The buttons, styles, colours
+     and placing are the game's own (index.html, js/hud.js, js/factions-data.js, TUNING.hud in js/data.js), read when this
+     page opens; the maps behind them are simple drawings in each map style's colours. No save, no sign-in, no 3D.
+     map.html?phone=small&land=gloom&show=busy&theme=dark
+       phone   android, iphone, small          land   hub, gloom, dragon, arcane, pixel (default: all five)
+       theme   light, dark (default: both)     show   normal, busy (everything on at once), card (a location card open), bars (update and heal bars)
+       mark    what the red mark says          old    a commit id: the same screens as they were in that version -->
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>body{margin:0;padding:14px;background:#8a8694;font:15px 'Fredoka',system-ui,sans-serif}#bar{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:12px}#bar select{font:inherit;padding:6px}
+#out{display:flex;flex-wrap:wrap;gap:14px}figure{margin:0}figcaption{font-weight:600;margin-bottom:4px}iframe{border:0;border-radius:14px;display:block;background:#444}</style></head><body>
+<div id="bar"><label>Phone <select id="phone"><option value="android">Android, 360 x 740</option><option value="iphone">iPhone, 390 x 760</option><option value="small">Small iPhone, 320 x 568</option></select></label>
+<label>Map <select id="land"><option value="">All five</option></select></label><label>Mode <select id="theme"><option value="">Light and dark</option><option>light</option><option>dark</option></select></label>
+<label>Showing <select id="show"><option value="normal">A normal moment</option><option value="busy">Everything at once</option><option value="card">A location card open</option><option value="bars">Update and heal bars</option></select></label></div><div id="out">Loading...</div>
+<script src="js/data.js"></script><script src="js/holidays-data.js"></script>
+<script type="module">
+const $ = (i) => document.getElementById(i), q = new URLSearchParams(location.search), SIZE = { android: [360, 740], iphone: [390, 760], small: [320, 568] };
+const base = q.get('old') ? `https://cdn.jsdelivr.net/gh/cloakandkill/unis-game@${q.get('old').replace(/\W/g, '')}/` : '', text = (f) => fetch(base + f, { cache: 'no-store' }).then((r) => r.ok ? r.text() : '');
+const v = await fetch('version.json', { cache: 'no-store' }).then((r) => r.json()).then((j) => j.build).catch(() => '1');
+const [html, ev, am, fa] = await Promise.all(['index.html', 'js/events.js', 'js/amulets.js', 'js/factions.js'].map(text));
+const { FACTIONS } = await import('./js/factions-data.js?v=' + v);
+const css = html.match(/<style>([\s\S]*?)<\/style>/)[1] + (ev.match(/const CSS = `([\s\S]*?)`;/) || ['', ''])[1] + (am.match(/st\.textContent = `(#amuBtn[\s\S]*?)`;/) || ['', ''])[1] + (fa.match(/st\.textContent = `\n?(\.facTabs[\s\S]*?)`;/) || ['', ''])[1];
+const app = html.slice(html.indexOf('<div id="app">'), html.indexOf('<div id="onboard"')).replace(/<div id="nogl"[\s\S]*?<\/div><\/div>/, '');
+/* a stand-in for the map: ground, water, a winding path and trees in that map style's own colours */
+function ground(l, w, h) {
+  const M = MAP_STYLES[l], T = M.theme || {}, land = T.lands?.[l] || T.land || '#0a1230', path = l === 'hub' ? '#26335f' : M.path, line = l === 'hub' ? '#a98a3a' : T.ink, water = T.water || '#050a1c', tree = l === 'hub' ? '#33406e' : T.greenInk; let s = '';
+  for (let i = 0; i < 26; i++) { const x = (i * 97 + 31) % w, y = (i * 173 + 60) % h; s += l === 'hub' ? `<circle cx="${x}" cy="${y}" r="${1 + i % 3}" fill="#f6e3a1"/>` : `<path d="M${x} ${y}l9 22h-18z" fill="${tree}" opacity=".7"/>`; }
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="100%" height="100%" fill="${land}"/><path d="M${w} 0V${h * .5}Q${w * .6} ${h * .36} ${w * .72} 0z" fill="${water}"/><path d="M0 ${h * .7}L0 ${h}H${w}V${h * .86}Q${w * .5} ${h * .98} 0 ${h * .7}" fill="${T.outside || '#050a1c'}"/>${s}<path d="M-20 ${h * .2}Q${w * .6} ${h * .3} ${w * .5} ${h * .55}T${w + 20} ${h * .78}" fill="none" stroke="${line}" stroke-width="62"/><path d="M-20 ${h * .2}Q${w * .6} ${h * .3} ${w * .5} ${h * .55}T${w + 20} ${h * .78}" fill="none" stroke="${path}" stroke-width="50"/></svg>`;
+}
+const emb = (l) => `<span class="facEmb" style="--c:${LANDS[l].colour};width:36px;height:36px"><svg viewBox="0 0 64 64" width="27" height="27"><g stroke="#1e1a24" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">${FACTIONS.lands[l].emblem}</g></svg></span>`;
+function phone(l, theme, [w, h], show) {
+  const f = document.createElement('iframe'); f.width = w; f.height = h; f.title = `${LANDS[l].name}, ${theme}`;
+  f.srcdoc = `<!doctype html><html data-theme="${theme}"><head><base href="${location.href.replace(/[^/]*$/, '')}"><link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet"><style>${css}</style></head><body>${app}<script src="js/data.js"><\/script><script type="module">
+const $ = (i) => document.getElementById(i), show = ${JSON.stringify(show)}, busy = show === 'busy';
+$('mapHost').innerHTML = ${JSON.stringify(ground(l, w, h) + (l === 'hub' ? '' : '<div class="thCompass" style="position:absolute;left:12px;top:66px;width:64px;height:64px;border-radius:50%;background:#efe1bfdd;border:2px solid #3a2418;box-sizing:border-box;display:grid;place-items:center;font-weight:700;color:#3a2418">N</div>'))};
+$('mename').textContent = busy ? 'Nightcrawler77' : 'Explorer'; $('landname').textContent = ${JSON.stringify(LANDS[l].name)}; $('landchip').style.setProperty('--lc', '${LANDS[l].colour}'); $('modechip').textContent = 'GPS on'; $('netchip').textContent = 'Online'; $('hint').classList.add('hidden'); $('autoBtn').classList.remove('hidden');
+if (busy || show === 'bars') $('exactchip').classList.remove('hidden');
+document.querySelector('#hud .right').insertAdjacentHTML('beforeend', '<button class="chip${show === 'normal' && l !== 'hub' ? ' next' : ''}" id="evChip" style="--ec:#2a7ec8"><span class="evName">${show === 'normal' && l !== 'hub' ? 'Next: Full Moon Rising 9:00 PM' : 'Winterlight Festival'}</span>${show === 'normal' && l !== 'hub' ? '' : '<b>5 days</b>'}</button>');
+if (show !== 'normal' || l === 'arcane') $('permCard').insertAdjacentHTML('beforebegin', '<button id="amuBtn" style="--ac:#3fc85a;--p:70%"><span class="in"><span style="font-size:26px;margin-top:-8px">🧿</span></span><span class="t">24m</span></button>');
+if (show === 'card') { $('locHelp').classList.remove('hidden'); $('locHelp').innerHTML = '<button class="locX">×</button><b>Play with your real location</b><p>EPIC moves you on the map as you walk, and uses the camera for AR catching.</p><div class="btns"><button class="btn gold">Allow location and camera</button></div>'; }
+if (show === 'bars') { $('updBar').classList.remove('hidden'); $('healGuide').classList.remove('hidden'); $('healGuide').innerHTML = '<span class="arr">▲</span><span class="txt">Carousel 240 m</span><button class="revBtn ready">Revive</button>'; }
+if (busy) $('syncGps').classList.remove('hidden');
+const d = $('facDock'); if (d) { d.classList.remove('hidden'); $('facBtn').innerHTML = ${JSON.stringify(`${emb(l)}<span>${FACTIONS.mapButton?.faction || 'Faction'}</span>${q.get('mark') === '' ? '' : `<i class="mark" style="font-style:normal">${(q.get('mark') || (l === 'gloom' ? 'New' : l === 'hub' ? '2' : '')).replace(/[<&]/g, '')}</i>`}`)}; if (!d.querySelector('.mark')?.textContent) d.querySelector('.mark')?.remove(); }
+const H = await import('./js/hud.js?v=${v}'); ${base ? '' : 'H.paintHud(); '}H.watchHud(); document.fonts?.ready.then(() => H.layoutHud());
+<\/script></body></html>`; return f;
+}
+for (const l of LAND_ORDER) $('land').append(new Option(LANDS[l].name, l)); for (const k of ['phone', 'land', 'theme', 'show']) { if (q.get(k)) $(k).value = q.get(k); $(k).onchange = draw; }
+function draw() {
+  const lands = $('land').value ? [$('land').value] : LAND_ORDER, themes = $('theme').value ? [$('theme').value] : ['light', 'dark']; $('out').textContent = '';
+  for (const t of themes) for (const l of lands) { const g = document.createElement('figure'); g.innerHTML = `<figcaption>${LANDS[l].name}, ${t}</figcaption>`; g.append(phone(l, t, SIZE[$('phone').value], $('show').value)); $('out').append(g); }
+}
+draw();
+</script></body></html>

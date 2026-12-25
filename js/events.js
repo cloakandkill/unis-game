@@ -14,11 +14,11 @@
    game.js only calls: init, repair, the boost functions above,
    worldFrame, menuRow, openEvents, devHtml, devWire, diagRows.
    ===================================================================== */
-import * as HOL from './holidays.js?v=20261225.0045';   // holiday events (js/holidays-data.js, docs/HOLIDAYS.md)
-import * as OUT from './outfits.js?v=20261225.0045';
-import * as EVO from './evolve.js?v=20261225.0045';
+import * as HOL from './holidays.js?v=20261225.0048';   // holiday events (js/holidays-data.js, docs/HOLIDAYS.md)
+import * as OUT from './outfits.js?v=20261225.0048';
+import * as EVO from './evolve.js?v=20261225.0048';
 import * as THREE from 'three';
-import { glowSprite, sparkTexture, chestModel, disposeTree, ringMesh, toonMat, outlineMat } from './models.js?v=20261225.0045';
+import { glowSprite, sparkTexture, chestModel, disposeTree, ringMesh, toonMat, outlineMat } from './models.js?v=20261225.0048';
 
 const SET = Object.assign({ seed: 'epic-events-1', windowUTC: [12, 4], perDay: [3, 5], minGapMinutes: 20, stepMinutes: 5, enabled: true },
   typeof EVENT_SETTINGS !== 'undefined' ? EVENT_SETTINGS : {});
@@ -338,11 +338,12 @@ export function icon(name, size = 20, colour = 'currentColor') {
   return `<svg class="evIcon" viewBox="0 0 24 24" width="${size}" height="${size}" fill="${colour}" aria-hidden="true">${ICON[name] || ICON.star}</svg>`;
 }
 const CSS = `
-#evChip{background:linear-gradient(135deg,var(--ec),color-mix(in srgb,var(--ec) 55%,#000));color:#fff;padding:5px 12px 5px 8px;font-size:13px;gap:6px;animation:evPulse 2s ease-in-out infinite;text-shadow:0 1px 0 #0006;max-width:62vw}
-#evChip.next{background:var(--panel);color:var(--txt);animation:none;text-shadow:none;opacity:.92}
+#hud #evChip{color:#fff}#hud #evChip.next{color:var(--mb-text);background:var(--mb-fill)}
+#hud #evChip:not(.next){background:linear-gradient(135deg,var(--ec),color-mix(in srgb,var(--ec) 55%,#000));color:#fff;padding:5px 12px 5px 8px;font-size:13px;gap:6px;animation:evPulse 2s ease-in-out infinite;text-shadow:0 1px 0 #0006;max-width:62vw}
+#hud #evChip.next{animation:none;text-shadow:none;padding:5px 12px 5px 8px;font-size:13px;gap:6px;max-width:62vw}
 #evChip b{font-variant-numeric:tabular-nums}
 #evChip .evName{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-@keyframes evPulse{50%{box-shadow:0 3px 0 var(--line),0 0 14px 2px color-mix(in srgb,var(--ec) 70%,transparent)}}
+@keyframes evPulse{50%{box-shadow:0 0 0 1.5px var(--mb-halo),0 3px 0 var(--mb-drop),0 0 14px 3px color-mix(in srgb,var(--ec) 70%,transparent)}}
 #evTint{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity 1.5s;background:radial-gradient(ellipse at 50% -10%,var(--et,#000) 0%,transparent 70%)}
 #evTint.on{opacity:.38}
 .evCard{border-radius:16px;padding:12px;margin-bottom:10px;color:#fff;background:linear-gradient(135deg,var(--ec),color-mix(in srgb,var(--ec) 45%,#000));border:2.5px solid var(--line)}

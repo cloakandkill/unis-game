@@ -105,6 +105,16 @@ export const FACTIONS = {
     },
   },
 
+  /* the two buttons on the map screen: your faction's icon, and the trophy for the leaderboards.
+     Where they sit and their colours: TUNING.hud in js/data.js. */
+  mapButton: {
+    on: true,                 // false: only in the Menu
+    faction: "Faction",       // the words under the icons (keep them under 8 letters)
+    boards: "Scores",         // "" hides the trophy half
+    mark: true,               // the red mark: how many missions, ranks and prizes came in since you last looked
+    firstMark: "New",         // shown until a player opens it for the first time ("" for none)
+  },
+
   /* =====================================================================
      THE BEST FACTION
      ---------------------------------------------------------------------

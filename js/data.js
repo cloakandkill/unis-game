@@ -1092,7 +1092,18 @@ const TUNING = {
   tapStart: { atGps: true },
   parkLeave: { show: true, edgeMetres: 100 },   // "You've left the park" shows once when your GPS goes from inside the park (GEO.parkRadiusMetres) to outside it, never when you open the game away from it. edgeMetres: a band around the edge where nothing changes, so GPS wobble can't repeat it (a vaguer fix uses its own accuracy). show:false turns it off
   coinMenu: { tieWithin: 0.01, bars: true },   // catch screen coin button and list (js/coin-menu.js): coins within tieWithin of the best chance count as just as good, and the most common of them gets the tick so rarer coins aren't wasted; bars: false shows Easy/Hard words instead of bars
-  hud: { gap: 6, landNameMinPx: 10 },   // top of the map: space between pieces (the compass sits this far under your name), and the smallest text a long land name may shrink to before it's cut   // tap to walk (dev tools, PLAYER_PERKS.tapToWalk) starts at the player's real GPS spot, on the real map when away from the park; false: it starts where the explorer already is
+  /* the map screen's buttons (js/hud.js; preview: map.html; docs/DESIGNER-GUIDE.md, "Map screen") */
+  hud: {
+    gap: 6,                 // space between pieces at the top (the compass sits this far under your name)
+    landNameMinPx: 10,      // the smallest text a long land name may shrink to before it's cut
+    factionSide: "right",   // the faction and leaderboard button: "right" (above auto battle) or "left" (above the amulet). With no room there it moves to the other side by itself
+    buttonGap: 12,          // space between that button and the round one under it
+    colours: {              // light = phones in light mode, dark = phones in dark mode. Keep `line` and `ico` strongly different from `fill`
+      light: { fill: "#fffaf0", text: "#1e1a24", line: "#1e1a24", drop: "#1e1a24", halo: "rgba(255,250,240,.8)", ico: "#1e1a24" },
+      dark:  { fill: "#3a3050", text: "#ffffff", line: "#e9defc", drop: "#a594c9", halo: "rgba(12,8,18,.85)",   ico: "#f4eefc" },
+    },                      // fill: the button, text: its words, line: its edge, drop: the thick bottom edge, halo: a thin ring outside it that keeps it clear on any map, ico: icon outlines
+  },
+  // tap to walk (dev tools, PLAYER_PERKS.tapToWalk) starts at the player's real GPS spot, on the real map when away from the park; false: it starts where the explorer already is
 
   /* --- wild spawns --- */
   maxWild: 10,            // wild Unis on the map at once (was 9)

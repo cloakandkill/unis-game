@@ -48,9 +48,17 @@ Most changes are edits to **`js/data.js`**. It's a plain list of tables; each ha
 - It refreshes every time the move list opens, so it follows switches, boosts and the opponent's HP.
 - Change the wording in `damageLabel` and the chip look in `typeChips` (js/pvp.js); type colours and names are `TYPES` in js/data.js. CSS: `.bb.mv small.dmg`, `.btypes` in index.html.
 
+## Map screen: buttons, places and colours
+Settings: `TUNING.hud` in js/data.js. Code: js/hud.js (places and colours), `dock()` in js/factions.js (the faction button). **Preview: open `map.html`** next to the game: every land's map in light and dark mode, on three phone sizes, with "Everything at once" to check for crowding.
+- **Colours:** `TUNING.hud.colours.light` and `.dark`. `fill` is the button, `text` its words, `line` its edge, `drop` the thick bottom edge, `halo` a thin ring outside that keeps it clear on any map, `ico` the outlines of the icons. Keep `line` and `ico` strongly different from `fill`. Light or dark follows the phone's own setting.
+- **A new icon in the bottom row** (`#nav` in index.html): outlines take the `ico` colour by themselves. Add `class="in"` to a line drawn on top of a coloured shape so it stays dark.
+- **The faction button:** `factionSide` puts it on the right (above auto battle) or left (above the amulet). It never covers another piece: with no room it changes side, then drops the trophy half, then waits until there's room. Its words and red mark are `mapButton` in js/factions-data.js (docs/FACTIONS.md).
+- **Any other round button:** give it the same look by adding its id to the three `--mb-` lines at the top of the map styles in index.html, and its id to `watchHud()` in js/hud.js.
+- The land's name uses the land's colour, made darker or lighter so it reads in both modes.
+
 ## Top of the map (name, land, compass)
 - Your name chip is top left; the land you're in is top right and uses all the room the name chip leaves. A long land name gets slightly smaller text (down to `TUNING.hud.landNameMinPx`, 10 px) before it would ever be cut with "...".
-- The compass (themed maps) sits just under your name, `TUNING.hud.gap` (6 px) below it. It moves further down only when the update bar or heal bar is showing, or something on the right reaches over it. Code: `layoutHud()` and `fitLandName()` in js/game.js.
+- The compass (themed maps) sits just under your name, `TUNING.hud.gap` (6 px) below it. It moves further down only when the update bar or heal bar is showing, or something on the right reaches over it. Code: `layoutHud()` and `fitLandName()` in js/hud.js.
 - The catch circle in the catch screen is drawn on top of the Uni, so it's never hidden behind its body (js/scenes.js, CatchView).
 
 ## Settings menu
