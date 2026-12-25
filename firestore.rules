@@ -10,7 +10,8 @@ rules_version = '2';
 //   friends/{a_b}/msgs/{id}      chat messages between the two friends
 //   blocks/{uid}                 the ids you blocked (only you can read it)
 //   trades/{id}                  trade offers between two friends
-//   battles/{id}                 friend battles (turn-based, commit-then-reveal moves)
+//   battles/{id}                 friend battles and live ranked battles (turn-based, commit-then-reveal moves)
+//   ranked/{uid}, rankq/{uid}    a player's rank, points and saved ranked team; who is looking for an opponent
 //   saves/{uid}                  your cloud save (only you can read it)
 //   fights/{leader}_{uid}        "someone is fighting this land leader" (leader id + server time only),
 //                                so other players see effects at the leader. Anyone signed in reads.
@@ -34,7 +35,7 @@ rules_version = '2';
 // Numbers that must match data.js SOCIAL (change both together):
 //   300 chat length, 1 s between messages, 60 points per write, 300 points a day,
 //   (js/factions-data.js FACTIONS.rules: 700 points a day, day starts 05:00 UTC, 20 s between writes)
-//   10 s between point writes, 20 min nearby expiry (5 min for an exact spot), 120 s battle turn timeout,
+//   10 s between point writes, 20 min nearby expiry (5 min for an exact spot), 120 s battle turn timeout (ranked 60 s),
 //   30 min battle invite.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -364,12 +365,107 @@ service cloud.firestore {
       }
     }
 
-    /* ---------------- friend battles ----------------
+    /* ---------------- ranked battles (js/ranked.js, RANKED in js/ranked-data.js) ----------------
+       ranked/{uid}  = one player's rank, readable by every player (the ladder and "saved teams" read it)
+         n, f, look  = name, faction, outfit      ta, va = the team the game may play when they're away, game version
+         wk = week * 100000 + points (0 to 99999)  wp = the same for the last week they played before this one
+         w, m        = wins and battles this week   dk = day * 100 + battles today   vs = { opponent: battles today }
+         o  = null, or the battle going on: { i: id, k: 's' saved team | 'l' live, f: opponent, p: points before, t: time }
+       What the rules hold everyone to: only your own doc. Starting a battle (begin) can only lower your points;
+       at most 15 a day and 2 against the same opponent. Ending it (end) happens once, gives at most 45 points
+       (23 the second time against someone), and for a live battle the battle itself has to say you won, with the
+       other player's agreement, or because they left, or because they said nothing for 10 minutes.
+       A new week starts at the old points (1500 at most) minus 300.
+       Numbers: win.most, again, perDay, week, minSeconds in js/ranked-data.js. */
+    match /ranked/{uid} {
+      function day() { return math.floor((request.time.toMillis() - 18000000) / 86400000); }
+      function week() { return math.floor((day() + 3) / 7); }             // starts on Monday, 05:00 UTC
+      function wOf(k) { return math.floor(k / 100000); }
+      function carry(p) { return p < 300 ? 0 : p > 1500 ? 1200 : p - 300; }
+
+      allow get: if signedIn();
+      allow list: if signedIn() && request.query.limit != null && request.query.limit <= 30;
+      allow delete: if isMe(uid);                                          // a new game: back to 0
+      allow create: if isMe(uid) && shape(request.resource.data)
+        && begin(request.resource.data, 0, 0, 0, 0, 0, {});
+      allow update: if isMe(uid) && request.resource.data.at == request.time
+        && (request.resource.data.o == null
+            ? end(resource.data, request.resource.data)
+            : shape(request.resource.data) && next(resource.data, request.resource.data));
+
+      function shape(d) {
+        return d.keys().hasOnly(['n', 'f', 'look', 'ta', 'va', 'wk', 'wp', 'w', 'm', 'dk', 'vs', 'o', 'at'])
+          && d.n is string && d.n.size() >= 1 && d.n.size() <= 14
+          && d.f in ['hub', 'gloom', 'dragon', 'arcane', 'pixel']
+          && (d.get('look', null) == null || (d.look is map && d.look.size() <= 20))
+          && d.ta is list && d.ta.size() == 3 && d.va is string && d.va.size() <= 16
+          && d.at == request.time && d.wk is int && d.vs is map;
+      }
+      // the next battle: in the same week everything goes on, in a new week the points start lower
+      function next(o, n) {
+        return wOf(o.wk) == week()
+          ? begin(n, o.wk % 100000, o.wp, o.w, o.m, today_(o), vsOf(o))
+          : begin(n, carry(o.wk % 100000), o.wk, 0, 0, today_(o), vsOf(o));
+      }
+      function today_(o) { return math.floor(o.dk / 100) == day() ? o.dk % 100 : 0; }
+      function vsOf(o) { return math.floor(o.dk / 100) == day() ? o.vs : {}; }
+      // p = points before, wp, w, m = the values to keep, c = battles today, vs = opponents today
+      function begin(n, p, wp, w, m, c, vs) {
+        return n.o is map && n.o.keys().hasOnly(['i', 'k', 'f', 'p', 't'])
+          && n.o.p == p && n.o.t == request.time && n.o.i is string && n.o.i.size() <= 60
+          && n.o.f is string && n.o.f.size() <= 128 && n.o.f != me()
+          && n.wk >= week() * 100000 && n.wk <= week() * 100000 + p
+          && n.wp == wp && n.w == w && n.m == m + 1
+          && c < 15 && n.dk == day() * 100 + c + 1
+          && n.vs.diff(vs).affectedKeys().hasOnly([n.o.f])
+          && n.vs[n.o.f] == vs.get(n.o.f, 0) + 1 && n.vs[n.o.f] <= 2
+          && (n.o.k == 's' || (n.o.k == 'l' && running(battle(n.o.i), n.o.f)));
+      }
+      function battle(i) { return get(/databases/$(database)/documents/battles/$(i)).data; }
+      function running(b, foe) { return b.get('rk', false) == true && b.st == 'on' && me() in b.users && foe in b.users; }
+      // the end of the battle in o: the points of a loss stay off, or come back (draw), or come back with a win
+      function end(o, n) {
+        return o.o != null
+          && n.diff(o).affectedKeys().hasOnly(['wk', 'w', 'o', 'at'])
+          && wOf(n.wk) == wOf(o.wk)
+          && (wOf(o.wk) == week() || request.time < o.o.t + duration.value(15, 'm'))
+          && (n.wk == o.wk ? n.w == o.w
+              : n.wk > o.wk && points(o, n, n.wk % 100000 - o.o.p) && fought(o.o, n.w > o.w));
+      }
+      function points(o, n, up) {
+        return n.wk is int && (up == 0 ? n.w == o.w : up > 0 && n.w == o.w + 1 && up <= (o.vs[o.o.f] == 1 ? 45 : 23));
+      }
+      function fought(o, won) {
+        return o.k == 's' ? request.time > o.t + duration.value(20, 's')
+          : won ? beaten(battle(o.i), o.f) : undecided(battle(o.i));
+      }
+      function beaten(b, foe) {
+        return b.st == 'done' && b.win == me()
+          && (b.why in ['forfeit', 'timeout'] || b.get(b.a == foe ? 'ga' : 'gb', false) == true
+              || request.time > b.at + duration.value(10, 'm'));
+      }
+      function undecided(b) { return b.st == 'no' || (b.st == 'done' && b.win == ''); }
+    }
+    // rankq/{uid} = "I'm looking for a ranked battle right now" (counts for 90 seconds, see battles/)
+    match /rankq/{uid} {
+      allow list: if signedIn() && request.query.limit != null && request.query.limit <= 10;
+      allow delete: if isMe(uid);
+      allow create, update: if isMe(uid)
+        && request.resource.data.keys().hasOnly(['n', 'f', 'p', 'at'])
+        && request.resource.data.n is string && request.resource.data.n.size() <= 14
+        && request.resource.data.f in ['hub', 'gloom', 'dragon', 'arcane', 'pixel']
+        && request.resource.data.p is int && request.resource.data.p >= 0 && request.resource.data.p < 100000
+        && request.resource.data.at == request.time;
+    }
+
+    /* ---------------- friend battles, and live ranked battles (rk: true) ----------------
        a = challenger, b = friend. Each turn n, both players first write a commit (a hash of
        their choice + a secret salt); once both commits for n are in, each reveals its choice
        by adding it to its history list (ha / hb). Both games work out the turn from the same
        shared seed, so they agree on what happened. A game that sees a reveal that doesn't
-       match the commit ends the battle with no result. */
+       match the commit ends the battle with no result.
+       rk = true: a ranked battle. b doesn't have to be a friend, but has to be looking for one right now
+       (rankq/). pa, pb = both players' points. A turn takes 60 seconds instead of 120. */
     match /battles/{id} {
       function hist(s) { return resource.data.get('h' + s, []); }
       function commitN(s) { return resource.data.get('c' + s, {'n': 0}).n; }
@@ -380,14 +476,19 @@ service cloud.firestore {
       allow read: if member();
 
       allow create: if signedIn()
-        && nd().keys().hasOnly(['a', 'b', 'users', 'st', 'at', 'ka', 'ta', 'va'])
+        && nd().keys().hasOnly(['a', 'b', 'users', 'st', 'at', 'ka', 'ta', 'va', 'rk', 'pa'])
         && nd().a == me() && nd().b is string && nd().b != me()
         && nd().users == [me(), nd().b]
         && nd().st == 'invite' && nd().at == request.time
         && nd().ka is string && nd().ka.size() == 64
         && nd().va is string && nd().va.size() <= 16
         && validTeam(nd().ta)
-        && areFriends(me(), nd().b);
+        && ('rk' in nd() ? nd().rk == true && nd().pa is int && looking(nd().b) : !('pa' in nd()) && areFriends(me(), nd().b));
+      function looking(b) {
+        return get(/databases/$(database)/documents/rankq/$(b)).data.at > request.time - duration.value(90, 's')
+          && !blocked(b, me()) && !blocked(me(), b);
+      }
+      function ranked() { return resource.data.get('rk', false) == true; }
 
       allow update: if member()
         && nd().a == resource.data.a && nd().b == resource.data.b
@@ -397,12 +498,13 @@ service cloud.firestore {
                         me() == resource.data.a ? 'a' : 'b', me() == resource.data.a ? 'b' : 'a');
       // which kind of change this is, by the fields it touches. s = my side ('a' or 'b'), f = the other
       function battleUpdate(ch, s, f) {
-        return (ch.hasOnly(['st', 'kb', 'tb', 'vb', 'at']) && accept())
+        return (ch.hasOnly(['st', 'kb', 'tb', 'vb', 'pb', 'at']) && accept())
           || (ch.hasOnly(['st', 'why', 'at']) && refuse())
           || (ch.hasOnly(['sa', 'at']) && seedReveal())
           || (ch.hasOnly(['c' + s, 'at']) && commit(s, f, nd()['c' + s]))
           || (ch.hasOnly(['h' + s, 'r' + s, 'at']) && reveal(s, f, nd()['h' + s], hist(s)))
-          || (ch.hasOnly(['st', 'win', 'why', 'at']) && finish(s, f))
+          || (ch.hasOnly(['st', 'win', 'why', 'at']) && resource.data.st == 'on' && finish(s, f))
+          || (ch.hasOnly(['win', 'why', 'at']) && dispute(s))
           || (ch.hasOnly(['g' + s, 'at']) && nd()['g' + s] == true && resource.data.st in ['done', 'no']);
       }
       // b accepts within 30 minutes with its team and its half of the seed
@@ -412,7 +514,8 @@ service cloud.firestore {
           && nd().st == 'on'
           && nd().kb is string && nd().kb.size() <= 40
           && nd().vb is string && nd().vb.size() <= 16
-          && validTeam(nd().tb);
+          && validTeam(nd().tb)
+          && (ranked() ? nd().pb is int : !('pb' in nd()));
       }
       // b declines or a cancels an invite; either can call off a battle nobody has touched for a day
       function refuse() {
@@ -447,16 +550,24 @@ service cloud.firestore {
       // the battle ends: a knock-out (each game checks it for itself), a forfeit, a timeout
       // claimed by the player who is waiting, or a mismatch (no result)
       function finish(s, f) {
-        return resource.data.st == 'on' && nd().st == 'done'
-          && ((nd().why == 'ko' && nd().win in resource.data.users)
+        return nd().st == 'done'
+          && ((nd().why == 'ko' && (nd().win == '' || nd().win in resource.data.users))
               || (nd().why == 'forfeit' && nd().win == resource.data[f])
               || (nd().why == 'mismatch' && nd().win == '')
               || (nd().why == 'timeout' && nd().win == me()
-                  && request.time > resource.data.at + duration.value(120, 's')
+                  && request.time > resource.data.at + duration.value(ranked() ? 60 : 120, 's')
                   && (commitN(s) > commitN(f) || hist(s).size() > hist(f).size())));
       }
-      // each player marks (g) that their game recorded the result; then either one deletes the battle
-      allow delete: if member() && resource.data.st in ['done', 'no'];
+      // ranked: my game worked out another winner, so the battle has no result (only until I've agreed with g)
+      function dispute(s) {
+        return ranked() && resource.data.st == 'done' && resource.data.why == 'ko' && resource.data.win != ''
+          && nd().win == '' && nd().why == 'mismatch' && !(('g' + s) in resource.data);
+      }
+      // each player marks (g) that their game recorded the result; then either one deletes the battle.
+      // Ranked: only once both have, because the winner's points are checked against it
+      allow delete: if member() && resource.data.st in ['done', 'no']
+        && (!ranked() || resource.data.st == 'no' || ('ga' in resource.data && 'gb' in resource.data)
+            || request.time > resource.data.at + duration.value(1, 'd'));
     }
   }
 }

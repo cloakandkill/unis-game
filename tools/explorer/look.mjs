@@ -22,7 +22,7 @@ const px = (c) => c.getContext('2d').getImageData(0, 0, S, S).data;
 let bad = 0; const say = (id, what, text) => { bad++; console.log(`${what.padEnd(9)} ${id}: ${text}`); };
 const base = { ...D.defaultLook, skin: '#e0a878', hairColour: '#8a5232', eyes: '#3d6ea8', hair: 'hair_short', hat: null, face: null, back: null, neck: null, marks: null, beard: null, top: 'top_tee', shoes: 'shoes_sneakers', var: {} };
 async function files(l) { O.preloadLook(O.cleanLook(l)); const { OUTFIT_MANIFEST: m } = MF; await Promise.all(D.slots.map((s) => m[ITEM[l[s.id]]?.part]?.file).filter(Boolean).map((f) => M.fetchGLTF(f).p)); }
-const MF = await env.J('outfit-manifest.js'); await M.fetchGLTF(M.modelFile('player')).p;
+const MF = await env.J('outfit-manifest.js'), RK = (await env.J('ranked-data.js')).RANKED; await M.fetchGLTF(M.modelFile('player')).p;
 async function shots(look, slot, sides = SIDES, clip = 'Idle', t = 0) {
   const l = O.cleanLook(look); await files(l); const m = M.playerModel('#3d8ef0', l); await new Promise((r) => setTimeout(r, 0)); scene.add(m); M.playAnim(m, clip); M.tickAnims(.1); for (let k = 0; k < t / .05; k++) M.tickAnims(.05);
   const [y, d] = VIEW[slot] || FACE, out = []; for (const a of sides) { m.rotation.y = a; cam.position.set(0, y + .3, d); cam.lookAt(0, y, 0); R.r.render(scene, cam); out.push(R.grab()); } scene.remove(m); M.disposeTree(m); return out;
@@ -37,7 +37,7 @@ function works(it) {
   const again = JSON.parse(JSON.stringify(s)); O.repairOutfit(again); if (again.look[it.slot] !== it.id || (v && again.look.var?.[it.id] !== v)) say(it.id, 'not saved', 'the look changes when the game is opened again');
   const f = O.cleanLook(JSON.parse(JSON.stringify(O.publicLook()))); if (f[it.slot] !== it.id || (v && f.var?.[it.id] !== v)) say(it.id, 'not sent', 'friends see something else');
   const u = it.unlock, CH = (0, eval)('CHALLENGES'), L = (0, eval)('LANDS'), LE = (0, eval)('typeof LEADERS === "undefined" ? { list: [] } : LEADERS'), H = (0, eval)('typeof HOLIDAYS === "undefined" ? null : HOLIDAYS');
-  const ok = u === 'start' || (u?.challenge && CH.some((c) => c.id === u.challenge && c.stat && c.goal)) || (u?.leader && LE.list.some((x) => x.id === u.leader)) || (u?.chest && (u.chest === 'any' || L[u.chest])) || (u?.faction && L[u.faction] && u.rank) || (u?.champion && L[u.champion]) || u?.raid || (u?.holiday && (!H || JSON.stringify(H).includes(it.id)));
+  const ok = u === 'start' || (u?.challenge && CH.some((c) => c.id === u.challenge && c.stat && c.goal)) || (u?.leader && LE.list.some((x) => x.id === u.leader)) || (u?.chest && (u.chest === 'any' || L[u.chest])) || (u?.faction && L[u.faction] && u.rank) || (u?.champion && L[u.champion]) || (u?.ranked && RK.tiers.some((t) => t.id === u.ranked)) || u?.rankedWins > 0 || u?.ladder > 0 || u?.raid || (u?.holiday && (!H || JSON.stringify(H).includes(it.id)));
   if (!ok) say(it.id, 'no way', 'to get it: unlock ' + JSON.stringify(u));
 }
 const all = D.items.filter((i) => !args.length || args.includes(i.id) || args.includes(i.part) || args.includes(i.slot)), size = Math.ceil(all.length / pn), list = all.slice((pk - 1) * size, pk * size), cells = [], shapes = new Set(); let count = 0;

@@ -244,6 +244,7 @@ function unlockText(it) {
   if (u?.challenge) { const c = CH.find((x) => x.id === u.challenge); return c ? `Challenge: ${c.name} — ${c.desc}` : 'Challenge reward'; }
   if (u?.holiday) return HOL.unlockText(it, Date.now());
   if (u?.raid) return 'A chance after beating a ritual boss';
+  if (u?.ranked || u?.rankedWins || u?.ladder) return X?.rankedText?.(u) || 'Earned in ranked battles';
   if (u?.faction) return `${typeof LANDS !== 'undefined' ? LANDS[u.faction]?.faction : u.faction} rank ${u.rank} (Menu > Faction)`;
   if (u?.champion) return `For ${typeof LANDS !== 'undefined' ? LANDS[u.champion]?.faction : u.champion} players when their faction is the best of the week (Menu > Faction)`;
   if (u?.leader) { const L = typeof LEADERS !== 'undefined' && LEADERS.list.find((x) => x.id === u.leader); return L ? `A chance after each fight with ${L.name} (only at Epic Universe: land leaders are in the park)` : 'Land leader reward (only at Epic Universe)'; }

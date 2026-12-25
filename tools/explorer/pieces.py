@@ -144,6 +144,17 @@ def face_monocle(P):                                          # one round lens y
     for i, q in enumerate(C): m.ball(q, (.017, .017, .017), 'trim', 0 if i % 2 else .15, n=2)
     m.ball(front(*e, .004), .03, 'main'); return m
 @piece
+def face_visor(P):                                            # arena: one curved pane of tinted glass across both eyes, a bright rim along the top, a pod over each ear
+    m = Make(P, 'face', ('metal', 'gloss', 'gloss')); X = np.linspace(-1, 1, 25); W = .53; up = lambda x: .115 + .03 * abs(x) ** 2; lo = lambda x: -.245 + .15 * abs(x) ** 2.2 + .05 * math.exp(-(x / .12) ** 2)
+    def place(x, y, q=0.): z = .7 - .62 * x * x + q; return np.array([x, HC[1] + y, z])
+    O = np.array([(x * W, up(x)) for x in X] + [(x * W, lo(x)) for x in X[::-1]]); m.plate(O, place, 'detail', dome=.01, thick=.012, rings=4, kind='sheer', mat='gloss'); m.see = .5
+    m.rod([place(x * W, up(x) + .004, .004) for x in X], .03, 'main', n=8, samples=40, flat=.8); m.rod([place(x * W, lo(x), .002) for x in X], .011, 'main', -.1, n=6, samples=40)
+    m.rod([place(x * .3, up(x * .57) + .012, .03) for x in np.linspace(-1, 1, 9)], .011, 'trim', n=6, samples=16, kind='glow')
+    for s in (1, -1):
+        m.rod(np.r_[[place(s * W, .1)], outside([(s * .66, HC[1] + .12, .34), (s * .72, HC[1] + .1, .06)], .085)], .045, 'main', samples=12)
+        m.ball((s * .725, HC[1] + .06, .0), (.06, .125, .125), 'main', -.1); m.ball((s * .776, HC[1] + .06, .0), (.02, .07, .07), 'trim', kind='glow')
+    return m
+@piece
 def face_eyepatch(P):                                         # a leather patch with stitching, on one cord round the head
     m = Make(P, 'face', ('leather', 'leather', 'leather')); a = np.linspace(0, tau, 40, endpoint=False); O = np.c_[.178 * np.cos(a), np.where(np.sin(a) > 0, .165 * np.abs(np.sin(a)) ** .7, -.2 * np.abs(np.sin(a)) ** 1.05)]; x0, y0 = EYE
     def on(x, y, h): return skin(x, y, .035 + h)
@@ -236,6 +247,21 @@ def shoes_boots(P):                                           # laced boots with
             for t in (1, -1): m.ball((x + t * .062, y, z - .02), (.014, .014, .012), 'detail', n=2, bone=b)
             if i < 3:
                 for t in (1, -1): m.rod([(x - t * .062, y, z - .008), (x, y + .021, z + .012), (x + t * .062, y + .042, z - .02)], .011, 'detail', -.12, n=5, samples=7, bone=b, mat='cloth')
+    feet(one); return m
+@piece
+def shoes_ring(P):                                            # arena: tall soft boots, white sole, a stripe up the outside, laced to the top, a star at the ankle
+    m = Make(P, 'shoes', ('leather', 'skin', 'gloss'))
+    def one(s, x, b):
+        f = lambda P_: smax(smin(last(P_, x, 1.02, high=.112), cone(P_, (x, .14, -.01), (x, .52, -.005), .132, .163), .06), P_[:, 1] - .52, .02)
+        stripe = lambda P_: np.maximum(np.abs(P_[:, 2] + .015 - .03 * np.sin(P_[:, 1] * 6)) - .034, np.maximum(.09 - P_[:, 1], .03 - s * (P_[:, 0] - x)))
+        tongue = lambda P_: np.maximum(np.abs(P_[:, 0] - x) - .05, np.maximum(.16 - P_[:, 1], .06 - P_[:, 2]))
+        m.clay(f, (x - .24, .0, -.26), (x + .24, .6, .4), 'main', res=.019, tris=1900, bone=b, paint=[('trim', stripe), ('main', tongue, -.22)])
+        sole(m, x, b, 'trim', w=.156, l=.272, paint=[('main', lambda P_: np.abs(P_[:, 1] - .05) - .01)])
+        for y, r in ((.505, .163), (.465, .16)): m.rod([(x + r * math.cos(a), y, -.005 + r * math.sin(a)) for a in np.linspace(0, tau, 14, endpoint=False)], .023, 'detail' if y > .5 else 'trim', closed=True, samples=22, bone=b)
+        for i in range(5):
+            y = .2 + i * .056; z = (.185, .162, .158, .16, .163)[i]
+            for t in (1, -1): m.rod([(x - t * .056, y - .02, z - .022), (x, y, z + .012), (x + t * .056, y + .02, z - .018)], .0115, 'trim', n=5, samples=7, bone=b, mat='cloth')
+        A = np.array([math.cos(.1), 0, math.sin(.1)]); m.plate(star(.062, .48, 5), lambda u, v, q: np.array([x + s * (.146 + q), .31 + v, -.0 - s * u]), 'detail', dome=.012, thick=.02, bone=b)
     feet(one); return m
 def fluff(m, c, r, thick, src, shade=0., bone='head', bumps=9, tris=900, sq=1.):
     """a fluffy band: a ring of soft tufts"""

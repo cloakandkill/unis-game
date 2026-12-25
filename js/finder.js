@@ -109,7 +109,8 @@ const dark = (hex) => { const m = /^#(..)(..)(..)$/.exec(hex); if (!m) return fa
 
 /* ------------------------------ picking a Uni for a trade ------------------------------
    o: { title, note, who: whose trade it is (your search stays while you go back and forth with the same friend),
-        get: the Uni you would receive (optional), go: the button's word, block(u): '' or why it can't go } */
+        get: the Uni you would receive (optional), go: the button's word, block(u): '' or why it can't go,
+        hint: the line before a Uni is tapped, plain: true leaves out the trade warnings (ranked teams, js/ranked.js) } */
 export function pick(o) {
   return new Promise((res) => {
     ensureCss(); const S = X.S(), st = X.tradeState(o.who); let sel = null;
@@ -120,8 +121,8 @@ export function pick(o) {
     const list = X.lister(body, { grid: '#ufGrid', more: '#ufMore' }, st, (u) => X.cardHtml(u, S, { why: why(u), sel: sel === u, buddy: S.buddy === u.uid }));
     const go = body.querySelector('#ufGo'), grid = body.querySelector('#ufGrid');
     const drawGo = () => {
-      go.classList.toggle('none', !sel); if (!sel) { go.textContent = word('hint'); return; }
-      const w = [S.party[0] === sel.uid ? 'lead' : S.party.includes(sel.uid) ? 'team' : '', S.buddy === sel.uid ? 'buddy' : '', sel.fav ? 'fav' : '', sel.shiny ? 'shiny' : '', forms[sel.sid] === 1 ? 'last' : ''].filter(Boolean).map((k) => word(k)).join(', ');
+      go.classList.toggle('none', !sel); if (!sel) { go.textContent = o.hint || word('hint'); return; }
+      const w = o.plain ? '' : [S.party[0] === sel.uid ? 'lead' : S.party.includes(sel.uid) ? 'team' : '', S.buddy === sel.uid ? 'buddy' : '', sel.fav ? 'fav' : '', sel.shiny ? 'shiny' : '', forms[sel.sid] === 1 ? 'last' : ''].filter(Boolean).map((k) => word(k)).join(', ');
       go.innerHTML = `<img alt="" src="${X.thumb(sel.sid, sel.shiny)}"><div>${line(sel)}${w ? `<span class="warn">${esc(w[0].toUpperCase() + w.slice(1))}</span>` : ''}</div><button class="btn gold">${esc(o.go || word('offer'))}</button>`;
       go.querySelector('.btn').onclick = () => { const u = sel; if (X.byUid(u.uid) !== u || why(u)) { X.toast(why(u) || word('blocked')); sel = null; drawGo(); return fill(); } list.stop(); X.setSheetCancel(null); X.closeSheet(); X.tradeDone(); res(u); };
     };

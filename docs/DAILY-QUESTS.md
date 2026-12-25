@@ -31,6 +31,7 @@ The counters are the same ones outfit challenges use, plus some added for quests
 | `statusLanded` | the player's Uni burns, poisons, freezes, paralyses or sends to sleep a foe |
 | `healed` | the team heals at the carousel or a healing spot |
 | `friendBattles` | a friend battle ends |
+| `rankedBattles`, `rankedWins` | a ranked battle that counts ends, or is won (docs/RANKED.md) |
 | `raidBattles` | the player joins a group boss fight |
 | `photos` | the player takes an AR photo |
 

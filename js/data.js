@@ -1395,6 +1395,7 @@ const OUTFITS = {
     assistant: { name: "Lab assistant", land: "gloom" },
     werewolf: { name: "Werewolf", land: "gloom" },
     swamp: { name: "Swamp monster", land: "gloom" },
+    arena: { name: "Arena" },   // only from ranked battles (docs/RANKED.md)
   },
   chestFindChance: 0.10,
   chestPity: 20,
@@ -1446,10 +1447,22 @@ const OUTFITS = {
     hat_candlecrown: { slot: "hat", hair: "keep", sits: true }, back_coffinpack: { slot: "back" }, hat_cauldron: { slot: "hat", hair: "cap" }, back_wandquiver: { slot: "back" },
     hat_dragonet: { slot: "hat", hair: "keep", sits: true }, back_eggsling: { slot: "back" }, hat_joystick: { slot: "hat", hair: "cap" }, back_arcade: { slot: "back" },
     hat_armillary: { slot: "hat", hair: "keep", sits: true }, back_portal: { slot: "back", floats: true },
+    // arena pieces (Dec 25): docs/RANKED.md
+    shoes_ring: { slot: "shoes", covers: { below: .5 } }, top_ringrobe: { slot: "top", covers: { above: .5 } }, face_visor: { slot: "face" }, hat_crest: { slot: "hat", hair: "cap" }, back_laurelwings: { slot: "back" }, back_trophy: { slot: "back" },
     hat_swampcrown: { slot: "hat", hair: "cap" }, face_gills: { slot: "face" }, top_mossy: { slot: "top", covers: { above: .62 } }, shoes_webbed: { slot: "shoes" },
   },
 
   items: [
+    /* ---------- arena pieces (Dec 25): only from ranked battles. unlock { ranked: "gold" } = reaching that rank
+       (js/ranked-data.js); { rankedWins: 10 } = that many ranked wins; { ladder: 1 } = first on a week's ladder. docs/RANKED.md ---------- */
+    { id: "rk_neck", name: "Contender's medal", slot: "neck", part: "neck_facmedal", rarity: "uncommon", set: "arena", unlock: { rankedWins: 5 }, desc: "Five ranked wins, and every one of them counted.", colours: { main: "#b83227", trim: "#d98a4a", detail: "#ffe9b0" }, variants: [{ name: "Steel", main: "#2f4a7a", trim: "#c8d2de", detail: "#ffffff" }] },
+    { id: "rk_shoes", name: "Ringside boots", slot: "shoes", part: "shoes_ring", rarity: "rare", set: "arena", unlock: { ranked: "silver" }, desc: "Laced to the top, light on the turn.", colours: { main: "#c22f2a", trim: "#f6f1e6", detail: "#ffd24a" }, variants: [{ name: "Midnight", main: "#20263e", trim: "#e8ecf4", detail: "#7fd8ff" }, { name: "Snow", main: "#f1efe9", trim: "#c22f2a", detail: "#ffd24a" }] },
+    { id: "rk_bottoms", name: "Ring shorts", slot: "bottoms", part: "bottoms_shorts", rarity: "rare", set: "arena", unlock: { rankedWins: 25 }, desc: "Roomy enough for a victory dance.", colours: { main: "#f6f1e6", trim: "#c22f2a", detail: "#ffd24a" }, variants: [{ name: "Midnight", main: "#20263e", trim: "#7fd8ff", detail: "#e8ecf4" }, { name: "Red", main: "#c22f2a", trim: "#f6f1e6", detail: "#ffd24a" }] },
+    { id: "rk_top", name: "Golden corner robe", slot: "top", part: "top_ringrobe", rarity: "epic", set: "arena", unlock: { ranked: "gold" }, desc: "Satin, a star on the back, and a very good entrance.", colours: { main: "#c22f2a", trim: "#ffd24a", detail: "#fff3cf" }, variants: [{ name: "Midnight", main: "#20263e", trim: "#7fd8ff", detail: "#e8ecf4" }, { name: "Royal", main: "#5a2f96", trim: "#f0c860", detail: "#fff3cf" }, { name: "Snow", main: "#f3f0ea", trim: "#c22f2a", detail: "#ffd24a" }] },
+    { id: "rk_face", name: "Focus visor", slot: "face", part: "face_visor", rarity: "epic", set: "arena", unlock: { ranked: "platinum" }, desc: "Shows you the next three moves. Or your own reflection.", colours: { main: "#dfe6ee", trim: "#6ff0e0", detail: "#38c8d8" }, variants: [{ name: "Ember", main: "#3a2a2a", trim: "#ffb347", detail: "#ff7a3a" }, { name: "Violet", main: "#2e2748", trim: "#e0a8ff", detail: "#a060f0" }] },
+    { id: "rk_hat", name: "Crested helm", slot: "hat", part: "hat_crest", rarity: "legendary", set: "arena", unlock: { ranked: "diamond" }, desc: "The crest stands up all by itself when the bell rings.", colours: { main: "#cfd8e4", trim: "#ffd24a", detail: "#d8322a" }, variants: [{ name: "Midnight", main: "#39435e", trim: "#b8c8e0", detail: "#48b8ff" }, { name: "Bronze", main: "#c88a4a", trim: "#7a4a22", detail: "#f6f1e6" }] },
+    { id: "rk_back", name: "Laurel wings", slot: "back", part: "back_laurelwings", rarity: "legendary", set: "arena", unlock: { ranked: "legend" }, desc: "One golden leaf for every battle it took to get here.", colours: { main: "#ffcf48", trim: "#c8902a", detail: "#ff6a5a" }, variants: [{ name: "Silver", main: "#dfe8f2", trim: "#93a4b8", detail: "#6fd0ff" }, { name: "Evergreen", main: "#4fae62", trim: "#c8902a", detail: "#ffe27a" }] },
+    { id: "rk_cup", name: "The ladder cup", slot: "back", part: "back_trophy", rarity: "legendary", set: "arena", unlock: { ladder: 1 }, desc: "For finishing a week at the very top of the ladder. Heavy, and worth it.", colours: { main: "#ffcf48", trim: "#6a4226", detail: "#7fe8ff" }, variants: [{ name: "Silver", main: "#dfe6ee", trim: "#3a3f52", detail: "#ff8ac0" }] },
     /* ---------- faction pieces (Dec 24): unlocked with faction points. unlock { faction, rank } = that
        faction's rank (js/factions-data.js); { champion } = being in the best faction of a week. docs/FACTIONS.md ---------- */
     { id: "fac_gloom_neck", name: "Bone medal", slot: "neck", part: "neck_batmedal", rarity: "uncommon", unlock: { faction: "gloom", rank: 2 }, desc: "A little bat on a ribbon. It looks proud when you win.", colours: { main: "#4a2f78", trim: "#8fe07a", detail: "#d8c8ff" } },

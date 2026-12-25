@@ -77,6 +77,8 @@ The trade flow from before, now open to any friend wherever they are, with a sma
 
 ## Friend battles at any distance
 
+Ranked battles use the same battle, with `rk: true` in `battles/{id}`: see docs/RANKED.md.
+
 Turn-based, 1-3 Unis a side, everyone at full HP, no items, the same damage formula, types, STAB, crits, accuracy, stat stages, drain, heal and priority as wild battles. Your Unis don't get hurt. Winners get `battle.xp.win` XP per Uni (losers `lose`), times the level's `battleXp` perk.
 
 **How the two phones stay in step** (`battles/{id}`):

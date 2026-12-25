@@ -41,6 +41,7 @@ import * as FAC from './factions.js?v=20261225.0422';   // faction points, missi
 import * as COINS from './coin-menu.js?v=20261225.0422';   // the catch screen's coin button and coin list (drawing only; the odds come from catchChance below)
 import * as RM from './rarity-mark.js?v=20261225.0422';   // the rarity badge on items (ITEMS[id].rarity, RARITY in data.js)
 import { fitLandName, watchHud } from './hud.js?v=20261225.0422';   // the map screen's buttons: positions and colours (TUNING.hud in data.js)
+import * as RANK from './ranked.js?v=20261225.0422';   // ranked battles and the weekly ladder (js/ranked-data.js)
 import * as RW from './rewards.js?v=20261225.0422';   // rewards you claim: the notification, Claim all and the reward splash (js/rewards-data.js)
 {
 const $ = (s) => document.querySelector(s);
@@ -99,7 +100,7 @@ function queued(show) { const p = modalChain.then(() => new Promise(show)); moda
 /* nothing is on screen over the map: no sheet, modal or card, and none of the full-screen layers
    other modules add (evolution, sign-in, onboarding, a friend battle) */
 const uiIdle = () => ['#sheet', '#modal', '#reveal'].every((sel) => $(sel).classList.contains('hidden'))
-  && !document.getElementById('evoFx') && !RW.showing() && !document.getElementById('authScreen') && $('#onboard').classList.contains('hidden') && !SOC.busy();
+  && !document.getElementById('evoFx') && !RW.showing() && !document.getElementById('authScreen') && $('#onboard').classList.contains('hidden') && !SOC.busy() && !RANK.busy();
 function modal(title, text, buttons, extraHtml = '') {
   return queued((res) => {
     const box = $('#modalBox');
@@ -390,7 +391,7 @@ function autoOk(w) {
   return !!sp && !w.auto && !w.tut && !(A.skipShiny !== false && w.shiny) && !(A.skipRarities || ['mythical']).includes(sp.rarity) && !(A.skipNew !== false && !EVO.owned(S, w.sid));   // every form is its own Uni: a new form of a Uni you have is left for you
 }
 function updateAutoBtn() {
-  FAC.dock(!!S && VIEW === 'map');   // the faction and leaderboard buttons show on the same screen
+  FAC.dock(!!S && VIEW === 'map'); RANK.dock();   // the faction and leaderboard buttons show on the same screen
   const b = $('#autoBtn'); if (!b) return;
   b.classList.toggle('hidden', !S || ABset().on === false || VIEW !== 'map');
   b.classList.toggle('on', AUTO.on); b.setAttribute('aria-pressed', String(AUTO.on));
@@ -400,7 +401,7 @@ function updateAutoBtn() {
 /* why auto battle is waiting right now ('' = it can fight). It stays on through all of these and
    carries on by itself afterwards; only the button turns it off. */
 function autoPausedWhy() {
-  if (B || VIEW !== 'map' || SOC.busy()) return 'away';   // a battle, catch, leader, group boss or friend battle
+  if (B || VIEW !== 'map' || SOC.busy() || RANK.busy()) return 'away';   // a battle, catch, leader, group boss or friend battle
   if (AUTO.trade && SOC.socialOpen?.()) return 'away';      // a trade is open in Social
   AUTO.trade = false;
   if (allFainted()) return 'team';                          // waits until the team is healed or revived
@@ -1719,7 +1720,7 @@ function showMenu() {
     ${NW.menuRow()}
     <div class="btns"><button class="btn" id="goSettings">⚙ Settings</button></div>
     <h4>Today</h4>${QU.menuRow()}${typeof PHOTO !== 'undefined' && PHOTO.on !== false && GFX_OK ? `<div class="row" id="goPhoto" style="cursor:pointer"><div class="info"><div class="name">📷 AR photo</div><div class="sub">Pose your team in the real world and save or share the picture</div></div></div>` : ''}
-    ${FAC.menuRow()}
+    ${FAC.menuRow()}${RANK.menuRow()}
     <h4>Explorer</h4>${OUT.menuRow()}
     <h4>Leader badges</h4>${LEAD.menuRow()}
     <h4>Eggs</h4>${eggsButton()}
@@ -1731,7 +1732,7 @@ function showMenu() {
     <h4>About</h4><p class="note">All Unis, moves, items, lands, chests, rarities and shiny odds live in js/data.js, with notes at the top on how to add more.</p>
     <p class="note" id="ver" style="user-select:none">EPIC web build ${esc(window.EPIC_BUILD || 'dev')}</p>
     <div class="btns" style="margin-top:12px"><button class="btn danger" id="reset">Start a new game</button></div>`);
-  body.querySelector('#goSettings').onclick = showSettings; NW.wireMenu(body); QU.wireMenu(body); FAC.wireMenu(body); body.querySelector('#goPhoto')?.addEventListener('click', () => { closeSheet(); openPhoto(); });
+  body.querySelector('#goSettings').onclick = showSettings; NW.wireMenu(body); QU.wireMenu(body); FAC.wireMenu(body); RANK.wireMenu(body); body.querySelector('#goPhoto')?.addEventListener('click', () => { closeSheet(); openPhoto(); });
   body.querySelector('#goEggs').onclick = showEggs; body.querySelector('#goLook').onclick = () => OUT.openCustomize(); body.querySelector('#goEvents').onclick = () => EV.openEvents();
   AUTH.wireMenu(body);
   body.querySelector('#mGps')?.addEventListener('click', () => { setLocClosed(false); startGps(); closeSheet(); });
@@ -1741,7 +1742,7 @@ function showMenu() {
   body.querySelector('#reset').onclick = async () => {
     const ok = await modal('Start over?', 'This erases your Unis and items.', [{ label: 'Erase and restart', value: 1, cls: 'danger' }, { label: 'Cancel', value: 0 }]);
     if (!ok) return; try { localStorage.removeItem(SAVE_KEY); } catch (e) { }
-    if (DB && UID && dbReady) { try { await DB.doc(`saves/${UID}`).delete(); } catch (e) { } await FAC.reset(); }
+    if (DB && UID && dbReady) { try { await DB.doc(`saves/${UID}`).delete(); } catch (e) { } await FAC.reset(); await RANK.reset(); }
     location.reload();
   };
 }
@@ -2081,7 +2082,10 @@ async function startGame() {
   QU.init({ S: () => S, save, toast, openSheet, closeSheet, stat: (k) => OUT.statOf(k), sfx: (n) => AU.sfx(n), reward: (items, r) => AMU.resolve(items, r) });
   FAC.init({ S: () => S, save, toast, modal, openSheet, closeSheet, sfx: (n) => AU.sfx(n), idle: () => !B && !G.busy && !G.hatching && VIEW === 'map' && uiIdle(),
     db: () => (dbReady && DB && UID ? DB : null), uid: () => UID, local: () => (NET === null && onlineConfigured() ? "You're offline right now." : '') });
-  OUT.init({ S: () => S, save, toast, modal, openSheet, closeSheet, faction: () => LANDS[S.faction].colour,
+  RANK.init({ S: () => S, save, toast, modal, openSheet, closeSheet, sfx: (n) => AU.sfx(n), idle: () => !B && !G.busy && !G.hatching && VIEW === 'map' && uiIdle() && !TU.active(), inBattle: () => !!B || !!G.hatching,
+    db: () => (dbReady && DB && UID ? DB : null), uid: () => UID, local: () => (NET === null && onlineConfigured() ? "You're offline right now." : ''), blocked: SOC.blocked, stats, typesOf, cleanTypes, nameOf, pickUni: UB.pickForTrade,
+    giveXP: (u, amt) => giveXP(u, amt, async (t) => toast(t)).then(() => save()) });
+  OUT.init({ rankedText: RANK.unlockText, S: () => S, save, toast, modal, openSheet, closeSheet, faction: () => LANDS[S.faction].colour,
     idle: () => !G.busy && VIEW === 'map' && uiIdle() });
   EV.init({ S: () => S, save, toast, modal, openSheet, closeSheet, land: () => G.land, burst: (colour) => { if (GFX_OK && VIEW === 'map') VIEWS.world.burstAt(G.px, G.py, colour, 60); },
     idle: () => !G.busy && VIEW === 'map' && uiIdle(),
@@ -2571,7 +2575,7 @@ function musicTick() {
 function boot() {
   window.__epicBooted = true;
   document.addEventListener('pointerdown', () => AU.unlock(), { passive: true });   // phones only allow sound after a tap
-  setInterval(musicTick, 700); setInterval(() => { if (S) TU.tick(); }, 500); setInterval(() => { if (S) QU.tick(); }, 2000); setInterval(() => { if (S) FAC.tick(); }, 2000); setInterval(() => { if (S) RW.tick(); }, 500); setInterval(() => { if (S) NW.tick(); }, 500);
+  setInterval(musicTick, 700); setInterval(() => { if (S) TU.tick(); }, 500); setInterval(() => { if (S) QU.tick(); }, 2000); setInterval(() => { if (S) FAC.tick(); }, 2000); setInterval(() => { if (S) RANK.tick(); }, 2000); setInterval(() => { if (S) RW.tick(); }, 500); setInterval(() => { if (S) NW.tick(); }, 500);
   initGfx(); watchHud();   // keeps the map's top and bottom pieces from overlapping
   S = loadLocal();
   if (S) { $('#boot')?.remove(); startGame(); }

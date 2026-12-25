@@ -1,0 +1,70 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>EPIC ranked battles preview</title><meta name="robots" content="noindex">
+<!-- Preview of ranked battles: every screen, in light and dark mode, on three phone sizes.
+     Everything is the game's own code and words (js/ranked.js, js/ranked-data.js, js/pvp.js), run with a made-up player and a
+     made-up ladder: buttons work and you can play whole battles. Nothing is saved or sent, no sign-in, no 3D.
+     After you change js/ranked-data.js, open this page.
+     ranked.html?phone=small&show=ladder&theme=dark&points=640
+       phone   android, iphone, small     theme   light, dark (default: both)
+       show    arena, ladder, rewards, how, search (looking for someone), pick (choose a team run by the game), vs, vslive (opponent found),
+               battle, win, up (rank up), loss, soon (before the database rules are in), call (someone is looking), badges (every rank)
+               (default: the main eight)
+       points  your points before the battle (default 540)
+       land    your faction: gloom, dragon, arcane, pixel, hub -->
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>body{margin:0;padding:14px;background:#8a8694;font:15px 'Fredoka',system-ui,sans-serif}#bar{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:12px}#bar select,#bar input{font:inherit;padding:6px}
+#out{display:flex;flex-wrap:wrap;gap:14px}figure{margin:0}figcaption{font-weight:600;margin-bottom:4px}iframe{border:0;border-radius:14px;display:block;background:#444}</style></head><body>
+<div id="bar"><label>Phone <select id="phone"><option value="android">Android, 360 x 740</option><option value="iphone">iPhone, 390 x 760</option><option value="small">Small iPhone, 320 x 568</option></select></label>
+<label>Showing <select id="show"><option value="">The main eight</option><option value="arena">Arena</option><option value="ladder">Ladder</option><option value="rewards">Rewards</option><option value="how">How it works</option><option value="search">Looking for someone</option><option value="pick">Nobody online: pick a team</option><option value="vs">Versus, run by the game</option><option value="vslive">Versus, live</option><option value="battle">Battle</option><option value="win">Victory</option><option value="up">Rank up</option><option value="loss">Defeat</option><option value="soon">Before the rules are in</option><option value="call">Someone is looking</option><option value="badges">Every badge</option></select></label>
+<label>Mode <select id="theme"><option value="">Light and dark</option><option>light</option><option>dark</option></select></label> <label>Points <input id="points" type="number" min="0" max="3000" step="5" value="540" style="width:80px"></label> <label>Faction <select id="land"></select></label></div><div id="out">Loading...</div>
+<script src="js/data.js"></script>
+<script type="module">
+const $ = (i) => document.getElementById(i), q = new URLSearchParams(location.search), SIZE = { android: [360, 740], iphone: [390, 760], small: [320, 568] };
+const html = await fetch('index.html', { cache: 'no-store' }).then((r) => r.text()), v = html.match(/js\/game\.js\?v=([\w.]+)/)?.[1] || '1';
+const css = html.match(/<style>([\s\S]*?)<\/style>/)[1], map = html.match(/<script type="importmap">[\s\S]*?<\/script>/)[0], cut = (id) => html.match(new RegExp(`<div id="${id}"[^\\n]*`))[0];
+const app = html.slice(html.indexOf('<div id="app">'), html.indexOf('<div id="onboard"')).replace(/<div id="nogl"[\s\S]*?<\/div><\/div>/, '') + cut('sheet') + cut('modal');
+function phone(show, theme, [w, h], land, points) {
+  const f = document.createElement('iframe'); f.width = w; f.height = h; f.title = `${show}, ${theme}`;
+  f.srcdoc = `<!doctype html><html data-theme="${theme}"><head><base href="${location.href.replace(/[^/]*$/, '')}">${map}<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet"><style>${css}#mapHost{background:linear-gradient(${LANDS[land].colour},#2a3a2a)}</style></head><body>${app}<div id="toast" class="hidden"></div>
+${['data', 'holidays-data', 'uni-pics', 'art'].map((x) => `<script src="js/${x}.js?v=${v}"><\/script>`).join('')}<script type="module">
+const $ = (q) => document.querySelector(q), show = ${JSON.stringify(show)}, land = ${JSON.stringify(land)}, points = ${points}, L = LANDS[land];
+const [RK, PVP, RW, FAC, OUT, H, FN, UB, { RANKED }] = await Promise.all(['ranked', 'pvp', 'rewards', 'factions', 'outfits', 'hud', 'finder', 'unibox', 'ranked-data'].map((m) => import('./js/' + m + '.js?v=${v}')));
+document.documentElement.style.setProperty('--fc', L.colour); document.documentElement.style.setProperty('--vh', '${h / 100}px');
+$('#mename').textContent = 'Explorer'; $('#landname').textContent = L.name; $('#landchip').style.setProperty('--lc', L.colour); $('#modechip').textContent = 'GPS on'; $('#netchip').textContent = 'Online'; $('#hint').classList.add('hidden'); $('#autoBtn').classList.remove('hidden');
+RANKED.on = true; const SP = Object.fromEntries(ALL_UNIS.map((u) => [u.id, u])), team = ['salamandle_1', 'pixelpup_2', 'fjordfin'].filter((s) => SP[s]);
+const unis = [...team, 'boltlet', 'owlbert', 'vamplet'].filter((s) => SP[s]).map((sid, i) => ({ uid: 'u' + (i + 1), sid, lvl: 24 - i * 2, xp: 0, hp: 60, moves: SP[sid].learnset.filter(([l]) => l <= 24).map(([, m]) => m).slice(-4), shiny: i === 1, nick: '' }));
+const wk = FAC.weekNo(), day = FAC.dayNo(), S = { v: 1, name: 'Explorer', faction: land, code: 'ABC234', items: {}, unis, party: unis.map((u) => u.uid), look: {}, stats: { caught: 60 }, fac: { v: 1, day: 0, looked: 1, pts: { [land]: 480 }, t: 480, rank: { [land]: 3 } },
+  rank: { v: 1, wk, p: points, bp: points, w: 6, m: 9, tm: 31, tw: 17, peak: 1, looked: 1, streak: 2, hist: [{ n: 'Luna', res: 'win', d: 33, live: 1, rated: 1, at: 1 }, { n: 'Tilde', res: 'win', d: 24, rated: 1, at: 1 }, { n: 'Rex', res: 'loss', d: -10, live: 1, rated: 1, at: 1 }] } };
+/* a tiny database in memory: the ladder below, and whatever you do on this page */
+const others = [['Luna', 'arcane', 1240, 14, 19], ['Kai', 'dragon', 905, 12, 20], ['Rex', 'gloom', 640, 9, 16], ['Mira', 'pixel', 610, 8, 13], ['Theo', 'hub', 420, 6, 11], ['Juno', 'gloom', 260, 4, 9], ['Sam', 'dragon', 75, 2, 6]];
+const docs = {}, subs = [], T = () => Date.now(), clean = (o) => JSON.parse(JSON.stringify(o)), snap = (p) => ({ id: p.split('/').pop(), exists: !!docs[p], data: () => clean(docs[p]), metadata: { fromCache: false } });
+const run = (path, o = {}) => { let l = Object.keys(docs).filter((p) => p.startsWith(path + '/')).map(snap); for (const [f, op, v] of o.where || []) l = l.filter((d) => { const x = d.data()[f]; return op === '>=' ? x >= v : op === '<' ? x < v : op === 'array-contains' ? (x || []).includes(v) : x === v; }); const by = o.orderBy?.[0]; if (by) l.sort((a, b) => (b.data()[by[0]] - a.data()[by[0]]) * (by[1] === 'desc' ? 1 : -1)); return { docs: l.slice(0, o.limit || 99), metadata: { fromCache: false } }; };
+const put = (p, d) => { if (d === undefined) delete docs[p]; else docs[p] = clean(d); setTimeout(() => subs.forEach((f) => f()), 0); }, no = () => { if (show === 'soon') throw { code: 'permission-denied' }; };
+const db = { now: T, newId: () => 'b' + Math.random().toString(36).slice(2), doc: (p) => ({ get: async () => (no(), snap(p)), set: async (d) => (no(), put(p, d)), update: async (d) => (no(), put(p, { ...docs[p], ...d })), delete: async () => put(p) }), q: (path, o) => ({ get: async () => (no(), run(path, o)), onSnapshot: (f) => { const g = () => f(run(path, o)); subs.push(g); setTimeout(g, 0); return () => subs.splice(subs.indexOf(g), 1); } }) };
+let toastT; const toast = (t) => { const e = $('#toast'); e.textContent = t; e.classList.remove('hidden'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.add('hidden'), 2600); };
+const stats = (u) => { const b = SP[u.sid].base, v = (x, a) => Math.floor(x * 2 * u.lvl / 100) + a; return { hp: v(b.hp, u.lvl + 10), atk: v(b.atk, 5), def: v(b.def, 5), spd: v(b.spd, 5) }; }, typesOf = (u) => u.types || SP[u.sid].types;
+let free = false; const ctx = { S: () => S, SPECIES: SP, save() {}, toast, sfx() {}, idle: () => free, stats, typesOf, cleanTypes: (t) => t, nameOf: (u) => u.nick || SP[u.sid].name, nameHtml: (u) => u.nick || SP[u.sid].name, byUid: (id) => unis.find((u) => u.uid === id), typeTags: () => '', rarityTag: () => '', faction: () => L.colour, db: () => db, uid: () => 'me', inBattle: () => false, canShowBattle: () => true, blocked: () => false, power: () => 0, giveXP() {}, TUNING, setSheetCancel() {}, setSheetRefresh() {},
+  modal: (t, x, b) => new Promise((res) => { $('#modalBox').innerHTML = '<h3>' + t + '</h3><p>' + (x || '') + '</p><div class="btns">' + b.map((y, i) => '<button class="btn ' + (y.cls || '') + '" data-i="' + i + '">' + y.label + '</button>').join('') + '</div>'; $('#modal').classList.remove('hidden'); $('#modalBox').querySelectorAll('.btn').forEach((e) => e.onclick = () => { $('#modal').classList.add('hidden'); res(b[+e.dataset.i].value); }); }),
+  openSheet(t, h) { $('#sheetTitle').textContent = t; $('#sheetBody').innerHTML = h; $('#sheetBody').scrollTop = 0; $('#sheet').classList.remove('hidden'); return $('#sheetBody'); }, closeSheet() { $('#sheet').classList.add('hidden'); } };
+OUT.repairOutfit(S); $('#sheetClose').onclick = ctx.closeSheet; RW.init({ ...ctx, outfits: { item: OUT.item, grant: OUT.grant, wear: OUT.wear, iconHtml: OUT.iconHtml, rarity: OUT.rarityOf } }); OUT.init({ ...ctx, rankedText: RK.unlockText }); try { UB.init({ ...ctx, EVO: {} }); } catch (e) { console.warn(e); }
+PVP.init({ db: () => db, uid: () => 'me', X: ctx, name: () => 'Player', award() {}, perks: () => ({}), soc: () => (S.social = S.social || {}), refresh() {}, toast });
+RK.init({ ...ctx, pickUni: UB.pickForTrade }); FAC.init({ ...ctx, db: () => null }); H.watchHud(); FAC.dock(true); RK.dock();
+others.forEach(([n, f, p, w, m], i) => { const t = RK._test.crewFoe({ ...RANKED.crew[i % RANKED.crew.length], land: f }); docs['ranked/p' + i] = { n, f, look: OUT.avatarLook?.(i) || RANKED.crew[(i + 3) % RANKED.crew.length].look, ta: t.ta, va: RK.version(), wk: wk * 1e5 + p, wp: (wk - 1) * 1e5 + Math.max(0, p - 90 + i * 37), w, m, dk: day * 100 + 2, vs: {}, o: null, at: T() }; if (docs['ranked/p' + i].look) docs['ranked/p' + i].look = { ...OUTFITS.defaultLook, ...docs['ranked/p' + i].look }; });
+if (show !== 'soon') docs['ranked/me'] = { n: 'Explorer', f: land, look: null, ta: [], va: 'x', wk: wk * 1e5 + points, wp: (wk - 1) * 1e5 + points + 70, w: 6, m: 9, dk: day * 100 + 4, vs: { p2: 1 }, o: null, at: T() };
+PVP.sync({}); await RK.connect(); setInterval(RK.tick, 2000);
+const K = RK._test, foe = { id: 'p2', n: 'Rex', f: 'gloom', look: docs['ranked/p2'].look, p: 640 }, runOf = (live) => ({ rated: true, k: live ? 'l' : 's', gain: live ? 36 : 28, lose: 10, p0: points });
+const res = (o) => { S.rank.wait = null; RK.result({ id: 'x', foe, live: true, rated: true, before: points, after: points, bpBefore: points, xp: 0, streak: 1, ...o }); };
+if (['arena', 'ladder', 'rewards', 'how'].includes(show)) { RK.open(show); } if (show === 'soon') { S.rank.p = 0; S.rank.tm = S.rank.m = S.rank.w = S.rank.streak = S.rank.peak = 0; S.rank.hist = []; RK.open('arena'); }
+if (show === 'search') RK.search(); if (show === 'pick') { RANKED.search.liveFirst = 0; RK.search(); } if (show === 'vs' || show === 'vslive') { K.versus(foe, runOf(show === 'vslive'), () => {}); clearTimeout(K.OV.timer); }
+if (show === 'battle') { await K.startSaved({ ...foe, ta: docs['ranked/p2'].ta }); clearTimeout(K.OV.timer); $('#rkOv').click(); }
+if (show === 'win') res({ res: 'win', after: points + 33, xp: 120, first: true, streak: 3 }); if (show === 'up') { const t = RANKED.tiers.find((x) => x.at > points) || RANKED.tiers.at(-1); res({ res: 'win', before: t.at - 12, bpBefore: t.at - 12, after: t.at + 16, xp: 120, streak: 4 }); } if (show === 'loss') res({ res: 'loss', after: Math.max(RANKED.tiers[RK.tierIx(points)].at, points - RANKED.tiers[RK.tierIx(points)].loss), xp: 60, why: 'timeout' });
+if (show === 'call') { free = true; docs['rankq/p3'] = { n: 'Mira', f: 'pixel', p: 610, at: T() }; RK.tick(); setTimeout(RK.tick, 300); }
+if (show === 'badges') { ctx.openSheet('Every badge', '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px 6px;text-align:center;font-size:13px">' + RANKED.tiers.flatMap((t, i) => (RANKED.tiers[i + 1] ? [0, 100, 200] : [0]).map((a) => '<div style="display:grid;justify-items:center">' + RK.badge(t.at + a, 84) + '<b>' + RK.rankName(t.at + a) + '</b>' + (t.at + a) + '</div>')).join('') + '</div>'); RK.menuRow(); }
+<\/script></body></html>`; return f;
+}
+for (const l of LAND_ORDER) $('land').append(new Option(LANDS[l].faction, l)); $('land').value = 'arcane'; for (const k of ['phone', 'show', 'theme', 'land', 'points']) { if (q.get(k)) $(k).value = q.get(k); $(k).onchange = draw; }
+function draw() {
+  const shows = $('show').value ? [$('show').value] : ['arena', 'pick', 'vslive', 'battle', 'up', 'ladder', 'rewards', 'call'], themes = $('theme').value ? [$('theme').value] : ['light', 'dark']; $('out').textContent = '';
+  for (const t of themes) for (const s of shows) { const g = document.createElement('figure'); g.innerHTML = `<figcaption>${[...$('show').options].find((o) => o.value === s)?.text}, ${t}</figcaption>`; g.append(phone(s, t, SIZE[$('phone').value], $('land').value, Math.max(0, +$('points').value || 0))); $('out').append(g); }
+}
+draw();
+</script></body></html>

@@ -141,6 +141,7 @@ function seenText(p) {
 const otherOf = (p) => (p.users[0] === UID ? p.users[1] : p.users[0]);
 const pairOf = (fid) => F.pairs[pairId(UID, fid)];
 const isBlocked = (fid) => F.blocks.includes(fid);
+export const blocked = isBlocked;   // js/ranked.js never matches you with someone you blocked
 const friendsList = () => Object.values(F.pairs).filter((p) => p.st === 'friends').map(otherOf).filter((f) => !isBlocked(f));
 const incoming = () => Object.values(F.pairs).filter((p) => p.st === 'pending' && p.by !== UID).map(otherOf).filter((f) => !isBlocked(f));
 const outgoing = () => Object.values(F.pairs).filter((p) => p.st === 'pending' && p.by === UID).map(otherOf);

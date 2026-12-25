@@ -59,6 +59,7 @@ Copy a line in `OUTFITS.items` and change it:
   * `{ chest: "gloom", weight: 3 }` — rare find in that land's chests
     (`"any"` = every land). `weight` is relative to the other finds of the same land.
   * `{ faction: "gloom", rank: 4 }` — unlocked by that faction's players at that rank;
+  * `{ ranked: "gold" }`, `{ rankedWins: 25 }`, `{ ladder: 1 }` — earned in ranked battles: reaching a rank, winning that many, finishing a week first (docs/RANKED.md);
     `{ champion: "gloom" }` — for players of the week's best faction (docs/FACTIONS.md).
 
 Reload the page — done. A new item shows a drawn icon until you render icons

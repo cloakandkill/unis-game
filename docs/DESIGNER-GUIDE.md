@@ -27,6 +27,7 @@ Most changes are edits to **`js/data.js`**. It's a plain list of tables; each ha
 | What releasing a Uni gives back | `UNIBOX.release` |
 | Turn-order messages and the FIRST tag in battles; the "can evolve" prompt after battles | `UNIBOX.turnOrder`, `UNIBOX.evolvePrompt` |
 | Faction points, missions, ranks, best faction and leaderboards | `js/factions-data.js` (docs/FACTIONS.md), then `node tools/check_factions.mjs` |
+| Ranked battles: ranks, points, the weekly reset, matching, prizes, the arena crew, every word | `js/ranked-data.js` (docs/RANKED.md), then `node tools/check_ranked.mjs`; preview page `ranked.html` |
 | Add clothing or a challenge | `OUTFITS` and `CHALLENGES` (docs/OUTFITS.md) |
 | Check that a new outfit piece or Uni looks right | open `outfits.html` or `viewer.html`, and run `node tools/check_models.mjs` (docs/OUTFITS.md, docs/MODELS.md) |
 | Move a landmark on the map | `LANDMARK_MODELS` (docs/LANDMARKS.md) |
@@ -197,6 +198,10 @@ A round ⚔ button sits on the map's bottom right, above any card at the bottom.
 - Finished quests, missions, ranks, best faction prizes, event tasks and outfit challenges wait until the player claims them. Words, icons, timing, colours and sounds: `js/rewards-data.js`. Full guide, with how to make something new claimable: `docs/REWARDS.md`.
 - **Preview: open `rewards.html`** next to the game: the notification, the menus and the splash, light and dark, on three phone sizes, with working buttons.
 - To pay one kind straight away again, set `auto: true` on its line in `sources`.
+
+## Ranked battles
+- Menu > Ranked battles, Social > Battle & Trade, or the Ranked button on the map. Every rank, point, prize, time and word is in `js/ranked-data.js`; code: `js/ranked.js`, `js/ranked-ai.js`. Full guide: `docs/RANKED.md`.
+- **Preview: open `ranked.html`** next to the game: every screen, light and dark, on three phone sizes. You can play whole battles there.
 
 ## Item rarity
 - Every item has a rarity, shown as a badge in its rarity's colour with a symbol and a word: ● Common, ◆ Uncommon, ★ Rare, ✦ Epic, ♛ Legendary. It shows in the Bag (each group sorted common first), in the catch screen's coin list (symbol only, for coins without a land) and in the list of what a chest gave you.

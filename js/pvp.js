@@ -16,6 +16,8 @@
        and the two histories, so they agree on every hit. A reveal that
        doesn't match its commit, or a team that breaks data.js rules,
        ends the battle with no result.
+   Ranked battles (js/ranked.js) use this same screen and engine. A doc with rk: true is a ranked one, and one
+   with loc: true is played on this phone alone against a team run by the game. RK holds ranked.js's hooks.
    Everything a battle needs from data.js: UNIS, MOVES, TYPE_CHART, ITEMS
    (scrolls), SOCIAL.battle.
    ===================================================================== */
@@ -210,7 +212,7 @@ export const randHex = (n = 16) => [...crypto.getRandomValues(new Uint8Array(n))
 
 /* =============================== the online part =============================== */
 let H = null;   // hub from social.js: { db(), uid(), X, card(fid), name(fid), award(fid, action), perks(fid), soc(), refresh(), toast }
-const P = { docs: {}, keep: {}, L: {}, showing: null, min: false, timer: null, queue: Promise.resolve(), say: null, notified: {} };
+const P = { docs: {}, local: {}, keep: {}, L: {}, showing: null, min: false, timer: null, queue: Promise.resolve(), say: null, notified: {} };
 const store = {   // reload-safe secrets: my seed, my turn choice + salt, the other player's commits
   key: (id) => `epic-pvp-${H?.uid?.() || ''}-${id}`,
   get(id) { try { return JSON.parse(localStorage.getItem(store.key(id)) || '{}'); } catch (e) { return {}; } },
@@ -218,19 +220,23 @@ const store = {   // reload-safe secrets: my seed, my turn choice + salt, the ot
   del(id) { try { localStorage.removeItem(store.key(id)); } catch (e) { } },
 };
 export function init(hub) { H = hub; injectCss(); }
-const R = () => rulesFrom(H.X.stats, H.X.typesOf);
-const mySide = (d) => (d.a === H.uid() ? 'a' : 'b');
-const foeUid = (d) => (d.a === H.uid() ? d.b : d.a);
+let RK = null; export const setRanked = (hooks) => { RK = hooks; };
+const R = (d) => (d?.rk && RK ? RK.rules() : rulesFrom(H.X.stats, H.X.typesOf));   // ranked: every Uni at the same level, strength evened out
+const mySide = (d) => (d.loc || d.a === H.uid() ? 'a' : 'b');
+const foeUid = (d) => (mySide(d) === 'a' ? d.b : d.a);
+const foeName = (d) => (d.nm || H.name(foeUid(d)));
+const versionFor = (d) => (d.rk && RK ? RK.version() : dataVersion()), checkFor = (d, t) => (d.rk && RK ? RK.checkTeam(t) : checkTeam(t, H.X.cleanTypes));
+const turnSecs = (d) => (d.rk && RK ? RK.turnSeconds() : BD().turnSeconds), clock = (d) => (d.rk && RK ? RK.now() : Date.now());
 const ref = (id) => H.db().doc('battles/' + id);
 const upd = (id, o) => ref(id).update({ ...o, at: H.db().now() });
-export const activeId = () => Object.entries(P.docs).find(([, d]) => d.st === 'on')?.[0] || null;
+export const activeId = () => Object.entries({ ...P.docs, ...P.local }).find(([, d]) => d.st === 'on')?.[0] || null;
 export const isActive = () => !!activeId();
 export const showing = () => !!P.showing && !P.min;
 /* things that need you, for the Social badge */
 export function needsMe() {
   let n = 0; const me = H?.uid?.();
   for (const [id, d] of Object.entries(P.docs)) {
-    if (d.st === 'invite' && d.b === me && !expired(d)) n++;
+    if (d.st === 'invite' && d.b === me && !d.rk && !expired(d)) n++;
     if (d.st === 'on' && P.L[id]?.myTurn) n++;
   }
   return n;
@@ -240,12 +246,14 @@ const L = (id) => P.L[id] || (P.L[id] = { resolved: 0, shown: 0, busy: {}, myTur
 const once = async (id, key, fn) => { const l = L(id); if (l.busy[key]) return; l.busy[key] = true; try { await fn(); } catch (e) { console.warn('[pvp]', key, e?.code || e); l.busy[key] = false; } };
 
 /* every snapshot of my battles lands here */
-const docOf = (id) => P.docs[id] || P.keep[id];   // a finished battle can be deleted while its result is still on screen
+const docOf = (id) => P.local[id] || P.docs[id] || P.keep[id];   // a finished battle can be deleted while its result is still on screen
 export function sync(docs) {
-  P.docs = docs; Object.assign(P.keep, docs);
+  P.docs = docs; P.synced = true; Object.assign(P.keep, docs);
   for (const [id, d] of Object.entries(docs)) {
     try {
-      if (d.st === 'invite') {
+      if (d.rk && !RK) continue;
+      if (d.rk && d.st === 'invite') RK.invite(id, d);
+      else if (d.st === 'invite') {
         if (d.b === H.uid() && !P.notified[id] && !expired(d)) { P.notified[id] = 1; H.toast(`${H.name(d.a)} challenged you to a battle!`); }
         if (d.a === H.uid() && Date.now() - (d.at || 0) > (BD().inviteMinutes + 5) * 60000) once(id, 'exp', () => upd(id, { st: 'no', why: 'stale' }));   // nobody answered: tidy up
       }
@@ -262,8 +270,9 @@ async function handleOn(id, d) {
   const side = mySide(d), foe = other(side), l = L(id), sec = store.get(id);
   // 1) teams and versions (checked once)
   if (!l.checked) {
-    const why = d.va !== d.vb ? 'version' : checkTeam(d.ta, H.X.cleanTypes) || checkTeam(d.tb, H.X.cleanTypes);
-    if (why) return once(id, 'bad', () => upd(id, { st: 'done', win: '', why: 'mismatch' }).then(() => H.toast(why === 'version' ? 'You and your friend have different game versions: both reload the page.' : "That battle couldn't be checked, so it ended with no result.", 4000)));
+    if (d.rk && clock(d) - (d.at || 0) > 26 * 36e5) return once(id, 'old', () => upd(id, { st: 'no', why: 'stale' }));   // nobody touched it for a day
+    const why = d.va !== d.vb ? 'version' : checkFor(d, d.ta) || checkFor(d, d.tb);
+    if (why) return once(id, 'bad', () => upd(id, { st: 'done', win: '', why: 'mismatch' }).then(() => H.toast(why === 'version' ? `You and ${d.rk ? 'your opponent' : 'your friend'} have different game versions: both reload the page.` : "That battle couldn't be checked, so it ended with no result.", 4000)));
     l.checked = true;
   }
   // 2) the seed: the challenger reveals its half, both check it against the hash sent with the invite
@@ -284,16 +293,16 @@ async function handleOn(id, d) {
   const k = foeH.length;
   if (k && l.foeC[k] && !l.verified[k] && d['r' + foe]) {
     const h = await sha(`${id}|${k}|${foeH[k - 1]}|${d['r' + foe]}`);
-    if (h !== l.foeC[k]) return once(id, 'mis', () => upd(id, { st: 'done', win: '', why: 'mismatch' }).then(() => H.toast("Your friend's move didn't match what they locked in, so the battle ended with no result.", 4000)));
+    if (h !== l.foeC[k]) return once(id, 'mis', () => upd(id, { st: 'done', win: '', why: 'mismatch' }).then(() => H.toast(`${foeName(d)}'s move didn't match what they locked in, so the battle ended with no result.`, 4000)));
     l.verified[k] = true;
   }
   // 4) replay to the latest turn both revealed
   const resolved = Math.min(myH.length, foeH.length);
   if (l.seed && (resolved > l.resolved || !l.state)) {
-    const { st, log } = replay(d.ta, d.tb, d.ha || [], d.hb || [], l.seed, R());
+    const { st, log } = replay(d.ta, d.tb, d.ha || [], d.hb || [], l.seed, R(d));
     l.state = st; l.log = log; l.resolved = resolved;
   }
-  if (!l.state) l.state = newState(d.ta, d.tb, R());
+  if (!l.state) l.state = newState(d.ta, d.tb, R(d));
   const st = l.state;
   if (!l.seed) { l.myTurn = false; if (P.showing === id) render(); return; }   // wait for the shared seed
   if (st.over) { l.myTurn = false; return once(id, 'ko', () => upd(id, { st: 'done', win: st.winner ? d[st.winner] : '', why: 'ko' })); }
@@ -309,6 +318,7 @@ async function handleOn(id, d) {
     if (pend?.n === n) once(id, 'r' + n, () => upd(id, { ['h' + side]: [...myH, pend.c], ['r' + side]: pend.salt }));
     else once(id, 'lost' + n, () => upd(id, { st: 'done', win: d[foe], why: 'forfeit' }).then(() => H.toast('Your move for that battle was made on another phone, so it was called off.')));
   }
+  if (d.rk) { if (!RK.on(id, d)) return; }   // ranked.js shows "Opponent found" first, then opens it
   // first time we see it running: show it (unless the player is busy elsewhere)
   if (!P.showing && !P.seenOn?.[id]) { P.seenOn = { ...(P.seenOn || {}), [id]: 1 }; if (H.X.canShowBattle()) openView(id); else H.toast(`Battle with ${H.name(foeUid(d))} is ready: open Social to play.`); }
   if (P.showing === id) render();
@@ -329,24 +339,38 @@ function handleEnd(id, d) {
     so.pvpDone[id] = 1;
     const fid = foeUid(d), who = H.name(fid);
     let res = 'none';
-    if (d.st === 'no') { if (d.why === 'declined' && d.a === H.uid()) H.toast(`${who} can't battle right now.`); }
+    if (d.rk) l.rkRes = resultOf(id, d);
+    else if (d.st === 'no') { if (d.why === 'declined' && d.a === H.uid()) H.toast(`${who} can't battle right now.`); }
     else {
       if (d.why === 'forfeit' || d.why === 'timeout') res = d.win === H.uid() ? 'win' : 'loss';
       else if (d.why === 'ko') {
         // trust only what this phone worked out
         if (l.state?.over) res = l.state.winner === side ? 'win' : l.state.winner ? 'loss' : 'draw';
-        else if (l.seed) { const { st } = replay(d.ta, d.tb, d.ha || [], d.hb || [], l.seed, R()); res = st.over ? (st.winner === side ? 'win' : st.winner ? 'loss' : 'draw') : 'none'; }
+        else if (l.seed) { const { st } = replay(d.ta, d.tb, d.ha || [], d.hb || [], l.seed, R(d)); res = st.over ? (st.winner === side ? 'win' : st.winner ? 'loss' : 'draw') : 'none'; }
       }
       reward(id, d, res);
     }
     trimDone(so);
     H.X.save(); H.refresh();
   }
+  if (d.rk) {   // ranked: my phone only agrees (g) with a result it worked out too, and only once my points are safe
+    const res = l.rkRes = l.rkRes || resultOf(id, d);
+    if (d.why === 'ko' && d.win && res !== 'none' && !d['g' + side] && d.win !== (res === 'win' ? H.uid() : res === 'loss' ? foeUid(d) : '')) return once(id, 'dis', () => upd(id, { win: '', why: 'mismatch' }));
+    if (!RK.ended(id, d, d.why === 'mismatch' ? 'none' : res)) { if (P.showing === id) render(); return; }
+  }
   if (!d['g' + side]) once(id, 'g', () => upd(id, { ['g' + side]: true }));
   // the challenger clears a battle once both games recorded it (or once a refused invite is seen)
-  else if (side === 'a' && (d.st === 'no' || d.gb)) once(id, 'del', () => ref(id).delete().then(() => store.del(id)));
+  else if (side === 'a' && (d.rk && d.tb ? d.gb || clock(d) - (d.at || 0) > 48 * 36e5 : d.st === 'no' || d.gb)) once(id, 'del', () => ref(id).delete().then(() => store.del(id)));
   if (side === 'b' && d.st === 'done' && d.gb) store.del(id);
   if (P.showing === id) render();
+}
+/* what this phone says about a finished ranked battle: 'win', 'loss', 'draw' or 'none' */
+function resultOf(id, d) {
+  const l = L(id), side = mySide(d); if (d.st === 'no' || d.why === 'mismatch') return 'none';
+  if (d.why === 'forfeit' || d.why === 'timeout') return d.win === (d.loc ? d.a : H.uid()) ? 'win' : 'loss';
+  const st = l.state?.over ? l.state : l.seed ? replay(d.ta, d.tb, d.ha || [], d.hb || [], l.seed, R(d)).st : null;
+  if (st) return st.over ? (st.winner === side ? 'win' : st.winner ? 'loss' : 'draw') : 'none';
+  return !d.win ? 'draw' : d.win === H.uid() ? 'none' : 'loss';   // the seed is gone (another phone): only believe a loss
 }
 function trimDone(so) { const ks = Object.keys(so.pvpDone); if (ks.length > 80) ks.slice(0, ks.length - 80).forEach((k) => delete so.pvpDone[k]); }
 function reward(id, d, res) {
@@ -407,25 +431,50 @@ export async function accept(id) {
   try { await upd(id, { st: 'on', kb: randHex(16), tb: team.map(snapFor), vb: dataVersion() }); }
   catch (e) { console.warn('[pvp] accept', e?.code); H.toast("Couldn't join that battle (it may have run out)"); }
 }
+/* ---------- ranked battles (js/ranked.js) ---------- */
+export async function rankedInvite(fid, ta, uids, extra) {   // an online opponent found by the search: they accept by themselves
+  const db = H.db(), id = db.newId('battles'), seed = randHex(16); store.set(id, { seed, team: uids });
+  try { await db.doc('battles/' + id).set({ a: H.uid(), b: fid, users: [H.uid(), fid], st: 'invite', at: db.now(), ka: await sha(seed), ta, va: RK.version(), rk: true, ...extra }); return id; }
+  catch (e) { store.del(id); throw e; }
+}
+export async function rankedAccept(id, tb, uids, extra) { store.set(id, { team: uids }); await upd(id, { st: 'on', kb: randHex(16), tb, vb: RK.version(), ...extra }); }
+/* a battle on this phone alone. d: { a, b, ta, tb, ha, hb, seed, nm, st: 'on', rk: true, loc: true, points, land } (ranked.js keeps it in the save) */
+export function openLocal(id, d) { P.local = { [id]: d }; delete P.L[id]; localStep(id); openView(id); }
+export const onScreen = (id) => P.showing === id;
+export const recheck = () => sync(P.docs);
+export const gone = (id) => !!P.synced && !P.docs[id];
+export const dropLocal = (id) => { if (P.showing === id) closeView(); delete P.local[id]; delete P.L[id]; updateChip(); };
+function localStep(id) {
+  const d = P.local[id], l = L(id); l.seed = d.seed; l.checked = true;
+  for (;;) {
+    const { st, log } = replay(d.ta, d.tb, d.ha, d.hb, d.seed, R(d)); l.state = st; l.log = log; l.resolved = d.ha.length;
+    if (st.over || st.need.a !== 'wait') break;
+    d.hb.push(RK.pick(d, st)); d.ha.push('w');                    // my Uni still stands: only the opponent sends in the next one
+  }
+  l.myTurn = !l.state.over && d.st === 'on';
+  if (l.state.over && d.st === 'on') { d.st = 'done'; d.why = 'ko'; d.win = l.state.winner ? d[l.state.winner] : ''; }
+}
+function localPick(id, c) { const d = P.local[id], ai = RK.pick(d, L(id).state); d.ha.push(c); d.hb.push(ai); localStep(id); RK.saved(id, d); if (d.st === 'done') RK.ended(id, d, resultOf(id, d)); render(); }   // the game chooses without seeing my choice
 export const decline = (id) => upd(id, { st: 'no', why: 'declined' }).catch(() => H.toast("Couldn't answer right now"));
 export const cancel = (id) => upd(id, { st: 'no', why: 'cancelled' }).catch(() => H.toast("Couldn't cancel right now"));
 export function forfeit(id) {
   const d = P.docs[id]; if (!d) return;
-  return H.X.modal('Give up this battle?', `${H.name(foeUid(d))} wins.`, [{ label: 'Give up', value: 1, cls: 'danger' }, { label: 'Keep fighting', value: 0 }])
+  return H.X.modal(d.rk ? RK.giveUp()[0] : 'Give up this battle?', d.rk ? RK.giveUp()[1] : `${H.name(foeUid(d))} wins.`, [{ label: 'Give up', value: 1, cls: 'danger' }, { label: 'Keep fighting', value: 0 }])
+    .then((ok) => { if (!ok || !d.loc) return ok; d.st = 'done'; d.why = 'forfeit'; d.win = d.b; L(id).myTurn = false; RK.ended(id, d, 'loss'); render(); })
     .then((ok) => ok && upd(id, { st: 'done', win: d[other(mySide(d))], why: 'forfeit' }).catch(() => H.toast("Couldn't do that right now")));
 }
-const canClaim = (d) => { const s = mySide(d), f = other(s); return Date.now() - (d.at || 0) > BD().turnSeconds * 1000 + 2000 && ((d['c' + s]?.n || 0) > (d['c' + f]?.n || 0) || (d['h' + s] || []).length > (d['h' + f] || []).length); };
+const canClaim = (d) => { const s = mySide(d), f = other(s); return clock(d) - (d.at || 0) > turnSecs(d) * 1000 + 2000 && ((d['c' + s]?.n || 0) > (d['c' + f]?.n || 0) || (d['h' + s] || []).length > (d['h' + f] || []).length); };
 function claim(id) { upd(id, { st: 'done', win: H.uid(), why: 'timeout' }).catch((e) => H.toast(e?.code === 'permission-denied' ? 'Not yet: they still have time' : "Couldn't do that right now")); }
 
 /* ---------- the list in Social > Battle & Trade ---------- */
 const agoText = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
 export function panelHtml() {
   const me = H.uid(), so = H.soc(), docs = Object.entries(P.docs);
-  const inv = docs.filter(([, d]) => d.st === 'invite' && d.b === me && !expired(d));
-  const mine = docs.filter(([, d]) => d.st === 'invite' && d.a === me);
+  const inv = docs.filter(([, d]) => d.st === 'invite' && d.b === me && !d.rk && !expired(d));
+  const mine = docs.filter(([, d]) => d.st === 'invite' && d.a === me && !d.rk);
   const on = docs.filter(([, d]) => d.st === 'on');
   const row = (fid, inner, btns) => `<div class="row socRow">${H.portrait(fid, 48)}<div class="info"><div class="name">${esc(H.name(fid))}</div><div class="sub">${inner}</div></div><div class="socActs">${btns}</div></div>`;
-  let h = '';
+  let h = RK?.panelRow?.() || '';
   if (on.length) h += `<h4>Battling now</h4>` + on.map(([id, d]) => row(foeUid(d), P.L[id]?.myTurn ? '<b class="socHot">Your move!</b>' : 'Waiting for their move', `<button class="btn gold" data-pv-open="${esc(id)}">Open</button>`)).join('');
   if (inv.length) h += `<h4>Challenges for you</h4>` + inv.map(([id, d]) => row(d.a, `Team of ${d.ta.length} · best Lv ${Math.max(...d.ta.map((u) => u.lvl))}`, `<button class="btn gold" data-pv-acc="${esc(id)}">Battle!</button><button class="btn" data-pv-dec="${esc(id)}">Not now</button>`)).join('');
   if (mine.length) h += `<h4>Your challenges</h4>` + mine.map(([id, d]) => row(d.b, expired(d) ? 'No answer in time' : `Sent ${agoText(d.at)}`, `<button class="btn" data-pv-can="${esc(id)}">${expired(d) ? 'Clear' : 'Cancel'}</button>`)).join('');
@@ -436,6 +485,7 @@ export function panelHtml() {
 export function wirePanel(root) {
   const on = (sel, f) => root.querySelectorAll(sel).forEach((b) => b.onclick = () => f(Object.values(b.dataset)[0]));
   on('[data-pv-open]', (id) => { H.X.closeSheet(); openView(id); });
+  on('[data-pv-ranked]', () => RK?.open());
   on('[data-pv-acc]', (id) => accept(id));
   on('[data-pv-dec]', (id) => decline(id));
   on('[data-pv-can]', (id) => { const d = P.docs[id]; if (d && expired(d)) ref(id).update({ st: 'no', why: 'cancelled', at: H.db().now() }).catch(() => ref(id).delete().catch(() => {})); else cancel(id); });
@@ -461,7 +511,7 @@ function updateChip() {
   const id = activeId(); const need = id && P.L[id]?.myTurn;
   if (!id || (P.showing === id && !P.min)) { chip?.remove(); return; }
   if (!chip) { chip = document.createElement('button'); chip.id = 'pvChip'; chip.className = 'chip'; document.body.appendChild(chip); }
-  chip.textContent = need ? `Battle vs ${H.name(foeUid(docOf(id)))}: your move!` : `Battle vs ${H.name(foeUid(docOf(id)))}`;
+  chip.textContent = need ? `Battle vs ${foeName(docOf(id))}: your move!` : `Battle vs ${foeName(docOf(id))}`;
   chip.classList.toggle('hot', !!need);
   chip.onclick = () => openView(id);
 }
@@ -476,39 +526,47 @@ export function openView(id) {
   clearInterval(P.timer); P.timer = setInterval(tick, 1000);
   updateChip(); render();
 }
+export function closeBattle(id) { if (P.showing === id) closeView(); }
 function closeView() { if (el) el.classList.add('hidden'); P.showing = null; clearInterval(P.timer); updateChip(); H.refresh(); }
-function tick() { const id = P.showing; const d = docOf(id); if (!d || d.st !== 'on') return; drawTimer(d); }
+function tick() {
+  const id = P.showing; const d = docOf(id); if (!d || d.st !== 'on') return; drawTimer(d);
+  if (d.rk && !d.loc) {   // ranked keeps going by itself: out of time, the game picks for you; when the other player is gone, you win
+    if (canClaim(d)) once(id, 'claim' + L(id).resolved, () => upd(id, { st: 'done', win: H.uid(), why: 'timeout' }));
+    else if (L(id).myTurn && !L(id).playing && clock(d) - (d.at || 0) > (turnSecs(d) - 4) * 1000) { const n = L(id).resolved + 1, c = RK.pick(d, L(id).state, mySide(d)); L(id).myTurn = false; once(id, 'c' + n, () => commitChoice(id, n, c)).then(() => render()); }
+  }
+}
 
 /* a picture of each side at a given point (view = shown state, not necessarily the latest) */
 function viewState(id) {
   const l = L(id), d = docOf(id);
-  if (!l.view) { l.view = l.seed ? replay(d.ta, d.tb, (d.ha || []).slice(0, l.shown), (d.hb || []).slice(0, l.shown), l.seed, R()).st : newState(d.ta, d.tb, R()); }
+  if (!l.view) { l.view = l.seed ? replay(d.ta, d.tb, (d.ha || []).slice(0, l.shown), (d.hb || []).slice(0, l.shown), l.seed, R(d)).st : newState(d.ta, d.tb, R(d)); }
   return l.view;
 }
 const uName = (u) => u.nick || SPECIES()[u.sid]?.name || '?';
 const uPower = (u) => H?.X?.power ? H.X.power(u) : 0;   // Uni Power (view only: never part of the battle maths)
-function infoBox(u, mine, sd) {   // js/battle-boxes.js
+function infoBox(u, mine, sd, d) {   // js/battle-boxes.js
   const dots = sd.team.map((x, i) => `<i class="pvDot ${x.hp > 0 ? '' : 'out'} ${i === sd.act ? 'on' : ''}"></i>`).join('');
-  return boxHtml({ name: esc(uName(u)) + (u.shiny ? ART.shinyBadge(14) : ''), lvl: u.lvl, types: R().typesOf(u), chip: STA.chip(u), power: uPower(u), hp: u.hp, max: u.max, mine, extra: `<div class="pvDots">${dots}</div>` });
+  return boxHtml({ name: esc(uName(u)) + (u.shiny ? ART.shinyBadge(14) : ''), lvl: u.lvl, types: R(d).typesOf(u), chip: STA.chip(u), power: d.rk ? 0 : uPower(u), hp: u.hp, max: u.max, mine, extra: `<div class="pvDots">${dots}</div>` });
 }
 function drawSides(id, vs) {
   const d = docOf(id), s = mySide(d), f = other(s);
   const me = cur(vs, s), foe = cur(vs, f);
-  $('#pvFoeBox', el).innerHTML = infoBox(foe, false, vs[f]); $('#pvMeBox', el).innerHTML = infoBox(me, true, vs[s]);
-  $('#pvInfo', el).innerHTML = infoLine({ types: R().typesOf(foe) });
+  $('#pvFoeBox', el).innerHTML = infoBox(foe, false, vs[f], d); $('#pvMeBox', el).innerHTML = infoBox(me, true, vs[s], d);
+  $('#pvInfo', el).innerHTML = infoLine({ types: R(d).typesOf(foe) });
   const fk = foe.sid + foe.shiny + vs[f].act, mk = me.sid + me.shiny + vs[s].act;
   if ($('#pvFoeSpr', el).dataset.k !== fk) { $('#pvFoeSpr', el).dataset.k = fk; $('#pvFoeSpr', el).innerHTML = ART.uni(SPECIES()[foe.sid], { shiny: foe.shiny }); }
   if ($('#pvMeSpr', el).dataset.k !== mk) { $('#pvMeSpr', el).dataset.k = mk; $('#pvMeSpr', el).innerHTML = ART.uni(SPECIES()[me.sid], { shiny: me.shiny, back: true }); }
   $('#pvFoeSpr', el).classList.toggle('faint', foe.hp <= 0); $('#pvMeSpr', el).classList.toggle('faint', me.hp <= 0);
-  const [b1, b2] = LANDS[H.X.S()?.faction]?.battleBg || ['#6a8ac8', '#cfe0f0'];
+  const land = d.land || H.X.S()?.faction;
+  const [b1, b2] = LANDS[land]?.battleBg || ['#6a8ac8', '#cfe0f0'];
   $('#pvTop', el).style.setProperty('--b1', b1); $('#pvTop', el).style.setProperty('--b2', b2);
-  const bg = sceneCss(H.X.S()?.faction), top = $('#pvTop', el); if (bg && top.dataset.bg !== bg.background) { top.dataset.bg = bg.background; Object.assign(top.style, bg); }
+  const bg = sceneCss(land), top = $('#pvTop', el); if (bg && top.dataset.bg !== bg.background) { top.dataset.bg = bg.background; Object.assign(top.style, bg); }
 }
 function drawTimer(d) {
-  const t = $('#pvTimer', el); if (!t) return;
-  const left = Math.max(0, Math.ceil(BD().turnSeconds - (Date.now() - (d.at || 0)) / 1000));
+  const t = $('#pvTimer', el); if (!t) return; if (d.loc) { t.textContent = ''; return; }
+  const left = Math.max(0, Math.ceil(turnSecs(d) - (clock(d) - (d.at || 0)) / 1000));
   const id = P.showing, waitingOnFoe = !L(id).myTurn;
-  t.textContent = waitingOnFoe ? `${H.name(foeUid(d))}: ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : `You: ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+  t.textContent = waitingOnFoe ? `${foeName(d)}: ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : `You: ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
   t.classList.toggle('low', left < 20);
   const cl = $('#pvClaim', el); if (cl) cl.classList.toggle('hidden', !canClaim(d));
 }
@@ -526,13 +584,13 @@ async function playTurns(id) {
   try {
     while (l.shown < l.resolved && P.showing === id) {
       const evs = l.log[l.shown] || []; const vs = viewState(id); const s = mySide(d);
-      const who = (side) => (side === s ? '' : `${H.name(foeUid(d))}'s `);
+      const who = (side) => (side === s ? '' : `${foeName(d)}'s `);
       // advance the shown state with the real engine so HP bars match exactly
-      const next = replay(d.ta, d.tb, (d.ha || []).slice(0, l.shown + 1), (d.hb || []).slice(0, l.shown + 1), l.seed, R()).st;
+      const next = replay(d.ta, d.tb, (d.ha || []).slice(0, l.shown + 1), (d.hb || []).slice(0, l.shown + 1), l.seed, R(d)).st;
       const tmp = JSON.parse(JSON.stringify(vs));
       for (const e of evs) {
         if (P.showing !== id) break;
-        if (e.t === 'switch') { tmp[e.s].act = e.i; tmp[e.s].st = { atk: 0, def: 0, spd: 0 }; drawSides(id, tmp); await say(e.s === s ? `Go, ${uName(cur(tmp, e.s))}!` : `${H.name(foeUid(d))} sent out ${uName(cur(tmp, e.s))}!`); }
+        if (e.t === 'switch') { tmp[e.s].act = e.i; tmp[e.s].st = { atk: 0, def: 0, spd: 0 }; drawSides(id, tmp); await say(e.s === s ? `Go, ${uName(cur(tmp, e.s))}!` : `${foeName(d)} sent out ${uName(cur(tmp, e.s))}!`); }
         else if (e.t === 'use') { const spr = $(e.s === s ? '#pvMeSpr' : '#pvFoeSpr', el); spr.classList.add(e.s === s ? 'lungeR' : 'lungeL'); setTimeout(() => spr.classList.remove('lungeR', 'lungeL'), 220); await say(`${who(e.s)}${uName(cur(tmp, e.s))} used ${MOVES[e.m]?.name || e.m}!`); }
         else if (e.t === 'miss') await say('It missed!');
         else if (e.t === 'st') { const U = cur(tmp, e.s); if (e.k) U.status = { k: e.k, t: 0 }; else if (e.end) U.status = null; if (e.hp != null) U.hp = e.hp; drawSides(id, tmp); await say(`${who(e.s)}${STA.fill(e.msg, uName(cur(tmp, e.s)))}`); }
@@ -546,7 +604,7 @@ async function playTurns(id) {
         else if (e.t === 'heal') { cur(tmp, e.s).hp = e.hp; drawSides(id, tmp); await say(`${who(e.s)}${uName(cur(tmp, e.s))} feels refreshed!`); }
         else if (e.t === 'stat') { tmp[e.s].st[e.stat] += e.d; await say(`${who(e.s)}${uName(cur(tmp, e.s))}'s ${STAT[e.stat]} ${e.d > 0 ? 'rose' : 'fell'}${Math.abs(e.d) > 1 ? ' sharply' : ''}!`); }
         else if (e.t === 'faint') { cur(tmp, e.s).hp = 0; drawSides(id, tmp); await say(`${who(e.s)}${uName(cur(tmp, e.s))} fainted!`); }
-        else if (e.t === 'over') await say(e.w === s ? 'You won the battle!' : e.w ? `${H.name(foeUid(d))} won the battle!` : "It's a draw!");
+        else if (e.t === 'over') await say(e.w === s ? 'You won the battle!' : e.w ? `${foeName(d)} won the battle!` : "It's a draw!");
       }
       l.shown++; l.view = next; drawSides(id, next);
     }
@@ -556,10 +614,11 @@ async function playTurns(id) {
 function render() {
   const id = P.showing, d = docOf(id); if (!d || !el) return;
   const l = L(id), s = mySide(d);
-  $('#pvVs', el).textContent = `vs ${H.name(foeUid(d))}`;
+  $('#pvVs', el).innerHTML = d.rk ? RK.title(d) : esc(`vs ${foeName(d)}`);
   const vs = viewState(id); drawSides(id, vs);
   if (l.shown < l.resolved && l.seed) { $('#pvBot', el).innerHTML = '<div class="pvWait">...</div>'; playTurns(id); return; }
   const bot = $('#pvBot', el);
+  if (d.rk && (d.st === 'done' || d.st === 'no')) { $('#pvTimer', el).textContent = ''; bot.innerHTML = ''; return RK.show(id); }   // the ranked result screen
   if (d.st === 'done' || d.st === 'no') {
     const r = l.result || {};
     const title = { win: 'You won!', loss: 'You lost', draw: 'Draw', none: 'No result' }[r.res] || 'Battle over';
@@ -574,24 +633,24 @@ function render() {
   drawTimer(d);
   const need = l.state?.need?.[s] || 'pick';
   if (!l.myTurn) {
-    bot.innerHTML = `<div class="pvWait"><span class="auSpin"></span> Waiting for ${esc(H.name(foeUid(d)))}...<div class="btns"><button class="btn gold hidden" id="pvClaim">They ran out of time: claim the win</button><button class="btn danger" id="pvFf">Give up</button></div></div>`;
+    bot.innerHTML = `<div class="pvWait"><span class="auSpin"></span> Waiting for ${esc(foeName(d))}...<div class="btns"><button class="btn gold hidden" id="pvClaim">They ran out of time: claim the win</button><button class="btn danger" id="pvFf">Give up</button></div></div>`;
     $('#pvClaim', bot).onclick = () => claim(id); $('#pvFf', bot).onclick = () => forfeit(id);
-    if (!$('#pvText', el).textContent) $('#pvText', el).textContent = `Battle with ${H.name(foeUid(d))}`;
+    if (!$('#pvText', el).textContent) $('#pvText', el).textContent = `Battle with ${foeName(d)}`;
     drawTimer(d); return;
   }
   const me = cur(vs, s), foe = cur(vs, other(s));
   const n = l.resolved + 1;
-  const pick = (c) => { l.myTurn = false; bot.innerHTML = '<div class="pvWait"><span class="auSpin"></span> Locking in...</div>'; once(id, 'c' + n, () => commitChoice(id, n, c)).then(() => render()); };
+  const pick = (c) => { l.myTurn = false; if (d.loc) return localPick(id, c); bot.innerHTML = '<div class="pvWait"><span class="auSpin"></span> Locking in...</div>'; once(id, 'c' + n, () => commitChoice(id, n, c)).then(() => render()); };
   const switches = vs[s].team.map((u, i) => ({ u, i })).filter(({ u, i }) => u.hp > 0 && i !== vs[s].act);
   if (need === 'replace') {
     $('#pvText', el).textContent = 'Choose your next Uni!';
-    bot.innerHTML = `<div class="bmenu">${switches.map(({ u, i }) => `<button class="bb unis sw" data-c="s${i}"><span>${esc(uName(u))} <small>Lv${u.lvl}</small></span>${typeChips(R().typesOf(u))}</button>`).join('')}</div>`;
+    bot.innerHTML = `<div class="bmenu">${switches.map(({ u, i }) => `<button class="bb unis sw" data-c="s${i}"><span>${esc(uName(u))} <small>Lv${u.lvl}</small></span>${typeChips(R(d).typesOf(u))}</button>`).join('')}</div>`;
   } else if (P.menu === 'switch') {
-    bot.innerHTML = `<div class="bmenu">${switches.map(({ u, i }) => `<button class="bb unis sw" data-c="s${i}"><span>${esc(uName(u))} <small>${u.hp}/${u.max}</small></span>${typeChips(R().typesOf(u))}</button>`).join('')}<button class="bb back" id="pvBack">Back</button></div>`;
+    bot.innerHTML = `<div class="bmenu">${switches.map(({ u, i }) => `<button class="bb unis sw" data-c="s${i}"><span>${esc(uName(u))} <small>${u.hp}/${u.max}</small></span>${typeChips(R(d).typesOf(u))}</button>`).join('')}<button class="bb back" id="pvBack">Back</button></div>`;
     $('#pvBack', bot).onclick = () => { P.menu = null; render(); };
   } else {
     $('#pvText', el).textContent = `What will ${uName(me)} do?`;
-    bot.innerHTML = `<div class="bmenu">${me.moves.map((m, i) => { const mv = MOVES[m]; const eff = mv?.power ? effOf(R(), mv.type, foe) : 1, r = damageRange(R(), me, foe, m, vs[s].st.atk, vs[other(s)].st.def); return `<button class="bb mv" style="background:${TYPES[mv?.type]?.colour || '#888'}" data-c="m${i}">${esc(mv?.name || m)}<small>${TYPES[mv?.type]?.label || ''}${eff > 1 ? ' · strong' : eff < 1 ? ' · weak' : ''}</small><small class="dmg">${damageLabel(r, foe.hp)}</small></button>`; }).join('')}
+    bot.innerHTML = `<div class="bmenu">${me.moves.map((m, i) => { const mv = MOVES[m]; const eff = mv?.power ? effOf(R(d), mv.type, foe) : 1, r = damageRange(R(d), me, foe, m, vs[s].st.atk, vs[other(s)].st.def); return `<button class="bb mv" style="background:${TYPES[mv?.type]?.colour || '#888'}" data-c="m${i}">${esc(mv?.name || m)}<small>${TYPES[mv?.type]?.label || ''}${eff > 1 ? ' · strong' : eff < 1 ? ' · weak' : ''}</small><small class="dmg">${damageLabel(r, foe.hp)}</small></button>`; }).join('')}
       <button class="bb unis" id="pvSw" ${switches.length ? '' : 'disabled'}>Switch</button><button class="bb run" id="pvFf">Give up</button></div>`;
     $('#pvSw', bot).onclick = () => { P.menu = 'switch'; render(); };
     $('#pvFf', bot).onclick = () => forfeit(id);
@@ -628,3 +687,4 @@ function injectCss() {
 .pvPickRow.sel .pvTick{background:#ffd84a;box-shadow:inset 0 0 0 4px var(--panel2)}`;
   document.head.appendChild(st);
 }
+export const _test = { L, P };

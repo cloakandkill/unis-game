@@ -67,5 +67,6 @@ export const REWARDS = {
     best:       { icon: "👑", short: "prizes", one: "Best faction prize",      many: "{n} best faction prizes",     count: ["best faction prize", "best faction prizes"], earlier: "Prizes from earlier days", auto: false },
     events:     { icon: "🎉", short: "events", one: "Event task done",         many: "{n} event tasks done",        count: ["event task", "event tasks"],               earlier: "Tasks from past events", auto: false },
     challenges: { icon: "👕", short: "outfits", one: "Outfit challenge done",   many: "{n} outfit challenges done",  count: ["outfit challenge", "outfit challenges"],   earlier: "Earlier challenges", auto: false },
+    ranked:     { icon: "⚔️", short: "ranked", one: "Ranked reward",           many: "{n} ranked rewards",          count: ["ranked reward", "ranked rewards"],         earlier: "Earlier ranked rewards", auto: false },
   },
 };

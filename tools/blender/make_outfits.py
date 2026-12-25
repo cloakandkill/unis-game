@@ -2119,6 +2119,76 @@ def back_crescent(P):
     for x, y, r, col in ((.05, 2.72, .15, 'detail'), (-.42, 2.45, .1, 'trim'), (.42, 2.35, .11, 'trim'), (-.15, 2.12, .08, 'detail')): v, f = pillow(star(r), .035, .05); P.add(xform(v, TRS((x, y, -.74), (0, 0, x))), f, P.C(col), 'back', glow=True)
     v, f = sweep([V((0, 1.15, -.42)), V((0, .92, -.62))], .05, n=6, samples=5); P.add(v, f, P.C('trim'), 'back'); _straps(P, P.C('trim', -.1))
 
+# ======================================================================
+# ARENA PIECES (Dec 25): only from ranked battles (js/ranked-data.js, docs/RANKED.md). hat_, top_, back_ here; the boots
+# and the visor are in tools/explorer/pieces.py
+# ======================================================================
+def hat_crest(P):
+    """Diamond: a polished helm with a brow plate, cheek guards and a tall crest from front to back"""
+    v, f = lathe([(2.1, .71), (2.28, .725), (2.5, .66), (2.68, .46), (2.78, .2), (2.8, 0)], 30, .97, cz=-.02, samples=26); P.add(v, f, P.C('main'), 'head', M=piv((-.05, 0, 0)))
+    v, f = ring(2.15, .725, .705, .06, cz=-.02, flat=1.5, n=8, samples=40, cy_fn=lambda a: .07 * max(0, math.sin(a)) ** 3); P.add(v, f, P.C('trim'), 'head')
+    v, f = pillow([(-.17, .02), (-.09, .13), (0, .3), (.09, .13), (.17, .02), (0, -.07)][::-1], .035, .05); P.add(v, f, P.C('trim', .08), 'head', M=TRS((0, 2.23, .72), (-.2, 0, 0)))
+    v, f = blob((0, 2.29, .765), (.055, .07, .035), 3); P.add(v, f, P.C('detail'), 'head', glow=True)
+    for s in (1, -1):                                         # cheek guards and a round hinge
+        v, f = pillow([(-.13, .08), (.13, .08), (.15, -.12), (.03, -.36), (-.1, -.2)][::-1], .03, .04); P.add(v, f, P.C('main', -.08), 'head', M=TRS((s * .685, 2.06, .06), (0, s * math.pi / 2, 0)))
+        v, f = blob((s * .75, 2.14, .02), (.045, .085, .085), 3); P.add(v, f, P.C('trim'), 'head')
+    n = 15                                                    # the crest: a rail, and a fan of brush tufts in two colours
+    def rail(t, up=0.0): a = math.radians(38 + 128 * t); return V((0, 2.13 + math.sin(a) * (.7 + up), -.03 + math.cos(a) * (.72 + up)))
+    v, f = sweep([rail(i / 10) for i in range(11)], .05, n=7, samples=22, flat=.8); P.add(v, f, P.C('trim'), 'head')
+    for i in range(n):
+        t = (i + .5) / n; L = .3 + .17 * math.sin(math.pi * min(1, t * 1.15)) ** .7; a, b = rail(t, .02), rail(min(1.12, t + .035), L)
+        for x in (.032, -.032): v, f = sweep([a + V((x, 0, 0)), (a + b) / 2 + V((x * 1.5, 0, 0)), b + V((x * .8, 0, -.02))], lambda u: .062 * (1 - u ** 3 * .75), n=7, samples=7, flat=.8); P.add(v, f, P.C('detail', 0 if i % 2 else -.1), 'head')
+
+def top_ringrobe(P):
+    """Gold: a short satin ring robe with broad lapels, a wide belt, striped cuffs and a big star on the back"""
+    prof = [(.5, .55), (.62, .52), (.84, .465), (1.0, .455), (1.2, .455), (1.38, .41), (1.5, .33), (1.58, .2), (1.62, 0)]
+    def fz(y, extra=.02):
+        for (y0, r0), (y1, r1) in zip(prof, prof[1:]):
+            if y0 <= y <= y1: return (lerp(r0, r1, (y - y0) / (y1 - y0)) + extra) * .84
+        return .4
+    v, f = lathe(prof, 30, .84, samples=28); mark = len(P.m.acc['solid'][0]) if 'solid' in P.m.acc else 0
+    P.add_split(v, f, badge([(_star(.27, .125), (0, 1.18), P.C('trim')), (_star(.17, .078), (0, 1.18), P.C('detail'))], lambda c: P.C('trim') if c.y < .575 else P.C('main'), False), 'spine')
+    acc = P.m.acc['solid']; acc[3][mark:] = skirt_bones(acc[0][mark:], .76)
+    sleeves(P, slot=P.C('main'), r0=.135, r1=.128, flare=.035, cuff=P.C('trim'), cuff_r=.178)
+    for s in (1, -1):                                         # lapels crossing to the belt, then the open edge below it
+        v, f = sweep([V((s * .27, 1.55, .02)), V((s * .23, 1.5, fz(1.5) - .1)), V((s * .15, 1.32, fz(1.32) - .015)), V((s * .05, 1.1, fz(1.1))), V((-s * .03, .95, fz(.95)))], lambda t: .085 - .03 * t, n=8, samples=16, flat=.42); P.add(v, f, P.C('trim', 0 if s > 0 else -.06), 'spine')
+        v, f = sweep([V((s * .04, .86, fz(.86))), V((s * .1, .68, fz(.68) - .005)), V((s * .17, .52, fz(.52) - .03))], .045, n=6, samples=8, flat=.42); P.add(v, f, P.C('trim'), skirt_bones(v))
+        v, f = sweep([V((s * .03, .92, fz(.92) + .05)), V((s * .1, .78, fz(.78) + .05)), V((s * .13, .62, fz(.62) + .04))], .04, n=6, samples=8, flat=.5); P.add(v, f, P.C('detail', -.06), skirt_bones(v))   # belt ends
+    collar(P, P.C('trim'), y=1.565, rx=.29, rz=.27, tube=.06)
+    v, f = ring(.93, .475, .4, .058, flat=1.5, n=8, samples=30); P.add(v, f, P.C('detail'), 'spine')
+    v, f = blob((0, .93, fz(.93) + .05), (.075, .06, .045), 3, p=2.6); P.add(v, f, P.C('detail', .08), 'spine')
+
+def _leaf(L, W, n=8): return [(math.sin(math.pi * (i / n) ** .85) * W, i / n * L) for i in range(n + 1)] + [(-math.sin(math.pi * (i / n) ** .85) * W, i / n * L) for i in range(n - 1, 0, -1)]
+def back_laurelwings(P):
+    """Legend: wings made of golden laurel leaves on two sweeping branches, with glowing berries"""
+    for s in (1, -1):
+        stem = catmull([V((s * .1, 1.18, -.42)), V((s * .5, 1.5, -.55)), V((s * .98, 1.98, -.6)), V((s * 1.32, 2.62, -.55))], 25)
+        v, f = sweep(stem, lambda t: .045 - .028 * t, n=7, samples=24); P.add(v, f, P.C('trim'), 'back')
+        for i in range(11):
+            t = .06 + .94 * i / 10; q = stem[int(round(t * 24))]; d = (stem[min(24, int(round(t * 24)) + 1)] - stem[max(0, int(round(t * 24)) - 1)]).normalized()
+            for k, (turn, size) in enumerate(((-.95, 1.0), (.62, .62))):      # long leaves hang below the branch like feathers, short ones stand above it
+                L = (.36 + .42 * math.sin(math.pi * (.12 + .76 * t))) * size; ang = math.atan2(d.y, d.x) - math.pi / 2 + s * turn; v, f = pillow(_leaf(L, .1 * size + .02)[::-1], .03, .07)
+                M = TRS(tuple(q + V((0, 0, -.02 + .035 * k + .012 * (i % 2)))), (0, 0, ang)); P.add(v, f, P.C('main', .07 if i % 2 else -.05), 'back', M=M)
+            if i in (2, 5, 8): v, f = blob(q + V((0, 0, .06)), (.05, .05, .05), 3); P.add(v, f, P.C('detail'), 'back', glow=True)
+        v, f = pillow(_leaf(.36, .1)[::-1], .03, .05); P.add(v, f, P.C('main', .1), 'back', M=TRS(tuple(stem[-1]), (0, 0, -s * .35)))
+    v, f = lathe([(-.04, .17), (0, .2), (.04, .17), (.05, 0)], 24, 1.0); P.add(xform(v, TRS((0, 1.2, -.46), (-math.pi / 2, 0, 0))), f, P.C('trim'), 'back')
+    v, f = pillow(_star(.13, .06), .03, .04); P.add(v, f, P.C('detail'), 'back', M=TRS((0, 1.2, -.53)), glow=True); _straps(P, P.C('trim', -.25))
+
+def back_trophy(P):
+    """first on the weekly ladder: the arena cup itself, on a carrying frame"""
+    c = V((0, 0, -.84)); M = TRS(tuple(c))
+    v, f = lathe([(.86, .0), (.87, .32), (.98, .33), (1.02, .27), (1.03, 0)], 26, 1.0, samples=22); P.add(xform(v, M), f, P.C('trim'), 'spine')
+    v, f = lathe([(1.0, .2), (1.08, .19), (1.16, .08), (1.28, .065), (1.36, .1), (1.44, .24), (1.6, .37), (1.82, .425), (2.06, .44), (2.1, .455), (2.12, .43), (2.08, .4), (1.92, .36), (1.88, 0)], 32, 1.0, samples=40); P.add(xform(v, M), f, P.C('main'), 'spine')
+    v, f = ring(2.1, .45, .45, .03, n=7, samples=34); P.add(xform(v, M), f, P.C('main', .15), 'spine')
+    v, f = ring(1.3, .075, .075, .035, n=7, samples=20); P.add(xform(v, M), f, P.C('main', .1), 'spine')
+    for s in (1, -1):
+        v, f = sweep([c + V((s * .42, 2.0, 0)), c + V((s * .68, 2.02, 0)), c + V((s * .72, 1.78, 0)), c + V((s * .55, 1.6, 0)), c + V((s * .3, 1.52, 0))], .042, n=8, samples=22); P.add(v, f, P.C('main', .06), 'spine')
+    v, f = pillow(_star(.21, .098), .04, .05); P.add(v, f, P.C('detail'), 'spine', M=M @ TRS((0, 1.8, -.425), (.08, 0, 0)), glow=True)
+    v, f = pillow(_star(.265, .125), .03, .04); P.add(v, f, P.C('trim'), 'spine', M=M @ TRS((0, 1.8, -.405), (.08, 0, 0)))
+    for x, y, z, r in ((-.2, 2.05, .1, .1), (.12, 2.04, -.14, .12), (.2, 2.06, .14, .09), (-.08, 2.12, -.02, .13), (.02, 2.05, .24, .09)): v, f = blob(c + V((x, y, z)), (r, r, r), 3); P.add(v, f, P.C('detail', .05 if x > 0 else -.05), 'spine')   # filled with glittering stones
+    for s in (1, -1): v, f = sweep([V((s * .2, 1.5, -.33)), V((s * .2, 1.0, -.4)), V((s * .2, .9, -.6))], .03, n=6, samples=8); P.add(v, f, P.C('trim', -.2), 'spine')
+    _straps(P, P.C('trim', -.2))
+
 PARTS = {k: v for k, v in globals().items() if k.split('_')[0] in ('hair', 'hat', 'face', 'top', 'bottoms', 'shoes', 'back', 'neck') and callable(v) and '_' in k
          and k not in ('hair_cap', 'face_eyes')}
 
@@ -2187,6 +2257,7 @@ FEEL = {
     'back_pack': 'leather leather metal', 'back_dragonwings': 'scales scales scales', 'back_batwings': 'leather leather leather', 'back_featherwings': 'feather feather feather', 'back_shield': 'wood metal wood', 'back_jetpack': 'metal gloss gloss', 'back_broom': 'wood wood cloth', 'back_orbit': 'stone gloss gloss', 'back_lantern': 'metal wood gloss',
     'back_pixelsword': 'pixel pixel pixel', 'back_spellbook': 'leather metal gloss', 'back_coffinpack': 'wood cloth gloss', 'back_wandquiver': 'leather metal gloss', 'back_eggsling': 'leather cloth gloss', 'back_arcade': 'gloss gloss gloss', 'back_portal': 'metal gloss gloss', 'back_crossbow': 'wood wood metal', 'back_sparkjar': 'metal leather gloss', 'back_wolftail': 'fur fur fur',
     'back_giftsack': 'cloth cloth cloth', 'back_yulelog': 'wood leaf cloth', 'back_snowglobe': 'wood metal gloss', 'back_snowwings': 'gloss gloss gloss', 'back_rocket': 'gloss gloss metal', 'back_lanterns': 'cloth metal gloss', 'back_heartwings': 'feather feather gloss', 'back_basket': 'wood cloth cloth', 'back_butterflywings': 'scales scales scales', 'back_surfboard': 'gloss gloss gloss', 'back_turkeytail': 'feather feather feather', 'back_cornucopia': 'wood wood skin', 'back_globe': 'gloss metal gloss', 'back_crescent': 'metal metal gloss',
+    'hat_crest': 'metal metal feather', 'top_ringrobe': 'gloss gloss gloss', 'back_laurelwings': 'metal metal gloss', 'back_trophy': 'metal wood gloss',
     'neck_scarf': 'knit knit knit', 'neck_amulet': 'metal metal gloss', 'neck_furcollar': 'fur fur metal', 'neck_facmedal': 'cloth metal gloss', 'neck_batmedal': 'cloth metal gloss',
 }
 def feel(pid, src):
@@ -2346,6 +2417,9 @@ SAMPLE_LOOKS = {
     'fac_dragon': dict(hair='hair_curly', hairColour='#8a5a32', skin='#c68a5c', hat='fac_dragon_hat', face=None, top='fac_dragon_top', bottoms='bottoms_trousers', shoes='shoes_boots', back='fac_dragon_back', neck='fac_dragon_neck'),
     'fac_pixel':  dict(hair='hair_short', hairColour='#3d8ef0', skin='#a46c44', hat='fac_pixel_hat', face=None, top='fac_pixel_top', bottoms='bottoms_trousers', shoes='shoes_boots', back='fac_pixel_back', neck='fac_pixel_neck'),
     'fac_hub':    dict(hair='hair_ponytail', hairColour='#f4e4b0', skin='#7d5032', hat='fac_hub_hat', face=None, top='fac_hub_top', bottoms='bottoms_trousers', shoes='shoes_boots', back='fac_hub_back', neck='fac_hub_neck'),
+    # arena pieces (Dec 25): everything ranked battles give, and the ladder winner's cup
+    'rk_arena':  dict(hair='hair_short', hairColour='#2a1d18', skin='#c68a5c', hat='rk_hat', face=None, top='rk_top', bottoms='rk_bottoms', shoes='rk_shoes', back='rk_back', neck=None),
+    'rk_visor':  dict(hair='hair_ponytail', hairColour='#b8442a', skin='#ffe0c8', hat=None, face='rk_face', top='rk_top', bottoms='rk_bottoms', shoes='rk_shoes', back='rk_cup', neck='rk_neck'),
     'fac_banner': dict(hair='hair_short', hairColour='#5a3a2a', skin='#f1c29a', hat=None, face=None, top='fac_arcane_top', bottoms='bottoms_trousers', shoes='shoes_boots', back='fac_arcane_banner', neck='fac_arcane_neck'),
     'bat':    dict(hair='hair_bob', hairColour='#a956f0', hat='hat_batears', top='top_tee', bottoms='bottoms_stripes', shoes='shoes_boots', back='back_batwings', neck=None),
     # a look per land for each holiday (docs/HOLIDAYS.md): --looks ny_gloom,ny_dragon ...
