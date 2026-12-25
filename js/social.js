@@ -14,11 +14,12 @@
    game.js calls: init(ctx), start(db, uid), publish(), open(tab),
    onGps(lat, lon), chestGift(land), busy(), stop()
    ===================================================================== */
-import * as OUT from './outfits.js?v=20261225.0618';
-import * as PVP from './pvp.js?v=20261225.0618';
-import { word as FNW } from './finder.js?v=20261225.0618';   // the words of the page where you pick a Uni to trade
-import * as PF from './profile.js?v=20261225.0618';   // the page of a friend, with them and their buddy in 3D (docs/PROFILES.md)
-import * as EVO from './evolve.js?v=20261225.0618';   // the classic first form in trades and player cards
+import * as OUT from './outfits.js?v=20261225.0624';
+import * as PVP from './pvp.js?v=20261225.0624';
+import { word as FNW } from './finder.js?v=20261225.0624';   // the words of the page where you pick a Uni to trade
+import * as PF from './profile.js?v=20261225.0624';   // the page of a friend, with them and their buddy in 3D (docs/PROFILES.md)
+import * as NB from './notify-bus.js?v=20261225.0624';   // notifications: tell a friend's phone, or show something while the game is in the background (js/notify.js)
+import * as EVO from './evolve.js?v=20261225.0624';   // the classic first form in trades and player cards
 
 const D = typeof SOCIAL !== 'undefined' ? SOCIAL : null;
 const $ = (s, el = document) => el.querySelector(s);
@@ -153,11 +154,11 @@ function onPairs() {
   loadCards(Object.values(F.pairs).map(otherOf));
   if (F.pairsLive) {
     // little nudges for new things
-    for (const fid of incoming()) if (!F.seen.req.has(fid)) { if (F.seen.ready) toast(`${nameOf(fid)} wants to be friends`); F.seen.req.add(fid); }
+    for (const fid of incoming()) if (!F.seen.req.has(fid)) { if (F.seen.ready) { toast(`${nameOf(fid)} wants to be friends`); NB.live('request', { who: fid, name: nameOf(fid) }); } F.seen.req.add(fid); }
     for (const p of Object.values(F.pairs)) {
       const fid = otherOf(p), lm = p.lm;
-      if (lm && lm.by !== UID && (F.seen.msg[fid] || 0) < lm.at) { if (F.seen.ready && F.chat?.fid !== fid && !isBlocked(fid)) toast(`${nameOf(fid)}: ${lm.k === 's' ? 'sent a sticker' : lm.t}`); F.seen.msg[fid] = lm.at; }
-      if (p.gift?.[UID] && !F.seen.gift.has(fid)) { if (F.seen.ready) toast(`${nameOf(fid)} sent you a gift!`); F.seen.gift.add(fid); }
+      if (lm && lm.by !== UID && (F.seen.msg[fid] || 0) < lm.at) { if (F.seen.ready && !isBlocked(fid)) { if (F.chat?.fid !== fid) toast(`${nameOf(fid)}: ${lm.k === 's' ? 'sent a sticker' : lm.t}`); NB.live('message', { who: fid, name: nameOf(fid), text: lm.t }); } F.seen.msg[fid] = lm.at; }
+      if (p.gift?.[UID] && !F.seen.gift.has(fid)) { if (F.seen.ready) { toast(`${nameOf(fid)} sent you a gift!`); NB.live('gift', { who: fid, name: nameOf(fid) }); } F.seen.gift.add(fid); }
     }
     F.seen.ready = true;
   }
@@ -166,7 +167,7 @@ function onPairs() {
 function notifyTrades() {
   // every offer to you pops up once per app session (also ones that came while the game was closed);
   // the pop-up waits until you're not in a battle, a catch, a hatch or a menu (see pumpTrades)
-  for (const [id, t] of Object.entries(F.trades)) if (t.to === UID && t.status === 'offered' && !F.seen.trade.has(id)) { F.seen.trade.add(id); if (!F.tradeQ.includes(id)) F.tradeQ.push(id); }
+  for (const [id, t] of Object.entries(F.trades)) if (t.to === UID && t.status === 'offered' && !F.seen.trade.has(id)) { if (F.seen.tradeReady) NB.live('trade', { who: t.from, name: nameOf(t.from) }); F.seen.trade.add(id); if (!F.tradeQ.includes(id)) F.tradeQ.push(id); }
   if (F.tradeLive.to) F.seen.tradeReady = true;
   pumpTrades();
 }
@@ -266,11 +267,11 @@ async function request(fid) {
   if (p?.st === 'pending' && p.by !== UID) return accept(fid);
   if (p) return toast('Request already sent');
   if (isBlocked(fid)) return toast('Unblock them first (Find tab)');
-  try { await DB.doc('friends/' + pairId(UID, fid)).set({ users: [UID, fid].sort(), by: UID, st: 'pending', at: DB.now(), pts: 0 }); toast(`Friend request sent to ${nameOf(fid)}`); }
+  try { await DB.doc('friends/' + pairId(UID, fid)).set({ users: [UID, fid].sort(), by: UID, st: 'pending', at: DB.now(), pts: 0 }); NB.tell('request', { to: fid }); toast(`Friend request sent to ${nameOf(fid)}`); }
   catch (e) { warn('request', e); toast(e?.code === 'permission-denied' ? "Couldn't send a request to that player" : "Couldn't send that right now"); }
 }
 async function accept(fid) {
-  try { await DB.doc('friends/' + pairId(UID, fid)).update({ st: 'friends', since: DB.now() }); toast(`You and ${nameOf(fid)} are now friends!`); }
+  try { await DB.doc('friends/' + pairId(UID, fid)).update({ st: 'friends', since: DB.now() }); NB.tell('accepted', { to: fid }); toast(`You and ${nameOf(fid)} are now friends!`); }
   catch (e) { warn('accept', e); toast("Couldn't accept right now"); }
 }
 async function declineOrCancel(fid) { try { await DB.doc('friends/' + pairId(UID, fid)).delete(); } catch (e) { toast("Couldn't do that right now"); } }
@@ -370,7 +371,7 @@ async function sendMsg(kind, text) {
   b.update('friends/' + c.pid, { lm: { by: UID, t: preview(kind, text), k: kind, at: DB.now() }, ['un.' + c.fid]: DB.inc(1), ['un.' + UID]: 0, ['ls.' + UID]: DB.now(), n: DB.inc(1) });
   try { await b.commit(); }
   catch (e) { warn('send', e); toast(e?.code === 'permission-denied' ? "That message couldn't be sent" : 'Not sent: check your connection'); F.lastSend = 0; return false; }
-  award(c.fid, 'chat');
+  NB.tell('message', { to: c.fid }); award(c.fid, 'chat');
   if ((p.n || 0) + 1 > (D.chat.keep || 200)) trimChat(c.pid, (p.n || 0) + 1 - (D.chat.keep || 200));
   return true;
 }
@@ -401,7 +402,7 @@ async function sendGift(fid) {
     const g = soc().gifts, left = giftsLeft();
     if (left.free > 0) g.freeDay = today(); else g.boxes = Math.max(0, (g.boxes || 0) - 1);
     g.sent = Object.fromEntries(Object.entries({ ...(g.sent || {}), [fid]: today() }).filter(([, d]) => d === today()));
-    bump('giftsSent'); X.save(); award(fid, 'gift'); toast(`Gift sent to ${nameOf(fid)}!`); refresh();
+    bump('giftsSent'); X.save(); NB.tell('gift', { to: fid }); award(fid, 'gift'); toast(`Gift sent to ${nameOf(fid)}!`); refresh();
   } catch (e) { warn('gift', e); toast("Couldn't send the gift right now"); }
 }
 async function openGift(fid) {
@@ -555,7 +556,7 @@ async function offerTrade(fid) {
   if (!pay(cost)) return toast(`You need ${costLabel(cost)}`);
   try {
     const ref = DB.collection('trades').doc(); u.lock = ref.id; soc().tradeCost[ref.id] = cost; X.save();
-    await ref.set({ from: UID, to: fid, offer: X.tradeSnap(u), status: 'offered', at: Date.now() });
+    await ref.set({ from: UID, to: fid, offer: X.tradeSnap(u), status: 'offered', at: Date.now() }); NB.tell('trade', { to: fid, id: ref.id });
     toast(`Offer sent. ${X.nameOf(u)} is held until ${nameOf(fid)} answers.`);
   } catch (e) { delete u.lock; S().items[costItem()] = (S().items[costItem()] || 0) + cost; X.save(); toast("Couldn't send the offer right now"); }
   open('play');
@@ -567,7 +568,7 @@ async function acceptTrade(id) {
   const cost = tradeCost(t.from), s = S();
   if (cost && (s.items[costItem()] || 0) < cost) return toast(`This trade costs ${costLabel(cost)}`);
   const mine = await X.pickForTrade({ title: `Send back to ${nameOf(t.from)}`, note: cost ? `This trade costs ${costLabel(cost)}.` : '', who: t.from, get: incomingU, go: FNW('send'), block: (x) => (x.lock ? FNW('locked') : '') }); if (!mine) return;
-  try { await DB.doc(`trades/${id}`).update({ status: 'accepted', reply: X.tradeSnap(mine), toDone: true }); }
+  try { await DB.doc(`trades/${id}`).update({ status: 'accepted', reply: X.tradeSnap(mine), toDone: true }); NB.tell('traded', { to: t.from, id }); }
   catch (e) { return toast("Couldn't finish the trade right now"); }
   pay(cost);
   s.unis = s.unis.filter((x) => x !== mine); s.party = s.party.filter((x) => x !== mine.uid);
@@ -590,7 +591,7 @@ async function processTrades() {
       if (got) { X.adopt(got); EVO.gained(s, got); }
       logTrade(t.to, mine || t.offer, got); delete soc().tradeCost[id];
       X.repair(s); X.save(); DB.doc(`trades/${id}`).delete().catch(() => {}); award(t.to, 'trade');
-      if (got) toast(`Trade complete! You got ${SPECIES()[got.sid].name}`);
+      if (got) toast(`Trade complete! You got ${SPECIES()[got.sid].name}`); NB.live('traded', { who: t.to, name: nameOf(t.to) });
     } else if (['declined', 'cancelled'].includes(t.status)) {
       if (mine) {
         delete mine.lock; const back = soc().tradeCost[id] || 0; delete soc().tradeCost[id];
@@ -686,6 +687,9 @@ export function open(tab) {
   }
   render();
 }
+/* a tap on a notification (js/notify.js): chat (with who), friends, requests or play */
+export function openPage(page, fid) { if (page === 'chat' && fid && pairOf(fid)?.st === 'friends' && !isBlocked(fid)) { open('chats'); openChat(fid); } else open(page === 'chat' ? 'chats' : page); }
+export const synced = () => !!(DB && UID && F.pairsLive);
 export function refresh() { if (isOpen()) render(true); badge(); }
 /* whose guard or flag it is on a landmark (js/takeovers.js): the public card of any player, once it has been fetched */
 export const isFriend = (id) => friendsList().includes(id), playerCard = (id) => card(id);

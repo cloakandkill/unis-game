@@ -19,16 +19,16 @@
 
    Save: S.rank (see repair). The server's points win over the phone's.
    ===================================================================== */
-import { RANKED as D } from './ranked-data.js?v=20261225.0618';
-import * as PVP from './pvp.js?v=20261225.0618';
-import { SPECIES, lineOf, tierIx, stepOf, rankName, carry, gainFor, lossFor, rankedMoves, rankedStats } from './ranked-math.js?v=20261225.0618';   // ranks, points and evened-out strength
+import { RANKED as D } from './ranked-data.js?v=20261225.0624';
+import * as PVP from './pvp.js?v=20261225.0624';
+import { SPECIES, lineOf, tierIx, stepOf, rankName, carry, gainFor, lossFor, rankedMoves, rankedStats } from './ranked-math.js?v=20261225.0624';   // ranks, points and evened-out strength
 export { tierIx, stepOf, rankName, carry, gainFor, lossFor, rankedStats };
-import * as AI from './ranked-ai.js?v=20261225.0618';
-import * as FAC from './factions.js?v=20261225.0618';   // the same days and weeks as the faction race
-import { FACTIONS } from './factions-data.js?v=20261225.0618';
-import * as RW from './rewards.js?v=20261225.0618';
-import * as OUT from './outfits.js?v=20261225.0618';
-import * as EV from './events.js?v=20261225.0618';
+import * as AI from './ranked-ai.js?v=20261225.0624';
+import * as FAC from './factions.js?v=20261225.0624';   // the same days and weeks as the faction race
+import { FACTIONS } from './factions-data.js?v=20261225.0624';
+import * as RW from './rewards.js?v=20261225.0624';
+import * as OUT from './outfits.js?v=20261225.0624';
+import * as EV from './events.js?v=20261225.0624';
 
 const W = D.words, K = 1e5, esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fill = (t, o = {}) => String(t ?? '').replace(/\{(\w+)\}/g, (m, k) => o[k] ?? m), clamp = (v, a, b) => Math.max(a, Math.min(b, v));

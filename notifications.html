@@ -1,0 +1,45 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>EPIC notifications preview</title><meta name="robots" content="noindex">
+<!-- Preview of notifications: every one as it looks on a phone, and the Notifications page in each situation.
+     The words come from js/notify-data.js and the page is the game's own (js/notify.js), with a made-up player:
+     nothing is saved, no permission is asked and nothing is sent. After you change js/notify-data.js, open this page.
+     notifications.html?phone=small&show=on&theme=dark
+       phone   android, iphone, small     theme   light, dark (default: both)
+       show    all (every notification), off, on, blocked, home (iPhone in Safari), iphone (iPhone, Home Screen app), noaccount (default: the main four)
+       sender  1: as it will be once the sender is switched on -->
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>body{margin:0;padding:14px;background:#8a8694;font:15px 'Fredoka',system-ui,sans-serif}#bar{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:12px}#bar select{font:inherit;padding:6px}
+#out{display:flex;flex-wrap:wrap;gap:14px}figure{margin:0}figcaption{font-weight:600;margin-bottom:4px}iframe{border:0;border-radius:14px;display:block;background:#444}</style></head><body>
+<div id="bar"><label>Phone <select id="phone"><option value="android">Android, 360 x 740</option><option value="iphone">iPhone, 390 x 760</option><option value="small">Small iPhone, 320 x 568</option></select></label>
+<label>Showing <select id="show"><option value="">The main four</option><option value="all">Every notification</option><option value="off">Page, switched off</option><option value="on">Page, switched on</option><option value="blocked">Page, blocked by the phone</option><option value="home">Page, iPhone in Safari</option><option value="iphone">Page, iPhone Home Screen app</option><option value="noaccount">Page, not signed in</option></select></label>
+<label>Sender <select id="sender"><option value="">As it is now</option><option value="1">Switched on</option></select></label>
+<label>Mode <select id="theme"><option value="">Light and dark</option><option>light</option><option>dark</option></select></label></div><div id="out">Loading...</div>
+<script type="module">
+const $ = (i) => document.getElementById(i), q = new URLSearchParams(location.search), SIZE = { android: [360, 740], iphone: [390, 760], small: [320, 568] };
+const html = await fetch('index.html', { cache: 'no-store' }).then((r) => r.text()), v = html.match(/js\/game\.js\?v=([\w.]+)/)?.[1] || '1';
+const css = html.match(/<style>([\s\S]*?)<\/style>/)[1], map = html.match(/<script type="importmap">[\s\S]*?<\/script>/)[0], cut = (id) => html.match(new RegExp(`<div id="${id}"[^\\n]*`))[0];
+const LOCK = `body{overflow:auto!important;background:linear-gradient(#2a3a6a,#6a4a7a)!important;height:100%}#lock{padding:18px 10px;font-family:system-ui,sans-serif}#lock h5{margin:14px 4px 6px;color:#fff;font:600 13px system-ui;opacity:.85}.n{display:flex;gap:10px;align-items:center;background:light-dark(rgba(255,255,255,.92),rgba(40,40,48,.92));color:light-dark(#111,#f2f2f2);border-radius:16px;padding:10px 12px;margin-bottom:6px}.n img{width:36px;height:36px;border-radius:9px;flex:none}.n b{display:block;font:600 14px/1.25 system-ui}.n span{font:14px/1.3 system-ui;opacity:.8}`;
+function phone(show, theme, [w, h]) {
+  const f = document.createElement('iframe'); f.width = w; f.height = h; f.title = `${show}, ${theme}`;
+  f.srcdoc = `<!doctype html><html data-theme="${theme}"><head><base href="${location.href.replace(/[^/]*$/, '')}">${map}<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet"><style>${css}${show === 'all' ? LOCK : ''}</style></head><body>${show === 'all' ? '<div id="lock"></div>' : cut('sheet') + cut('modal')}
+${['data', 'holidays-data'].map((x) => `<script src="js/${x}.js?v=${v}"><\/script>`).join('')}<script type="module">
+const $ = (q) => document.querySelector(q), show = ${JSON.stringify(show)}, NT = await import('./js/notify.js?v=${v}'), { D, R } = NT._test;
+document.documentElement.style.setProperty('--vh', '${h / 100}px'); if (${JSON.stringify(q.get('sender') || $('sender').value)}) D.sender = { ...D.sender, url: 'https://example.test' };
+if (show === 'all') {
+  const eg = { name: 'Ava', uni: 'Vamplet', n: 3, place: 'Copper Hill', faction: 'Wizard', event: 'Countdown Carnival', text: 'See you at 7?' }, P = R.prefs(D, {}), row = (n) => '<div class="n"><img src="icons/icon-192.png" alt=""><div><b></b><span></span></div></div>'; const box = $('#lock');
+  const add = (n) => { box.insertAdjacentHTML('beforeend', row(n)); const e = box.lastChild; e.querySelector('b').textContent = n.title; e.querySelector('span').textContent = n.body; }, head = (t) => { const e = document.createElement('h5'); e.textContent = t; box.append(e); };
+  for (const k of D.kinds) { head(k.icon + ' ' + k.name + ', ' + k.perDay + ' a day at most'); for (const s of Object.keys(k.says)) add(R.make(D, P, s, eg, 'x')); if (k.id === 'friends') { head('With message text switched on'); add(R.make(D, { ...P, text: true }, 'message', eg, 'x')); } }
+  head('After quiet hours'); add(R.summary(D, [R.make(D, P, 'message', eg, 'a'), R.make(D, P, 'message', eg, 'b'), R.make(D, P, 'trade', eg, 'a')])); head('Test'); add({ title: D.words.testTitle, body: D.words.testBody });
+} else {
+  const S = { settings: {}, unis: [{}] }, ios = show === 'home' || show === 'iphone' || (show !== 'on' && show !== 'off' && ${JSON.stringify($('phone').value)} !== 'android');
+  NT.setPreview({ ios, android: !ios, home: show === 'iphone', has: show !== 'home', state: { home: 'none', blocked: 'denied', off: 'default', noaccount: 'granted' }[show] || 'granted', install: !ios && show === 'off', sender: !!D.sender.url, on: show === 'on' || show === 'iphone' || show === 'noaccount' });
+  NT.init({ S: () => S, save() { }, toast() { }, user: () => (show === 'noaccount' ? null : { uid: 'x', isAnonymous: show === 'home' }), online: () => false, idle: () => false, open() { }, openSheet(t, h) { $('#sheetTitle').textContent = t; $('#sheetBody').innerHTML = h; $('#sheet').classList.remove('hidden'); return $('#sheetBody'); } }); NT.open();
+}
+<\/script></body></html>`; return f;
+}
+for (const k of ['phone', 'show', 'theme', 'sender']) { if (q.get(k)) $(k).value = q.get(k); $(k).onchange = () => { q.delete(k); draw(); }; }
+function draw() {
+  const shows = $('show').value ? [$('show').value] : ['all', 'off', 'on', 'home'], themes = $('theme').value ? [$('theme').value] : ['light', 'dark']; $('out').textContent = '';
+  for (const t of themes) for (const s of shows) { const g = document.createElement('figure'); g.innerHTML = `<figcaption>${[...$('show').options].find((o) => o.value === s)?.text}, ${t}</figcaption>`; g.append(phone(s, t, SIZE[$('phone').value])); $('out').append(g); }
+}
+draw();
+</script></body></html>

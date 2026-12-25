@@ -4,7 +4,7 @@
    tune: speed      how fast the world comes at you (start, end)     fishEvery   seconds between two fish (start, end)
          stormEvery seconds between two storm clouds (start, end)    ring        seconds between two wind rings
          magnet     how near a fish has to be */
-import { W, INK, TAU, clamp, lerp, rand, pick, ease, ramp, light, dark, rr, ink, circle, poly, cloud, text, grad, layer } from './line-kit.js?v=20261225.0618';
+import { W, INK, TAU, clamp, lerp, rand, pick, ease, ramp, light, dark, rr, ink, circle, poly, cloud, text, grad, layer } from './line-kit.js?v=20261225.0624';
 
 export function create(k) {
   const T = k.tune, hy = k.H * .66, me = { x: W / 2, to: W / 2, v: 0, blink: 0, boost: 0 }; let things = [], fishT = .2, stormT = 2.6, ringT = T.ring * .6, scroll = 0, streak = 0, path = { x: W / 2, amp: 70, f: 1.6, p: 0, n: 0 }, trail = [];

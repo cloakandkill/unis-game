@@ -21,9 +21,10 @@
    Everything a battle needs from data.js: UNIS, MOVES, TYPE_CHART, ITEMS
    (scrolls), SOCIAL.battle.
    ===================================================================== */
-import { boxHtml, infoLine, tapBoxes, shrinkBoxes } from './battle-boxes.js?v=20261225.0618';
-import { sceneCss } from './battle-scenes-data.js?v=20261225.0618';   // the scenery behind a friend battle
-import * as STA from './status.js?v=20261225.0618';   // burn, poison, sleep, paralysis, freeze (pure; every roll comes from the shared seed)
+import { boxHtml, infoLine, tapBoxes, shrinkBoxes } from './battle-boxes.js?v=20261225.0624';
+import { sceneCss } from './battle-scenes-data.js?v=20261225.0624';   // the scenery behind a friend battle
+import * as STA from './status.js?v=20261225.0624';   // burn, poison, sleep, paralysis, freeze (pure; every roll comes from the shared seed)
+import * as NB from './notify-bus.js?v=20261225.0624';   // notifications (js/notify.js)
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -254,7 +255,7 @@ export function sync(docs) {
       if (d.rk && !RK) continue;
       if (d.rk && d.st === 'invite') RK.invite(id, d);
       else if (d.st === 'invite') {
-        if (d.b === H.uid() && !P.notified[id] && !expired(d)) { P.notified[id] = 1; H.toast(`${H.name(d.a)} challenged you to a battle!`); }
+        if (d.b === H.uid() && !P.notified[id] && !expired(d)) { P.notified[id] = 1; H.toast(`${H.name(d.a)} challenged you to a battle!`); NB.live('battle', { who: d.a, name: H.name(d.a) }); }
         if (d.a === H.uid() && Date.now() - (d.at || 0) > (BD().inviteMinutes + 5) * 60000) once(id, 'exp', () => upd(id, { st: 'no', why: 'stale' }));   // nobody answered: tidy up
       }
       else if (d.st === 'on') handleOn(id, d).catch((e) => console.warn('[pvp] battle', e?.code || e));
@@ -414,7 +415,7 @@ export async function challenge(fid) {
   const db = H.db(), id = db.newId('battles'), seed = randHex(16);
   store.set(id, { seed, team: team.map((u) => u.uid) });
   try {
-    await db.doc('battles/' + id).set({ a: H.uid(), b: fid, users: [H.uid(), fid], st: 'invite', at: db.now(), ka: await sha(seed), ta: team.map(snapFor), va: dataVersion() });
+    await db.doc('battles/' + id).set({ a: H.uid(), b: fid, users: [H.uid(), fid], st: 'invite', at: db.now(), ka: await sha(seed), ta: team.map(snapFor), va: dataVersion() }); NB.tell('battle', { to: fid, id });
     H.toast(`Challenge sent to ${H.name(fid)}. They have ${BD().inviteMinutes} minutes to answer.`); H.refresh();
   } catch (e) { store.del(id); console.warn('[pvp] challenge', e?.code); H.toast(e?.code === 'permission-denied' ? 'You can only battle friends' : "Couldn't send the challenge right now"); }
 }
@@ -428,7 +429,7 @@ export async function accept(id) {
   if (bad) { upd(id, { st: 'no', why: 'invalid' }).catch(() => {}); return H.toast("That challenge's team isn't valid in this version of the game."); }
   const team = await pickTeam(`Battle ${H.name(d.a)}`); if (!team) return;
   store.set(id, { team: team.map((u) => u.uid) });
-  try { await upd(id, { st: 'on', kb: randHex(16), tb: team.map(snapFor), vb: dataVersion() }); }
+  try { await upd(id, { st: 'on', kb: randHex(16), tb: team.map(snapFor), vb: dataVersion() }); NB.tell('battleOn', { to: d.a, id }); }
   catch (e) { console.warn('[pvp] accept', e?.code); H.toast("Couldn't join that battle (it may have run out)"); }
 }
 /* ---------- ranked battles (js/ranked.js) ---------- */

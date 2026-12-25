@@ -13,9 +13,9 @@
      today's counts  { n: hearts today, hello, feed, pet, play, photo: times done, km, wins: so far } ; forgotten when a new day starts
    Walking and wins are read from the counters the game keeps anyway (S.stats.km and wins), so nothing else has to report them.
    ===================================================================== */
-import * as RW from './rewards.js?v=20261225.0618';
-import * as ROOM from './buddy-room.js?v=20261225.0618';
-import { DEV_TOOLS } from './dev-tools.js?v=20261225.0618';
+import * as RW from './rewards.js?v=20261225.0624';
+import * as ROOM from './buddy-room.js?v=20261225.0624';
+import { DEV_TOOLS } from './dev-tools.js?v=20261225.0624';
 
 const D = typeof BUDDY !== 'undefined' ? BUDDY : { on: false, levels: [], care: {}, perks: {}, foods: {}, words: {} };
 let X = null;   // from game.js: { S(), SPECIES, save(), toast(), modal(), openSheet(), closeSheet(), sfx(), cry(), nameOf(), stats(), typesOf(), byUid(), pickUni(), resolve(), land(), thumb(), free(), show(view), photo(u) }
@@ -112,6 +112,7 @@ function randomTreat(land) { const l = Object.entries(D.treats).filter(([id, t])
 export function chestFind(land, got) { if (!on() || Math.random() >= (D.chest?.chance || 0)) return; const id = randomTreat(land); if (id) got[id] = (got[id] || 0) + randi(...D.chest.n); }
 
 /* =============================== the gift =============================== */
+export const giftToday = () => (has('gifts', buddy()) ? { today: B().g === today(), wrapped: !!RW.list(['buddy'])[0] } : null);   // for the daily reminder (js/notify.js)
 export const giftReady = () => RW.list(['buddy'])[0] || null;                          // the oldest one still wrapped
 export const levelReady = () => RW.list(['bond'])[0] || null;
 function rollGift(u) {

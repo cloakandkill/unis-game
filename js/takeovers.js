@@ -21,11 +21,12 @@
    Before the rules are published every read is refused: state is 'rules',
    nothing shows on the map and the menus say "opens soon".
    ===================================================================== */
-import { TAKEOVERS as D } from './takeovers-data.js?v=20261225.0618';
-import * as FAC from './factions.js?v=20261225.0618';
-import * as RW from './rewards.js?v=20261225.0618';
-import * as LEAD from './leaders.js?v=20261225.0618';
-import * as OUT from './outfits.js?v=20261225.0618';
+import { TAKEOVERS as D } from './takeovers-data.js?v=20261225.0624';
+import * as FAC from './factions.js?v=20261225.0624';
+import * as RW from './rewards.js?v=20261225.0624';
+import * as LEAD from './leaders.js?v=20261225.0624';
+import * as OUT from './outfits.js?v=20261225.0624';
+import * as NB from './notify-bus.js?v=20261225.0624';   // notifications: tell a friend's phone, or show something while the game is in the background (js/notify.js)
 
 const H = 36e5, MIN = 6e4, IDS = ['gloom', 'dragon', 'arcane', 'pixel', 'hub'];
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -192,6 +193,7 @@ async function challenge(p) {
   if (!X.canBattle()) return;
   loadFaces(p); X.closeSheet(); const began = await begin(p);
   if (began !== true) return X.toast(began === 'day' ? W('dayDone', { n: D.maxPerDay }) : W('offline'), 3400);
+  if (st.up && !N.local) NB.tell('attack', { flag: p.id });
   const team = teamAt(p), F = st.up ? L_(st.f) : null, idx = () => X.battle()?.boss?.idx || 0;
   const name = (q) => (q.wild ? (st.up ? 'The wild guard' : 'The landmark') : q.owner || `The ${F.faction} guard`), at = () => Math.min(idx(), team.length - 1);
   const L = { id: p.id, land: p.land, get name() { return name(team[at()]); }, intro: team[0].wild ? W('introWild') : W('intro') };
@@ -218,7 +220,7 @@ async function plant(p, u) {
   const day = today(), c = (N.by?.d === day ? N.by.c : 0) + 1;
   const go = d.batch().update('flagby/' + uid, { d: day, c, s: '', w: p.id, at: d.now() }).set('flags/' + p.id, doc).commit();
   const done = () => { N.by = { d: day, c, s: '', w: p.id }; };
-  try { await later(go, 9000); done(); return 'up'; }
+  try { await later(go, 9000); done(); if (BATTLE?.from) NB.tell('lost', { flag: p.id }); return 'up'; }
   catch (e) {
     if (e.code === 'timeout') { go.then(() => { done(); X.toast(`Your flag is up at ${p.name}!`, 3200); }).catch(() => { N.by = undefined; X.toast(`Someone else's flag went up at ${p.name} first.`, 3200); }); return 'queued'; }
     N.by = undefined;
@@ -310,7 +312,7 @@ const MSG = [];
 /* somebody's flag just went up around here */
 function news(id, v) {
   if (v.by === me() || now() - v.t > 5 * MIN) return; const p = here().find((q) => q.id === id); if (!p) return;
-  X.burst(p.x, p.y, L_(v.f).colour); if (T().guards.some((g) => g.id === id)) return;   // "X took it from you" says it
+  X.burst(p.x, p.y, L_(v.f).colour); if (T().guards.some((g) => g.id === id)) { if (v.f !== fac()) NB.live('lost', { who: id, place: p.name, faction: L_(v.f).faction }); return; }   // "X took it from you" says it
   const who = nameFor(p, v.by, v.n); MSG.push(`${who ? `${who} put up the ${L_(v.f).faction} flag` : `The ${L_(v.f).faction} flag went up`} at ${p.name}`);
 }
 export function tick() {
@@ -376,6 +378,8 @@ async function won(B) {
 const UI = { card: null };
 const isUp = (id) => { const e = document.getElementById(id); return e && !document.getElementById('sheet')?.classList.contains('hidden') ? e : null; };
 function redraw() { if (isUp('tkRoot')) draw(); else if (UI.card && isUp('tkAll')) { const y = document.getElementById('sheetBody').scrollTop; UI.faces = UI.card.id; openCard(UI.card); document.getElementById('sheetBody').scrollTop = y; } }
+/* landmarks my Unis guard, so a notification can name them (js/notify.js) */
+export const guarding = () => (T()?.guards || []).map((g) => ({ id: g.id, name: g.name }));
 export function open() { if (!S()) return; injectCss(); tick(); X.openSheet(W('title'), '<div id="tkRoot"></div>'); draw(); }
 function draw() {
   const r = document.getElementById('tkRoot'); if (!r) return; const st = status();
