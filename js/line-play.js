@@ -132,7 +132,7 @@ function drawQueue(dt) {
   Q.front = Q.front || K.castOf(['gloom', 'dragon', 'arcane', 'pixel', 'hub'][Math.floor(Math.random() * 5)], 6);
   for (let i = 8; i >= 0; i--) { const x = x0 + s * .85 + i * gap; if (x > w + s || x > gate - s * .2) continue; Q.front[i % Q.front.length].draw(c, x, gy - hop(i + 6), s * .8, { flip: true, shadow: true }); }
   const n = Q.visits?.length ? Math.max(1, Math.min(Q.team.length, Math.floor((x0 - s * .5) / gap))) : Q.team.length;
-  if (Q.visits?.length) { const v = Q.visits[0], x = x0 - n * gap - s * .12; K.sprite(v.sid, v.shiny).draw(c, x, gy - hop(20), s, { flip: true, shadow: true, dark: 1 }); const b = still ? 0 : Math.sin(Q.t * 3) * 3; K.text(c, '?', x, gy - s * 1.12 + b, 26, '#ffd84a'); }
+  if (Q.visits?.length) { const v = Q.visits[0], x = x0 - n * gap - s * .12; K.sprite(v.sid, v.shiny).draw(c, x, gy - hop(20), s, { flip: true, shadow: true, dark: 1 }); const b = still ? 0 : Math.sin(Q.t * 3) * 3; K.text(c, '?', x, gy - s * .44 + b, s * .46, '#ffd84a'); }
   for (let i = n - 1; i >= 0; i--) Q.team[i].draw(c, x0 - i * gap, gy - hop(i), i ? s * .86 : s, { flip: true, shadow: true });
   ropes(c, w, gy + Math.min(14, (h - gy) * .55), gate - s * .1, s);
 }
