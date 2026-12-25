@@ -8,7 +8,7 @@ Every Uni, every evolution, the explorer and the five land chests have a real 3D
 | the 151 classic first forms | `tools/blender/make_models.py` from `look` in `js/data.js` | `models/classic/<baseId>.glb` |
 | 2D icons | `tools/unis/look.mjs --icons` | `icons/unis/<id>.webp`, `<id>-s.webp` (shiny): docs/ICONS.md |
 | the five chests | `tools/blender/make_models.py` | `models/chest_<land>.glb` |
-| the explorer and outfits | `tools/blender/make_outfits.py` | `models/player.glb`, `models/outfit/` (docs/OUTFITS.md) |
+| the explorer and outfits | `tools/blender/make_outfits.py` and `tools/explorer/` | `models/explorer/` (docs/OUTFITS.md) |
 
 `js/model-manifest.js` lists every file (written by the tools; don't edit it). If a file is
 missing or fails to load, the game draws a simple stand-in, so nothing breaks.

@@ -1305,10 +1305,10 @@ if (EGGS.incubatorChestWeight > 0) for (const L of Object.values(LANDS)) if (L.c
    OUTFITS.slots   the slots, in the order the customize screen shows them.
                    none: true = the slot can be left empty.
    OUTFITS.parts   3D shapes. Each part is one piece of the trainer model,
-                   built by tools/blender/make_outfits.py from its id (the
-                   generator has one block per part id). base: true parts
+                   built by tools/blender/make_outfits.py from its id: one
+                   function each, there or in tools/explorer (docs/OUTFITS.md). base: true parts
                    are inside models/explorer/base.glb; the rest load on demand
-                   from models/outfit/<part>.glb. Hats say what happens to
+                   from models/explorer/<part>.glb. Hats say what happens to
                    the hair under them: hair "cap" (trimmed under the hat),
                    "keep" (all hair shows) or "hide" (no hair).
                    covers / hairLies / floats: how it layers over other

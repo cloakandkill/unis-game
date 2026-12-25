@@ -5,21 +5,21 @@ EPIC / UNIS — trainer (player) model + outfit pieces generator.
 Builds the customisable explorer from the OUTFITS table at the end of
 js/data.js (see docs/OUTFITS.md):
 
-  models/player.glb            the body (head, face, hands, skin) + every
+  models/explorer/base.glb     the body (head, face, hands, skin) + every
                                part marked base: true (the default outfit),
-                               rigged, with the Idle / Walk / Throw clips
-  models/outfit/<part>.glb     every other part, skinned to the same rig
+                               rigged, with its moves
+  models/explorer/<part>.glb   every other part, skinned to the same rig
                                (same bone names) so the game binds it to the
                                player's skeleton at run time
   js/outfit-manifest.js        part id -> file, triangles, size (generated)
-  models/outfit/icons/<item>.png  small thumbnails for the customize screen
-                               (with --icons)
 
-    python3 tools/blender/make_outfits.py                  # everything (no icons)
+The body, hair, faces and newer pieces are sculpted in tools/explorer
+(body.py, hair.py, face.py, pieces.py); a piece there wins over one here.
+
+    python3 tools/blender/make_outfits.py                  # everything
     python3 tools/blender/make_outfits.py --only hat_wizard,top_robe
-    python3 tools/blender/make_outfits.py --icons          # also render item icons (slow)
-    python3 tools/blender/make_outfits.py --previews /tmp/p --looks default,gloom,dragon
-    python3 tools/blender/make_models.py --only player     # same as building the base
+    xvfb-run -a node tools/explorer/icons.mjs hat_wizard   # its picture
+    xvfb-run -a node tools/explorer/look.mjs hat_wizard    # checks it
 
 Colours: every vertex stores a palette slot whose source is
   skin | hair | eyes            the trainer's body colours

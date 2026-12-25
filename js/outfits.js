@@ -5,23 +5,23 @@
      · keeps the player's look + wardrobe in the save (S.look, S.wardrobe)
      · dresses every explorer model (models.js playerModel calls the hooks
        registered here): base parts live in models/explorer/base.glb, the rest are
-       lazy-loaded from models/outfit/<part>.glb and bound to the same
+       lazy-loaded from models/explorer/<part>.glb and bound to the same
        skeleton by bone name, recoloured from data.js
      · tracks challenges (stats from S.stats + the collection) and unlocks
        rewards, rolls rare outfit finds in chests
-     · draws the customize sheet with a live rotating 3D preview
+     · hands the Customize screen (customize.js) everything it needs
    game.js only calls: init, repairOutfit, check, chestFind, chestFindRow,
    visit, publicLook, avatarSvg, openCustomize, devUnlockAll, menuRow.
    ===================================================================== */
-import * as HOL from './holidays.js?v=20261225.0347';   // holiday pieces: how to get them (docs/HOLIDAYS.md)
-import * as EVO from './evolve.js?v=20261225.0347';
-import * as RW from './rewards.js?v=20261225.0347';   // a finished challenge waits there until the player claims it (docs/REWARDS.md)
+import * as HOL from './holidays.js?v=20261225.0350';   // holiday pieces: how to get them (docs/HOLIDAYS.md)
+import * as EVO from './evolve.js?v=20261225.0350';
+import * as RW from './rewards.js?v=20261225.0350';   // a finished challenge waits there until the player claims it (docs/REWARDS.md)
 import * as THREE from 'three';
-import * as ROOM from './customize.js?v=20261225.0347';               // the screen where players dress up
-import * as PIC from './portraits.js?v=20261225.0347';
-import { drawPlayer, unknownPlayer } from './player-icons.js?v=20261225.0347';
-import * as WEAR from './wear.js?v=20261225.0347';           // fits the pieces to each other and to the body
-import { playerModel, dressPlayer, blobShadow, disposeTree } from './models.js?v=20261225.0347';
+import * as ROOM from './customize.js?v=20261225.0350';               // the screen where players dress up
+import * as PIC from './portraits.js?v=20261225.0350';
+import { drawPlayer, unknownPlayer } from './player-icons.js?v=20261225.0350';
+import * as WEAR from './wear.js?v=20261225.0350';           // fits the pieces to each other and to the body
+import { playerModel, dressPlayer, blobShadow, disposeTree } from './models.js?v=20261225.0350';
 
 
 const D = typeof OUTFITS !== 'undefined' ? OUTFITS : { slots: [], items: [], parts: {}, skinTones: [], hairColours: [], eyeColours: [], defaultLook: {} };

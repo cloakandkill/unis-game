@@ -9,7 +9,7 @@
    picks the next quest from the same list.
 
    Save: S.quests = { day, list: [{ id, stat, n, base, done, label }], swaps, streak, lastDay, best, total } */
-import * as RW from './rewards.js?v=20261225.0347';
+import * as RW from './rewards.js?v=20261225.0350';
 let X = null;   // { S(), save(), toast(), openSheet(), closeSheet(), stat(name), items(), sfx(name) }
 const Q = () => (typeof QUESTS !== 'undefined' ? QUESTS : { on: false });
 const pad = (n) => String(n).padStart(2, '0');
