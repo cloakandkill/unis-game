@@ -42,6 +42,7 @@ const PATCH_NOTES = [];
 const patchNote = (n) => { PATCH_NOTES.push(n); };
 
 /* ---------- NEWEST NOTES GO HERE (one line each, newest at the top) ---------- */
+patchNote({ id: "wardrobe_check", day: "2026-12-24", kind: "fix", title: "Every outfit piece looked over", text: "All 421 pieces were checked from every side and in every color. Glasses, masks and face paint fit the face again, shoes, trousers and hair ties are rebuilt, and patterns on hats and shirts are crisp." });
 patchNote({ id: "drawn_players", day: "2026-12-24", kind: "better", title: "Drawn player icons are back", text: "The little drawn explorers are back in your name chip, friends, chats and leaderboards, now with every hairstyle, hat, beard, face and pair of wings you can wear." });
 patchNote({ id: "hair_pictures", day: "2026-12-24", kind: "fix", title: "Missing hairstyle pictures", text: "Hairstyles and beards showed an empty circle instead of a picture when you earned them and in Customize. Every outfit piece now shows its picture right away." });
 patchNote({ id: "item_rarity", day: "2026-12-25", kind: "new", title: "Item rarities", text: "Every item in your Bag now shows how rare it is, from Common to Legendary, with its own colour and symbol. Chests show it too, and the Bag lists common items first." });

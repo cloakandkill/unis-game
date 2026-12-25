@@ -6,9 +6,9 @@
    without one is photographed here too. Hairstyles and beards are tinted in your own colours.
    ===================================================================== */
 import * as THREE from 'three';
-import { fetchGLTF, modelFile, playerModel, disposeTree } from './models.js?v=20261225.0322';
-import { alone } from './wear.js?v=20261225.0322';
-import { OUTFIT_ICONS, ICONS_V } from './outfit-manifest.js?v=20261225.0322';
+import { fetchGLTF, modelFile, playerModel, disposeTree } from './models.js?v=20261225.0342';
+import { alone } from './wear.js?v=20261225.0342';
+import { OUTFIT_ICONS, ICONS_V } from './outfit-manifest.js?v=20261225.0342';
 
 /* ---------- settings ----------
    shots: how each kind of picture is framed. turn: how far the explorer is turned (0 = straight at you).
@@ -25,6 +25,8 @@ export const PICTURES = {
     hair: { turn: .5, at: 1.97, wide: 2.44, body: true }, hat: { turn: .5 }, face: { turn: .16 }, top: { turn: .4 }, bottoms: { turn: .4 }, shoes: { turn: .7 }, back: { turn: 2.7, behind: -.38 }, neck: { turn: .4 },
     eyeShape: { turn: 0, at: 1.93, wide: 1.02, body: true }, brows: { turn: 0, at: 2.06, wide: 1.02, body: true }, mouth: { turn: 0, at: 1.76, wide: .84, body: true }, marks: { turn: .18, at: 1.86, wide: 1.2, body: true }, beard: { turn: .3, at: 1.72, wide: 1.36, body: true },
   },
+  /* pieces that need a view of their own, by shape name. tilt: how far the camera looks down on it (0 = level, 1 = steep) */
+  pieces: { hat_halo: { turn: .5, tilt: .55 }, back_highcape: { turn: 2.45 }, back_operacloak: { turn: 2.45 }, back_cape: { turn: 2.45, behind: -.3 } },
 };
 const NECK = 1.44;                                         // pictures of faces and hairstyles leave out the body below this height
 const LAYERED = { hair: 'hair', beard: 'hair' };          // pictures that are tinted: slot -> colour of the look
@@ -38,7 +40,7 @@ const filesFor = (look) => Promise.allSettled([modelFile('player'), ...O.files(O
 /* puts one explorer in front of the camera. job: { look, colour, slot?: only this piece, layer?: 'head' | 'face' | 'item' | 'features' (face and item) } -> { scene, cam, clip, done() } */
 export async function pose(job) {
   const P = PICTURES, look = O.clean(job.look); await filesFor(look);
-  const scene = new THREE.Scene(), L = P.light, sun = new THREE.DirectionalLight(0xffffff, L.sun), m = alone(!!job.slot, () => playerModel(job.colour, look)), shot = job.slot ? P.shots[job.slot] || {} : P.portrait;
+  const scene = new THREE.Scene(), L = P.light, sun = new THREE.DirectionalLight(0xffffff, L.sun), m = alone(!!job.slot, () => playerModel(job.colour, look)), shot = job.slot ? P.pieces[O.items[look[job.slot]]?.part] || P.shots[job.slot] || {} : P.portrait;
   scene.add(new THREE.HemisphereLight(L.sky, L.ground, L.soft)); sun.position.set(...L.from); scene.add(sun, m); m.rotation.y = shot.turn || 0; scene.updateMatrixWorld(true);
   const part = job.slot && O.items[look[job.slot]]?.part, mine = (o) => o.name.replace(/__[gs]$/, '') === 'p_' + part, faceSlots = ['eyeShape', 'brows', 'mouth', 'marks'].map((s) => 'p_' + O.items[look[s]]?.part);
   // an ink outline has no name of its own: it goes with the mesh it shares its shape with
@@ -55,11 +57,11 @@ export async function pose(job) {
     const lift = !job.slot || k === 'item'; if (!lift) return; const p = o.geometry.attributes.position;
     for (let i = 0; i < p.count; i += 3) { o.getVertexPosition ? o.getVertexPosition(i, v) : v.fromBufferAttribute(p, i); v.applyMatrix4(o.matrixWorld); if (clip.some((c) => c.distanceToPoint(v) < 0)) continue; if (job.slot || Math.abs(v.x) < .75) box.expandByPoint(v); }
   });
-  const cam = new THREE.PerspectiveCamera(20, 1, .1, 60); let y, w, x = 0;
+  const cam = new THREE.PerspectiveCamera(20, 1, .1, 60); let y, w, x = 0, z = 0;
   if (!job.slot) { const top = Math.min(shot.tallest, Math.max(shot.top, box.max.y)); w = (top - shot.bottom) * shot.margin; y = (top + shot.bottom) / 2; }
   else if (shot.wide) { y = shot.at; w = shot.wide; }
-  else { y = (box.max.y + box.min.y) / 2; x = (box.max.x + box.min.x) / 2; w = Math.max(box.max.y - box.min.y, box.max.x - box.min.x, .2) * 1.1; }
-  const near = job.slot && !shot.wide ? box.max.z - .1 : .5, d = w / 2 / Math.tan(Math.PI / 18) + near; cam.position.set(x, y + d * .06, d); cam.lookAt(x, y, 0);
+  else { y = (box.max.y + box.min.y) / 2; x = (box.max.x + box.min.x) / 2; z = (box.max.z + box.min.z) / 2; w = Math.max(box.max.y - box.min.y, box.max.x - box.min.x, .2) * 1.16; }
+  const near = job.slot && !shot.wide ? box.max.z - .1 : .5, d = w / 2 / Math.tan(Math.PI / 18) + near; cam.position.set(x, y + d * (shot.tilt || .06), d); cam.lookAt(x, y, z);
   return { scene, cam, clip, done() { scene.remove(m); disposeTree(m); hidden.dispose(); } };
 }
 let CAM = null, rest = 0;

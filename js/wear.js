@@ -11,8 +11,8 @@
    measured here. The few numbers worth changing are the settings below.
    ===================================================================== */
 import * as THREE from 'three';
-import { setTrainerHooks, fetchGLTF, recolour, toonMat, outlineMat, uniMat, uniOutline } from './models.js?v=20261225.0322';
-import { OUTFIT_MANIFEST } from './outfit-manifest.js?v=20261225.0322';
+import { setTrainerHooks, fetchGLTF, recolour, toonMat, outlineMat, uniMat, uniOutline } from './models.js?v=20261225.0342';
+import { OUTFIT_MANIFEST } from './outfit-manifest.js?v=20261225.0342';
 
 /* ---------- settings ---------- */
 const TUCK = { pull: .07, boot: .025, soft: .03, drop: .06, whole: .03 };   // how far cloth is pulled in under a coat and in a boot, over what height that starts, how far inside it is left out, and how far a skirt may peep out below before a longer coat hides all of it
@@ -206,7 +206,7 @@ function attach({ src, geo, url }, body, bones) {
   if (mapped.some((b) => !b) || inv.some((m) => !m)) return console.warn('[outfits] rig mismatch in', url);
   const skel = new THREE.Skeleton(mapped, inv), glow = !!src.userData.unis_glow, sheer = !!src.userData.unis_sheer, fine = geo.userData.sculpted, put = (mat) => { const m = new THREE.SkinnedMesh(geo, mat); m.bind(skel, new THREE.Matrix4()); m.frustumCulled = false; body.parent.add(m); return m; };
   const m = put(glow ? new THREE.MeshBasicMaterial({ vertexColors: true }) : fine && !sheer ? uniMat() : toonMat({ vertexColors: true })); m.name = src.name;
-  if (sheer) { Object.assign(m.material, { transparent: true, opacity: SHEER_OPACITY, depthWrite: false, side: THREE.DoubleSide }); m.renderOrder = 2; }   // a veil, glass: no outline
+  if (sheer) { Object.assign(m.material, { transparent: true, opacity: +src.userData.unis_sheer < 1 ? +src.userData.unis_sheer : SHEER_OPACITY, depthWrite: false, side: THREE.DoubleSide }); m.renderOrder = 2; }   // a veil, glass: no outline
   if (!glow && !sheer) put(fine ? uniOutline() : outlineMat());
 }
 

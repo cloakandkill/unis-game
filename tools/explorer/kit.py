@@ -123,7 +123,7 @@ def write_parts(path, parts, slots, clips=None, extras=None, fps=30):
         at = {'POSITION': put(p4, I16, 'VEC3', 34962, True, stride=8, width=3), 'NORMAL': put(n4, I8, 'VEC3', 34962, normalized=True, stride=4),
               'JOINTS_0': put(r['J'].astype(np.uint8), U8, 'VEC4', 34962), 'WEIGHTS_0': put(W.astype(np.uint8), U8, 'VEC4', 34962, normalized=True), '_SURF': put(surf, U8, 'VEC4', 34962)}
         ix = put(r['F'].reshape(-1).astype(np.uint16), U16, 'SCALAR', 34963); meshes.append({'name': name, 'primitives': [{'attributes': at, 'indices': ix, 'material': 0}]})
-        nodes.append({'name': name, 'mesh': len(meshes) - 1, 'skin': 0, 'extras': {'unis_slots': sl, 'unis_glow': r['kind'] == 'glow', 'unis_q': Q, **({'unis_sheer': True} if r['kind'] == 'sheer' else {})}})
+        nodes.append({'name': name, 'mesh': len(meshes) - 1, 'skin': 0, 'extras': {'unis_slots': sl, 'unis_glow': r['kind'] == 'glow', 'unis_q': Q, **({'unis_sheer': r.get('see', True)} if r['kind'] == 'sheer' else {})}})
     top = [0] + list(range(len(names), len(nodes))); anims = []
     for cn, (nf, fn, step) in (clips or {}).items():
         fr = list(range(0, nf + 1, step)); fr += [nf] if fr[-1] != nf else []; loop = cn in ('Idle', 'Walk'); keys = [fn(f % nf if loop else f, nf) for f in fr]

@@ -40,7 +40,7 @@ def no_bubbles(V, F):
 
 class Hair:
     def __init__(h, P, res=.034, tris=5200, feel='hair', gap=.02):
-        h.P, h.res, h.tris, h.feel, h.gap = P, res, tris, feel, gap; h.parts, h.extra, h.tipfn, h.own = [], [], None, 'hair'
+        h.P, h.res, h.tris, h.feel, h.gap = P, res, tris, feel, gap; h.parts, h.extra, h.ties, h.tipfn, h.own = [], [], [], None, 'hair'
     # ---- shapes
     def add(h, f, lo, hi, k, shade, bone=None, amt=0., src='hair', cut=False): h.parts.append(dict(f=f, lo=np.asarray(lo, float), hi=np.asarray(hi, float), k=k, shade=shade, bone=bone, amt=amt, src=src, cut=cut)); return h
     def cap(h, hl=None, vol=.05, top=.0, groove=None, shade=0, k=.02, edge=.3, src='hair', whorl=.0, lift=None, thin=.012):
@@ -63,11 +63,16 @@ class Hair:
                 d, th, ph = polar(P); return smax(d - thick - i * .0015, (th - hl(ph) + u) * .55, .006), np.zeros(len(P))
             m = HS + .1; h.add(f, HC - m, HC + m, .001, 0, src='skin>hair:%.2f' % mix)
         return h
-    def lock(h, pts, w=.09, d=.05, shade=0, bone=None, amt=1., k=None, root=.75, tip=.02, belly=.35, normal=None, n=None, start=0., src='hair', sharp=.9):
+    def lock(h, pts, w=.09, d=.05, shade=0, bone=None, amt=1., k=None, root=.75, tip=.02, belly=.35, normal=None, n=None, start=0., src='hair', sharp=.9, across=None):
         """one lock of hair through pts. w: half its width, d: half its thickness; root / tip: share of the width at both
         ends; belly: where it is widest (0..1). start: from here on (0..1) it swings with its bone"""
         n = n or max(8, len(pts) * 4); C = curve(pts, n); T = np.gradient(C, axis=0); T /= np.maximum(1e-9, np.linalg.norm(T, axis=1))[:, None]
-        if normal is None: q = C - HC; q[:, 1] = np.where(C[:, 1] < 1.9, 0, q[:, 1]); Nn = q / HS ** 2
+        if isinstance(across, str):                                  # across='turn': starts lying on the head and never twists, for locks that fly away from it
+            Nn = [norm(C[0] - HC)]
+            for q in T[1:]: Nn.append(norm(Nn[-1] - q * (Nn[-1] @ q)))
+            Nn = np.array(Nn)
+        elif across is not None: Nn = np.cross(np.broadcast_to(np.asarray(across, float), C.shape), T)       # across: the direction the lock is wide in
+        elif normal is None: q = C - HC; q[:, 1] = np.where(C[:, 1] < 1.9, 0, q[:, 1]); Nn = q / HS ** 2
         else: Nn = np.broadcast_to(np.asarray(normal, float), C.shape).copy()
         Nn = Nn - T * (Nn * T).sum(1)[:, None]; Nn /= np.maximum(1e-9, np.linalg.norm(Nn, axis=1))[:, None]; Bn = np.cross(T, Nn); t = np.linspace(0, 1, n)
         s = np.where(t < belly, root + (1 - root) * smooth01(t / max(belly, 1e-3)), tip + (1 - tip) * (1 - (np.clip(t - belly, 0, 1) / (1 - belly)) ** 1.7) ** sharp)
@@ -126,14 +131,23 @@ class Hair:
                 if bone: h.parts[-1]['amt'] = (lambda t, a_=float(smooth01((u - start) / (1 - start + 1e-6))): np.full(np.shape(t), a_))
         return C
     # ---- hard bits in the item's own colours
-    def tie(h, c, axis, r, tube=.032, slot='detail', bone='head', amt=1., n=18, mat='cloth', glow=False):
-        ax = norm(axis); a = norm(np.cross(ax, [1, 0, 0] if abs(ax[0]) < .9 else [0, 0, 1])); b = np.cross(ax, a); V, F, N, m = [], [], [], 8; r = (r, r) if np.isscalar(r) else r
+    def tie(h, c, axis, r, *a, **o):
+        """an elastic round the hair at c. r is its smallest size: it grows until it lies on top of the hair, so it can always be seen"""
+        h.ties.append((c, axis, r, a, o)); return h
+    def ring(h, c, axis, r, tube=.032, slot='detail', bone='head', amt=1., n=22, mat='cloth', glow=False):
+        ax = norm(axis); a = norm(np.cross(ax, [1, 0, 0] if abs(ax[0]) < .9 else [0, 0, 1])); b = np.cross(ax, a); V, F, N, m = [], [], [], 8; r0 = r; ts = np.arange(.02, r0 * 2.1, .006); size = np.full(n, float(r0))
         for i in range(n):
-            u = tau * i / n; o = a * math.cos(u) * r[0] + b * math.sin(u) * r[1]; dr = norm(o)
+            u = tau * i / n; d = h.field(np.asarray(c) + ts[:, None] * (a * math.cos(u) + b * math.sin(u))); out = np.nonzero((d > 0) & (np.r_[1, d[:-1]] <= 0))[0]; size[i] = max(r0, (ts[out[0]] if len(out) else ts[-1]) + tube * .3) if (d < 0).any() else r0
+        size = np.maximum(size, (np.roll(size, 1) + size + np.roll(size, -1)) / 3); size = (np.roll(size, 1) + 2 * size + np.roll(size, -1)) / 4
+        for i in range(n):
+            u = tau * i / n; o = (a * math.cos(u) + b * math.sin(u)) * size[i]; dr = norm(o)
             for j in range(m): v = tau * j / m; nn = dr * math.cos(v) + ax * math.sin(v); V.append(np.asarray(c) + o + nn * tube); N.append(nn)
         for i in range(n):
             for j in range(m): p, q, s, t = i * m + j, ((i + 1) % n) * m + j, ((i + 1) % n) * m + (j + 1) % m, i * m + (j + 1) % m; F += [(p, q, s), (p, s, t)]
         return h.hard(V, F, N, slot, bone, amt, mat, glow)
+    def onto(h, c, lift=0.):
+        """the place on top of the hair straight out from the head through c: for beads, stars and clips that must not sink in"""
+        c = np.asarray(c, float); n = norm(c - HC); t = np.arange(0, 1.6, .008); d = h.field(HC + n * t[:, None]); i = np.nonzero(d < 0)[0]; return HC + n * (t[i[-1]] + lift) if len(i) else c
     def bead(h, c, r, slot='detail', bone='head', amt=1., mat='gloss', glow=False, n=2):
         from sculpt import grid_sphere
         V, F = grid_sphere(n); V = np.array(V, float); N = V / np.linalg.norm(V, axis=1)[:, None]; r = np.array([r] * 3) if np.isscalar(r) else np.asarray(r, float)
@@ -152,6 +166,7 @@ class Hair:
         return d
     def build(h):
         F_ = h.field; out = {}
+        for c, axis, r, a, o in h.ties: h.ring(c, axis, r, *a, **o)
         if h.parts:
             S = [s for s in h.parts if not s['cut']]; lo = np.min([s['lo'] for s in S], 0) - .1; hi = np.max([s['hi'] for s in S], 0) + .1; V, F = polygonise(F_, lo, hi, h.res)
             inside = polar(V)[0] < -.03; F = F[~inside[F].all(1)]; V, F = tidy(V, F)           # the part inside the head is never seen

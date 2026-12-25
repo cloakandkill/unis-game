@@ -6,9 +6,9 @@
    everything this screen needs in setup(). Preview it without the game: customize.html
    ===================================================================== */
 import * as THREE from 'three';
-import { CUSTOMIZE as C } from './customize-data.js?v=20261225.0322';
-import { FACTIONS } from './factions-data.js?v=20261225.0322';
-import { playerModel, dressPlayer, blobShadow, disposeTree, playAnim } from './models.js?v=20261225.0322';
+import { CUSTOMIZE as C } from './customize-data.js?v=20261225.0342';
+import { FACTIONS } from './factions-data.js?v=20261225.0342';
+import { playerModel, dressPlayer, blobShadow, disposeTree, playAnim } from './models.js?v=20261225.0342';
 
 let A = null;                                                            // from outfits.js, see the end of that file
 export function setup(api) { A = api; }
@@ -144,7 +144,7 @@ function bar() {
   el.innerHTML = `<div class="t"><b>${esc(it.name)}</b>${free ? '' : `<span class="rar">${esc(r.label)}</span>`}${own && A.slot(it.slot).none ? `<button type="button" class="off" data-none="${it.slot}">${esc(W.takeOff)}</button>` : ''}</div>
     ${own ? (it.desc && !vars ? `<small>${esc(it.desc)}</small>` : '') : `<small class="how">${ico('lock', 15)} ${esc(A.how(it))}</small>`}${pr ? `<div class="p"><u><i style="width:${Math.round(pr.value / pr.goal * 100)}%"></i></u><small>${num(pr.value)} / ${num(pr.goal)}</small></div>` : ''}
     ${set ? `<small class="set">${esc(set)}</small>` : ''}${claim || ''}
-    ${vars ? `<div class="v" role="group" aria-label="Colors">${vars.map((x, i) => `<button type="button" data-v="${i}" aria-pressed="${i === v}" aria-label="${esc(x.name || 'Color ' + i)}" title="${esc(x.name || '')}" style="--a:${esc(col(x.main || x.detail || '#888'))};--b:${esc(col(x.main ? x.trim || x.detail || x.main : x.detail || '#888'))}"></button>`).join('')}</div>` : ''}`;
+    ${vars ? `<div class="v" role="group" aria-label="Colors">${vars.map((x, i) => i && i !== v && Object.keys(x).every((k) => k === 'name' || x[k] === vars[0][k]) ? '' : `<button type="button" data-v="${i}" aria-pressed="${i === v}" aria-label="${esc(x.name || 'Color ' + i)}" title="${esc(x.name || '')}" style="--a:${esc(col(x.main || x.detail || '#888'))};--b:${esc(col(x.main ? x.trim || x.detail || x.main : x.detail || '#888'))}"></button>`).join('')}</div>` : ''}`;
   el.querySelectorAll('[data-v]').forEach((b) => b.onclick = () => { const n = +b.dataset.v; if (own) { delete UI.try[it.slot]; change({ [it.slot]: id, var: { ...A.look().var, [id]: n } }); } else { UI.try[it.slot] = { id, v: n }; after(); } const t = document.querySelector(`.czTile[data-item="${id}"] .czIconWrap`); if (t && own) t.outerHTML = A.icon(it, n, 76); });
   el.querySelectorAll('[data-none]').forEach((b) => b.onclick = () => bare(b.dataset.none));
 }

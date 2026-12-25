@@ -109,25 +109,67 @@ all owned its chests stop rolling for them.
 
 ## Add a new shape (a new part) — data + generator
 
-1. Add it to `OUTFITS.parts`: `hat_cowboy: { slot: "hat", hair: "cap" }`.
+1. Add it to `OUTFITS.parts` in `js/data.js`: `hat_cowboy: { slot: "hat", hair: "cap" }`.
    For hats, `hair` says what the hair does under it: `"cap"` (trimmed under
    the hat), `"keep"` (all hair shows: crowns, halos, headphones) or
    `"hide"` (hoods).
-2. Add a function with the same name to `tools/blender/make_outfits.py`
-   (copy a similar one, e.g. `hat_tophat`). Shapes are built in three.js space
-   (y up, facing +z, feet at y = 0; the head centre is `HC`, radii `HS`). Use
-   `P.C('main' | 'trim' | 'detail' | 'skin' | 'hair', shade)` for colours and
-   bind each shape to a bone: `head`, `spine`, `hips`, `arm.L/R`, `leg.L/R`,
+2. Add a function with the same name in the file for its kind. Copy the closest one and change the numbers:
+
+   | What | File | See |
+   |---|---|---|
+   | hairstyles | `tools/explorer/hair.py` | "Add a hairstyle" below |
+   | eyes, brows, mouths, marks, beards | `tools/explorer/face.py` | "Faces" below |
+   | glasses, masks, shoes, trousers and anything soft | `tools/explorer/pieces.py` | the list of tools at the top of the file |
+   | hats, coats, capes, wings, things on the back | `tools/blender/make_outfits.py` | copy a similar one, e.g. `hat_tophat` |
+
+   All of them build in the same space: y up, facing +z, feet at y = 0, the middle of the head at `HC`.
+   Colors are `main`, `trim` and `detail` (each item picks its own in `js/data.js`), or a fixed `#hex`.
+   Every shape hangs on a bone: `head`, `spine`, `hips`, `arm.L/R`, `leg.L/R`,
    `back` (sways when walking: capes, wings) or `prop` (spins: propellers).
-   `P.add_split(...)` gives crisp colour patterns (stripes, checks).
-3. Add items that use it, then regenerate (below) and render a preview.
+   Patterns: `paint=[('trim', fn)]` in `pieces.py` and `P.add_split(...)` in `make_outfits.py` cut a clean border
+   between two colors (stripes, checks), however large the triangles are.
+3. Add items that use it, build it and take its picture ("Regenerating the 3D models"), then "Check a new piece".
 
 New parts appear in the game automatically: the generator writes
-`models/outfit/<part>.glb` and lists it in `js/outfit-manifest.js`.
+`models/explorer/<part>.glb` and lists it in `js/outfit-manifest.js`.
+
+### Add a hairstyle
+
+A hairstyle is a pile of soft shapes that melt into one skin. Open `tools/explorer/hair.py`, copy the closest one and
+give it a new name:
+
+```python
+@style
+def hair_bob(P):
+    h = Hair(P)
+    h.cap(line(), .05)                                        # hair lying on the head, down to the hairline
+    for a in range(60, 301, 20): h.hang(FRONT + D(a), 1.5)    # long locks round the back, down to height 1.5
+    h.on([(.4, FRONT, .06), (1.1, FRONT, .1)], .1)            # one lock combed over the forehead
+    h.tie(center, axis, .1)                                   # an elastic: it grows until it lies on top of the hair
+    return h.tips(1.4)                                        # below this height the second hair color starts
+```
+
+All the tools (`cap`, `on`, `hang`, `lock`, `ball`, `braid`, `fade`, `tie`, `bead`) and the two angles are explained at
+the top of `tools/explorer/hairkit.py`. `onto(place)` gives the spot on top of the hair, for stars and clips that must not sink in.
+
+Then in `js/data.js`:
+
+- the part: `hair_bob: { slot: "hair" }` in `OUTFITS.parts`
+- the item: `{ id: "hair_bob", name: "Bob", slot: "hair", group: "long", part: "hair_bob", rarity: "common", unlock: "start", desc: "..." }`.
+  `group` is the row of buttons above the tiles (`short`, `curls`, `long`, `up`, `wild`). With an elastic or beads add
+  `colours: { detail: "#ffd84a" }, variants: HAIR_TIES` so players can pick its color.
+- the 2D drawing: "Drawn player icons" below.
+
+### Faces
+
+`tools/explorer/face.py`: eyes, brows, mouths, marks and beards, one short function each. They are drawn flat, looking
+straight at the face, and laid on the skin by the tool. `f.stroke(points, width, color)` is a line with a changing
+width, `f.fill(outline, color)` a filled shape. Eye colors use `'eyes'`, brows and beards `'hair'`, so they follow what
+the player picked. They cost nothing and are never locked: `unlock: "start"`.
 
 ## Check a new piece
 
-Two steps, a minute in all. Do both before a new piece goes live.
+Three steps, a few minutes in all. Do both before a new piece goes live.
 
 **1. Look at it.** Open `outfits.html` next to the game (it works on a phone too):
 
@@ -142,7 +184,25 @@ Every slot has a menu, **Other color** goes through the colors, the move menu ma
 What to look for: black or bright pink spots, hair or trousers poking through, gaps, parts that float, and anything
 that only shows from behind or while walking. The page's own settings are in `PAGE` at the top of `outfits.html`.
 
-**2. Run the check.**
+**2. Let the game look it over.** This wears the piece in the game's own code, from four sides, in every color, standing and
+walking, and also puts it on, saves it, reopens the save and sends it to a friend:
+
+```sh
+npm install --prefix tools/explorer                                  # once; Linux also needs xvfb
+xvfb-run -a node tools/explorer/look.mjs hat_santa                   # one piece, or a whole slot: hat, hair, back ...
+xvfb-run -a node tools/explorer/look.mjs --part 1/4 --pictures /tmp/pieces   # everything in four parts, with picture sheets
+```
+
+| It says | Do this |
+|---|---|
+| `hidden` | the piece is buried in the head, the body or the hair: move it out |
+| `same` | two of its colors look alike in the game: the colored bit is hidden or too small |
+| `dark` | nearly black although its colors aren't: a wrong material or an inside-out shape |
+| `walking` | it sinks into the body while walking: hang it on another bone |
+| `not worn`, `not saved`, `not sent` | the `slot` or `part` on its line in `js/data.js` is wrong |
+| `no way` | nobody can get it: its `unlock` names a challenge, leader or land that doesn't exist |
+
+**3. Run the model check.**
 
 ```sh
 npm install --prefix tools/unis            # once
@@ -158,7 +218,7 @@ It finds what is easy to miss by eye. A line that starts with `PROBLEM` needs fi
 | `unknown colour` | a typo in a color name. Parts use `main`, `trim`, `detail`, `skin`, `hair` |
 | `has no model yet` | run the generator for it (below) |
 | `the file changed but its address did not` | phones could keep the old model: run the generator for it again |
-| `no picture yet` | run the generator with `--icons` |
+| `no picture yet` | take its picture: `tools/explorer/icons.mjs` (below) |
 | `boots this tall need covers` | add the `covers` word it prints (see Layers below) |
 
 ## Layers: how pieces fit over each other
@@ -179,7 +239,7 @@ a new part only needs a few words on its line in `OUTFITS.parts` (`js/data.js`, 
 Heights are in the model's own units: feet 0, belt about .8, shoulders 1.5, middle of the head 2, top of the head 2.6.
 How far a hat sticks out behind the head is measured by the generator (`reach` in `js/outfit-manifest.js`), so there is
 nothing to fill in. The fine tuning (how far cloth is pulled in, how close hair lies, how far a banner may lean) is in
-one line each at the top of the layers part of `js/outfits.js`: `TUCK`, `CAP_ABOVE`, `LONG_HAIR`, `BEHIND_HAT`, `UNDER_HOOD`.
+one line each at the top of `js/wear.js`: `TUCK`, `CAP_ABOVE`, `LONG_HAIR`, `BEHIND_HAT`, `UNDER_HOOD`.
 
 Straps, cords and glasses arms: use `strap(P, points, thickness, colour)` in `make_outfits.py`. It follows the head, so
 the band never sinks into the skin.
@@ -272,39 +332,28 @@ swatches; `OUTFITS.defaultLook` is what a new explorer wears.
 
 ## Regenerating the 3D models
 
-Needs Blender's Python module (`pip install bpy`, Python 3.13) and Node, like
-the Uni models (docs/MODELS.md).
+Needs Python 3.13 with `pip install bpy numpy scipy scikit-image fast-simplification`, and Node.
 
 ```sh
-python3 tools/blender/make_outfits.py                       # player.glb + every piece (~10 s)
-python3 tools/blender/make_outfits.py --only hat_wizard     # one piece (or several, comma separated)
-python3 tools/blender/make_outfits.py --icons               # + item icons (models/outfit/icons, ~8 min)
-python3 tools/blender/make_outfits.py --icons-only --only hat_frost
-python3 tools/blender/make_outfits.py --no-models --previews /tmp/p --looks gloom,dragon   # whole-look renders
-node tools/blender/check_glb.mjs models/player.glb models/outfit/*.glb
+python3 tools/blender/make_outfits.py --only hat_wizard        # one piece (or several, comma separated; hair_* works too)
+python3 tools/blender/make_outfits.py                          # everything (about a minute)
+xvfb-run -a node tools/explorer/icons.mjs hat_wizard           # its picture (item ids)
+xvfb-run -a node tools/explorer/icons.mjs --missing            # only pieces without a picture
 ```
 
-`make_models.py --only player` also rebuilds `player.glb` through this script.
-`SAMPLE_LOOKS` near the end of `make_outfits.py` holds the preview outfits.
+**Pictures** are taken by the game's own code (`js/portraits.js`). How each kind is framed is in `PICTURES.shots`; a
+piece that needs its own view gets a line in `PICTURES.pieces` (the halo is seen from above, long capes from the side).
+Never start a file name with an underscore: GitHub Pages leaves those files out of the site.
 
 ### How the files work
 
-* **`models/player.glb`** = the body (head, face, hands, bare arms and legs)
-  plus every part with `base: true` (the default outfit), all skinned to one rig
-  (`root move hips spine head back prop arm.L/R leg.L/R eye.L/R`) with the Idle,
-  Walk and Throw clips. Each part is its own mesh named `p_<part>`; hair parts
-  also have a `p_<part>__cap` twin for hats; glowing bits are `p_<part>__g`.
-* **`models/outfit/<part>.glb`** = the other parts, skinned to the same rig.
-  They are only downloaded when someone wears them (30–170 KB each). The game
-  binds them to the explorer's own skeleton by bone name, so they animate with it.
-* **Colours** are not baked in: every vertex has a palette slot (`_slot`) whose
-  source is `skin`, `hair`, `eyes` or `<slot>.main|trim|detail`, and the game
-  rebuilds the vertex colours from the item's colours at load time. That's why
-  one model serves every variant and colour change.
-* A whole outfit is about 9–12k triangles (11.7k for player.glb including the
-  hidden capped-hair twin). If a piece file is missing the explorer simply
-  shows without it; if `player.glb` is missing the old procedural explorer is
-  shown in the top's colour.
+* **`models/explorer/base.glb`** = the body plus the pieces a new explorer wears, all on one rig
+  (`root move hips spine head back prop arm.L/R leg.L/R` and more for the face and long hair) with its moves.
+* **`models/explorer/<part>.glb`** = the other pieces, on the same rig. They are only downloaded when someone wears them
+  (5 to 110 KB each) and move with the explorer's own skeleton.
+* **Colors** are not baked in: every point knows its color slot (`skin`, `hair`, `eyes`, `<slot>.main|trim|detail`) and
+  how far it is from the border to the next color, so borders stay crisp up close. One model serves every color.
+* Hair under hats, sleeves over trousers and so on is worked out when a look is put together: `js/wear.js`.
 
 ## Saves
 

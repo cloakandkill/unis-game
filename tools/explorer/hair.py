@@ -159,7 +159,7 @@ def hair_puffs(P):                                            # Afro puffs
     def f(s):
         c = np.array([s * .6, 2.52, -.06]); b = 'lock.L' if s > 0 else 'lock.R'; h.ball(c, .25, 0, b, .35, k=.03)
         for i in range(44): u = 1 - 2 * (i + .5) / 44; a = i * 2.39996; q = math.sqrt(1 - u * u); h.ball(c + np.array([q * math.cos(a), u, q * math.sin(a)]) * .24, .075 * r.uniform(.85, 1.15), r.choice((-1, 0, 0, 1)), b, .35, k=.016)
-        h.tie(c + [-s * .12, -.13, 0], [s * .7, .75, 0], .12, .034)
+        h.tie(c + [-s * .15, -.17, 0], [s * .7, .75, 0], .15, .042)
     both(f); return h.tips(d=lambda P: .82 - np.abs(P[:, 0]))
 @style
 def hair_hightop(P):                                          # High-top fade
@@ -229,7 +229,7 @@ def hair_locbun(P):                                           # Locs, half up
     for pts, b, sh, e in cords(h, 1.32, 16, .066, 1, front=74): loc(h, pts, .066, sh, b)
     c = np.array([0, 2.74, -.12]); h.ball(c, (.17, .13, .17), -1, 'topk', .6)
     for i in range(11): a = tau * i / 11; loc(h, [c + [math.cos(a) * .06, -.08, math.sin(a) * .06], c + [math.cos(a + .5) * .2, -.02, math.sin(a + .5) * .2], c + [math.cos(a + 1.1) * .19, .1, math.sin(a + 1.1) * .19], c + [math.cos(a + 1.8) * .05, .15, math.sin(a + 1.8) * .05]], .05, [0, 1, -1][i % 3], 'topk', start=0)
-    h.tie(c + [0, -.12, .01], (0, 1, -.1), .15, .034, bone='topk', amt=.4); return h.tips(d=lambda P: np.where(P[:, 1] > 2.6, 2.78 - P[:, 1], P[:, 1] - 1.55))
+    h.tie(c + [0, -.09, .01], (0, 1, -.1), .17, .042, bone='topk', amt=.4); return h.tips(d=lambda P: np.where(P[:, 1] > 2.6, 2.78 - P[:, 1], P[:, 1] - 1.55))
 def rows(h, n=9, r=.055, w=66, hl=None, shade=0):
     """braids lying on the head side by side, running from the forehead straight back"""
     out = []; hl = hl or line()
@@ -309,8 +309,8 @@ def hair_halfup(P):                                           # Half up
     for i, a in enumerate(spread(84, 276, 14)): h.hang(FRONT + D(a), 1.02 + .05 * (i % 3), .12, .05, th0=.6, off=.07, out=.04, flip=.05, shade=[0, 1, -1][i % 3], tip=.06, belly=.6)
     k = head(.62, BACK, .1)
     for i, x in enumerate(spread(-1, 1, 9)): a = FRONT - D(72 * x); st = 1.0 + .3 * abs(x) ** 2; h.lock([head(st, a, .03), head(st * .7, a - D(4 * x), .085), head(.42, FRONT - D(95 * x), .1), k + [.06 * x, 0, .03]], .1, .045, shade=[0, 1, -1][i % 3], root=.8, belly=.4, tip=.4)
-    h.tie(k + [0, .01, -.03], (0, .6, -1), .075, .032)
-    for i, x in enumerate((-1, 0, 1, -.5, .5)): h.lock([k + [0, 0, -.03], k + [.08 * x, .07, -.17], k + [.13 * x, -.15, -.3], k + [.12 * x, -.52, -.24 + .02 * abs(x)]], .1, .06, shade=[0, 1, -1][i % 3], bone='tail', start=.2, tip=.05)
+    h.tie(k + [0, .02, -.06], (0, .6, -1), .12, .055)
+    for i, x in enumerate((-1, 0, 1, -.5, .5)): h.lock([k + [0, 0, -.03], k + [.07 * x, .06, -.14], k + [.13 * x, -.13, -.22], k + [.12 * x, -.52, -.13 + .02 * abs(x)]], .1, .06, across=(1, 0, 0), shade=[0, 1, -1][i % 3], bone='tail', start=.2, tip=.05)
     both(lambda s: h.on([(1.1, side(s, D(40)), .04), (1.4, side(s, D(31)), .07), (1.8, side(s, D(27)), .07), (2.0, side(s, D(30)), .06)], .05, .035, shade=1, tip=.05)); return h.tips(1.5)
 
 # ------------------------------------------------------------------ up and tied
@@ -328,10 +328,10 @@ def strands(h, s_, y=1.8): both(lambda s: h.on([(1.12, side(s, D(42)), .03), (1.
 def tailof(h, k, dirs, L, w=.12, bone='tail', shades=(0, 1, -1), wave=0., spreadx=.1, tip=.04, bend=.0):
     """the loose end of a ponytail"""
     for i, x in enumerate((-1, 1, 0, -.5, .5)):
-        p = [np.asarray(k, float)]; d = np.asarray(dirs, float); p.append(p[0] + d * .17 + [spreadx * .5 * x, .03, 0]); p.append(p[0] + d * .27 + [spreadx * x + wave * .5, -L * .4, -.02 * abs(x)]); p.append(p[0] + d * .24 + [spreadx * x * .9 - wave * .6, -L * .75, .0]); p.append(p[0] + d * .16 + [spreadx * .35 * x + bend, -L * (1 - .08 * abs(x)), .02]); h.lock(p, w, .075, shades[i % 3], bone, start=.12, tip=tip, belly=.45)
+        p = [np.asarray(k, float)]; d = np.asarray(dirs, float); p.append(p[0] + d * .17 + [spreadx * .5 * x, .03, 0]); p.append(p[0] + d * .27 + [spreadx * x + wave * .5, -L * .4, -.02 * abs(x)]); p.append(p[0] + d * .24 + [spreadx * x * .9 - wave * .6, -L * .75, .0]); p.append(p[0] + d * .16 + [spreadx * .35 * x + bend, -L * (1 - .08 * abs(x)), .02]); h.lock(p, w, .075, shades[i % 3], bone, start=.12, tip=tip, belly=.45, across=(1, 0, 0), root=.5)
 @style
 def hair_ponytail(P):                                         # Ponytail
-    h = Hair(P); k = head(1.5, BACK, .06); swept(h, k); h.tie(k + [0, 0, -.03], (0, .35, -1), .085, .034); tailof(h, k + [0, 0, -.04], (0, .1, -1), .72, spreadx=.09); strands(h, 1); return h.tips(1.62)
+    h = Hair(P); k = head(1.5, BACK, .06); swept(h, k); h.tie(k + [0, .01, -.07], (0, .2, -1), .1, .042); tailof(h, k + [0, 0, -.04], (0, .1, -1), .72, spreadx=.09); strands(h, 1); return h.tips(1.62)
 @style
 def hair_highpony(P):                                         # High ponytail
     h = Hair(P, tris=5800); k = head(.5, BACK, .09); swept(h, k, off=.05); h.tie(k + [0, .03, -.02], (0, 1, -.7), .1, .042); tailof(h, k + [0, .06, -.04], (0, .55, -1), 1.15, .135, spreadx=.13, wave=.05); return h.tips(1.9)
@@ -366,7 +366,7 @@ def hair_lowbun(P):                                           # Low bun
     h = Hair(P, tris=5600); k = head(1.95, BACK, .05); h.cap(line(-.03, .02, 0), .05, .02, groove=None, shade=-1)
     def f(s):
         for i in range(7): st = (.24 + .02 * i, FRONT - s * .1); a = 18 + 14 * i; h.lock([head(*st, .055), head(.62 + .04 * i, FRONT - s * D(a), .1), head(1.12 + .03 * i, FRONT - s * D(a + 34), .085), head(1.62, FRONT - s * D(min(172, a + 78)), .065), k + [s * .06, .02, 0]], .11, .045, shade=[1, 0, -1][i % 3], root=.5, belly=.45, tip=.45)
-    both(f); c = k + np.array([0, -.03, -.15]); bunof(h, c, .19, 'tail', .3, ax=(0, .1, -1)); h.tie(c + [0, .02, .09], (0, .1, -1), .135, .03); strands(h, 1); return h.tips(d=lambda P: P[:, 2] + .72)
+    both(f); c = k + np.array([0, -.03, -.15]); bunof(h, c, .19, 'tail', .3, ax=(0, .1, -1)); h.tie(c + [0, .01, .085], (0, .1, -1), .15, .036); strands(h, 1); return h.tips(d=lambda P: P[:, 2] + .72)
 @style
 def hair_pigtails(P):                                         # Pigtails
     h = Hair(P, tris=6600); h.cap(line(-.05, 0, 0), .045, .02, groove=None, shade=-1, edge=.2)
@@ -454,16 +454,17 @@ def hair_swirl(P):                                            # Wizarding World:
         p = tau * i / 7; u = np.linspace(0, 1, 13); ax = np.c_[.16 * np.sin(u * 2.4), 2.36 + 1.02 * u - .12 * u ** 3, -.05 - .22 * u ** 2]; R_ = .47 * (1 - u) ** .85; w = p + u * 3.4; C = ax + np.c_[np.cos(w) * R_, 0 * u, np.sin(w) * R_ * .95]; h.lock(C, .19, .1, [0, 1, -1, 0, 1, -1, 0][i], 'topk', amt=.8, start=.2, root=.95, belly=.1, tip=.05, n=26, normal=None, k=.014)
     a = np.linspace(0, 5.2, 12); h.lock(np.c_[.18 + .13 * np.cos(a + 2.2) * (1 - a / 9), 3.24 + .13 * np.sin(a + 2.2) * (1 - a / 9), np.full(12, -.27)], .06, .06, 1, 'topk', root=1, belly=.2, tip=.3, n=22, normal=(0, 0, 1)); h.parts[-1]['amt'] = .8
     for i, x in enumerate(spread(-38, 38, 5)): ph = FRONT + D(x); h.on([(.75, ph, .08), (1.0, ph, .12), (1.24 + .05 * (i % 2), ph + .12, .08)], .09, .05, shade=[1, 0, -1][i % 3], tip=.04)
-    both(lambda s: h.on([(1.1, side(s, D(36)), .05), (1.5, side(s, D(25)), .08), (1.9, side(s, D(34)), .09)], .07, .04, shade=1, tip=.03)); h.bead((.1, 2.86, .24), (.07, .07, .03), mat='gloss', glow=True); return h.tips(d=lambda P: 2.95 - P[:, 1])
+    both(lambda s: h.on([(1.1, side(s, D(36)), .05), (1.5, side(s, D(25)), .08), (1.9, side(s, D(34)), .09)], .07, .04, shade=1, tip=.03)); star3(h, h.onto((.13, 2.78, .5), .01), .105, 'topk'); return h.tips(d=lambda P: 2.95 - P[:, 1])
 @style
 def hair_comet(P):                                            # Celestial Park: a comet's tail with little stars
     h = Hair(P, tris=6800); h.cap(line(-.04, .04, 0), .07, .04, groove=(16, .016, .5))
-    for i, a in enumerate(spread(66, 294, 13)):
-        ph = FRONT + D(a); s = 1; p0 = head(.4, ph + .2, .07); y = 1.75 - .05 * (i % 3); q = head(1.35, ph, .1); d = np.array([math.cos(ph) * .4, 0, -1]) if math.sin(ph) < .5 else np.array([math.cos(ph), 0, -.4]); h.lock([p0, q, q + d * .22 + [0, -.26, 0], q + d * .5 + [0, -.4 - .03 * (i % 2), 0], q + d * .78 + [0, -.3, 0]], .13, .06, [0, 1, -1][i % 3], 'tail' if math.sin(ph) < -.3 else ('lock.L' if math.cos(ph) > 0 else 'lock.R'), start=.3, tip=.01, belly=.5)
+    for i, a in enumerate(spread(68, 292, 13)):              # everything is blown back into one long tail
+        ph = FRONT + D(a); x, z = math.cos(ph), math.sin(ph); low = .5 + .5 * abs(x); p0, q = head(.4, ph + .2, .07), head(1.3, ph, .1)
+        h.lock([p0, head(.85, ph + .06, .1), q, [x * .5, 1.72 - .05 * (i % 3), -.62 - .05 * (i % 2)], [x * .26, 1.72 + .07 * (i % 3), -.95], [x * .1, 1.86 + .1 * (i % 3), -1.2 - .07 * (i % 3)]], .13, .1, [0, 1, -1][i % 3], 'tail', start=.45, tip=.02, belly=.45, across='turn')
     for i in range(5): t = i / 4; h.on([(.26, FRONT + D(30), .06), (.62, FRONT + D(14 - 26 * t), .13), (1.0, FRONT + D(-4 - 46 * t), .12), (1.36, FRONT + D(-24 - 46 * t), .08)], .11, .05, shade=[1, 0, -1][i % 3], tip=.03)
-    for (x, y, z, r_) in ((.45, 2.42, .42, .075), (.56, 2.2, .36, .05), (-.3, 2.05, -.86, .06), (.25, 2.2, -.8, .05), (0, 1.9, -1.02, .045)): star3(h, (x, y, z), r_, 'tail' if z < -.5 else 'head')
+    for (x, y, z, r_) in ((.45, 2.42, .42, .075), (.56, 2.2, .36, .05), (-.3, 2.05, -.86, .06), (.25, 2.2, -.8, .05), (0, 1.9, -1.02, .045)): star3(h, h.onto((x, y, z), .012), r_ * 1.5, 'tail' if z < -.5 else 'head')
     return h.tips(d=lambda P: P[:, 2] + .78)
 def star3(h, c, r, bone='head'):
     from sculpt import pillow, star2
-    V, F = pillow(star2(5, r, r * .48), r * .32, r * .5); c = np.asarray(c, float); n = norm((c - HC) * [1, .3, 1]); a = norm(np.cross([0, 1, 0], n)); b = np.cross(n, a); V = c + V[:, :1] * a + V[:, 1:2] * b + V[:, 2:3] * n; from kit import smooth_normals
-    h.hard(V, F, smooth_normals(V, np.asarray(F)), 'detail', bone, 1., 'gloss', True)
+    V, F = pillow(star2(5, r, .5), r * .45, r * .4); c = np.asarray(c, float); n = grad(h.field, c[None], .05)[0]; c = c + n * r * .22; a = norm(np.cross([0, 1, 0], n)); b = np.cross(n, a); V = c + V[:, :1] * a + V[:, 1:2] * b + V[:, 2:3] * n; from kit import smooth_normals; N = smooth_normals(V, np.asarray(F)); N = N if (N * (V - c + n * r * .1)).sum() > 0 else -N
+    h.hard(V, F, N, 'detail', bone, 1., 'gloss', True)
