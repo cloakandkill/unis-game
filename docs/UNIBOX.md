@@ -46,7 +46,7 @@ Releasing sends a Uni home for good and gives `UNIBOX.release.item` (Ancient Coi
 | Old saves | filled in from the species' home land when the save loads (`UB.repair`) |
 
 ## Uni Power
-One number that says at a glance how strong a Uni is. It's shown in the Unibox, on the stats page, for **both Unis in the small line under the text in wild battles** and in **friend battles** (view only; it never changes a fight).
+One number that says at a glance how strong a Uni is. It's shown in the Unibox, on the stats page, in **both info boxes in wild battles** and in **friend battles** (view only; it never changes a fight).
 
 ```
 Power = scale

@@ -1,8 +1,8 @@
 /* =====================================================================
    EPIC — BATTLE INFO BOXES
-   The two slim boxes in every battle (name, type marks, level, HP) and the
-   small line at the bottom of the text bar (rarity, Uni Power, who moves
-   first, types in words). Used by wild, leader and boss battles (game.js)
+   The two slim boxes in every battle (name, type marks, level, Uni Power,
+   HP) and the small line at the bottom of the text bar (rarity and types in
+   words, who moves first). Used by wild, leader and boss battles (game.js)
    and friend battles (pvp.js). Preview: battle.html
    Looks: "Battle info boxes" in index.html. Guide: docs/BATTLE-SCENES.md
    ===================================================================== */
@@ -11,9 +11,10 @@
 export const BATTLE_BOXES = {
   rarityGem: true,      // a small gem in the rarity's colour before the opponent's name
   typeMarks: true,      // small round type marks beside the level
-  hpNumbers: true,      // your own HP in numbers beside the bar
+  power: true,          // Uni Power in a yellow tag, in both boxes
+  hpNumbers: true,      // your own HP in numbers, inside the bar
   xpLine: true,         // the thin XP line in your box
-  infoLine: { types: true, rarity: true, power: true, first: true, firstText: 'moves first' },   // the small line in the text bar; false = no line
+  infoLine: { rarity: true, types: true, first: { me: 'You move first', foe: 'Opponent moves first' } },   // the small line in the text bar (first: false = leave that out); infoLine: false = no line
 };
 /* One drawing per type, on a 16 x 16 grid (an SVG path). A type that isn't listed shows its first letter.
    A path that starts with "~" is drawn as lines instead of a filled shape. */
@@ -35,15 +36,15 @@ export function typeMark(t) {
   const T = TYPES[t] || { label: t, colour: '#888' }, p = TYPE_MARKS[t], line = p?.[0] === '~';
   return `<i class="tMark" role="img" aria-label="${T.label}" title="${T.label}" style="background:${T.colour}">${p ? `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${line ? p.slice(1) : p}" ${line ? 'fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"' : 'fill="#fff"'}/></svg>` : T.label[0]}</i>`;
 }
-/* one box. name: ready-made html. rarity, xp (0 to 100), chip (status) and extra (friend battle dots) are optional */
-export function boxHtml({ name, lvl, types = [], rarity, hp, max, chip = '', xp, extra = '', mine }) {
+/* one box. name: ready-made html. power, rarity, xp (0 to 100), chip (status) and extra (friend battle dots) are optional */
+export function boxHtml({ name, lvl, types = [], rarity, power, hp, max, chip = '', xp, extra = '', mine }) {
   const pct = Math.max(0, Math.min(100, hp / max * 100)), col = pct > 50 ? '#3fc85a' : pct > 20 ? '#f0b400' : '#e8402a', R = rarity && RARITY[rarity];
   return `<div class="nm">${R && B.rarityGem ? `<i class="gem" role="img" aria-label="${R.label}" title="${R.label}" data-r="${rarity}" style="background:${R.colour}"></i>` : ''}<span class="n">${name}</span>${B.typeMarks ? types.map(typeMark).join('') : ''}<span class="lv">Lv${lvl}</span></div>
-    <div class="hpl">${chip}<div class="bar"><i style="width:${pct}%;background:${col}"></i></div>${mine && B.hpNumbers ? `<span class="hpn">${Math.max(0, hp)}/${max}</span>` : ''}</div>${mine && B.xpLine && xp != null ? `<div class="xpl"><i style="width:${Math.max(0, Math.min(100, xp))}%"></i></div>` : ''}${extra}`;
+    <div class="hpl">${power && B.power ? `<b class="pow" title="Uni Power" aria-label="Uni Power ${num(power)}">⚡${num(power)}</b>` : ''}${chip}<div class="bar"><i style="width:${pct}%;background:${col}"></i>${mine && B.hpNumbers ? `<span class="hpn">${Math.max(0, hp)}/${max}</span>` : ''}</div></div>${mine && B.xpLine && xp != null ? `<div class="xpl"><i style="width:${Math.max(0, Math.min(100, xp))}%"></i></div>` : ''}${extra}`;
 }
-/* the small line in the text bar. foe, me: { types, rarity, power, first } */
-export function infoLine(foe, me) {
-  const I = B.infoLine; if (!I) return ''; const R = foe.rarity && RARITY[foe.rarity], first = (s) => s.first && I.first ? ` <b class="first">${I.firstText}</b>` : '', pw = (s) => I.power && s.power ? `<b>⚡${num(s.power)}</b>` : '';
-  const a = [I.rarity && R ? `<span class="rar" data-r="${foe.rarity}" style="color:${R.colour}">${R.label}</span>` : '', pw(foe), I.types && foe.types ? foe.types.map((t) => TYPES[t]?.label || t).join(' ') : ''].filter(Boolean).join(' · ');
-  return `<span>${a.replace(pw(foe), pw(foe) + first(foe))}</span><span>${pw(me) || first(me) ? 'You ' : ''}${pw(me)}${first(me)}</span>`;
+/* the small line in the text bar. foe: { types, rarity }, first: 'me', 'foe' or '' (nobody knows yet) */
+export function infoLine(foe, first = '') {
+  const I = B.infoLine; if (!I) return ''; const R = foe.rarity && RARITY[foe.rarity];
+  const a = [I.rarity && R ? `<span class="rar" data-r="${foe.rarity}" style="color:${R.colour}">${R.label}</span>` : '', I.types && foe.types ? foe.types.map((t) => TYPES[t]?.label || t).join(' ') : ''].filter(Boolean).join(' · ');
+  return `<span>${a}</span>${I.first && I.first[first] ? `<b class="first">${I.first[first]}</b>` : ''}`;
 }

@@ -3,13 +3,13 @@
      (js/scenes.js, js/battle-boxes.js) with the styles copied from index.html when this page opens. No save, no sign-in.
      battle.html?foe=lavaback_0&me=kitsuko&land=dragon&kind=boss&status=poison&w=375&h=553
        foe, me   any Uni id      land   hub, gloom, dragon, arcane, pixel (default: the opponent's)
-       kind      leader or boss  status burn, poison, sleep, paralysis, freeze
-       w, h      try another phone's screen size, in pixels      text   words in the text bar      nick   a nickname for your Uni
+       kind      leader, boss or friend  status burn, poison, sleep, paralysis, freeze
+       w, h      try another phone's screen size, in pixels      text   words in the text bar      nick   a nickname for your Uni      power  a Uni Power to try
      On a phone without 3D it still shows the boxes, with flat pictures of the Unis. -->
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script type="importmap">{ "imports": { "three": "https://unpkg.com/three@0.164.1/build/three.module.min.js", "three/addons/": "https://unpkg.com/three@0.164.1/examples/jsm/" } }</script></head><body>
 <div id="battle"><div class="screen" id="bTop"><div class="ibox" id="foeBox"></div><div class="ibox" id="meBox"></div><div id="bText">Loading...</div><div class="bInfo" id="bInfo"></div></div>
-<div class="screen" id="bBot"><div id="bar"><label>Opponent <select id="foe"></select></label><label>Your Uni <select id="me"></select></label><label>Scene <select id="land"></select></label><label>Battle <select id="kind"><option value="">Wild</option><option value="leader">Land leader</option><option value="boss">Group boss</option></select></label><label>Status <select id="status"><option value="">None</option></select></label><button id="hit" class="bb fight" style="font-size:16px">Attack</button></div></div></div>
+<div class="screen" id="bBot"><div id="bar"><label>Opponent <select id="foe"></select></label><label>Your Uni <select id="me"></select></label><label>Scene <select id="land"></select></label><label>Battle <select id="kind"><option value="">Wild</option><option value="leader">Land leader</option><option value="boss">Group boss</option><option value="friend">Friend battle</option></select></label><label>Status <select id="status"><option value="">None</option></select></label><button id="hit" class="bb fight" style="font-size:16px">Attack</button></div></div></div>
 <script src="js/data.js"></script><script src="js/holidays-data.js"></script><script src="js/uni-pics.js"></script><script src="js/art.js"></script>
 <script>const oops = (m) => { document.getElementById('bText').textContent = 'Could not start: ' + m; }; addEventListener('error', (e) => oops(e.message)); addEventListener('unhandledrejection', (e) => oops(e.reason?.message || e.reason));</script>
 <script type="module">
@@ -23,11 +23,19 @@ for (const u of Object.values(by)) for (const s of ['foe', 'me']) $(s).append(ne
 $('foe').value = by[q.get('foe')] ? q.get('foe') : 'lavaback_0'; $('me').value = by[q.get('me')] ? q.get('me') : 'kitsuko'; $('land').value = q.get('land') || by[$('foe').value].land; $('kind').value = q.get('kind') || ''; $('status').value = q.get('status') || '';
 const hpOf = (sp, l) => Math.floor(sp.base.hp * 2 * l / 100 + l + 10), chip = () => { const I = STATUS.list[$('status').value]; return I ? `<span class="stChip" style="background:${I.colour}">${I.icon || ''} ${I.short || I.label}</span>` : ''; };
 let V = null, G = null; try { const S = await import('./js/scenes.js?v=' + v); if (S.Gfx.init()) { G = S.Gfx; V = new S.BattleView({ species: by, rarity: RARITY, shinyColour: SHINY.marker, lands: LANDS, landmarks: [] }); V.attach($('bTop')); } } catch (e) { console.warn(e); }
+/* a friend battle has its own screen (js/pvp.js); its styles are copied from there */
+let P = null; async function friend(f, m, fb, mb) {
+  if (!P) { const t = await fetch('js/pvp.js', { cache: 'no-store' }).then((r) => r.text()), c = document.createElement('style'); c.textContent = (t.match(/#pvp\{[\s\S]*?(?=`)/) || [''])[0] + '\n#pvTop{position:absolute!important;inset:0;height:100%;max-height:none!important;border:0;border-radius:0;z-index:5}'; document.head.append(c);
+    P = document.createElement('div'); P.className = 'screen'; P.id = 'pvTop'; P.innerHTML = '<div class="pvBar"><span id="pvVs">You vs Robin</span><span id="pvTimer">24</span><button class="btn" id="pvMin">Hide</button></div><div class="bsprite" id="pvFoeSpr"></div><div class="bsprite" id="pvMeSpr"></div><div class="ibox" id="pvFoeBox"></div><div class="ibox" id="pvMeBox"></div><div id="pvText"></div><div class="bInfo" id="pvInfo"></div>'; }
+  $('bTop').append(P); const D = await import('./js/battle-scenes-data.js?v=' + v), bg = D.sceneCss($('land').value), dots = '<div class="pvDots"><i class="pvDot on"></i><i class="pvDot"></i><i class="pvDot out"></i></div>'; if (bg) Object.assign(P.style, bg);
+  $('pvFoeBox').innerHTML = BB.boxHtml({ ...fb, rarity: '', extra: dots }); $('pvMeBox').innerHTML = BB.boxHtml({ ...mb, xp: null, extra: dots }); $('pvFoeSpr').innerHTML = ART.uni(f, {}); $('pvMeSpr').innerHTML = ART.uni(m, { back: true }); $('pvText').textContent = $('bText').textContent; $('pvInfo').innerHTML = BB.infoLine({ types: f.types });
+}
 function draw() {
   const f = by[$('foe').value], m = by[$('me').value], fh = hpOf(f, 14), mh = hpOf(m, 15);
-  $('foeBox').innerHTML = BB.boxHtml({ name: f.name, lvl: 14, types: f.types, rarity: f.rarity, hp: Math.round(fh * .8), max: fh, chip: chip() });
-  $('meBox').innerHTML = BB.boxHtml({ name: (q.get('nick') || m.name).replace(/</g, '&lt;'), lvl: 15, types: m.types, hp: Math.round(mh * .9), max: mh, chip: chip(), xp: 40, mine: true });
-  $('bText').textContent = q.get('text') || `A wild ${f.name} appeared!`; $('bInfo').innerHTML = BB.infoLine({ types: f.types, rarity: f.rarity, power: 1184 }, { power: 1312, first: true });
+  const fb = { name: f.name, lvl: 14, types: f.types, rarity: f.rarity, hp: Math.round(fh * .8), max: fh, chip: chip(), power: +(q.get('power') || 1184) }; $('foeBox').innerHTML = BB.boxHtml(fb);
+  const mb = { name: (q.get('nick') || m.name).replace(/</g, '&lt;'), lvl: 15, types: m.types, hp: Math.round(mh * .9), max: mh, chip: chip(), power: +(q.get('power') || 1312), xp: 40, mine: true }; $('meBox').innerHTML = BB.boxHtml(mb);
+  $('bText').textContent = q.get('text') || `A wild ${f.name} appeared!`; $('bInfo').innerHTML = BB.infoLine({ types: f.types, rarity: f.rarity }, 'me');
+  if ($('kind').value === 'friend') { friend(f, m, fb, mb); return; } P?.remove();
   if (V) V.set($('land').value, { sid: f.id }, { sid: m.id }, $('kind').value);
   else { document.querySelectorAll('.bsprite').forEach((x) => x.remove()); for (const [u, c, b] of [[f, 'right:10%;top:22%;width:32%', false], [m, 'left:6%;bottom:23%;width:42%', true]]) { const d = document.createElement('div'); d.className = 'bsprite'; d.style.cssText = c + ';aspect-ratio:1'; d.innerHTML = ART.uni(u, { back: b }); $('bTop').prepend(d); } const L = LANDS[$('land').value].battleBg; $('bTop').style.background = `linear-gradient(${L[0]},${L[1]})`; }
 }

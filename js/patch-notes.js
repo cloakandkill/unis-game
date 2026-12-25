@@ -42,7 +42,7 @@ const PATCH_NOTES = [];
 const patchNote = (n) => { PATCH_NOTES.push(n); };
 
 /* ---------- NEWEST NOTES GO HERE (one line each, newest at the top) ---------- */
-patchNote({ id: "slim_battle_boxes", day: "2026-12-24", kind: "better", title: "Slimmer battle boxes", text: "The info boxes are much smaller and stay out of the way, so you can see every opponent, small ones too. Rarity, Uni Power and who moves first are in the small line under the text." });
+patchNote({ id: "slim_battle_boxes", day: "2026-12-24", kind: "better", title: "Slimmer battle boxes", text: "The info boxes are much smaller and stay out of the way, so you can see every opponent, small ones too. Each box shows Uni Power in a yellow tag, and the small line under the text has rarity, types and who moves first." });
 patchNote({ id: "holiday_year", day: "2026-12-24", kind: "new", title: "A whole year of holidays", text: "Ten more holiday events are on the way, each with five event-only Unis and new outfits. See the dates in Menu > Events. First up: the Countdown Carnival on December 31." });
 patchNote({ id: "monster_bat", day: "2026-12-24", kind: "better", title: "A bat for the Monsters", text: "The Monster faction has a new icon: a bat. It's on the Monster medal and champion banner too." });
 patchNote({ id: "series_1", day: "2026-12-24", kind: "new", title: "Epic Universe Series 1", text: "The Unis of the five lands are now a set with its own name: Epic Universe Series 1. The title is in the Unidex, and the Unibox has a new Set sort. Nothing you've caught changes." });

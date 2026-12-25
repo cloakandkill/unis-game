@@ -19,9 +19,9 @@
    Everything a battle needs from data.js: UNIS, MOVES, TYPE_CHART, ITEMS
    (scrolls), SOCIAL.battle.
    ===================================================================== */
-import { boxHtml, infoLine } from './battle-boxes.js?v=20261225.0007';
-import { sceneCss } from './battle-scenes-data.js?v=20261225.0007';   // the scenery behind a friend battle
-import * as STA from './status.js?v=20261225.0007';   // burn, poison, sleep, paralysis, freeze (pure; every roll comes from the shared seed)
+import { boxHtml, infoLine } from './battle-boxes.js?v=20261225.0026';
+import { sceneCss } from './battle-scenes-data.js?v=20261225.0026';   // the scenery behind a friend battle
+import * as STA from './status.js?v=20261225.0026';   // burn, poison, sleep, paralysis, freeze (pure; every roll comes from the shared seed)
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -488,13 +488,13 @@ const uName = (u) => u.nick || SPECIES()[u.sid]?.name || '?';
 const uPower = (u) => H?.X?.power ? H.X.power(u) : 0;   // Uni Power (view only: never part of the battle maths)
 function infoBox(u, mine, sd) {   // js/battle-boxes.js
   const dots = sd.team.map((x, i) => `<i class="pvDot ${x.hp > 0 ? '' : 'out'} ${i === sd.act ? 'on' : ''}"></i>`).join('');
-  return boxHtml({ name: esc(uName(u)) + (u.shiny ? ART.shinyBadge(14) : ''), lvl: u.lvl, types: R().typesOf(u), chip: STA.chip(u), hp: u.hp, max: u.max, mine, extra: `<div class="pvDots">${dots}</div>` });
+  return boxHtml({ name: esc(uName(u)) + (u.shiny ? ART.shinyBadge(14) : ''), lvl: u.lvl, types: R().typesOf(u), chip: STA.chip(u), power: uPower(u), hp: u.hp, max: u.max, mine, extra: `<div class="pvDots">${dots}</div>` });
 }
 function drawSides(id, vs) {
   const d = docOf(id), s = mySide(d), f = other(s);
   const me = cur(vs, s), foe = cur(vs, f);
   $('#pvFoeBox', el).innerHTML = infoBox(foe, false, vs[f]); $('#pvMeBox', el).innerHTML = infoBox(me, true, vs[s]);
-  $('#pvInfo', el).innerHTML = infoLine({ types: R().typesOf(foe), power: uPower(foe) }, { power: uPower(me) });
+  $('#pvInfo', el).innerHTML = infoLine({ types: R().typesOf(foe) });
   const fk = foe.sid + foe.shiny + vs[f].act, mk = me.sid + me.shiny + vs[s].act;
   if ($('#pvFoeSpr', el).dataset.k !== fk) { $('#pvFoeSpr', el).dataset.k = fk; $('#pvFoeSpr', el).innerHTML = ART.uni(SPECIES()[foe.sid], { shiny: foe.shiny }); }
   if ($('#pvMeSpr', el).dataset.k !== mk) { $('#pvMeSpr', el).dataset.k = mk; $('#pvMeSpr', el).innerHTML = ART.uni(SPECIES()[me.sid], { shiny: me.shiny, back: true }); }

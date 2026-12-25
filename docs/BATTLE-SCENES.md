@@ -61,11 +61,11 @@ Settings and drawing: `js/battle-boxes.js`. Wild, leader, boss and friend battle
 
 | Where | What it shows |
 |---|---|
-| Opponent's box | a gem in the rarity's colour, name, type marks, level, status, HP bar |
-| Your box | name, type marks, level, status, HP bar with numbers, thin XP line |
-| Small line in the text bar | the opponent's rarity, Uni Power and types in words; your Uni Power; who moves first |
+| Opponent's box | a gem in the rarity's colour, name, type marks, level, Uni Power in a yellow tag, status, HP bar |
+| Your box | name, type marks, level, Uni Power, status, HP bar with the numbers in it, thin XP line |
+| Small line in the text bar | the opponent's rarity and types in words, and who moves first |
 
-- Turn parts on or off in `BATTLE_BOXES` (for example `hpNumbers: false`, or `infoLine: false` for no small line).
+- Turn parts on or off in `BATTLE_BOXES` (for example `power: false`, `hpNumbers: false`, or `infoLine: false` for no small line).
 - A new type needs a mark: add one line to `TYPE_MARKS` (an SVG path on a 16 x 16 grid). Without one it shows the type's first letter.
 - Sizes, colours and corners: "Battle info boxes" in `index.html` (`.ibox`, `#foeBox`, `#meBox`, `.bInfo`); friend battles place theirs in `js/pvp.js`. The game measures the boxes, so the Unis move out of the way by themselves.
 - A long name ends in "..." before it pushes the level out of the box.

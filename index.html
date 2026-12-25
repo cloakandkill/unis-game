@@ -138,14 +138,15 @@ h4{margin:14px 0 8px;font-size:15px;color:var(--mute);font-weight:600}
 #foeSpr{right:10%;top:7%;width:min(36%,190px);aspect-ratio:1}
 #meSpr{left:6%;bottom:21%;width:min(42%,220px);aspect-ratio:1}
 /* Battle info boxes (js/battle-boxes.js; preview: battle.html). Kept slim, so the Unis have the room. */
-.ibox{position:absolute;background:#fffaf0;color:#1e1a24;border:3px solid #0c0a10;border-radius:11px 4px 11px 4px;padding:2px 8px 5px;min-width:46%;max-width:58%;line-height:1.3;box-shadow:2px 2px 0 rgba(0,0,0,.35)}
+.ibox{position:absolute;background:#fffaf0;color:#1e1a24;border:3px solid #0c0a10;border-radius:11px 4px 11px 4px;padding:2px 8px 5px;min-width:50%;max-width:60%;line-height:1.3;box-shadow:2px 2px 0 rgba(0,0,0,.35)}
 .ibox .nm{display:flex;align-items:center;gap:3px;font-weight:700;font-size:15px;min-width:0}.ibox .nm .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;margin-right:auto;padding-right:4px}
 .ibox .nm .lv{font-size:13px;flex:none;margin-left:2px}
 .ibox .gem{flex:none;width:9px;height:9px;transform:rotate(45deg);border:1.5px solid #0c0a10;border-radius:2px;margin:0 4px 0 2px}
 .tMark{flex:none;width:16px;height:16px;border-radius:50%;display:inline-grid;place-items:center;color:#fff;font:700 10px/1 sans-serif}.tMark svg{width:11px;height:11px;display:block}
-.ibox .hpl{display:flex;align-items:center;gap:5px;font-size:11px;font-weight:700;line-height:1.2}
-.ibox .bar{flex:1;height:9px;margin:0;border:2px solid #0c0a10;background:#3a3040}
-.ibox .hpn{flex:none;font-size:11px;font-variant-numeric:tabular-nums}.ibox .stChip{flex:none;margin:0;line-height:13px}
+.ibox .hpl{display:flex;align-items:center;gap:4px;font-size:11px;font-weight:700;line-height:1.2}
+.ibox .bar{flex:1;min-width:44px;height:14px;margin:0;border:2px solid #0c0a10;background:#3a3040;position:relative}
+.ibox .hpn{position:absolute;inset:0;display:grid;place-items:center;font-size:10px;line-height:1;color:#fff;font-weight:700;font-variant-numeric:tabular-nums;text-shadow:0 0 2px #000,0 1px 1px #000,0 0 2px #000}
+.ibox .pow{flex:none;background:#ffd84a;color:#1e1a24;border:1.5px solid #0c0a10;border-radius:6px;padding:0 4px;font-size:12px;line-height:13px;font-weight:700;font-variant-numeric:tabular-nums}.ibox .stChip{flex:none;margin:0;line-height:13px}
 .ibox .xpl{height:3px;border-radius:2px;background:#ddd2c0;margin-top:3px;overflow:hidden}.ibox .xpl i{display:block;height:100%;background:#3d8ef0}
 .bInfo{position:absolute;left:14px;right:32px;bottom:4px;z-index:3;display:flex;justify-content:space-between;gap:10px;font-size:11px;line-height:1.3;font-weight:600;color:#cfc6e6;white-space:nowrap;pointer-events:none}
 .bInfo span:first-child{overflow:hidden;text-overflow:ellipsis}.bInfo .rar{font-size:inherit}.bInfo b{color:#ffd84a}.bInfo b.first{color:#9be8a8;font-weight:600}
@@ -442,12 +443,12 @@ input,textarea,select,[contenteditable],.selectable,.diag{-webkit-user-select:te
 <div id="modal" class="hidden"><div class="box" id="modalBox"></div></div>
 <div id="reveal" class="hidden"></div>
 
-<script>window.EPIC_BUILD = '20261225.0007';</script>
-<script src="js/data.js?v=20261225.0007"></script>
-<script src="js/holidays-data.js?v=20261225.0007"></script>
-<script src="js/patch-notes.js?v=20261225.0007"></script>
-<script src="js/uni-pics.js?v=20261225.0007"></script>
-<script src="js/art.js?v=20261225.0007"></script>
-<script type="module" src="js/game.js?v=20261225.0007"></script>
+<script>window.EPIC_BUILD = '20261225.0026';</script>
+<script src="js/data.js?v=20261225.0026"></script>
+<script src="js/holidays-data.js?v=20261225.0026"></script>
+<script src="js/patch-notes.js?v=20261225.0026"></script>
+<script src="js/uni-pics.js?v=20261225.0026"></script>
+<script src="js/art.js?v=20261225.0026"></script>
+<script type="module" src="js/game.js?v=20261225.0026"></script>
 </body>
 </html>
