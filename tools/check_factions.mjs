@@ -6,7 +6,7 @@ const { ITEMS, LANDS, OUTFITS, SOCIAL } = ctx.o, bad = [], no = (t) => bad.push(
 const tmp = path.join(fs.mkdtempSync('/tmp/fac-'), 'd.mjs'); fs.copyFileSync(path.join(root, 'js/factions-data.js'), tmp);
 const { FACTIONS: D } = await import(pathToFileURL(tmp).href), lands = Object.keys(D.lands), R = D.rules;
 const items = (o, where) => { for (const k of Object.keys(o || {})) if (!ITEMS[k]) no(`${where}: there is no item "${k}" in ITEMS`); };
-const KNOWN = 'caught km hatched bred shinies wins battles chests dex level lands evolved finalForms goodThrows statusLanded friendBattles raidBattles raidWins leaderWins healed photos autoBattles questsDone trades giftsSent friendPlay caughtLand caughtType caughtTypes caughtRarity dexLand chestsLand'.split(' ');
+const KNOWN = 'caught km hatched bred shinies wins battles chests dex level lands evolved finalForms goodThrows statusLanded friendBattles raidBattles raidWins leaderWins healed photos autoBattles questsDone flagsWon flagHours trades giftsSent friendPlay caughtLand caughtType caughtTypes caughtRarity dexLand chestsLand'.split(' ');
 const stat = (s, where) => { if (!KNOWN.includes(String(s).split(':')[0])) no(`${where}: "${s}" isn't a counter this check knows (docs/DAILY-QUESTS.md). If you added it to the game, add it to KNOWN in tools/check_factions.mjs`); };
 const once = (list, what) => { const seen = new Set(); for (const x of list) { if (seen.has(x.id)) no(`${what}: the id "${x.id}" is used twice`); seen.add(x.id); } };
 once(D.points.actions, 'points.actions'); for (const a of D.points.actions) { stat(a.stat, `points "${a.id}"`); if (!(a.points > 0) || !(a.cap >= a.points)) no(`points "${a.id}": points must be above 0 and cap at least as big`); }

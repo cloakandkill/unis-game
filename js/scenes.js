@@ -8,13 +8,14 @@
    Map units (2000 x 2000) become 3D units at 1/10 scale.
    ===================================================================== */
 import * as THREE from 'three';
-import { SceneBackdrop, SceneLight, preloadScene, sceneQuality } from './battle-scenes.js?v=20261225.0458';   // the scenery behind battles and catches
-import { SCENE_SETTINGS } from './battle-scenes-data.js?v=20261225.0458';
-import { sizeOf, aura as mythicAura } from './mythic.js?v=20261225.0458';   // per-species / per-tier model size (RARITY[tier].scale) and the mythical glow
-import { uniModel, playerModel, chestModel, playAnim, hasAnims, buildCoin, blobShadow, glowSprite, sparkTexture, ringMesh, textSprite, buildScenery, mixHex, shadeHex, disposeTree, toonMat, plainUnis } from './models.js?v=20261225.0458';
-import { leaderFigure, ritualPlatform } from './leader-figures.js?v=20261225.0458';
-import { buildLandmarks } from './landmarks.js?v=20261225.0458';
-import { applySceneTheme, themeFrame, attachOverlay, labelStyle, fogMul, disableThemeShaders } from './themes.js?v=20261225.0458';
+import { SceneBackdrop, SceneLight, preloadScene, sceneQuality } from './battle-scenes.js?v=20261225.0459';   // the scenery behind battles and catches
+import { SCENE_SETTINGS } from './battle-scenes-data.js?v=20261225.0459';
+import { sizeOf, aura as mythicAura } from './mythic.js?v=20261225.0459';   // per-species / per-tier model size (RARITY[tier].scale) and the mythical glow
+import { uniModel, playerModel, chestModel, playAnim, hasAnims, buildCoin, blobShadow, glowSprite, sparkTexture, ringMesh, textSprite, buildScenery, mixHex, shadeHex, disposeTree, toonMat, plainUnis } from './models.js?v=20261225.0459';
+import { leaderFigure, ritualPlatform } from './leader-figures.js?v=20261225.0459';
+import { makeFlag } from './takeover-view.js?v=20261225.0459';   // the flags of faction takeovers
+import { buildLandmarks } from './landmarks.js?v=20261225.0459';
+import { applySceneTheme, themeFrame, attachOverlay, labelStyle, fogMul, disableThemeShaders } from './themes.js?v=20261225.0459';
 
 const K = 0.1;   // map units -> 3D units
 
@@ -280,6 +281,11 @@ export class WorldView {
       const tag = R.active ? `${R.done ? '✔' : '⚔'} ${this.o.species[R.boss]?.name || 'Boss'}${R.count ? ` · ${R.count} 👥` : ''}` : R.p.name;
       if (M.tag !== tag) { M.tag = tag; if (M.label) { M.root.remove(M.label); disposeTree(M.label); } M.label = textSprite(tag, { scale: R.active ? .9 : .6 }); M.root.add(M.label); }
       M.label.position.y = R.active ? R.hover + 6.5 : 4.6;
+    }
+    // landmarks with their factions' flags (js/takeovers.js; drawn by js/takeover-view.js)
+    for (const F of state.flags || []) {
+      const M = want(F, () => makeFlag(this.flagKit || (this.flagKit = { textSprite, ringMesh, glowSprite, disposeTree, makeUni: (...a) => this.makeUni(...a), animUni: (o) => this.animUni(o), burst: (p, h, c, n) => this.sparks?.burst?.(new THREE.Vector3(p.x * K, h, p.y * K), c, n, 4, .8) })));
+      M.root.position.set(F.x * K, 0, F.y * K); M.face(Math.atan2(state.px - F.x, state.py - F.y)); M.update(F, this.t, this.yaw);
     }
     // auto battle on the map: a fighter that isn't your buddy (or a later team Uni stepping in)
     const C = state.clash;

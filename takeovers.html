@@ -1,0 +1,60 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>EPIC takeovers preview</title><meta name="robots" content="noindex">
+<!-- Preview of faction takeovers: a landmark's card, the list, the card after a win and the "opens soon" message, in light and
+     dark mode, plus the 3D flags. Everything is the game's own code and words (js/takeovers.js, js/takeovers-data.js,
+     js/takeover-view.js), run with a made-up player and made-up rivals: buttons work, nothing is saved, no sign-in.
+     After you change js/takeovers-data.js, open this page.
+     takeovers.html?phone=small&show=rival&theme=dark&land=pixel
+       phone   android, iphone, small     theme   light, dark (default: both)
+       show    open, rival, shield, own, won, list, soon, flags (3D) (default: the main four)
+       land    the player's faction: gloom, dragon, arcane, pixel, hub -->
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>body{margin:0;padding:14px;background:#8a8694;font:15px 'Fredoka',system-ui,sans-serif}#bar{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:12px}#bar select{font:inherit;padding:6px}
+#out{display:flex;flex-wrap:wrap;gap:14px}figure{margin:0}figcaption{font-weight:600;margin-bottom:4px}iframe{border:0;border-radius:14px;display:block;background:#444}</style></head><body>
+<div id="bar"><label>Phone <select id="phone"><option value="android">Android, 360 x 740</option><option value="iphone">iPhone, 390 x 760</option><option value="small">Small iPhone, 320 x 568</option></select></label>
+<label>Showing <select id="show"><option value="">The main four</option><option value="open">An open landmark</option><option value="rival">A rival's flag</option><option value="shield">Just taken (shielded)</option><option value="own">Your faction's flag</option><option value="won">After a takeover</option><option value="list">All landmarks</option><option value="soon">Opens soon</option><option value="flags">The flags in 3D</option></select></label>
+<label>Mode <select id="theme"><option value="">Light and dark</option><option>light</option><option>dark</option></select></label> <label>Faction <select id="land"></select></label></div><div id="out">Loading...</div>
+<script src="js/data.js"></script>
+<script type="module">
+const $ = (i) => document.getElementById(i), q = new URLSearchParams(location.search), SIZE = { android: [360, 740], iphone: [390, 760], small: [320, 568] };
+const html = await fetch('index.html', { cache: 'no-store' }).then((r) => r.text()), v = html.match(/js\/game\.js\?v=([\w.]+)/)?.[1] || '1';
+const css = html.match(/<style>([\s\S]*?)<\/style>/)[1], map = html.match(/<script type="importmap">[\s\S]*?<\/script>/)[0], cut = (id) => html.match(new RegExp(`<div id="${id}"[^\\n]*`))[0];
+const app = html.slice(html.indexOf('<div id="app">'), html.indexOf('<div id="onboard"')).replace(/<div id="nogl"[\s\S]*?<\/div><\/div>/, '') + cut('sheet') + cut('modal');
+function phone(show, theme, [w, h], land) {
+  const f = document.createElement('iframe'); f.width = w; f.height = h; f.title = `${show}, ${theme}`;
+  f.srcdoc = `<!doctype html><html data-theme="${theme}"><head><base href="${location.href.replace(/[^/]*$/, '')}">${map}<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet"><style>${css}#mapHost{background:linear-gradient(${LANDS[land].colour},#2a3a2a)}</style></head><body>${app}
+${['data', 'holidays-data', 'uni-pics', 'art'].map((x) => `<script src="js/${x}.js?v=${v}"><\/script>`).join('')}<script type="module">
+const $ = (q) => document.querySelector(q), show = ${JSON.stringify(show)}, land = ${JSON.stringify(land)}, L = LANDS[land], load = (m) => import('./js/' + m + '.js?v=${v}');
+const [TK, RW, FAC, EV, LM, LEAD] = await Promise.all(['takeovers', 'rewards', 'factions', 'events', 'landmarks', 'leaders'].map(load));
+document.documentElement.style.setProperty('--fc', L.colour); document.documentElement.style.setProperty('--vh', '${h / 100}px'); $('#hint').classList.add('hidden');
+const SPECIES = Object.fromEntries(ALL_UNIS.map((u) => [u.id, u])), stats = (u) => { const b = SPECIES[u.sid].base, l = u.lvl; return { hp: Math.floor(b.hp * 2 * l / 100 + l + 10), atk: Math.floor(b.atk * 2 * l / 100 + 5), def: Math.floor(b.def * 2 * l / 100 + 5), spd: Math.floor(b.spd * 2 * l / 100 + 5) }; };
+const makeUni = (sid, lvl, shiny) => { const u = { sid, lvl, shiny, moves: SPECIES[sid].learnset.slice(0, 4).map((m) => m[1]), hp: 1 }; u.hp = stats(u).hp; return u; };
+const mine = UNIS.filter((u) => u.land === land && u.rarity === 'rare').slice(0, 3).map((u, i) => ({ ...makeUni(u.id, 24 - i, false), uid: 'u' + i }));
+const S = { v: 1, name: 'Explorer', faction: land, code: 'ABC234', items: {}, unis: mine, party: mine.map((u) => u.uid), stats: {}, claims: { v: 2, list: [], got: [] } }, G = { px: 0, py: 0 };
+const toMap = (lat, lon) => { const E = (lon - GEO.anchorLon) * Math.cos(GEO.anchorLat * Math.PI / 180) * 111320, N = (lat - GEO.anchorLat) * 110850, a = GEO.rotation * Math.PI / 180, k = GEO.unitsPerMetre; return { x: GEO.anchorMap[0] + k * (E * Math.cos(a) + N * Math.sin(a)), y: GEO.anchorMap[1] + k * (E * Math.sin(a) - N * Math.cos(a)) }; };
+const sheet = { openSheet(t, h) { $('#sheetTitle').textContent = t; $('#sheetBody').innerHTML = h; $('#sheet').classList.remove('hidden'); return $('#sheetBody'); }, closeSheet() { $('#sheet').classList.add('hidden'); } }; $('#sheetClose').onclick = sheet.closeSheet;
+const ctx = { ...sheet, S: () => S, save() {}, toast(t) { const e = document.createElement('div'); e.className = 'toast'; e.textContent = t; $('#toasts').append(e); setTimeout(() => e.remove(), 2600); }, sfx() {}, card: (h, c) => new Promise((r) => { const m = $('#modal'), b = $('#modalBox'); b.innerHTML = h; m.classList.add(c); m.classList.remove('hidden'); b.querySelectorAll('[data-v]').forEach((e) => e.onclick = () => { m.classList.add('hidden'); r(e.dataset.v); }); }),
+  SPECIES, MOVES, ITEMS, GEO, G, makeUni, stats, partyUnis: () => mine, dist: (a, b, c, d) => Math.hypot(a - c, b - d), uniSvg: (u) => ART.uni(SPECIES[u.sid], { shiny: u.shiny }), nameOf: (u) => SPECIES[u.sid].name, power: (u) => u.lvl, pick: async () => null, itemPic: (id, n) => ART.item(ITEMS[id], n),
+  tapMode: () => false, walkTo() {}, walkable: () => true, real: () => false, onPark: () => true, here: () => null, places: () => [], battle: () => null, canBattle: () => { ctx.toast('The battle would start now'); return false; }, start() {}, burst() {}, idle: () => true, friendName: () => '',
+  now: () => EV.now(), hash32: EV.hash32, prng: EV.prng, resolveLandmarks: () => LM.resolveLandmarks(LANDMARK_MODELS, { toMap, portals: PORTALS, hub: [LANDS.hub.x, LANDS.hub.y] }), db: () => null, uid: () => null, stat: () => 0, modal: async () => 0 };
+RW.init({ ...ctx, outfits: {} }); LEAD.init(ctx); FAC.init({ ...ctx, idle: () => false }); FAC.repair(S); TK.init(ctx); TK.repair(S);
+if (show === 'flags') {
+  const THREE = await import('three'), [V, M, D] = await Promise.all(['takeover-view', 'models', 'takeovers-data'].map(load)), r = new THREE.WebGLRenderer({ antialias: true }), sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, .5, 300);
+  document.body.innerHTML = ''; document.body.append(r.domElement); r.setSize(innerWidth, innerHeight); sc.background = new THREE.Color(${JSON.stringify(theme)} === 'dark' ? '#20283a' : '#9cc7a0'); sc.add(new THREE.HemisphereLight(0xffffff, 0x8890a0, 1.6)); const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(30, 60, 20); sc.add(sun); cam.position.set(0, 24, 40); cam.lookAt(0, 3, 0);
+  const kit = { ...M, burst() {}, animUni() {}, makeUni: (sid) => { const root = new THREE.Group(); root.add(M.uniModel(SPECIES[sid], {})); return { root }; } }, C = D.TAKEOVERS.look, F = [null, ...LAND_ORDER].map((f, i) => { const m = V.makeFlag(kit); m.root.position.set((i % 2 ? 6 : -6), 0, 12 - Math.floor(i / 2) * 13); m.face(0); sc.add(m.root); return [m, { x: i, y: i, f, up: !!f, colour: f ? LANDS[f].colour : C.open.colour, name: f ? LANDS[f].faction : 'Open', shield: i === 2, ours: f === land, guard: i === 1 ? { sid: mine[0].sid } : null }]; });
+  r.setAnimationLoop((t) => { for (const [m, p] of F) m.update(p, t / 1000); M.tickAnims?.(.016); r.render(sc, cam); }); throw 'flags shown';
+}
+if (show !== 'soon') TK.devLocal(true); else TK.setPreview('rules');
+const P = TK.mapSpots(), others = LAND_ORDER.filter((f) => f !== land), put = (i, f, g, h) => TK.devFlag(f, { p: P[i], guards: g, hours: h });
+if (P.length) { G.px = P[8].x + 30; G.py = P[8].y; put(1, others[0], 3, 12); put(2, others[1], 1, 20); put(4, others[1], 2, .1); put(6, others[2], 2, 5); put(9, land, 2, 3); put(3, others[0], 1, 7); }
+const t = S.tko, now = EV.now(); t.won = 2; t.guards = [{ id: 'x', name: P[9]?.name || 'Stardust Racers', at: now - 3 * 36e5, paid: 3, uni: 'u1', sid: mine[1].sid }]; t.log = [{ t: now - 36e5, k: 'lost', name: P[1]?.name, who: 'Robin', f: others[0], h: 14 }, { t: now - 3 * 36e5, k: 'won', name: P[9]?.name, f: others[2], who: 'Sky' }];
+if (show === 'open') TK.openCard(P[8]); if (show === 'rival') TK.openCard(put(8, others[0], 3, 9)); if (show === 'shield') TK.openCard(put(8, others[1], 1, .05)); if (show === 'own') TK.openCard(put(8, land, 2, 6)); if (show === 'list' || show === 'soon') TK.open();
+if (show === 'won') { TK.devFlag(land, { p: P[8], guards: 1, hours: 0 }); TK._test.won({ p: P[8], from: others[0], fromName: 'Robin', uni: mine[0], items: { coin_ancient: 4, coin_gilded: 4, stardust: 2 }, first: true, result: 'up' }); }
+<\/script></body></html>`; return f;
+}
+for (const l of LAND_ORDER) $('land').append(new Option(LANDS[l].faction, l)); $('land').value = 'gloom'; for (const k of ['phone', 'show', 'theme', 'land']) { if (q.get(k)) $(k).value = q.get(k); $(k).onchange = draw; }
+function draw() {
+  const shows = $('show').value ? [$('show').value] : ['open', 'rival', 'won', 'list'], themes = $('theme').value ? [$('theme').value] : ['light', 'dark']; $('out').textContent = '';
+  for (const t of themes) for (const s of shows) { const g = document.createElement('figure'); g.innerHTML = `<figcaption>${[...$('show').options].find((o) => o.value === s)?.text}, ${t}</figcaption>`; g.append(phone(s, t, SIZE[$('phone').value], $('land').value)); $('out').append(g); }
+}
+draw();
+</script></body></html>

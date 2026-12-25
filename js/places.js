@@ -71,6 +71,20 @@ export function tierOf(p) {
   return -1;
 }
 
+/* a kind with awayFrom keeps awayMetres from those other kinds' places: true, false, or null (one of theirs isn't decided yet) */
+function clearOf(kind, lat, lon) {
+  const K = C()[kind], away = K.awayMetres || 0; let wait = false;
+  for (const o of (away && K.awayFrom) || []) {
+    if (!C()[o] || C()[o].on === false) continue; const seen = new Set();
+    for (const a of [-1, 0, 1]) for (const b of [-1, 0, 1]) {
+      const c = cellOf(o, lat + a * away / M_LAT, lon + b * away / mLon(lat)), k = c.cx + ':' + c.cy; if (seen.has(k)) continue; seen.add(k);
+      const v = decide(o, c.cx, c.cy); if (v === null) { wait = true; continue; }
+      if (v && Math.hypot((v[0] - lat) * M_LAT, (v[1] - lon) * mLon(lat)) < away) return false;
+    }
+  }
+  return wait ? null : true;
+}
+
 /* decide a square: [lat, lon, tier], 0 (nothing safe), or null (map not loaded yet) */
 function decide(kind, cx, cy) {
   const key = `${kind}:${cx}:${cy}`;
@@ -84,7 +98,7 @@ function decide(kind, cx, cy) {
     if (!p) { pending = true; continue; }
     if (p.failed) { failed++; continue; }
     const t = tierOf(p);
-    if (t >= 0 && t <= maxTier && (!best || t < best[2])) best = [+lat.toFixed(6), +lon.toFixed(6), t];
+    if (t >= 0 && t <= maxTier && (!best || t < best[2])) { const free = clearOf(kind, lat, lon); if (free === null) { pending = true; continue; } if (free) best = [+lat.toFixed(6), +lon.toFixed(6), t]; }
   }
   if (pending) return null;                       // wait until every spot's tile is here, so all phones pick the same
   if (failed === n) return null;                  // the map can't load here: don't save "nothing"
@@ -134,6 +148,7 @@ function mapFailing() {
 /* the object the map draws for a place */
 function make(kind, cx, cy, v) {
   const base = { key: `${kind}:${cx}:${cy}`, kind, cx, cy, lat: v[0], lon: v[1], tier: v[2], real: true, reach: (C().reachMetres ?? 45) * X.upm() };
+  if (X.make?.[kind]) return X.make[kind](base, code(cx, cy), seedOf(kind + 'name', cx, cy));   // landmarks for faction takeovers (js/takeovers.js)
   if (kind === 'heal') return { ...base, heal: true, name: C().heal.name || 'Healing spring', colour: C().heal.colour || '#9ad0ff' };
   // bosses: each square's land follows a pattern, so any 3 x 3 block of squares has every land's boss
   const lands = C().raids.lands || ['gloom', 'pixel', 'dragon', 'arcane', 'hub'], land = lands[(((2 * cx + cy + 1) % lands.length) + lands.length) % lands.length];
@@ -146,6 +161,14 @@ function make(kind, cx, cy, v) {
 const on = () => C().on !== false && X && X.real() && X.located();
 export function heals() { if (!on() || C().heal?.on === false) return []; return mapFailing() ? fallbackNear('heal') : near('heal'); }
 export function raids() { if (!on() || C().raids?.on === false) return []; return mapFailing() ? fallbackNear('raids') : near('raids'); }
+/* landmarks for faction takeovers (js/takeovers-data.js, outside): looked up once a second, moved with the map every time */
+let FLAGS = [], flagsAt = 0;
+export function flags() {
+  if (!on() || !C().flags || C().flags.on === false) return [];
+  if (Date.now() - flagsAt > 1000) { flagsAt = Date.now(); FLAGS = mapFailing() ? fallbackNear('flags') : near('flags'); }
+  else for (const o of FLAGS) if (!o.fallback) { const m = X.toMap(o.lat, o.lon); o.x = m.x; o.y = m.y; }
+  return FLAGS;
+}
 /* the nearest healing spot (for the heal arrow), or null */
 export function nearestHeal() { let b = null; for (const h of heals()) if (!b || h.metres < b.metres) b = h; return b; }
 /* a short "look up from your phone" line, the first time a place shows (once per day) */

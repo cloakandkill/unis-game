@@ -267,6 +267,7 @@ Outside the park the whole game works on the real map (Dec 24). Settings: `REAL_
 |---|---|---|
 | Healing | the Constellation Carousel | **healing springs** about every 320 m (`REAL_PLACES.heal`), plus resting and the emergency revive |
 | Group bosses | the five ritual platforms | **boss platforms** about every 650 m (`REAL_PLACES.raids`); every 3 x 3 block of squares (about 2 km) has all five lands' bosses |
+| Landmarks for faction takeovers | ten, two per land | one about every 480 m (`js/takeovers-data.js`, docs/TAKEOVERS.md) |
 | Land leaders | yes | no: leaders, their badges, Unis and outfit pieces are park-only (Jaden, Dec 24) |
 | Mythicals, the five signature Legendaries (`PARK_EXCLUSIVE.unis`) | yes | no (not wild, not from chest eggs, can't breed there; trades still work; marked "Only at Epic") |
 | Everything else (wild Unis, chests, eggs, events, challenges, auto battle, friends, trades, AR) | yes | yes; walking into a biome counts for "Visit all five lands" (`WORLD_MAP.biomeCountsAsVisit`) |

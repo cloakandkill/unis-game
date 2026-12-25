@@ -36,6 +36,7 @@ Everything works outside the park. Only land leaders are in the park, and the ot
 | Counter | Goes up when |
 |---|---|
 | `questsDone` | a daily quest is finished |
+| `flagsWon`, `flagHours` | a landmark is taken over, a guard stands another hour |
 | `raidWins`, `leaderWins` | a group boss or a land leader is beaten |
 | `trades`, `giftsSent` | a trade finishes, a gift is sent |
 | `friendPlay` | a friend battle or a trade |
@@ -43,6 +44,8 @@ Everything works outside the park. Only land leaders are in the park, and the ot
 | `caughtLand:{faction}` | a Uni of the player's own land is caught (`{faction}` fills itself in) |
 
 `per: 0.5` gives the points for every half (km). A new line starts counting from now, so nobody gets points for what they did before.
+
+Takeovers (docs/TAKEOVERS.md) score with the lines `flag` and `guard`. They're hidden from players until takeovers are open.
 
 ### Change or add a mission
 

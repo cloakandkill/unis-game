@@ -24,11 +24,11 @@
    totals; the best faction and the boards are worked out from those docs
    on each phone, so no server code is needed.
    ===================================================================== */
-import { FACTIONS as D } from './factions-data.js?v=20261225.0458';
-import * as OUT from './outfits.js?v=20261225.0458';
-import * as EVO from './evolve.js?v=20261225.0458';
-import * as EV from './events.js?v=20261225.0458';
-import * as RW from './rewards.js?v=20261225.0458';   // finished missions, ranks and prizes wait there until the player claims them (docs/REWARDS.md)
+import { FACTIONS as D } from './factions-data.js?v=20261225.0459';
+import * as OUT from './outfits.js?v=20261225.0459';
+import * as EVO from './evolve.js?v=20261225.0459';
+import * as EV from './events.js?v=20261225.0459';
+import * as RW from './rewards.js?v=20261225.0459';   // finished missions, ranks and prizes wait there until the player claims them (docs/REWARDS.md)
 
 const DAY = 864e5, K10 = 1e4, K100 = 1e5;
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -334,6 +334,9 @@ let repaired = null;
 function repairOnce(s) { if (repaired !== s || !s.fac?.v) { repair(s); repaired = s; } }
 
 /* =============================== drawing: small parts =============================== */
+export const emblemSvg = (f) => D.lands[f]?.emblem || '';
+/* js/takeovers.js: its row on My faction, and whether its lines score yet */
+let EXTRA = null; export const setExtra = (e) => { EXTRA = e; };
 export function emblem(f, size = 40, crown = false) {
   const l = D.lands[f]; if (!l) return '';
   return `<span class="facEmb" style="--c:${L(f).colour};width:${size}px;height:${size}px">${crown ? '<i>👑</i>' : ''}<svg viewBox="0 0 64 64" width="${size * .74}" height="${size * .74}" aria-hidden="true"><g stroke="#1e1a24" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">${l.emblem}</g></svg></span>`;
@@ -387,6 +390,7 @@ function draw(soft = false) {
   r.innerHTML = `<div class="facTabs" role="tablist">${TABS.map(([id, ico, label]) => `<button role="tab" aria-selected="${UI.tab === id}" class="${UI.tab === id ? 'sel' : ''}" data-ft="${id}"><b>${ico}</b><span>${label}</span>${TAB_SRC[id] && RW.count([TAB_SRC[id]]) ? `<i class="facDot">${RW.count([TAB_SRC[id]])}</i>` : ''}</button>`).join('')}</div>${UI.tab === 'boards' ? '' : RW.bar(MINE)}${{ me: meTab, best: bestTab, boards: boardsTab, ranks: ranksTab }[UI.tab]()}`;
   if (body) body.scrollTop = y;
   const on = (sel, f) => r.querySelectorAll(sel).forEach((b) => b.onclick = () => f(b));
+  EXTRA?.wire?.(r);
   on('[data-ft]', (b) => { UI.tab = b.dataset.ft; draw(); });
   on('[data-fb]', (b) => { UI.board = b.dataset.fb; draw(); });
   on('[data-fc]', (b) => { UI.cat = b.dataset.fc; draw(true); });
@@ -407,10 +411,10 @@ function meTab() {
       ${bar(next ? (pts - prev.points) / (next.points - prev.points) : 1, '#ffd84a')}<div class="facSm">${next ? `${pts} / ${next.points} points to ${esc(rankName(fac, r + 1))}` : `${pts} points · top rank!`}</div>${crowns.length ? `<div class="facSm">👑 ${crowns.join(' · ')}</div>` : ''}</div></div>
     ${fac !== s.faction ? `<p class="note">You play for ${esc(L(fac).faction)} until Monday, then for ${esc(L(s.faction).faction)}.</p>` : ''}
     <div class="facNums"><div><b>${f.d}</b>today</div><div><b>${f.w}</b>this week</div><div><b>${Math.round((boost() - 1) * 100)}%</b>stronger boost</div></div>
-    ${m('md', 'daily', dayEnd(f.day))}${m('mw', 'weekly', weekEnd(f.week))}${RW.rows('missions', (e) => !liveMission(e.p))}
+    ${EXTRA?.html?.() || ''}${m('md', 'daily', dayEnd(f.day))}${m('mw', 'weekly', weekEnd(f.week))}${RW.rows('missions', (e) => !liveMission(e.p))}
     <h4>Points from playing <small>${f.act} / ${D.points.dayCap} today</small></h4>${bar(f.act / D.points.dayCap, C)}
     <button class="btn facWide" data-how="1" aria-expanded="${UI.how}">${UI.how ? 'Hide' : 'Show'} everything that scores</button>
-    ${UI.how ? `<div class="facHow">${D.points.actions.map((a) => `<div><span>${a.icon}</span><span>${esc(a.text.replace('{land}', L(fac).name))}</span><b>+${a.points}</b><small>${f.src[a.id] || 0}/${a.cap}</small></div>`).join('')}</div><p class="note">The small numbers are today's points from that action and the most it can give in a day. Everything counts in and outside the park, apart from land leaders.</p>` : ''}`;
+    ${UI.how ? `<div class="facHow">${D.points.actions.filter((a) => !EXTRA?.hides?.(a)).map((a) => `<div><span>${a.icon}</span><span>${esc(a.text.replace('{land}', L(fac).name))}</span><b>+${a.points}</b><small>${f.src[a.id] || 0}/${a.cap}</small></div>`).join('')}</div><p class="note">The small numbers are today's points from that action and the most it can give in a day. Everything counts in and outside the park, apart from land leaders.</p>` : ''}`;
 }
 
 function bestTab() {

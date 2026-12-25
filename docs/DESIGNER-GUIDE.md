@@ -30,6 +30,7 @@ Most changes are edits to **`js/data.js`**. It's a plain list of tables; each ha
 | Add clothing or a challenge | `OUTFITS` and `CHALLENGES` (docs/OUTFITS.md) |
 | Check that a new outfit piece or Uni looks right | open `outfits.html` or `viewer.html`, and run `node tools/check_models.mjs` (docs/OUTFITS.md, docs/MODELS.md) |
 | Move a landmark on the map | `LANDMARK_MODELS` (docs/LANDMARKS.md) |
+| Faction takeovers: which landmarks, how long a flag lasts, guards, rewards, words | `js/takeovers-data.js` (docs/TAKEOVERS.md), then `node tools/check_takeovers.mjs`; see it in `takeovers.html` |
 | Map camera zoom and tilt limits | `TUNING.camera` |
 | AR Uni size and distance | `TUNING.ar` |
 | How the Uni jumps around in the catch screen | `TUNING.catchJump` |
