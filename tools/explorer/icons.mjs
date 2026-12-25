@@ -9,7 +9,7 @@
 // the game tints them in the player's own hair colour. icons/under holds the grey heads behind them, tinted in the skin colour.
 // Eyes, mouths, brows and marks get a simple picture too: it shows until the game has taken one in the player's own colours.
 // Never start a file name with an underscore: GitHub Pages leaves those files out of the site.
-import fs from 'node:fs'; import * as env from './headless.mjs';
+import fs from 'node:fs'; import crypto from 'node:crypto'; import * as env from './headless.mjs';
 const S = 256, OUT = 128, dir = env.ROOT + '/models/outfit/icons/', args = process.argv.slice(2), only = args.filter((a) => !a.startsWith('--'));
 const OUTFITS = (0, eval)('OUTFITS'), ITEM = Object.fromEntries(OUTFITS.items.map((i) => [i.id, i])), R = await env.makeRenderer(S, S);
 await env.J('outfits.js'); const P = await env.J('portraits.js'); fs.mkdirSync(dir, { recursive: true });
@@ -28,5 +28,6 @@ for (const it of list) {
 }
 // the list of ready-made pictures the game knows about
 const mf = env.ROOT + '/js/outfit-manifest.js', have = fs.readdirSync(dir).filter((f) => f.endsWith('.png')).map((f) => f.slice(0, -4)).filter((id) => ITEM[id]).sort();
-fs.writeFileSync(mf, fs.readFileSync(mf, 'utf8').replace(/export const OUTFIT_ICONS = .*/, 'export const OUTFIT_ICONS = ' + JSON.stringify(have).replaceAll(',', ', ') + ';'));
+const h = crypto.createHash('md5'); for (const f of [...have.map((x) => x + '.png'), ...fs.readdirSync(dir + 'under').map((x) => 'under/' + x)]) h.update(fs.readFileSync(dir + f)); const hash = h.digest('hex').slice(0, 6);
+fs.writeFileSync(mf, fs.readFileSync(mf, 'utf8').replace(/export const OUTFIT_ICONS = .*/, 'export const OUTFIT_ICONS = ' + JSON.stringify(have).replaceAll(',', ', ') + ';').replace(/\nexport const ICONS_V = .*/, '').trimEnd() + `\nexport const ICONS_V = "${hash}";   // changes with the pictures, so phones fetch new ones\n`);
 console.log(n + ' pictures in models/outfit/icons'); process.exit(0);

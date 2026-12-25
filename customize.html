@@ -1,0 +1,42 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>EPIC Customize screen preview</title><meta name="robots" content="noindex">
+<!-- Preview of the Customize screen with a made-up player who owns some of the pieces. It is the game's own code and
+     settings (js/customize.js, js/customize-data.js): every button works, nothing is saved, no sign-in.
+     After you change js/customize-data.js or add a piece in js/data.js, open this page.
+     customize.html?phone=small&tab=hair&theme=dark
+       phone   android, iphone, small, wide (default: android)     theme   light, dark (default: both)
+       tab     a tab or part from js/customize-data.js (face, eyes, hair, haircolour, hat, top, shoes, back, saved, sets, challenges ...) or a piece's id
+       land    the player's faction: gloom, dragon, arcane, pixel, hub        owns   some, all, none (default: some)
+       w, h    any other screen size -->
+<style>body{margin:0;padding:10px;background:#8a8694;font:15px system-ui,sans-serif}#bar{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px}#bar select{font:inherit;padding:5px;max-width:200px}#out{display:flex;flex-wrap:wrap;gap:12px}figure{margin:0}figcaption{font-weight:600;margin-bottom:4px}iframe{border:0;border-radius:14px;display:block;background:#444}</style></head><body>
+<div id="bar"><label>Phone <select id="phone"><option value="android">Android, 360 x 740</option><option value="iphone">iPhone, 390 x 760</option><option value="small">Small iPhone, 320 x 568</option><option value="wide">Phone on its side, 740 x 360</option></select></label>
+<label>Tab <select id="tab"></select></label> <label>Mode <select id="theme"><option value="">Light and dark</option><option>light</option><option>dark</option></select></label>
+<label>Faction <select id="land"></select></label> <label>Owns <select id="owns"><option>some</option><option>all</option><option>none</option></select></label></div><div id="out">Loading...</div>
+<script type="module">
+const $ = (i) => document.getElementById(i), q = new URLSearchParams(location.search), SIZE = { android: [360, 740], iphone: [390, 760], small: [320, 568], wide: [740, 360] };
+const html = await fetch('index.html', { cache: 'no-store' }).then((r) => r.text()), v = html.match(/js\/game\.js\?v=([\w.]+)/)?.[1] || '1', { CUSTOMIZE } = await import('./js/customize-data.js?v=' + v);
+const css = html.match(/<style>([\s\S]*?)<\/style>/)[1], map = html.match(/<script type="importmap">[\s\S]*?<\/script>/)[0], cut = (id) => html.match(new RegExp(`<div id="${id}"[^\\n]*`))[0];
+for (const t of CUSTOMIZE.tabs) for (const p of t.parts) $('tab').append(new Option(t.label + (t.parts.length > 1 ? ': ' + p.label : ''), p.id === 'face' ? 'face_glasses' : p.id));
+for (const [l, n] of [['gloom', 'Monster'], ['dragon', 'Dragon Tamer'], ['arcane', 'Wizard'], ['pixel', 'Gamer'], ['hub', 'World Hopper']]) $('land').append(new Option(n, l));
+if (q.get('tab') && ![...$('tab').options].some((o) => o.value === q.get('tab'))) $('tab').append(new Option(q.get('tab'), q.get('tab')));
+function phone(theme, [w, h]) {
+  const f = document.createElement('iframe'); f.width = w; f.height = h; f.title = 'Customize, ' + theme;
+  f.srcdoc = `<!doctype html><html data-theme="${theme}"><head><base href="${location.href.replace(/[^/]*$/, '')}">${map}<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet"><style>${css}</style></head><body>${cut('sheet')}${cut('modal')}
+${['data', 'holidays-data', 'uni-pics', 'art'].map((x) => `<script src="js/${x}.js?v=${v}"><\/script>`).join('')}<script type="module">
+const $ = (q) => document.querySelector(q), land = '${$('land').value}', owns = '${$('owns').value}', [OUT, RW] = await Promise.all(['outfits', 'rewards'].map((m) => import('./js/' + m + '.js?v=${v}')));
+document.documentElement.style.setProperty('--fc', LANDS[land].colour); document.documentElement.style.setProperty('--vh', innerHeight / 100 + 'px'); addEventListener('resize', () => document.documentElement.style.setProperty('--vh', innerHeight / 100 + 'px'));
+const S = { v: 1, name: 'Explorer', faction: land, items: {}, unis: [{ lvl: 24 }], caught: {}, dex: {}, stats: { caught: 60, wins: 17, km: 12, chests: 12, hatched: 2, chestsBy: { gloom: 6 } }, look: { hair: 'hair_locs', skin: '#a46c44', hairColour: '#2a1d18', eyes: '#7a5232', hat: null, back: null, neck: null } }, own = {};
+OUTFITS.items.forEach((it, i) => { if (it.unlock !== 'start' && (owns === 'all' || (owns === 'some' && i % 3 === 0))) own[it.id] = 1; }); S.wardrobe = { owned: own, done: {}, fresh: owns === 'some' ? { set_gloom_top: 1, hat_batears: 1 } : {}, pity: 0, looks: owns === 'none' ? [] : [{ hair: 'hair_wavy', hairColour: '#b8442a', skin: '#ffd9bd', hat: 'hat_wizard', top: 'top_robe', back: null, neck: null }, { hair: 'hair_mohawk', hairColour: '#6fd0c8', skin: '#7d5032', hat: null, face: 'face_shades', top: 'top_hoodie', back: null, neck: null }] };
+for (const k of Object.keys(S.wardrobe.fresh)) own[k] = 1; OUT.repairOutfit(S);
+const ctx = { S: () => S, save() {}, toast(t) { console.log(t); let d = $('#t'); d?.remove(); d = document.createElement('div'); d.id = 't'; d.textContent = t; d.style = 'position:fixed;left:50%;top:14px;transform:translateX(-50%);background:#1e1a24;color:#fff;padding:8px 14px;border-radius:12px;z-index:99;font-weight:600'; document.body.append(d); setTimeout(() => d.remove(), 1800); }, sfx() {}, idle: () => false, faction: () => LANDS[land].colour,
+  modal: (t, x, btns) => new Promise((ok) => { $('#modalBox').innerHTML = '<h3>' + t + '</h3><div class="btns">' + btns.map((b, i) => '<button class="btn ' + (b.cls || '') + '" data-i="' + i + '">' + b.label + '</button>').join('') + '</div>'; $('#modal').classList.remove('hidden'); $('#modalBox').querySelectorAll('.btn').forEach((e) => e.onclick = () => { $('#modal').classList.add('hidden'); ok(btns[+e.dataset.i].value); }); }),
+  openSheet(t, h) { $('#sheetTitle').textContent = t; $('#sheetBody').innerHTML = h; $('#sheet').classList.remove('hidden'); return $('#sheetBody'); }, closeSheet() { $('#sheet').classList.add('hidden'); $('#sheetBody').innerHTML = ''; setTimeout(() => OUT.openCustomize(), 700); } };
+$('#sheetClose').onclick = ctx.closeSheet; RW.init({ ...ctx, outfits: { item: OUT.item, grant: OUT.grant, wear: OUT.wear, iconHtml: OUT.iconHtml, rarity: OUT.rarityOf } }); OUT.init(ctx); OUT.openCustomize('${$('tab').value}');
+<\/script></body></html>`; return f;
+}
+for (const k of ['phone', 'tab', 'theme', 'land', 'owns']) { if (q.get(k)) $(k).value = q.get(k); $(k).onchange = draw; }
+function draw() {
+  $('out').textContent = ''; const size = q.get('w') ? [+q.get('w'), +q.get('h') || 740] : SIZE[$('phone').value];
+  for (const t of $('theme').value ? [$('theme').value] : ['light', 'dark']) { const g = document.createElement('figure'); g.innerHTML = `<figcaption>${t}</figcaption>`; g.append(phone(t, size)); $('out').append(g); }
+}
+draw();
+</script></body></html>

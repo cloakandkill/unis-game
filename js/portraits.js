@@ -8,9 +8,9 @@
    without one is photographed here too. Hairstyles and beards are tinted in your own colours.
    ===================================================================== */
 import * as THREE from 'three';
-import { fetchGLTF, modelFile, playerModel, disposeTree } from './models.js?v=20261225.0310';
-import { alone } from './wear.js?v=20261225.0310';
-import { OUTFIT_ICONS } from './outfit-manifest.js?v=20261225.0310';
+import { fetchGLTF, modelFile, playerModel, disposeTree } from './models.js?v=20261225.0314';
+import { alone } from './wear.js?v=20261225.0314';
+import { OUTFIT_ICONS, ICONS_V } from './outfit-manifest.js?v=20261225.0314';
 
 /* ---------- settings ----------
    shots: how each kind of picture is framed. turn: how far the explorer is turned (0 = straight at you).
@@ -83,11 +83,11 @@ async function photo(job) {
 
 /* =============================== tinting =============================== */
 const ICONS = 'models/outfit/icons/', PNG = new Map();       // no file here may start with an underscore: GitHub Pages doesn't serve those
-const load = (id) => { if (!PNG.has(id)) PNG.set(id, new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => { PNG.delete(id); ok(null); }; i.src = ICONS + id; })); return PNG.get(id); };
+const load = (id) => { if (!PNG.has(id)) PNG.set(id, new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => { PNG.delete(id); ok(null); }; i.src = ICONS + id + '?v=' + ICONS_V; })); return PNG.get(id); };
 /* the same picture made of plain files, for right away: the browser does the coloring, nothing has to be drawn first */
-const coat = (file, colour) => { const u = `url(${ICONS}${file}) center/contain no-repeat`; return `<i class="czL" style="background:${u},${colour};background-blend-mode:multiply;-webkit-mask:${u};mask:${u}"></i>`; };
-const plainHair = (id, slot, L) => coat(`under/head-${slot}.png`, L.skin) + `<img class="czL" src="${ICONS}under/face-${slot}.png" alt="">` + coat(`${id}.png`, L.hairColour);
-const plainFace = (id, slot, L) => coat(`under/head-${slot}.png`, L.skin) + `<img class="czL" src="${ICONS}${id}.png" alt="">`;
+const coat = (file, colour) => { const u = `url(${ICONS}${file}?v=${ICONS_V}) center/contain no-repeat`; return `<i class="czL" style="background:${u},${colour};background-blend-mode:multiply;-webkit-mask:${u};mask:${u}"></i>`; };
+const plainHair = (id, slot, L) => coat(`under/head-${slot}.png`, L.skin) + `<img class="czL" src="${ICONS}under/face-${slot}.png?v=${ICONS_V}" alt="">` + coat(`${id}.png`, L.hairColour);
+const plainFace = (id, slot, L) => coat(`under/head-${slot}.png`, L.skin) + `<img class="czL" src="${ICONS}${id}.png?v=${ICONS_V}" alt="">`;
 /* paints the grey parts of a picture in a colour; parts that have a colour of their own (beads, ribbons) keep it */
 function tint(img, colour, S) {
   const c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0, S, S);
@@ -152,10 +152,10 @@ export function face(look, faction = '#3d8ef0', size = 56) {
 export function icon(it, variant = 0, size = 64) {
   const slot = it.slot, face = !!O.data.slots.find((s) => s.id === slot)?.free, tinted = LAYERED[slot], mine = O.mine(), fc = O.faction(), blank = '<i class="czBlank"></i>';
   if (tinted && HAVE.has(it.id)) { const L = { skin: mine.skin, hairColour: mine.hairColour }; return picture('tint' + it.id + L.skin + L.hairColour, 'czIconWrap', size, plainHair(it.id, slot, L), { make: () => layered(it.id, slot, L) }); }
-  if (HAVE.has(it.id) && !variant && !face) return `<span class="czIconWrap" style="width:${size}px;height:${size}px"><img src="models/outfit/icons/${esc(it.id)}.png" alt="" loading="lazy" class="in"></span>`;
+  if (HAVE.has(it.id) && !variant && !face) return `<span class="czIconWrap" style="width:${size}px;height:${size}px"><img src="${ICONS}${esc(it.id)}.png?v=${ICONS_V}" alt="" loading="lazy" class="in"></span>`;
   const base = { ...O.data.defaultLook, skin: mine.skin, hairColour: mine.hairColour, hairTip: mine.hairTip, eyes: mine.eyes, var: {} };
   for (const s of O.data.slots) if (s.none) base[s.id] = null; else if (face && s.free) base[s.id] = mine[s.id] || base[s.id];
   base[slot] = it.id; base.var[it.id] = variant; if (face) base.hair = 'hair_bald';
   const plain = O.colours(it, variant).main || '#888';
-  return picture('icon' + it.id + '|' + variant + '|' + (tinted || face ? [mine.skin, mine.hairColour, mine.eyes, face ? O.data.slots.filter((s) => s.free).map((s) => mine[s.id]) : ''] : '') + fc, 'czIconWrap', size, HAVE.has(it.id) && !face ? `<img src="models/outfit/icons/${esc(it.id)}.png" alt="" loading="lazy"><i class="czVarDot" style="background:${plain === 'faction' ? fc : esc(plain)}"></i>` : HAVE.has(it.id) ? plainFace(it.id, slot, mine) : blank, { look: base, colour: fc, slot });
+  return picture('icon' + it.id + '|' + variant + '|' + (tinted || face ? [mine.skin, mine.hairColour, mine.eyes, face ? O.data.slots.filter((s) => s.free).map((s) => mine[s.id]) : ''] : '') + fc, 'czIconWrap', size, HAVE.has(it.id) && !face ? `<img src="${ICONS}${esc(it.id)}.png?v=${ICONS_V}" alt="" loading="lazy"><i class="czVarDot" style="background:${plain === 'faction' ? fc : esc(plain)}"></i>` : HAVE.has(it.id) ? plainFace(it.id, slot, mine) : blank, { look: base, colour: fc, slot });
 }

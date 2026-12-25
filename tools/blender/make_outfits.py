@@ -2600,6 +2600,7 @@ def write_manifest(entries):
         lines.append('  %s: { file: %s, tris: %d, kb: %d%s },' % (json.dumps(k), json.dumps(e['file']), e['tris'], e['kb'], ', reach: ' + json.dumps(e['reach'], separators=(',', ':')) if e.get('reach') else ''))
     lines.append('};')
     lines.append('export const OUTFIT_ICONS = %s;' % json.dumps(sorted(i[:-4] for i in os.listdir(ICON_DIR) if i.endswith('.png')) if os.path.isdir(ICON_DIR) else []))
+    old = open(MANIFEST).read() if os.path.exists(MANIFEST) else ''; lines += [l for l in old.split('\n') if l.startswith('export const ICONS_V')]   # written by tools/explorer/icons.mjs
     with open(MANIFEST, 'w') as f: f.write('\n'.join(lines) + '\n')
 
 def read_manifest():
