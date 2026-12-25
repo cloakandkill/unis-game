@@ -11,17 +11,17 @@
    The 3D stops as soon as the page is gone, and gives its memory back a few seconds later.
    ===================================================================== */
 import * as THREE from 'three';
-import { PROFILE as D } from './profile-data.js?v=20261225.0616';
-import { playerModel, uniModel, playAnim, blobShadow, disposeTree } from './models.js?v=20261225.0616';
-import { sizeOf, aura } from './mythic.js?v=20261225.0616';
-import { sceneSettings } from './battle-scenes.js?v=20261225.0616';
-import { SCENE_SETTINGS } from './battle-scenes-data.js?v=20261225.0616';
-import * as OUT from './outfits.js?v=20261225.0616';
-import * as EVO from './evolve.js?v=20261225.0616';
-import * as BB from './buddy.js?v=20261225.0616';
-import * as FAC from './factions.js?v=20261225.0616';
-import * as RANK from './ranked.js?v=20261225.0616';
-import * as AU from './audio.js?v=20261225.0616';
+import { PROFILE as D } from './profile-data.js?v=20261225.0618';
+import { playerModel, uniModel, playAnim, blobShadow, disposeTree } from './models.js?v=20261225.0618';
+import { sizeOf, aura } from './mythic.js?v=20261225.0618';
+import { sceneSettings } from './battle-scenes.js?v=20261225.0618';
+import { SCENE_SETTINGS } from './battle-scenes-data.js?v=20261225.0618';
+import * as OUT from './outfits.js?v=20261225.0618';
+import * as EVO from './evolve.js?v=20261225.0618';
+import * as BB from './buddy.js?v=20261225.0618';
+import * as FAC from './factions.js?v=20261225.0618';
+import * as RANK from './ranked.js?v=20261225.0618';
+import * as AU from './audio.js?v=20261225.0618';
 
 const W = D.words, T = D.stage;
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -179,7 +179,7 @@ function css() {
 .pfViews{position:absolute;left:50%;bottom:9px;transform:translateX(-50%);display:flex;gap:4px;max-width:calc(100% - 20px);padding:3px;border-radius:20px;background:rgba(20,14,30,.55)}.pfViews button{min-height:34px;padding:2px 13px;border-radius:17px;border:2px solid transparent;background:none;color:#fff;font:inherit;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.pfViews button[aria-pressed=true]{background:#ffd84a;border-color:#1e1a24;color:#1e1a24}
 .pfFlat{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center;gap:6px;padding-bottom:26px}.pfFlat span{width:110px;height:110px}.pfFlat span>*{width:100%;height:100%}
 .pfName{text-align:center;display:flex;flex-direction:column;align-items:center;gap:3px}.pfName h3{margin:0;font-size:26px;line-height:1.1;overflow-wrap:anywhere}.pfOn{display:inline-block;width:14px;height:14px;border-radius:50%;background:#3fc85a;border:2.5px solid var(--line);margin-right:7px;vertical-align:3px}
-.pfFac{display:inline-flex;align-items:center;gap:7px;padding:3px 13px 3px 4px;border-radius:22px;border:2.5px solid var(--line);background:color-mix(in srgb,var(--pc) 32%,var(--panel));font-size:15px}.pfFac small{opacity:.8}.pfFac .facEmb{position:relative;display:inline-grid;place-items:center;flex:none;border-radius:50%;background:var(--c);border:2px solid var(--line)}
+.pfFac{display:inline-grid;grid-template-columns:auto auto;align-items:center;column-gap:8px;text-align:left;line-height:1.15;padding:3px 13px 3px 4px;border-radius:22px;border:2.5px solid var(--line);background:color-mix(in srgb,var(--pc) 32%,var(--panel));font-size:15px}.pfFac small{opacity:.8;grid-column:2}.pfFac .facEmb:not(:nth-last-child(2)){grid-row:1/3}.pfFac .facEmb{position:relative;display:inline-grid;place-items:center;flex:none;border-radius:50%;background:var(--c);border:2px solid var(--line)}
 .pfActs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}.pfAct{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:62px;padding:5px 2px;border-radius:16px;border:2.5px solid var(--line);color:#1e1a24;font:inherit;font-size:14px;font-weight:700;box-shadow:0 3px 0 var(--line);background:#ddd}.pfAct span{font-size:23px;line-height:1.15}.pfAct:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line)}.pfAct:disabled{opacity:.5}.pfAct.chat{background:#cdb8f0}.pfAct.battle{background:#ffb3a2}.pfAct.trade{background:#a9d8f7}.pfAct.gift{background:#ffd84a}.pfWide{width:100%}
 .pfCard{border:2.5px solid var(--line);border-radius:18px;padding:10px 12px 12px;background:linear-gradient(135deg,color-mix(in srgb,var(--pc) 24%,var(--panel2)),var(--panel2) 65%);box-shadow:0 3px 0 var(--line)}.pfCard h4{margin:0 0 7px;font-size:15px;color:var(--mute)}.pfCard .note{margin:8px 0 0}
 .pfBudTop{display:flex;align-items:center;gap:11px}.pfPic{flex:none;width:76px;height:76px}.pfPic>*{width:100%;height:100%;object-fit:contain}.pfBudInfo{min-width:0;display:flex;flex-direction:column;gap:4px}.pfBudInfo>b{font-size:20px;line-height:1.1;overflow-wrap:anywhere}.pfLv{font-weight:700;margin-right:7px}
