@@ -21,11 +21,11 @@
    Before the rules are published every read is refused: state is 'rules',
    nothing shows on the map and the menus say "opens soon".
    ===================================================================== */
-import { TAKEOVERS as D } from './takeovers-data.js?v=20261225.0600';
-import * as FAC from './factions.js?v=20261225.0600';
-import * as RW from './rewards.js?v=20261225.0600';
-import * as LEAD from './leaders.js?v=20261225.0600';
-import * as OUT from './outfits.js?v=20261225.0600';
+import { TAKEOVERS as D } from './takeovers-data.js?v=20261225.0603';
+import * as FAC from './factions.js?v=20261225.0603';
+import * as RW from './rewards.js?v=20261225.0603';
+import * as LEAD from './leaders.js?v=20261225.0603';
+import * as OUT from './outfits.js?v=20261225.0603';
 
 const H = 36e5, MIN = 6e4, IDS = ['gloom', 'dragon', 'arcane', 'pixel', 'hub'];
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -171,7 +171,7 @@ export function teamAt(p) {
 }
 const metresTo = (p) => Math.round(X.dist(p.x, p.y, X.G.px, X.G.py) / X.GEO.unitsPerMetre);
 const near = (p) => X.dist(p.x, p.y, X.G.px, X.G.py) <= p.reach;
-const span = (ms) => { const m = Math.max(1, Math.ceil(ms / MIN)), h = Math.floor(m / 60); return h >= 10 ? `${h} h` : h && m % 60 ? `${h} h ${m % 60} min` : h ? `${h} h` : `${m} min`; };
+const span = (ms) => { const m = Math.max(1, Math.ceil(ms / MIN)), h = Math.floor(m / 60); return (h >= 10 ? `${h} h` : h && m % 60 ? `${h} h ${m % 60} min` : h ? `${h} h` : `${m} min`).replace(/ (?=h|min)/g, '\u00a0'); };
 
 /* what the 3D flag shows; fight: someone is battling here (js/leaders.js poll, in the park) */
 const FIGHT = {};
@@ -429,7 +429,7 @@ function injectCss() {
 .tkHero{display:flex;gap:14px;align-items:center;padding:14px;border-radius:18px;border:2.5px solid var(--line);box-shadow:0 4px 0 var(--line);color:#fff;background:linear-gradient(135deg,color-mix(in srgb,var(--c) 72%,#000),color-mix(in srgb,var(--c) 30%,#120c1e))}
 .tkHero .info{flex:1;min-width:0;font-size:14.5px;line-height:1.35}.tkHN{font-size:23px;font-weight:700;line-height:1.15}.tkTime{margin-top:8px;font-size:13px}
 .tkBar{height:9px;border-radius:6px;background:color-mix(in srgb,currentColor 20%,transparent);overflow:hidden;margin-top:4px}.tkBar i{display:block;height:100%;border-radius:6px}
-.tkGuard{display:flex;gap:10px;align-items:center;padding:7px 12px 7px 7px;border-radius:14px;background:var(--panel2);margin-bottom:7px;text-align:left}.tkGuard .sprite{flex:none;width:54px;height:54px}.tkGuard .sprite svg,.tkGuard .sprite img{width:100%;height:100%;object-fit:contain}.tkGuard .info{flex:1;min-width:0}.tkGuard .name{font-weight:700;overflow-wrap:anywhere}.tkGuard .name small{font-weight:600;color:var(--mute)}.tkGuard .sub{font-size:13px;color:var(--mute)}.tkGuard>b{font-size:14px;min-width:42px;text-align:right}
+.tkGuard{display:flex;gap:10px;align-items:center;padding:5px 12px 5px 7px;border-radius:14px;background:var(--panel2);margin-bottom:6px;text-align:left}.tkGuard .sprite{flex:none;width:50px;height:50px}.tkGuard .sprite svg,.tkGuard .sprite img{width:100%;height:100%;object-fit:contain}.tkGuard .info{flex:1;min-width:0}.tkGuard .name{font-weight:700;overflow-wrap:anywhere}.tkGuard .name small{font-weight:600;color:var(--mute)}.tkGuard .sub{font-size:13px;color:var(--mute)}.tkGuard>b{font-size:14px;min-width:42px;text-align:right}
 .tkGuard.wild{background:none;outline:2px dashed color-mix(in srgb,var(--txt) 22%,transparent);outline-offset:-2px}.tkGuard.mine{outline:2.5px solid #ffd84a;outline-offset:-1px}.tkOwn{display:flex;align-items:center;gap:5px;min-height:24px;font-size:14px;font-weight:600;margin:1px 0 2px}.tkOwn svg{flex:none;width:24px;height:24px;display:block}.tkOwn>span:not(.tkPill){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tkOwn .tkPill{flex:none}.tkOwn.wild{font-weight:500;color:var(--mute)}
 .tkTag{position:absolute;left:-3px;top:100%;margin-top:6px;display:flex;align-items:center;gap:5px;max-width:100%;padding:2px 9px 2px 5px;border:2.5px solid #0c0a10;border-radius:11px;background:#fffaf0;color:#1e1a24;font-size:13.5px;font-weight:700;line-height:1.2;white-space:nowrap;visibility:visible}.tkTag svg{flex:none;width:26px;height:26px;display:block}.tkTag span{overflow:hidden;text-overflow:ellipsis;padding-left:3px}.tkTag small{font-size:11.5px;font-weight:600;color:#6d6478}.ibox.open .tkTag{display:none}
 .tkLink{display:block;width:100%;min-height:44px;margin-top:6px;font-weight:600;font-size:14.5px;color:var(--txt);text-decoration:underline;text-underline-offset:3px}
@@ -440,7 +440,7 @@ function injectCss() {
 .tkHow{display:grid;gap:8px}.tkHow>div{display:grid;grid-template-columns:28px 1fr;gap:8px;align-items:start;font-size:15px;line-height:1.35}.tkHow b{font-size:18px;text-align:center}
 .tkLog{display:flex;gap:9px;align-items:baseline;padding:7px 2px;border-bottom:1.5px solid color-mix(in srgb,var(--txt) 10%,transparent);font-size:14.5px}.tkLog div{flex:1}.tkLog small{color:var(--mute);white-space:nowrap}
 .tkWon h3{margin:4px 0 2px;font-size:23px}.tkWon p{margin:0 0 12px}.tkItems{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}.tkItem{display:flex;align-items:center;gap:3px;padding:4px 10px 4px 6px;border-radius:12px;background:var(--panel2)}.tkCard .box{background:radial-gradient(circle at 50% 0,color-mix(in srgb,var(--fc) 45%,var(--panel)),var(--panel) 60%)}.tkCard .note{margin:8px 0 0}
-.tkAct{position:sticky;bottom:0;z-index:1;margin:0 -4px;padding:8px 4px;background:var(--panel);box-shadow:0 24px 0 var(--panel)}
+.tkAct .btn{flex:1 1 0;min-width:0;padding:8px 6px;font-size:15px;line-height:1.15}.tkAct{flex-wrap:nowrap;position:sticky;bottom:0;z-index:1;margin:0 -4px;padding:8px 4px;background:var(--panel);box-shadow:0 24px 0 var(--panel)}
 @media (max-height:640px){.tkHero{padding:9px 12px}.tkHero .tkFlag{width:74px;height:auto}.tkHN{font-size:20px}.tkGuard .sprite{width:44px;height:44px}.tkWon .tkFlag{width:84px;height:auto}.tkWon h3{font-size:20px;margin:0}.tkWon p{margin:0 0 7px;font-size:14px}.tkCard .note{margin:5px 0 0}}`;
   document.head.appendChild(st);
 }

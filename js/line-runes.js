@@ -5,7 +5,7 @@
          clean      extra points for one smooth stroke        fadeAfter   from this many spells on, the far end of the rune stays hidden
          candles    points for lighting all five
    shapes: [name, points]: one stroke, x and y from -1 to 1 (y goes down), easiest first */
-import { W, INK, TAU, clamp, lerp, rand, pick, ease, dark, light, rr, ink, circle, poly, starPath, text, grad, layer } from './line-kit.js?v=20261225.0600';
+import { W, INK, TAU, clamp, lerp, rand, pick, ease, dark, light, rr, ink, circle, poly, starPath, text, grad, layer } from './line-kit.js?v=20261225.0603';
 
 /* a smooth path through the points, cut into steps of the same length. A point written [x, y, 1] is a sharp corner */
 export function trace(pts, R, step = 6) {
